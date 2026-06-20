@@ -1,0 +1,57 @@
+'use client'
+
+import Image from 'next/image'
+import { selectSubtotal, useCartStore } from '@/store/cart-store'
+import { formatCurrency } from '@/lib/utils/format'
+
+export function CheckoutSummary() {
+  const items = useCartStore((s) => s.items)
+  // unitPrice já é o preço efetivo (com desconto), então subtotal === total aqui.
+  const total = useCartStore(selectSubtotal)
+  const subtotal = total
+  const discount = 0
+
+  return (
+    <aside className="rounded-xl border border-border bg-card p-6">
+      <h2 className="font-serif text-xl text-vinho">Resumo do pedido</h2>
+      <ul className="mt-4 flex flex-col gap-4">
+        {items.map((item) => (
+          <li key={item.productId} className="flex items-center gap-3">
+            <div className="relative size-14 shrink-0 overflow-hidden rounded-md bg-rosa-claro">
+              <Image src={item.image} alt={item.name} fill className="object-cover" sizes="56px" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-foreground">{item.name}</p>
+              <p className="text-xs text-muted-foreground">
+                {item.quantity} × {formatCurrency(item.unitPrice)}
+              </p>
+            </div>
+            <span className="text-sm font-medium text-foreground">
+              {formatCurrency(item.unitPrice * item.quantity)}
+            </span>
+          </li>
+        ))}
+        {items.length === 0 && (
+          <li className="text-sm text-muted-foreground">Seu carrinho está vazio.</li>
+        )}
+      </ul>
+
+      <dl className="mt-6 flex flex-col gap-2 border-t border-border pt-4 text-sm">
+        <div className="flex justify-between text-muted-foreground">
+          <dt>Subtotal</dt>
+          <dd>{formatCurrency(subtotal)}</dd>
+        </div>
+        {discount > 0 && (
+          <div className="flex justify-between text-dourado">
+            <dt>Descontos</dt>
+            <dd>- {formatCurrency(discount)}</dd>
+          </div>
+        )}
+        <div className="flex justify-between border-t border-border pt-2 text-base font-semibold text-foreground">
+          <dt>Total</dt>
+          <dd>{formatCurrency(total)}</dd>
+        </div>
+      </dl>
+    </aside>
+  )
+}

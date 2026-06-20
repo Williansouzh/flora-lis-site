@@ -26,4 +26,4 @@ function Select({ className, children, ...props }: React.ComponentProps<'select'
   )
 }
 
-export { Select }
+export { Select, Select as NativeSelect }

@@ -12,6 +12,10 @@ export const productSchema = z.object({
     .regex(/^[a-z0-9-]*$/, 'Slug inválido.')
     .optional()
     .or(z.literal('')),
+  shortDescription: z
+    .string()
+    .min(10, 'Escreva um resumo de ao menos 10 caracteres.')
+    .max(200),
   description: z.string().min(10, 'Descreva o produto com ao menos 10 caracteres.'),
   category: z.enum(PRODUCT_CATEGORIES),
   price: z

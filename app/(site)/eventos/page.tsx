@@ -1,0 +1,36 @@
+import type { Metadata } from 'next'
+import { eventRepository } from '@/lib/repositories'
+import { EventCard } from '@/components/events/event-card'
+import { SectionHeading } from '@/components/shared/section-heading'
+
+export const metadata: Metadata = {
+  title: 'Eventos e workshops',
+  description:
+    'Participe dos workshops, datas especiais e experiências florais da Flora & Lis.',
+}
+
+export default async function EventsPage() {
+  const events = await eventRepository.findAll(true)
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
+      <SectionHeading
+        eyebrow="Agenda"
+        title="Eventos & Workshops"
+        description="Encontros para aprender, criar e celebrar com flores. Vagas limitadas — garanta a sua."
+      />
+
+      {events.length === 0 ? (
+        <p className="mt-10 text-center text-muted-foreground">
+          Nenhum evento agendado no momento. Volte em breve!
+        </p>
+      ) : (
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {events.map((event) => (
+            <EventCard key={event.id} event={event} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

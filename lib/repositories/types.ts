@@ -36,6 +36,8 @@ export interface IEventRepository {
   create(input: FloriEventInput): Promise<FloriEvent>
   update(id: string, input: Partial<FloriEventInput>): Promise<FloriEvent | null>
   delete(id: string): Promise<boolean>
+  /** Incrementa as inscrições do evento; retorna o evento atualizado. */
+  register(id: string): Promise<FloriEvent | null>
 }
 
 export interface IOrderRepository {

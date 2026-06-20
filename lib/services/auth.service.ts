@@ -61,3 +61,12 @@ export async function getCurrentSession(): Promise<SessionPayload | null> {
   const token = cookieStore.get(SESSION_COOKIE)?.value
   return verifySession(token)
 }
+
+/** Qualquer usuário autenticado (master ou gerente) tem acesso ao admin. */
+export async function requireAdminSession(): Promise<SessionPayload | null> {
+  const session = await getCurrentSession()
+  if (!session) return null
+  return session.role === 'master' || session.role === 'gerente'
+    ? session
+    : null
+}

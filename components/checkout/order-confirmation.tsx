@@ -1,0 +1,86 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { Check, Copy, MessageCircle } from 'lucide-react'
+import type { Order } from '@/types/order'
+import type { PixInfo } from '@/lib/services/pix.service'
+import { buildWhatsAppUrl } from '@/lib/services/whatsapp.service'
+import { formatCurrency } from '@/lib/utils/format'
+import { useCartStore } from '@/store/cart-store'
+import { Button } from '@/components/ui/button'
+
+export function OrderConfirmation({ order, pix }: { order: Order; pix: PixInfo }) {
+  const clear = useCartStore((s) => s.clear)
+  const [copied, setCopied] = useState(false)
+
+  // O pedido já foi persistido no servidor; limpamos o carrinho local uma vez.
+  useEffect(() => {
+    clear()
+  }, [clear])
+
+  function openWhatsApp() {
+    const url = buildWhatsAppUrl(order)
+    if (window.self !== window.top) {
+      window.open(url, '_blank', 'noopener,noreferrer')
+    } else {
+      window.location.href = url
+    }
+  }
+
+  async function copyKey() {
+    try {
+      await navigator.clipboard.writeText(pix.key)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-12 text-center">
+      <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-rosa-claro">
+        <Check className="size-8 text-vinho" />
+      </div>
+      <h1 className="mt-6 font-serif text-3xl text-vinho text-balance">
+        Pedido recebido com carinho!
+      </h1>
+      <p className="mt-2 text-muted-foreground text-pretty">
+        Pedido <span className="font-medium text-foreground">#{order.id.slice(-6).toUpperCase()}</span>.
+        Para confirmar, faça o Pix abaixo e envie o comprovante pelo WhatsApp.
+      </p>
+
+      <section className="mt-8 rounded-xl border border-border bg-card p-6 text-left">
+        <h2 className="font-serif text-xl text-vinho">Pagamento via Pix</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Favorecido: {pix.receiverName}
+        </p>
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-rosa-claro/60 px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">Chave Pix</p>
+            <p className="truncate font-mono text-sm text-foreground">{pix.key}</p>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={copyKey}>
+            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+            {copied ? 'Copiado' : 'Copiar'}
+          </Button>
+        </div>
+        <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
+          <span className="text-sm text-muted-foreground">Valor total</span>
+          <span className="font-serif text-2xl text-vinho">{formatCurrency(order.total)}</span>
+        </div>
+      </section>
+
+      <div className="mt-6 flex flex-col gap-3">
+        <Button type="button" size="lg" onClick={openWhatsApp} className="w-full">
+          <MessageCircle className="size-5" />
+          Enviar comprovante pelo WhatsApp
+        </Button>
+        <Button asChild variant="ghost" className="w-full">
+          <Link href="/produtos">Continuar comprando</Link>
+        </Button>
+      </div>
+    </div>
+  )
+}

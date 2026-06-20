@@ -9,6 +9,7 @@
 
 @theme inline {
   --font-heading: var(--font-cormorant), Georgia, serif;
+  --font-serif: var(--font-cormorant), Georgia, serif;
   --font-sans: var(--font-lato), system-ui, sans-serif;
   --font-mono: ui-monospace, monospace;
 
@@ -21,6 +22,7 @@
   --color-dourado-claro: var(--dourado-claro);
   --color-rosa: var(--rosa);
   --color-rosa-suave: var(--rosa-suave);
+  --color-rosa-claro: var(--rosa-suave);
   --color-texto: var(--texto);
   --color-texto-suave: var(--texto-suave);
 

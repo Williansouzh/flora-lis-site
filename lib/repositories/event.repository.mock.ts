@@ -62,4 +62,20 @@ export class MockEventRepository implements IEventRepository {
     this.events = this.events.filter((e) => e.id !== id)
     return this.events.length < before
   }
+
+  async register(id: string): Promise<FloriEvent | null> {
+    const index = this.events.findIndex((e) => e.id === id)
+    if (index === -1) return null
+    const current = this.events[index]
+    if (current.registered >= current.capacity) {
+      throw new Error('Evento esgotado.')
+    }
+    const updated: FloriEvent = {
+      ...current,
+      registered: current.registered + 1,
+      updatedAt: new Date().toISOString(),
+    }
+    this.events[index] = updated
+    return { ...updated }
+  }
 }

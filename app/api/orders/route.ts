@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createOrderSchema } from '@/lib/validations/checkout'
 import { createOrder, OrderError } from '@/lib/services/order.service'
 import { orderRepository } from '@/lib/repositories'
-import { getCurrentSession } from '@/lib/services/auth.service'
+import { requireAdminSession } from '@/lib/services/auth.service'
 
 /** Cria um novo pedido (público — usado pelo checkout). */
 export async function POST(request: Request) {
@@ -38,8 +38,8 @@ export async function POST(request: Request) {
 
 /** Lista todos os pedidos (somente admin). */
 export async function GET() {
-  const session = await getCurrentSession()
-  if (!session || session.role !== 'admin') {
+  const session = await requireAdminSession()
+  if (!session) {
     return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
   }
   const orders = await orderRepository.findAll()
