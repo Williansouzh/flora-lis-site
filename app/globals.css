@@ -1,0 +1,152 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/*
+  Flora & Lis — Design System
+  Paleta romântica clássica: creme, vinho e dourado.
+  Tokens semânticos mapeados para a identidade visual definida no briefing.
+*/
+
+@theme inline {
+  --font-heading: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-lato), system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+
+  /* Cores de marca (acesso direto quando necessário) */
+  --color-creme: var(--creme);
+  --color-creme-escuro: var(--creme-escuro);
+  --color-vinho: var(--vinho);
+  --color-vinho-escuro: var(--vinho-escuro);
+  --color-dourado: var(--dourado);
+  --color-dourado-claro: var(--dourado-claro);
+  --color-rosa: var(--rosa);
+  --color-rosa-suave: var(--rosa-suave);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+
+  /* Tokens semânticos (usados pelo design system / shadcn) */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+  --radius-2xl: calc(var(--radius) + 12px);
+  --radius-3xl: calc(var(--radius) + 18px);
+}
+
+:root {
+  color-scheme: light;
+
+  /* Cores de marca */
+  --creme: #fbf6f2;
+  --creme-escuro: #f3e9e2;
+  --vinho: #7a2e3d;
+  --vinho-escuro: #5c2230;
+  --dourado: #c9974d;
+  --dourado-claro: #e8d5b5;
+  --rosa: #e8b4c0;
+  --rosa-suave: #f5dee3;
+  --texto: #3d2b1f;
+  --texto-suave: #7a6a5f;
+
+  /* Mapeamento semântico */
+  --background: #fbf6f2;
+  --foreground: #3d2b1f;
+  --card: #ffffff;
+  --card-foreground: #3d2b1f;
+  --popover: #ffffff;
+  --popover-foreground: #3d2b1f;
+  --primary: #7a2e3d;
+  --primary-foreground: #fbf6f2;
+  --secondary: #f3e9e2;
+  --secondary-foreground: #7a2e3d;
+  --muted: #f3e9e2;
+  --muted-foreground: #7a6a5f;
+  --accent: #c9974d;
+  --accent-foreground: #ffffff;
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+  --border: #ecddcf;
+  --input: #ecddcf;
+  --ring: #c9974d;
+
+  --radius: 1rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Animações sutis de entrada (respeitam prefers-reduced-motion acima) */
+@keyframes flora-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: flora-fade-up 0.7s ease-out both;
+}
+
+/* Borda em gradiente para os avatares de "stories" */
+.story-ring {
+  background: linear-gradient(135deg, var(--rosa) 0%, var(--dourado) 100%);
+}
+
+/* Esconde a scrollbar mantendo o scroll (carrossel de stories) */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

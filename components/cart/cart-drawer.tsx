@@ -1,0 +1,125 @@
+'use client'
+
+import Link from 'next/link'
+import { useEffect } from 'react'
+import { ShoppingBag, X } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { formatCurrency } from '@/lib/utils/format'
+import {
+  selectSubtotal,
+  selectTotalItems,
+  useCartStore,
+} from '@/store/cart-store'
+import { CartItem } from './cart-item'
+
+export function CartDrawer() {
+  const isOpen = useCartStore((s) => s.isOpen)
+  const closeCart = useCartStore((s) => s.closeCart)
+  const items = useCartStore((s) => s.items)
+  const subtotal = useCartStore(selectSubtotal)
+  const totalItems = useCartStore(selectTotalItems)
+
+  // Bloqueia o scroll do body e fecha com ESC quando aberto.
+  useEffect(() => {
+    if (!isOpen) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeCart()
+    document.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+    }
+  }, [isOpen, closeCart])
+
+  return (
+    <>
+      <div
+        aria-hidden={!isOpen}
+        onClick={closeCart}
+        className={cn(
+          'fixed inset-0 z-50 bg-vinho-escuro/40 backdrop-blur-sm transition-opacity duration-300',
+          isOpen ? 'opacity-100' : 'pointer-events-none opacity-0',
+        )}
+      />
+
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Carrinho de compras"
+        className={cn(
+          'fixed right-0 top-0 z-50 flex h-dvh w-full max-w-md flex-col bg-creme shadow-2xl transition-transform duration-300',
+          isOpen ? 'translate-x-0' : 'translate-x-full',
+        )}
+      >
+        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+          <h2 className="font-heading text-xl font-semibold text-vinho">
+            Seu carrinho
+            {totalItems > 0 && (
+              <span className="ml-2 text-sm font-normal text-texto-suave">
+                ({totalItems})
+              </span>
+            )}
+          </h2>
+          <button
+            type="button"
+            onClick={closeCart}
+            className="inline-flex size-9 items-center justify-center rounded-full text-vinho hover:bg-rosa-suave"
+            aria-label="Fechar carrinho"
+          >
+            <X className="size-5" />
+          </button>
+        </div>
+
+        {items.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+            <div className="flex size-16 items-center justify-center rounded-full bg-rosa-suave">
+              <ShoppingBag className="size-7 text-vinho" />
+            </div>
+            <div>
+              <p className="font-heading text-lg text-vinho">
+                Seu carrinho está vazio
+              </p>
+              <p className="mt-1 text-sm text-texto-suave">
+                Que tal escolher um arranjo cheio de carinho?
+              </p>
+            </div>
+            <Link
+              href="/produtos"
+              onClick={closeCart}
+              className="mt-2 inline-flex h-11 items-center justify-center rounded-full bg-vinho px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-vinho-escuro"
+            >
+              Ver catálogo
+            </Link>
+          </div>
+        ) : (
+          <>
+            <ul className="flex-1 divide-y divide-border overflow-y-auto px-5">
+              {items.map((item) => (
+                <CartItem key={item.productId} item={item} />
+              ))}
+            </ul>
+
+            <div className="border-t border-border bg-card px-5 py-5">
+              <div className="mb-4 flex items-center justify-between">
+                <span className="text-sm text-texto-suave">Subtotal</span>
+                <span className="font-heading text-xl font-semibold text-vinho">
+                  {formatCurrency(subtotal)}
+                </span>
+              </div>
+              <Link
+                href="/checkout"
+                onClick={closeCart}
+                className="flex h-12 w-full items-center justify-center rounded-full bg-vinho text-sm font-medium text-primary-foreground transition-colors hover:bg-vinho-escuro"
+              >
+                Finalizar pedido
+              </Link>
+              <p className="mt-3 text-center text-xs text-texto-suave">
+                Pagamento via Pix · Confirmação pelo WhatsApp
+              </p>
+            </div>
+          </>
+        )}
+      </aside>
+    </>
+  )
+}

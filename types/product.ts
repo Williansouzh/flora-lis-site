@@ -1,0 +1,44 @@
+export const PRODUCT_CATEGORIES = [
+  'romance',
+  'buques',
+  'eventos',
+  'presentes',
+] as const
+
+export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number]
+
+export const CATEGORY_LABELS: Record<ProductCategory, string> = {
+  romance: 'Romance',
+  buques: 'Buquês',
+  eventos: 'Eventos',
+  presentes: 'Presentes',
+}
+
+/**
+ * Forma (shape) idêntica ao documento futuro do MongoDB.
+ * `id` substituirá `_id` (string) na migração.
+ * `price`/`discountPrice` em centavos para evitar erros de ponto flutuante.
+ */
+export interface Product {
+  id: string
+  slug: string
+  name: string
+  description: string
+  category: ProductCategory
+  price: number
+  discountPrice?: number | null
+  images: string[]
+  stock: number
+  isActive: boolean
+  isFeatured: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+/** Campos aceitos ao criar/atualizar um produto (sem metadados gerados). */
+export type ProductInput = Omit<
+  Product,
+  'id' | 'createdAt' | 'updatedAt' | 'slug'
+> & {
+  slug?: string
+}
