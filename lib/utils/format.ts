@@ -23,6 +23,17 @@ export function formatDateShort(iso: string): string {
   }).format(new Date(iso))
 }
 
+/** Data + hora no formato brasileiro: 20/06/2026 14:30. */
+export function formatDateTime(iso: string): string {
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso))
+}
+
 /** Aplica máscara de telefone brasileiro: (11) 99999-9999. */
 export function maskPhone(value: string): string {
   const digits = value.replace(/\D/g, '').slice(0, 11)

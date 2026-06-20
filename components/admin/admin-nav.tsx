@@ -1,0 +1,67 @@
+'use client'
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import {
+  CalendarDays,
+  LayoutDashboard,
+  LogOut,
+  Package,
+  ShoppingBag,
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { logoutAction } from '@/app/admin/actions'
+
+const LINKS = [
+  { href: '/admin/dashboard', label: 'Visão geral', icon: LayoutDashboard },
+  { href: '/admin/produtos', label: 'Produtos', icon: Package },
+  { href: '/admin/eventos', label: 'Eventos', icon: CalendarDays },
+  { href: '/admin/pedidos', label: 'Pedidos', icon: ShoppingBag },
+]
+
+export function AdminNav({ userName }: { userName: string }) {
+  const pathname = usePathname()
+
+  return (
+    <nav className="flex h-full flex-col gap-1" aria-label="Navegação do painel">
+      <div className="mb-6 px-3">
+        <p className="font-heading text-xl text-bordo">Flora &amp; Lis</p>
+        <p className="text-sm text-texto-suave">Painel administrativo</p>
+      </div>
+
+      {LINKS.map(({ href, label, icon: Icon }) => {
+        const active = pathname === href || pathname.startsWith(`${href}/`)
+        return (
+          <Link
+            key={href}
+            href={href}
+            className={cn(
+              'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+              active
+                ? 'bg-rosa-suave text-bordo'
+                : 'text-texto-suave hover:bg-creme hover:text-foreground',
+            )}
+          >
+            <Icon className="size-4" />
+            {label}
+          </Link>
+        )
+      })}
+
+      <div className="mt-auto border-t border-border pt-4">
+        <p className="px-3 pb-2 text-xs text-texto-suave">
+          Conectada como <span className="font-medium">{userName}</span>
+        </p>
+        <form action={logoutAction}>
+          <button
+            type="submit"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-texto-suave transition-colors hover:bg-creme hover:text-foreground"
+          >
+            <LogOut className="size-4" />
+            Sair
+          </button>
+        </form>
+      </div>
+    </nav>
+  )
+}
