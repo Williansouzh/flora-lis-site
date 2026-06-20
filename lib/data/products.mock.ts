@@ -10,6 +10,7 @@ export const productsSeed: Product[] = [
     id: 'prod_001',
     slug: 'buque-romance-eterno',
     name: 'Buquê Romance Eterno',
+    shortDescription: 'Doze rosas vermelhas em papel kraft artesanal e fita de cetim.',
     description:
       'Doze rosas vermelhas selecionadas, envoltas em papel kraft artesanal e fita de cetim. Um clássico atemporal para declarar amor em qualquer ocasião.',
     category: 'romance',
@@ -26,6 +27,7 @@ export const productsSeed: Product[] = [
     id: 'prod_002',
     slug: 'buque-jardim-de-lis',
     name: 'Buquê Jardim de Lis',
+    shortDescription: 'Lírios brancos perfumados com folhagens delicadas.',
     description:
       'Lírios brancos perfumados combinados com folhagens delicadas. Elegância pura para presentear quem você admira.',
     category: 'buques',
@@ -42,6 +44,7 @@ export const productsSeed: Product[] = [
     id: 'prod_003',
     slug: 'arranjo-aurora',
     name: 'Arranjo Aurora',
+    shortDescription: 'Tons pastel com rosas, ranúnculos e eucalipto em vaso de cerâmica.',
     description:
       'Arranjo em tons pastel com rosas, ranúnculos e eucalipto, montado em vaso de cerâmica. Perfeito para decorar mesas de eventos e celebrações.',
     category: 'eventos',
@@ -58,6 +61,7 @@ export const productsSeed: Product[] = [
     id: 'prod_004',
     slug: 'caixa-encanto',
     name: 'Caixa Encanto',
+    shortDescription: 'Box rígido com rosas, bombons artesanais e cartão personalizado.',
     description:
       'Box rígido com rosas cor de rosa, bombons artesanais e um cartão personalizado. Uma surpresa completa e cheia de afeto.',
     category: 'presentes',
@@ -74,6 +78,7 @@ export const productsSeed: Product[] = [
     id: 'prod_005',
     slug: 'buque-primavera',
     name: 'Buquê Primavera',
+    shortDescription: 'Tulipas coloridas e flores do campo cheias de leveza.',
     description:
       'Tulipas coloridas e flores do campo que trazem a leveza da primavera para qualquer ambiente. Vibrante e alegre.',
     category: 'buques',
@@ -90,6 +95,7 @@ export const productsSeed: Product[] = [
     id: 'prod_006',
     slug: 'coroa-serena',
     name: 'Coroa de Flores Serena',
+    shortDescription: 'Homenagem respeitosa com flores brancas e verdes em base nobre.',
     description:
       'Homenagem respeitosa com flores brancas e verdes em base nobre. Montada com cuidado e entregue com discrição.',
     category: 'eventos',
@@ -106,6 +112,7 @@ export const productsSeed: Product[] = [
     id: 'prod_007',
     slug: 'mini-suculentas-docura',
     name: 'Mini Suculentas Doçura',
+    shortDescription: 'Trio de mini suculentas em vasinhos de concreto.',
     description:
       'Trio de mini suculentas em vasinhos de concreto. Um presente duradouro e cheio de charme para cantinhos especiais.',
     category: 'presentes',
@@ -122,6 +129,7 @@ export const productsSeed: Product[] = [
     id: 'prod_008',
     slug: 'buque-paixao-vermelha',
     name: 'Buquê Paixão Vermelha',
+    shortDescription: 'Rosas vermelhas generosas com acabamento luxuoso em veludo.',
     description:
       'Rosas vermelhas em quantidade generosa, com acabamento luxuoso em veludo. Para os momentos mais intensos do coração.',
     category: 'romance',

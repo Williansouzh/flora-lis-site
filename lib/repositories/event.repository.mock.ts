@@ -28,6 +28,7 @@ export class MockEventRepository implements IEventRepository {
       ...input,
       id: `evt_${Date.now()}`,
       slug: input.slug?.trim() ? input.slug : slugify(input.title),
+      registered: 0,
       createdAt: now,
       updatedAt: now,
     }

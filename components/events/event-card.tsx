@@ -2,7 +2,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { CalendarDays, MapPin } from "lucide-react"
 import type { Event } from "@/types/event"
-import { formatBRL, formatDateLong } from "@/lib/utils/format"
+import { formatCurrency, formatDate } from "@/lib/utils/format"
 import { Badge } from "@/components/ui/badge"
 
 export function EventCard({ event }: { event: Event }) {
@@ -33,7 +33,7 @@ export function EventCard({ event }: { event: Event }) {
         <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">
           <li className="flex items-center gap-2">
             <CalendarDays className="h-4 w-4 text-primary" />
-            {formatDateLong(event.date)}
+            {formatDate(event.date)}
           </li>
           <li className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-primary" />
@@ -42,7 +42,7 @@ export function EventCard({ event }: { event: Event }) {
         </ul>
         <div className="mt-auto flex items-center justify-between pt-2">
           <span className="font-serif text-lg text-foreground">
-            {event.price === 0 ? "Gratuito" : formatBRL(event.price)}
+            {event.price === 0 ? "Gratuito" : formatCurrency(event.price)}
           </span>
           <Link href={`/eventos/${event.slug}`} className="text-sm font-medium text-primary hover:underline">
             Saber mais

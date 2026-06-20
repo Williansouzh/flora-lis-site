@@ -7,10 +7,11 @@ import { EventsTeaser } from "@/components/home/events-teaser"
 import { Testimonials } from "@/components/home/testimonials"
 
 export default async function HomePage() {
-  const [featured, events] = await Promise.all([
-    productRepository.list({ featured: true }),
-    eventRepository.listUpcoming(3),
+  const [featured, allEvents] = await Promise.all([
+    productRepository.findAll({ onlyActive: true, onlyFeatured: true }),
+    eventRepository.findAll(true),
   ])
+  const events = allEvents.slice(0, 3)
 
   return (
     <>

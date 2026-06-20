@@ -1,7 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import type { Product } from "@/types/product"
-import { formatBRL } from "@/lib/utils/format"
+import { formatCurrency } from "@/lib/utils/format"
 import { Badge } from "@/components/ui/badge"
 import { AddToCartButton } from "./add-to-cart-button"
 import { CATEGORY_LABELS } from "@/lib/constants"
@@ -21,7 +21,7 @@ export function ProductCard({ product }: { product: Product }) {
           sizes="(max-width: 768px) 50vw, 25vw"
           className="object-cover transition-transform duration-500 group-hover:scale-105"
         />
-        {product.featured && (
+        {product.isFeatured && (
           <Badge className="absolute left-3 top-3" variant="accent">
             Destaque
           </Badge>
@@ -44,7 +44,7 @@ export function ProductCard({ product }: { product: Product }) {
         </h3>
         <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">{product.shortDescription}</p>
         <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-          <span className="font-serif text-xl text-foreground">{formatBRL(product.price)}</span>
+          <span className="font-serif text-xl text-foreground">{formatCurrency(product.price)}</span>
         </div>
         <AddToCartButton product={product} className="mt-1 w-full" />
       </div>

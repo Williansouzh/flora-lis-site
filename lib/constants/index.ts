@@ -1,5 +1,7 @@
 import { CATEGORY_LABELS, PRODUCT_CATEGORIES } from '@/types/product'
 
+export { CATEGORY_LABELS, PRODUCT_CATEGORIES } from '@/types/product'
+
 /**
  * Configurações da loja. Lidas de variáveis de ambiente quando disponíveis,
  * com fallback seguro para desenvolvimento. Ver `.env.example`.

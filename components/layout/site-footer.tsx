@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Clock, Instagram, MapPin, Phone } from 'lucide-react'
+import { Clock, Camera, MapPin, Phone } from 'lucide-react'
 import { STORE_NAME } from '@/lib/constants'
 
 export function SiteFooter() {
@@ -60,7 +60,7 @@ export function SiteFooter() {
               Rua das Acácias, 120
             </li>
             <li className="flex items-center gap-2">
-              <Instagram className="size-4 text-dourado" />
+              <Camera className="size-4 text-dourado" />
               @floraelis
             </li>
           </ul>

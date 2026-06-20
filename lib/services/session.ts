@@ -12,9 +12,13 @@ const SESSION_DURATION = '8h'
 function getSecretKey(): Uint8Array {
   const secret = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET
   if (!secret) {
-    throw new Error(
-      'AUTH_SECRET (ou NEXTAUTH_SECRET) não definido. Configure no .env.',
-    )
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error(
+        'AUTH_SECRET (ou NEXTAUTH_SECRET) não definido. Configure no .env.',
+      )
+    }
+    // Fallback APENAS para desenvolvimento — defina AUTH_SECRET em produção.
+    return new TextEncoder().encode('flora-lis-dev-secret-change-me')
   }
   return new TextEncoder().encode(secret)
 }
