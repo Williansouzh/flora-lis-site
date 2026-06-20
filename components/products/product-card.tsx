@@ -22,7 +22,7 @@ export function ProductCard({ product }: { product: Product }) {
           className="object-cover transition-transform duration-500 group-hover:scale-105"
         />
         {product.isFeatured && (
-          <Badge className="absolute left-3 top-3" variant="accent">
+          <Badge className="absolute left-3 top-3" variant="dourado">
             Destaque
           </Badge>
         )}

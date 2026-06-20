@@ -41,18 +41,38 @@ const buttonVariants = cva(
   },
 )
 
+type ButtonProps = ButtonPrimitive.Props &
+  VariantProps<typeof buttonVariants> & {
+    /** Renderiza o estilo do botão no elemento filho (ex.: um <Link>). */
+    asChild?: boolean
+  }
+
 function Button({
   className,
   variant = 'default',
   size = 'default',
+  asChild = false,
+  children,
+  render,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonProps) {
+  // Quando asChild é true, usamos o único filho como elemento de render
+  // do base-ui, mesclando estilos e props nele (padrão Radix Slot).
+  const renderProp =
+    render ??
+    (asChild && React.isValidElement(children)
+      ? (children as React.ReactElement)
+      : undefined)
+
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      {...(renderProp ? { render: renderProp } : {})}
       {...props}
-    />
+    >
+      {asChild ? undefined : children}
+    </ButtonPrimitive>
   )
 }
 

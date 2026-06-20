@@ -18,7 +18,7 @@ export function EventCard({ event }: { event: Event }) {
           className="object-cover transition-transform duration-500 group-hover:scale-105"
         />
         {soldOut && (
-          <Badge variant="muted" className="absolute left-3 top-3">
+          <Badge variant="esgotado" className="absolute left-3 top-3">
             Esgotado
           </Badge>
         )}

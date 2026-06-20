@@ -87,7 +87,7 @@ export default async function ProdutoPage({ params }: Params) {
                 <span className="text-lg text-muted-foreground line-through">
                   {formatCurrency(product.price)}
                 </span>
-                <Badge variant="accent">Oferta</Badge>
+                <Badge variant="dourado">Oferta</Badge>
               </>
             )}
           </div>
