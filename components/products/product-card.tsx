@@ -1,12 +1,19 @@
-import Image from "next/image"
 import Link from "next/link"
 import type { Product } from "@/types/product"
 import { formatCurrency } from "@/lib/utils/format"
 import { Badge } from "@/components/ui/badge"
+import { SmartImage } from "@/components/ui/smart-image"
 import { AddToCartButton } from "./add-to-cart-button"
 import { CATEGORY_LABELS } from "@/lib/constants"
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({
+  product,
+  priority = false,
+}: {
+  product: Product
+  /** Above-the-fold (primeiros cards do grid): carrega com prioridade. */
+  priority?: boolean
+}) {
   return (
     <article className="group flex flex-col overflow-hidden rounded-lg border border-border bg-card transition-shadow hover:shadow-md">
       <Link
@@ -14,10 +21,11 @@ export function ProductCard({ product }: { product: Product }) {
         className="relative block aspect-square overflow-hidden bg-muted"
         aria-label={`Ver detalhes de ${product.name}`}
       >
-        <Image
+        <SmartImage
           src={product.images[0] || "/placeholder.svg"}
           alt={product.name}
           fill
+          priority={priority}
           sizes="(max-width: 768px) 50vw, 25vw"
           className="object-cover transition-transform duration-500 group-hover:scale-105"
         />

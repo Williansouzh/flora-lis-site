@@ -1,6 +1,6 @@
-import Image from "next/image"
 import Link from "next/link"
 import { CalendarDays, MapPin } from "lucide-react"
+import { SmartImage } from "@/components/ui/smart-image"
 import type { Event } from "@/types/event"
 import { formatCurrency, formatDate } from "@/lib/utils/format"
 import { Badge } from "@/components/ui/badge"
@@ -10,7 +10,7 @@ export function EventCard({ event }: { event: Event }) {
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card">
       <Link href={`/eventos/${event.slug}`} className="relative block aspect-[3/2] overflow-hidden bg-muted">
-        <Image
+        <SmartImage
           src={event.image || "/placeholder.svg"}
           alt={event.title}
           fill

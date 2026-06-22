@@ -32,8 +32,19 @@ export const productSchema = z.object({
     .array(z.string().min(1, 'URL da imagem inválida.'))
     .min(1, 'Adicione ao menos uma imagem.'),
   stock: z.number().int().min(0, 'O estoque não pode ser negativo.'),
+  lowStockThreshold: z
+    .number()
+    .int()
+    .min(0, 'O limite não pode ser negativo.')
+    .optional(),
   isActive: z.boolean(),
   isFeatured: z.boolean(),
-})
+}).refine(
+  (data) => data.discountPrice == null || data.discountPrice < data.price,
+  {
+    message: 'O preço promocional deve ser menor que o preço original.',
+    path: ['discountPrice'],
+  },
+)
 
 export type ProductFormValues = z.infer<typeof productSchema>

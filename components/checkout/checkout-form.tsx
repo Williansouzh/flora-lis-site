@@ -57,7 +57,8 @@ export function CheckoutForm() {
         setServerError(data.error ?? 'Não foi possível concluir o pedido.')
         return
       }
-      router.push(`/checkout/sucesso/${data.order.id}`)
+      const token = encodeURIComponent(data.order.accessToken ?? '')
+      router.push(`/checkout/sucesso/${data.order.id}?token=${token}`)
     } catch {
       setServerError('Erro de conexão. Tente novamente.')
     }

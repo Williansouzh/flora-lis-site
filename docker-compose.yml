@@ -1,0 +1,83 @@
+# Stack completa da Flora & Lis: MongoDB + API (NestJS) + Front (Next.js).
+#
+#   docker compose up --build                # sobe mongo + api + web
+#   docker compose --profile seed run --rm seed   # popula o banco (1x)
+#
+# AUTH_SECRET é compartilhado entre api e web (mesmo segredo HS256). Em produção
+# defina-o no ambiente; aqui há um default só para desenvolvimento local.
+
+x-auth-secret: &auth-secret ${AUTH_SECRET:-flora-lis-docker-dev-secret-0123456789abc}
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ./api
+    image: flora-api:local
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      MONGODB_URI: mongodb://mongo:27017/flora-lis
+      AUTH_SECRET: *auth-secret
+      CORS_ORIGIN: http://localhost:3000
+    ports:
+      - '4000:4000'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:4000/api/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    image: flora-web:local
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      # O front fala com a API pela rede interna do compose (BFF no servidor).
+      API_URL: http://api:4000/api
+      AUTH_SECRET: *auth-secret
+      NEXT_PUBLIC_WHATSAPP_NUMBER: ${NEXT_PUBLIC_WHATSAPP_NUMBER:-5511999999999}
+      NEXT_PUBLIC_PIX_KEY: ${NEXT_PUBLIC_PIX_KEY:-contato@floraelis.com.br}
+      UPLOADS_DIR: /app/uploads
+    volumes:
+      # Persiste as imagens enviadas pelo admin entre rebuilds/restarts.
+      - uploads-data:/app/uploads
+    ports:
+      - '3000:3000'
+
+  # Serviço one-shot para semear o banco (não sobe com o `up` normal).
+  seed:
+    build: ./api
+    image: flora-api:local
+    profiles: ['seed']
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongo:27017/flora-lis
+      AUTH_SECRET: *auth-secret
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@floraelis.com.br}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-flora2026}
+    command: ['node', 'dist/database/seed.js']
+
+volumes:
+  mongo-data:
+  uploads-data:

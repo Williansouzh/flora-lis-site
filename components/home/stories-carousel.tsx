@@ -1,9 +1,9 @@
 "use client"
 
 import { useRef } from "react"
-import Image from "next/image"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { SectionHeading } from "@/components/shared/section-heading"
+import { SmartImage } from "@/components/ui/smart-image"
 
 interface Story {
   id: string
@@ -94,7 +94,11 @@ export function StoriesCarousel() {
               key={story.id}
               className="relative aspect-[3/4] w-64 flex-none snap-start overflow-hidden rounded-xl"
             >
-              <Image
+              {/*
+                Scroll-snap mantido: o next/image já faz lazy-load nativo, então
+                stories fora da viewport não são baixados. Blur via SmartImage.
+              */}
+              <SmartImage
                 src={story.image || "/placeholder.svg"}
                 alt={story.title}
                 fill

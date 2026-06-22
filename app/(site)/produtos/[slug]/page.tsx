@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
 import { productRepository } from '@/lib/repositories'
 import { formatCurrency } from '@/lib/utils/format'
 import { CATEGORY_LABELS } from '@/lib/constants'
+import { SmartImage } from '@/components/ui/smart-image'
 import { Badge } from '@/components/ui/badge'
 import { ProductPurchase } from '@/components/products/product-purchase'
 import { ProductGrid } from '@/components/products/product-grid'
@@ -51,7 +51,7 @@ export default async function ProdutoPage({ params }: Params) {
 
       <div className="grid gap-8 md:grid-cols-2 md:gap-12">
         <div className="relative aspect-square overflow-hidden rounded-2xl bg-muted">
-          <Image
+          <SmartImage
             src={product.images[0] || '/placeholder.svg'}
             alt={product.name}
             fill

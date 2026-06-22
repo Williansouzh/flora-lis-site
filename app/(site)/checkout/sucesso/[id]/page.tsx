@@ -11,11 +11,17 @@ export const metadata: Metadata = {
 
 export default async function CheckoutSuccessPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ token?: string }>
 }) {
   const { id } = await params
-  const order = await orderRepository.findById(id)
+  const { token } = await searchParams
+
+  // A leitura pública do pedido exige o token devolvido no checkout —
+  // o id sozinho não dá acesso aos dados do cliente.
+  const order = token ? await orderRepository.findPublic(id, token) : null
 
   if (!order) {
     notFound()

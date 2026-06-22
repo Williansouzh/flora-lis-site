@@ -1,6 +1,6 @@
 'use client'
 
-import Image from 'next/image'
+import { SmartImage } from '@/components/ui/smart-image'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import type { CartItem as CartItemType } from '@/types/cart'
 import { formatCurrency } from '@/lib/utils/format'
@@ -13,7 +13,7 @@ export function CartItem({ item }: { item: CartItemType }) {
   return (
     <li className="flex gap-3 py-4">
       <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-creme-escuro">
-        <Image
+        <SmartImage
           src={item.image || '/placeholder.svg'}
           alt={item.name}
           fill

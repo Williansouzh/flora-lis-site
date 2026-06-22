@@ -1,16 +1,13 @@
 import type { Product, ProductCategory, ProductInput } from '@/types/product'
 import type { FloriEvent, FloriEventInput } from '@/types/event'
-import type { Order, OrderInput, OrderStatus } from '@/types/order'
-import type { AdminUser } from '@/types/user'
+import type { Order, OrderStatus } from '@/types/order'
 
 /**
  * Contratos da camada de acesso a dados (Repository Pattern).
  *
- * Toda leitura/escrita de dados passa por estas interfaces. As páginas e
- * Route Handlers dependem SOMENTE destas abstrações, nunca da implementação
- * concreta. Para migrar de mock para MongoDB, basta criar novas classes que
- * implementem estas interfaces (ex: MongoProductRepository) e trocá-las em
- * `lib/repositories/index.ts` — nada mais no app precisa mudar.
+ * As páginas e Route Handlers dependem SOMENTE destas abstrações. A
+ * implementação concreta (`*.repository.api.ts`) conversa com a API NestJS via
+ * HTTP — trocá-la por outra fonte não exige mudar nenhuma tela.
  */
 
 export interface ProductFilter {
@@ -22,32 +19,34 @@ export interface ProductFilter {
 
 export interface IProductRepository {
   findAll(filter?: ProductFilter): Promise<Product[]>
-  findById(id: string): Promise<Product | null>
   findBySlug(slug: string): Promise<Product | null>
   create(input: ProductInput): Promise<Product>
   update(id: string, input: Partial<ProductInput>): Promise<Product | null>
   delete(id: string): Promise<boolean>
 }
 
+/** Dados de uma inscrição pública em evento. */
+export interface EventRegistrationInput {
+  name: string
+  phone: string
+  email?: string
+}
+
 export interface IEventRepository {
   findAll(onlyActive?: boolean): Promise<FloriEvent[]>
-  findById(id: string): Promise<FloriEvent | null>
   findBySlug(slug: string): Promise<FloriEvent | null>
   create(input: FloriEventInput): Promise<FloriEvent>
   update(id: string, input: Partial<FloriEventInput>): Promise<FloriEvent | null>
   delete(id: string): Promise<boolean>
-  /** Incrementa as inscrições do evento; retorna o evento atualizado. */
-  register(id: string): Promise<FloriEvent | null>
+  /** Inscreve um participante; retorna o evento atualizado. */
+  register(id: string, data: EventRegistrationInput): Promise<FloriEvent | null>
 }
 
 export interface IOrderRepository {
   findAll(): Promise<Order[]>
+  /** Leitura por admin (exige sessão de admin). */
   findById(id: string): Promise<Order | null>
-  create(input: OrderInput): Promise<Order>
+  /** Leitura pública da página de sucesso, autorizada pelo token do pedido. */
+  findPublic(id: string, token: string): Promise<Order | null>
   updateStatus(id: string, status: OrderStatus): Promise<Order | null>
-}
-
-export interface IUserRepository {
-  findByEmail(email: string): Promise<AdminUser | null>
-  findById(id: string): Promise<AdminUser | null>
 }

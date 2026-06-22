@@ -1,0 +1,7 @@
+# Configurações do pnpm (a partir do pnpm 11, settings ficam aqui).
+# Decisão explícita sobre scripts de build na instalação:
+#   mongodb-memory-server → baixa o binário do mongod (necessário aos testes e2e)
+#   @scarf/scarf          → telemetria; não executamos.
+allowBuilds:
+  '@scarf/scarf': false
+  mongodb-memory-server: true

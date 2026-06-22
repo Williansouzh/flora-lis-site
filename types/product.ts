@@ -30,6 +30,8 @@ export interface Product {
   discountPrice?: number | null
   images: string[]
   stock: number
+  /** Limite para alerta de estoque baixo (estoque <= limite). */
+  lowStockThreshold?: number
   isActive: boolean
   isFeatured: boolean
   createdAt: string

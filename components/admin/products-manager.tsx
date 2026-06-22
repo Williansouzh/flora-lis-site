@@ -2,16 +2,21 @@
 
 import { useState } from 'react'
 import useSWR from 'swr'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Boxes, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Modal } from '@/components/ui/modal'
 import { ProductForm } from '@/components/admin/product-form'
+import { StockManager } from '@/components/admin/stock-manager'
 import { formatCurrency } from '@/lib/utils/format'
 import { CATEGORY_LABELS, type Product } from '@/types/product'
 import type { ProductFormValues } from '@/lib/validations/product'
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
+
+const DEFAULT_LOW_STOCK = 3
+const isLowStock = (p: Product) =>
+  p.stock <= (p.lowStockThreshold ?? DEFAULT_LOW_STOCK)
 
 export function ProductsManager({ initial }: { initial: Product[] }) {
   const { data, mutate } = useSWR<{ products: Product[] }>(
@@ -25,6 +30,9 @@ export function ProductsManager({ initial }: { initial: Product[] }) {
   const [editing, setEditing] = useState<Product | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [stockProduct, setStockProduct] = useState<Product | null>(null)
+
+  const lowStockCount = products.filter(isLowStock).length
 
   function openCreate() {
     setEditing(null)
@@ -83,6 +91,15 @@ export function ProductsManager({ initial }: { initial: Product[] }) {
         </Button>
       </header>
 
+      {lowStockCount > 0 && (
+        <div className="flex items-center gap-2 rounded-lg border border-dourado/40 bg-dourado/10 px-4 py-3 text-sm text-bordo">
+          <Boxes className="size-4 shrink-0" />
+          <span>
+            {lowStockCount} produto(s) com <strong>estoque baixo</strong> — revise a reposição.
+          </span>
+        </div>
+      )}
+
       <div className="overflow-hidden rounded-xl border border-border bg-background">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-border bg-creme/50 text-texto-suave">
@@ -107,7 +124,16 @@ export function ProductsManager({ initial }: { initial: Product[] }) {
                 <td className="px-4 py-3 text-foreground">
                   {formatCurrency(product.discountPrice ?? product.price)}
                 </td>
-                <td className="px-4 py-3 text-foreground">{product.stock}</td>
+                <td className="px-4 py-3 text-foreground">
+                  <span className="inline-flex items-center gap-2">
+                    {product.stock}
+                    {isLowStock(product) && (
+                      <Badge variant="esgotado">
+                        {product.stock === 0 ? 'Esgotado' : 'Baixo'}
+                      </Badge>
+                    )}
+                  </span>
+                </td>
                 <td className="px-4 py-3">
                   <Badge variant={product.isActive ? 'rosa' : 'esgotado'}>
                     {product.isActive ? 'Ativo' : 'Inativo'}
@@ -115,6 +141,14 @@ export function ProductsManager({ initial }: { initial: Product[] }) {
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setStockProduct(product)}
+                      aria-label={`Gerenciar estoque de ${product.name}`}
+                      className="rounded-md p-1.5 text-texto-suave hover:bg-creme hover:text-foreground"
+                    >
+                      <Boxes className="size-4" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEdit(product)}
@@ -154,6 +188,16 @@ export function ProductsManager({ initial }: { initial: Product[] }) {
           onSubmit={handleSubmit}
           submitting={submitting}
         />
+      </Modal>
+
+      <Modal
+        open={!!stockProduct}
+        onClose={() => setStockProduct(null)}
+        title={stockProduct ? `Estoque — ${stockProduct.name}` : 'Estoque'}
+      >
+        {stockProduct && (
+          <StockManager product={stockProduct} onChanged={() => void mutate()} />
+        )}
       </Modal>
     </div>
   )

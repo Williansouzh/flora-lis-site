@@ -2,11 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { loginSchema } from '@/lib/validations/auth'
-import {
-  authenticate,
-  createUserSession,
-  destroySession,
-} from '@/lib/services/auth.service'
+import { loginAdmin, destroySession } from '@/lib/services/auth.service'
 
 export interface LoginState {
   error?: string
@@ -26,12 +22,11 @@ export async function loginAction(
     return { error: 'Preencha e-mail e senha válidos.' }
   }
 
-  const user = await authenticate(parsed.data.email, parsed.data.password)
-  if (!user) {
+  const ok = await loginAdmin(parsed.data.email, parsed.data.password)
+  if (!ok) {
     return { error: 'E-mail ou senha incorretos.' }
   }
 
-  await createUserSession(user)
   redirect('/admin/dashboard')
 }
 

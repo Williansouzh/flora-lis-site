@@ -116,6 +116,61 @@ monetários em **centavos** para evitar erros de ponto flutuante).
 > os dados criados pelo admin são reiniciados a cada restart do dev server.
 > Isso é esperado enquanto o MongoDB não está conectado.
 
+### Backend real (NestJS + MongoDB) — já integrado
+
+O backend vive em [`./api`](./api) — **NestJS 11 + MongoDB (Mongoose)**, com
+autenticação JWT (admin e cliente), login **opcional** do cliente no checkout,
+recálculo de preço no servidor, baixa de estoque atômica, Swagger, testes
+(unit + e2e) e Docker. Ver [`api/README.md`](./api/README.md) e o roadmap em
+[`BACKEND_PLAN.md`](./BACKEND_PLAN.md).
+
+**A integração está concluída**: as implementações em `lib/repositories/*.api.ts`
+cumprem as mesmas interfaces de `lib/repositories/types.ts` e conversam com a API
+via HTTP — nenhuma página/componente precisou mudar, só o composition root
+(`lib/repositories/index.ts`). Os tokens usam o mesmo `AUTH_SECRET` (HS256),
+então o `proxy.ts` valida no Edge as sessões emitidas pela API.
+
+Como os dados são lidos no servidor (Server Components, Route Handlers que atuam
+como **BFF**, Server Actions), o token de admin/cliente — guardado em cookie
+**httpOnly** — é repassado como Bearer **somente no servidor**; o browser nunca
+toca no token.
+
+#### Rodar tudo com Docker (recomendado)
+
+O `docker-compose.yml` da raiz sobe a stack inteira — **MongoDB + API + Front**:
+
+```bash
+docker compose up --build -d                  # mongo + api + web
+docker compose --profile seed run --rm seed   # popula o banco (1x)
+```
+
+- Front: <http://localhost:3000>
+- API + Swagger: <http://localhost:4000/api> · <http://localhost:4000/api/docs>
+- Admin: `/admin/login` — `admin@floraelis.com.br` / `flora2026`
+
+`AUTH_SECRET` é compartilhado entre `api` e `web` (mesmo segredo HS256) e tem um
+default só para dev; em produção, exporte-o antes do `up`. O front fala com a API
+pela rede interna do compose (`API_URL=http://api:4000/api`), nunca pelo browser.
+
+As **imagens de produto enviadas pelo admin** (upload de arquivo) são gravadas em
+`/app/uploads` no container `web` e servidas em `/uploads/*` (mesma origem). Elas
+persistem no volume `uploads-data` entre rebuilds. Em dev (sem Docker) vão para
+`./uploads` (ver `UPLOADS_DIR` no `.env.example`).
+
+Encerrar: `docker compose down` (ou `down -v` para apagar também o volume do Mongo).
+
+#### Rodar sem Docker (dev local)
+
+```bash
+# 1) API (terminal 1) — usa pnpm (corepack enable)
+cd api && cp .env.example .env   # ajuste AUTH_SECRET (>=32 chars)
+docker compose up -d mongo && pnpm install && pnpm seed && pnpm start:dev
+
+# 2) Front (terminal 2) — aponte para a API e use o MESMO AUTH_SECRET
+#    em .env.local:  API_URL=http://localhost:4000/api
+pnpm dev
+```
+
 ---
 
 ## Fluxos principais

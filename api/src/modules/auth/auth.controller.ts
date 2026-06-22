@@ -1,0 +1,48 @@
+import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { CurrentUser } from 'src/common/decorators/current-user.decorator';
+import { Public } from 'src/common/decorators/public.decorator';
+import type { AuthenticatedUser } from 'src/common/roles';
+import { AuthService } from './auth.service';
+import { LoginDto } from './dto/login.dto';
+import { RegisterCustomerDto } from '../customers/dto/register-customer.dto';
+
+// Rate limit mais rígido nas rotas de credenciais (anti força-bruta).
+@ApiTags('auth')
+@Throttle({ default: { limit: 5, ttl: 60_000 } })
+@Controller('auth')
+export class AuthController {
+  constructor(private readonly service: AuthService) {}
+
+  @Post('admin/login')
+  @Public()
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Login do painel administrativo.' })
+  loginAdmin(@Body() dto: LoginDto) {
+    return this.service.loginAdmin(dto);
+  }
+
+  @Post('register')
+  @Public()
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Cadastro de cliente (login opcional na loja).' })
+  register(@Body() dto: RegisterCustomerDto) {
+    return this.service.registerCustomer(dto);
+  }
+
+  @Post('login')
+  @Public()
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Login de cliente.' })
+  loginCustomer(@Body() dto: LoginDto) {
+    return this.service.loginCustomer(dto);
+  }
+
+  @Get('me')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Retorna o usuário do token atual.' })
+  me(@CurrentUser() user: AuthenticatedUser) {
+    return { user };
+  }
+}

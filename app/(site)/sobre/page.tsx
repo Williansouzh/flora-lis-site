@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
 import { SectionHeading } from '@/components/shared/section-heading'
 import { Button } from '@/components/ui/button'
+import { SmartImage } from '@/components/ui/smart-image'
 
 export const metadata: Metadata = {
   title: 'Sobre',
@@ -56,7 +56,7 @@ export default function SobrePage() {
         </div>
 
         <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
-          <Image
+          <SmartImage
             src="/images/sobre.png"
             alt="Florista montando um arranjo no ateliê"
             fill

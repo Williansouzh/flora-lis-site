@@ -1,0 +1,22 @@
+# ---- build stage ----
+FROM node:22-alpine AS builder
+WORKDIR /app
+# Não baixar o binário do mongod (só serve aos testes e2e, não à imagem).
+ENV MONGOMS_DISABLE_POSTINSTALL=1
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm build
+
+# ---- runtime stage ----
+FROM node:22-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Só dependências de produção (sem mongodb-memory-server, etc.).
+RUN pnpm install --prod --frozen-lockfile && pnpm store prune
+COPY --from=builder /app/dist ./dist
+EXPOSE 4000
+CMD ["node", "dist/main.js"]

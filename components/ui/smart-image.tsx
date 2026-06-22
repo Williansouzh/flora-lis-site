@@ -1,0 +1,76 @@
+import Image from 'next/image'
+import { cn } from '@/lib/utils'
+
+/**
+ * Imagem padronizada do projeto (encapsula `next/image`).
+ *
+ * - `alt` é OBRIGATÓRIO (acessibilidade garantida em tempo de compilação).
+ * - Aplica `placeholder="blur"` com um blur rosa-claro padrão, a menos que um
+ *   `blurDataURL` específico seja passado (ou `blur={false}` para desativar).
+ * - Aceita `fill` (container com aspect-ratio) ou `width`/`height` explícitos.
+ *
+ * Uso típico:
+ *   <SmartImage src={url} alt="Buquê" fill sizes="(max-width:768px) 50vw, 25vw" />
+ */
+
+/** Blur genérico padrão: 1x1 PNG rosa-claro (#F7E6EC) em base64. */
+export const DEFAULT_BLUR_DATA_URL =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4/uwNAAWhAsqYlfvrAAAAAElFTkSuQmCC'
+
+type CommonProps = {
+  src: string
+  /** Texto alternativo — obrigatório por acessibilidade. */
+  alt: string
+  className?: string
+  sizes?: string
+  priority?: boolean
+  quality?: number
+  /** Blur específico; se omitido usa o padrão. `false` desativa o blur. */
+  blurDataURL?: string | false
+}
+
+type FillProps = CommonProps & {
+  fill: true
+  width?: never
+  height?: never
+}
+
+type FixedProps = CommonProps & {
+  fill?: false
+  width: number
+  height: number
+}
+
+export type SmartImageProps = FillProps | FixedProps
+
+export function SmartImage({
+  src,
+  alt,
+  className,
+  sizes,
+  priority,
+  quality,
+  blurDataURL,
+  ...rest
+}: SmartImageProps) {
+  const blurProps =
+    blurDataURL === false
+      ? {}
+      : ({
+          placeholder: 'blur' as const,
+          blurDataURL: blurDataURL ?? DEFAULT_BLUR_DATA_URL,
+        })
+
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      sizes={sizes}
+      priority={priority}
+      quality={quality}
+      className={cn(className)}
+      {...blurProps}
+      {...rest}
+    />
+  )
+}

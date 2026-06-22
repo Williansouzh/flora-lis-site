@@ -11,6 +11,7 @@ import { NativeSelect } from '@/components/ui/select'
 import { FieldError } from '@/components/ui/field-error'
 import { productSchema, type ProductFormValues } from '@/lib/validations/product'
 import { CATEGORY_LABELS, PRODUCT_CATEGORIES, type Product } from '@/types/product'
+import { ProductImageField } from './product-image-field'
 
 interface ProductFormProps {
   product?: Product | null
@@ -22,6 +23,8 @@ export function ProductForm({ product, onSubmit, submitting }: ProductFormProps)
   const {
     register,
     handleSubmit,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
@@ -36,6 +39,7 @@ export function ProductForm({ product, onSubmit, submitting }: ProductFormProps)
           discountPrice: product.discountPrice ?? undefined,
           images: product.images,
           stock: product.stock,
+          lowStockThreshold: product.lowStockThreshold ?? 3,
           isActive: product.isActive,
           isFeatured: product.isFeatured,
         }
@@ -44,6 +48,7 @@ export function ProductForm({ product, onSubmit, submitting }: ProductFormProps)
           images: [],
           price: 0,
           stock: 0,
+          lowStockThreshold: 3,
           isActive: true,
           isFeatured: false,
         },
@@ -94,6 +99,18 @@ export function ProductForm({ product, onSubmit, submitting }: ProductFormProps)
 
       <div className="grid grid-cols-2 gap-4">
         <div>
+          <Label htmlFor="lowStockThreshold">Alerta de estoque baixo (≤)</Label>
+          <Input
+            id="lowStockThreshold"
+            type="number"
+            {...register('lowStockThreshold', { valueAsNumber: true })}
+          />
+          <FieldError message={errors.lowStockThreshold?.message} />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
           <Label htmlFor="price">Preço (centavos)</Label>
           <Input
             id="price"
@@ -115,15 +132,13 @@ export function ProductForm({ product, onSubmit, submitting }: ProductFormProps)
         </div>
       </div>
 
-      <div>
-        <Label htmlFor="images">Imagem (URL)</Label>
-        <Input
-          id="images"
-          placeholder="/images/products/exemplo.png"
-          {...register('images.0')}
-        />
-        <FieldError message={errors.images?.message} />
-      </div>
+      <ProductImageField
+        value={watch('images')?.[0]}
+        onChange={(url) =>
+          setValue('images', url ? [url] : [], { shouldValidate: true })
+        }
+        error={errors.images?.message}
+      />
 
       <div className="flex gap-6">
         <label className="flex items-center gap-2 text-sm">

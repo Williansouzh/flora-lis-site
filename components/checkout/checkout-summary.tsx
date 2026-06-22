@@ -1,6 +1,6 @@
 'use client'
 
-import Image from 'next/image'
+import { SmartImage } from '@/components/ui/smart-image'
 import { selectSubtotal, useCartStore } from '@/store/cart-store'
 import { formatCurrency } from '@/lib/utils/format'
 
@@ -18,7 +18,7 @@ export function CheckoutSummary() {
         {items.map((item) => (
           <li key={item.productId} className="flex items-center gap-3">
             <div className="relative size-14 shrink-0 overflow-hidden rounded-md bg-rosa-claro">
-              <Image src={item.image} alt={item.name} fill className="object-cover" sizes="56px" />
+              <SmartImage src={item.image} alt={item.name} fill className="object-cover" sizes="56px" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-foreground">{item.name}</p>

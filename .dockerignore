@@ -1,0 +1,14 @@
+node_modules
+.next
+coverage
+uploads
+api
+.git
+*.log
+.env
+.env.local
+Dockerfile
+.dockerignore
+README.md
+BACKEND_PLAN.md
+tsconfig.tsbuildinfo

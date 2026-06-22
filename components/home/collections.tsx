@@ -1,6 +1,6 @@
-import Image from "next/image"
 import Link from "next/link"
 import { SectionHeading } from "@/components/shared/section-heading"
+import { SmartImage } from "@/components/ui/smart-image"
 
 const COLLECTIONS = [
   {
@@ -41,7 +41,7 @@ export function Collections() {
               href={c.href}
               className="group relative aspect-square overflow-hidden rounded-xl"
             >
-              <Image
+              <SmartImage
                 src={c.image || "/placeholder.svg"}
                 alt={c.label}
                 fill

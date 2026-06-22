@@ -1,8 +1,8 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { CalendarDays, MapPin, Users } from 'lucide-react'
+import { SmartImage } from '@/components/ui/smart-image'
 import { eventRepository } from '@/lib/repositories'
 import { formatCurrency, formatDate } from '@/lib/utils/format'
 import { EventRegistrationForm } from '@/components/events/event-registration-form'
@@ -48,7 +48,7 @@ export default async function EventDetailPage({
       <div className="mt-6 grid gap-10 lg:grid-cols-[1.4fr_1fr]">
         <div>
           <div className="relative aspect-[3/2] overflow-hidden rounded-2xl bg-muted">
-            <Image
+            <SmartImage
               src={event.image || '/placeholder.svg'}
               alt={event.title}
               fill

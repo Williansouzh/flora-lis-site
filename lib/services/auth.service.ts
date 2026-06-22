@@ -1,53 +1,50 @@
 import 'server-only'
-import bcrypt from 'bcryptjs'
 import { cookies } from 'next/headers'
-import { userRepository } from '@/lib/repositories'
-import type { SafeAdminUser, SessionPayload } from '@/types/user'
-import { SESSION_COOKIE, signSession, verifySession } from './session'
+import { apiFetch, ApiError } from '@/lib/api/client'
+import type { SessionPayload } from '@/types/user'
+import { SESSION_COOKIE, verifySession } from './session'
 
 /**
- * Regras de negócio de autenticação do admin.
- *
- * Decisão de arquitetura: usamos JWT em cookie httpOnly (via `jose`) em vez de
- * NextAuth. Justificativa: sem banco de dados nesta fase, o fluxo de
- * credentials é trivial; `jose` é compatível com Edge (middleware) e nos dá
- * controle total sobre o cookie e o payload, com menos dependências e
- * configuração. A troca para NextAuth no futuro fica isolada nesta camada.
+ * Autenticação do admin. A validação de credenciais e a emissão do JWT são
+ * feitas pela API NestJS; aqui apenas guardamos o token no cookie httpOnly
+ * `flora_session` (mesmo segredo HS256, então o `proxy.ts` o valida no Edge).
  */
 
-/** Valida e-mail/senha contra o repositório. Retorna a versão segura do user. */
-export async function authenticate(
-  email: string,
-  password: string,
-): Promise<SafeAdminUser | null> {
-  const user = await userRepository.findByEmail(email)
-  if (!user) return null
+const SESSION_MAX_AGE = 60 * 60 * 8 // 8h (igual à expiração do token de admin)
 
-  const valid = await bcrypt.compare(password, user.passwordHash)
-  if (!valid) return null
-
-  // Nunca retornamos o passwordHash.
-  const { passwordHash: _hash, ...safe } = user
-  return safe
+interface LoginResponse {
+  accessToken: string
+  user: { id: string; name: string; email: string; role: string }
 }
 
-/** Cria a sessão e grava o cookie httpOnly. */
-export async function createUserSession(user: SafeAdminUser): Promise<void> {
-  const payload: SessionPayload = {
-    sub: user.id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
+/**
+ * Faz login na API e grava o cookie de sessão. Retorna `true` em caso de
+ * sucesso, `false` para credenciais inválidas.
+ */
+export async function loginAdmin(
+  email: string,
+  password: string,
+): Promise<boolean> {
+  let data: LoginResponse
+  try {
+    data = await apiFetch<LoginResponse>('/auth/admin/login', {
+      method: 'POST',
+      body: { email, password },
+    })
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) return false
+    throw err
   }
-  const token = await signSession(payload)
+
   const cookieStore = await cookies()
-  cookieStore.set(SESSION_COOKIE, token, {
+  cookieStore.set(SESSION_COOKIE, data.accessToken, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
-    maxAge: 60 * 60 * 8,
+    maxAge: SESSION_MAX_AGE,
   })
+  return true
 }
 
 export async function destroySession(): Promise<void> {
@@ -62,7 +59,7 @@ export async function getCurrentSession(): Promise<SessionPayload | null> {
   return verifySession(token)
 }
 
-/** Qualquer usuário autenticado (master ou gerente) tem acesso ao admin. */
+/** Qualquer admin autenticado (master ou gerente) tem acesso ao painel. */
 export async function requireAdminSession(): Promise<SessionPayload | null> {
   const session = await getCurrentSession()
   if (!session) return null

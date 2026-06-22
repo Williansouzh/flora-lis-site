@@ -1,6 +1,6 @@
-import Image from "next/image"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { SmartImage } from "@/components/ui/smart-image"
 
 export function Hero() {
   return (
@@ -28,7 +28,7 @@ export function Hero() {
         </div>
 
         <div className="relative aspect-[4/5] overflow-hidden rounded-xl shadow-lg md:aspect-[3/4]">
-          <Image
+          <SmartImage
             src="/images/hero.png"
             alt="Atelier da Flora & Lis repleto de arranjos florais românticos"
             fill

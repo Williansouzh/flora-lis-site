@@ -1,10 +1,15 @@
 import { NextResponse } from 'next/server'
 import { createOrderSchema } from '@/lib/validations/checkout'
-import { createOrder, OrderError } from '@/lib/services/order.service'
+import { apiFetch, ApiError } from '@/lib/api/client'
 import { orderRepository } from '@/lib/repositories'
 import { requireAdminSession } from '@/lib/services/auth.service'
+import type { Order } from '@/types/order'
 
-/** Cria um novo pedido (público — usado pelo checkout). */
+/**
+ * Checkout (público). Valida o payload e encaminha para a API, que recalcula
+ * os preços a partir do catálogo. Se houver sessão de cliente (cookie), o
+ * pedido é vinculado à conta — o `apiFetch` repassa o token automaticamente.
+ */
 export async function POST(request: Request) {
   let body: unknown
   try {
@@ -21,14 +26,24 @@ export async function POST(request: Request) {
     )
   }
 
+  const { items, ...rest } = parsed.data
   try {
-    const order = await createOrder(parsed.data)
+    const { order } = await apiFetch<{ order: Order }>('/orders', {
+      method: 'POST',
+      auth: 'customer',
+      body: {
+        ...rest,
+        // A API recalcula o preço: só produto e quantidade são confiáveis.
+        items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+      },
+    })
     return NextResponse.json({ order }, { status: 201 })
   } catch (error) {
-    if (error instanceof OrderError) {
-      return NextResponse.json({ error: error.message }, { status: 409 })
+    if (error instanceof ApiError) {
+      const status = error.status === 401 ? 409 : error.status
+      return NextResponse.json({ error: error.message }, { status })
     }
-    console.log('[v0] Erro ao criar pedido:', error)
+    console.error('Erro ao criar pedido:', error)
     return NextResponse.json(
       { error: 'Não foi possível criar o pedido.' },
       { status: 500 },

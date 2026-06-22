@@ -1,0 +1,14 @@
+# Configurações do pnpm (a partir do pnpm 11, settings ficam aqui em vez de no
+# campo "pnpm" do package.json).
+overrides:
+  hono: 4.12.25
+
+# Desativa o gate de "idade mínima de release" do pnpm 11 (default ~24h), que
+# bloqueava dependências legítimas recém-publicadas (ex.: react-hook-form).
+minimumReleaseAge: 0
+
+# Decisão explícita sobre scripts de build (sharp não é usado — imagens são
+# `unoptimized`; msw é transitiva e não necessária em runtime).
+allowBuilds:
+  msw: false
+  sharp: false

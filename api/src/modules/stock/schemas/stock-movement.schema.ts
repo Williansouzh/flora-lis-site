@@ -1,0 +1,50 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { HydratedDocument, Types } from 'mongoose';
+import { baseToJSON } from 'src/common/schema.helpers';
+
+export const STOCK_MOVEMENT_TYPES = [
+  'venda', // saída por pedido
+  'entrada', // reposição/compra
+  'ajuste', // correção manual (±)
+  'perda', // descarte/quebra (flores murcham)
+] as const;
+export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
+
+export type StockMovementDocument = HydratedDocument<StockMovement>;
+
+/**
+ * Registro imutável de cada alteração de estoque (ledger). Em vez de só mutar
+ * `Product.stock`, toda mudança vira um movimento auditável — quem fez, quando,
+ * por quê e qual foi o saldo resultante.
+ */
+@Schema({ timestamps: { createdAt: true, updatedAt: false }, toJSON: baseToJSON })
+export class StockMovement {
+  @Prop({ type: Types.ObjectId, ref: 'Product', required: true, index: true })
+  productId: Types.ObjectId;
+
+  @Prop({ required: true })
+  productName: string;
+
+  @Prop({ required: true, enum: STOCK_MOVEMENT_TYPES, index: true })
+  type: StockMovementType;
+
+  /** Variação aplicada ao estoque (negativa em venda/perda). */
+  @Prop({ required: true })
+  delta: number;
+
+  /** Estoque resultante após o movimento (para auditoria). */
+  @Prop({ required: true })
+  resultingStock: number;
+
+  @Prop({ default: '' })
+  note: string;
+
+  /** Nome do responsável (admin) ou "sistema" (vendas automáticas). */
+  @Prop({ default: 'sistema' })
+  by: string;
+
+  @Prop({ type: Types.ObjectId, ref: 'Order', default: null })
+  orderId: Types.ObjectId | null;
+}
+
+export const StockMovementSchema = SchemaFactory.createForClass(StockMovement);
