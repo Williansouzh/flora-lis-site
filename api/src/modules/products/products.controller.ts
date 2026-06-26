@@ -31,6 +31,15 @@ export class ProductsController {
     return { products };
   }
 
+  @Get('manage')
+  @Roles(...ADMIN_ROLES)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Lista produtos para o painel (inclui custo).' })
+  async findAllManaged() {
+    const products = await this.service.findAllManaged();
+    return { products };
+  }
+
   @Get(':slug')
   @Public()
   @ApiOperation({ summary: 'Busca um produto pelo slug.' })

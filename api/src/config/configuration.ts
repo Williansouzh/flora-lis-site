@@ -12,6 +12,10 @@ export interface AppConfig {
   corsOrigin: string;
   seedAdminEmail: string;
   seedAdminPassword: string;
+  pixKey: string;
+  pixMerchantName: string;
+  pixMerchantCity: string;
+  giftCardPrice: number;
 }
 
 export default (): AppConfig => ({
@@ -24,4 +28,8 @@ export default (): AppConfig => ({
   corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:3000',
   seedAdminEmail: process.env.SEED_ADMIN_EMAIL ?? 'admin@floraelis.com.br',
   seedAdminPassword: process.env.SEED_ADMIN_PASSWORD ?? 'flora2026',
+  pixKey: process.env.PIX_KEY ?? 'contato@floraelis.com.br',
+  pixMerchantName: process.env.PIX_MERCHANT_NAME ?? 'Flora e Lis',
+  pixMerchantCity: process.env.PIX_MERCHANT_CITY ?? 'SAO PAULO',
+  giftCardPrice: parseInt(process.env.GIFT_CARD_PRICE ?? '590', 10),
 });

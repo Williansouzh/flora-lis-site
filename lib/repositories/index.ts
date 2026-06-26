@@ -1,6 +1,9 @@
 import { ApiProductRepository } from './product.repository.api'
 import { ApiEventRepository } from './event.repository.api'
 import { ApiOrderRepository } from './order.repository.api'
+import { ApiMetricsRepository } from './metrics.repository.api'
+import { ApiPickupPointRepository } from './pickup-point.repository.api'
+import { ApiSettingsRepository } from './settings.repository.api'
 import type {
   IEventRepository,
   IOrderRepository,
@@ -21,3 +24,6 @@ import type {
 export const productRepository: IProductRepository = new ApiProductRepository()
 export const eventRepository: IEventRepository = new ApiEventRepository()
 export const orderRepository: IOrderRepository = new ApiOrderRepository()
+export const metricsRepository = new ApiMetricsRepository()
+export const pickupPointRepository = new ApiPickupPointRepository()
+export const settingsRepository = new ApiSettingsRepository()

@@ -1,6 +1,13 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBooleanString, IsEnum, IsOptional, IsString } from 'class-validator';
+import {
+  IsBooleanString,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  Min,
+} from 'class-validator';
 import { PRODUCT_CATEGORIES, ProductCategory } from '../schemas/product.schema';
 
 /** Filtros da listagem pública/admin de produtos. */
@@ -25,4 +32,18 @@ export class QueryProductDto {
   @IsOptional()
   @IsBooleanString()
   onlyFeatured?: string;
+
+  @ApiPropertyOptional({ description: 'Página da listagem paginada.', default: 1 })
+  @IsOptional()
+  @Transform(({ value }) => (value == null ? value : Number(value)))
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ description: 'Itens por página.', default: 20 })
+  @IsOptional()
+  @Transform(({ value }) => (value == null ? value : Number(value)))
+  @IsInt()
+  @Min(1)
+  limit?: number;
 }

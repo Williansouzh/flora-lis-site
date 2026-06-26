@@ -1,8 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import useSWR from 'swr'
+import { Search } from 'lucide-react'
 import { NativeSelect } from '@/components/ui/select'
+import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { formatCurrency, formatDateTime } from '@/lib/utils/format'
 import {
@@ -29,6 +31,17 @@ export function OrdersManager({ initial }: { initial: Order[] }) {
   })
   const orders = data?.orders ?? []
   const [expanded, setExpanded] = useState<string | null>(null)
+  const [statusFilter, setStatusFilter] = useState<OrderStatus | 'todos'>('todos')
+  const [search, setSearch] = useState('')
+
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase()
+    return orders.filter(
+      (o) =>
+        (statusFilter === 'todos' || o.status === statusFilter) &&
+        (term === '' || o.customerName.toLowerCase().includes(term)),
+    )
+  }, [orders, statusFilter, search])
 
   async function updateStatus(id: string, status: OrderStatus) {
     await fetch(`/api/orders/${id}/status`, {
@@ -43,16 +56,46 @@ export function OrdersManager({ initial }: { initial: Order[] }) {
     <div className="space-y-6">
       <header>
         <h1 className="font-heading text-3xl text-bordo">Pedidos</h1>
-        <p className="text-texto-suave">{orders.length} pedido(s) no total.</p>
+        <p className="text-texto-suave">
+          {filtered.length} de {orders.length} pedido(s).
+        </p>
       </header>
 
-      {orders.length === 0 ? (
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-48">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-texto-suave" />
+          <Input
+            aria-label="Buscar por cliente"
+            placeholder="Buscar por cliente…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <NativeSelect
+          aria-label="Filtrar por status"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as OrderStatus | 'todos')}
+          className="w-48"
+        >
+          <option value="todos">Todos os status</option>
+          {ORDER_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {ORDER_STATUS_LABELS[s]}
+            </option>
+          ))}
+        </NativeSelect>
+      </div>
+
+      {filtered.length === 0 ? (
         <p className="rounded-xl border border-border bg-background px-5 py-12 text-center text-texto-suave">
-          Nenhum pedido recebido ainda.
+          {orders.length === 0
+            ? 'Nenhum pedido recebido ainda.'
+            : 'Nenhum pedido encontrado para o filtro.'}
         </p>
       ) : (
         <div className="space-y-3">
-          {orders.map((order) => (
+          {filtered.map((order) => (
             <div
               key={order.id}
               className="rounded-xl border border-border bg-background"
@@ -113,22 +156,41 @@ export function OrdersManager({ initial }: { initial: Order[] }) {
                       </ul>
                     </div>
                     <div>
-                      <p className="mb-1 font-medium text-foreground">Entrega</p>
-                      <address className="not-italic text-texto-suave">
-                        {order.address.recipientName}
-                        <br />
-                        {order.address.street}, {order.address.number}
-                        {order.address.complement
-                          ? ` — ${order.address.complement}`
-                          : ''}
-                        <br />
-                        {order.address.neighborhood} · {order.address.city}/
-                        {order.address.state}
-                        <br />
-                        CEP {order.address.zipCode}
-                        <br />
-                        Tel: {order.customerPhone}
-                      </address>
+                      <p className="mb-1 font-medium text-foreground">
+                        {order.deliveryMethod === 'retirada' ? 'Retirada' : 'Entrega'}
+                      </p>
+                      {order.deliveryMethod === 'retirada' && order.pickupPoint ? (
+                        <address className="not-italic text-texto-suave">
+                          {order.pickupPoint.name}
+                          <br />
+                          {order.pickupPoint.address}
+                          <br />
+                          Tel: {order.customerPhone}
+                        </address>
+                      ) : order.address ? (
+                        <address className="not-italic text-texto-suave">
+                          {order.address.recipientName}
+                          <br />
+                          {order.address.street}, {order.address.number}
+                          {order.address.complement
+                            ? ` — ${order.address.complement}`
+                            : ''}
+                          <br />
+                          {order.address.neighborhood} · {order.address.city}/
+                          {order.address.state}
+                          <br />
+                          CEP {order.address.zipCode}
+                          <br />
+                          Tel: {order.customerPhone}
+                        </address>
+                      ) : null}
+                      {order.giftCard?.message && (
+                        <p className="mt-2 rounded-md bg-creme/60 px-2 py-1.5 text-xs text-texto-suave">
+                          🎁 Cartão: “{order.giftCard.message}”
+                          {order.giftCard.to ? ` — para ${order.giftCard.to}` : ''}
+                          {order.giftCard.from ? `, de ${order.giftCard.from}` : ''}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>

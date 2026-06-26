@@ -1,0 +1,86 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { Plus, Check } from 'lucide-react'
+import { SmartImage } from '@/components/ui/smart-image'
+import { useCartStore } from '@/store/cart-store'
+import { formatCurrency } from '@/lib/utils/format'
+import type { Product } from '@/types/product'
+
+/**
+ * Sugestões de produtos no checkout (cross-sell). Mostra itens em destaque que
+ * ainda não estão no carrinho, com adição em um clique para aumentar o ticket.
+ */
+export function CheckoutUpsell({ products }: { products: Product[] }) {
+  const items = useCartStore((s) => s.items)
+  const addItem = useCartStore((s) => s.addItem)
+
+  const inCart = useMemo(
+    () => new Set(items.map((i) => i.productId)),
+    [items],
+  )
+  const suggestions = products
+    .filter((p) => p.stock > 0 && !inCart.has(p.id))
+    .slice(0, 3)
+
+  if (suggestions.length === 0) return null
+
+  return (
+    <section className="rounded-xl border border-border bg-card p-6">
+      <h2 className="font-serif text-xl text-vinho">Adicione um toque especial</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Complementos que combinam com o seu pedido.
+      </p>
+      <ul className="mt-4 flex flex-col gap-3">
+        {suggestions.map((product) => (
+          <SuggestionRow key={product.id} product={product} onAdd={addItem} />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function SuggestionRow({
+  product,
+  onAdd,
+}: {
+  product: Product
+  onAdd: ReturnType<typeof useCartStore.getState>['addItem']
+}) {
+  const [added, setAdded] = useState(false)
+  const price = product.discountPrice ?? product.price
+
+  function handleAdd() {
+    onAdd({
+      productId: product.id,
+      slug: product.slug,
+      name: product.name,
+      image: product.images[0] ?? '',
+      unitPrice: price,
+      stock: product.stock,
+    })
+    setAdded(true)
+    setTimeout(() => setAdded(false), 1500)
+  }
+
+  return (
+    <li className="flex items-center gap-3">
+      <div className="relative size-14 shrink-0 overflow-hidden rounded-md bg-rosa-claro">
+        <SmartImage src={product.images[0] ?? ''} alt={product.name} fill className="object-cover" sizes="56px" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-foreground">{product.name}</p>
+        <p className="text-xs text-muted-foreground">{formatCurrency(price)}</p>
+      </div>
+      <button
+        type="button"
+        onClick={handleAdd}
+        aria-label={`Adicionar ${product.name} ao carrinho`}
+        className="inline-flex items-center gap-1 rounded-full border border-vinho px-3 py-1.5 text-xs font-medium text-vinho transition-colors hover:bg-vinho hover:text-primary-foreground"
+      >
+        {added ? <Check className="size-3.5" /> : <Plus className="size-3.5" />}
+        {added ? 'Adicionado' : 'Adicionar'}
+      </button>
+    </li>
+  )
+}

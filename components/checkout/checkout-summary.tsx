@@ -2,14 +2,18 @@
 
 import { SmartImage } from '@/components/ui/smart-image'
 import { selectSubtotal, useCartStore } from '@/store/cart-store'
+import { useCheckoutUiStore } from '@/store/checkout-ui-store'
 import { formatCurrency } from '@/lib/utils/format'
 
 export function CheckoutSummary() {
   const items = useCartStore((s) => s.items)
-  // unitPrice já é o preço efetivo (com desconto), então subtotal === total aqui.
-  const total = useCartStore(selectSubtotal)
-  const subtotal = total
+  const giftCardEnabled = useCheckoutUiStore((s) => s.giftCardEnabled)
+  const giftCardPrice = useCheckoutUiStore((s) => s.giftCardPrice)
+  // unitPrice já é o preço efetivo (com desconto), então subtotal === itens.
+  const subtotal = useCartStore(selectSubtotal)
   const discount = 0
+  const giftCardFee = giftCardEnabled ? giftCardPrice : 0
+  const total = subtotal + giftCardFee
 
   return (
     <aside className="rounded-xl border border-border bg-card p-6">
@@ -45,6 +49,12 @@ export function CheckoutSummary() {
           <div className="flex justify-between text-dourado">
             <dt>Descontos</dt>
             <dd>- {formatCurrency(discount)}</dd>
+          </div>
+        )}
+        {giftCardFee > 0 && (
+          <div className="flex justify-between text-muted-foreground">
+            <dt>Cartão com mensagem</dt>
+            <dd>{formatCurrency(giftCardFee)}</dd>
           </div>
         )}
         <div className="flex justify-between border-t border-border pt-2 text-base font-semibold text-foreground">

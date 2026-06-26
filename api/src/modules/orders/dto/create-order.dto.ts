@@ -2,14 +2,18 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
   Matches,
+  MaxLength,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { DELIVERY_METHODS, type DeliveryMethod } from '../schemas/order.schema';
 
 const PHONE_REGEX = /^\(?\d{2}\)?\s?\d{4,5}-?\d{4}$/;
 const CEP_REGEX = /^\d{5}-?\d{3}$/;
@@ -72,6 +76,26 @@ export class AddressDto {
   deliveryNotes?: string;
 }
 
+export class GiftCardDto {
+  @ApiProperty({ example: 'Feliz aniversário! Com amor.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(300)
+  message: string;
+
+  @ApiPropertyOptional({ example: 'João' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  from?: string;
+
+  @ApiPropertyOptional({ example: 'Maria' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  to?: string;
+}
+
 /**
  * Payload do checkout. NOTA: o cliente NÃO envia preços — o servidor recalcula
  * tudo a partir do catálogo. Só o produto e a quantidade são aceitos.
@@ -91,10 +115,30 @@ export class CreateOrderDto {
   @IsString()
   deliveryDate?: string;
 
-  @ApiProperty({ type: AddressDto })
+  @ApiPropertyOptional({ enum: DELIVERY_METHODS, default: 'entrega' })
+  @IsOptional()
+  @IsIn(DELIVERY_METHODS)
+  deliveryMethod?: DeliveryMethod;
+
+  // Endereço só é exigido (e validado) na entrega.
+  @ApiPropertyOptional({ type: AddressDto })
+  @ValidateIf((o: CreateOrderDto) => o.deliveryMethod !== 'retirada')
   @ValidateNested()
   @Type(() => AddressDto)
-  address: AddressDto;
+  address?: AddressDto;
+
+  // Ponto de retirada só é exigido na retirada.
+  @ApiPropertyOptional()
+  @ValidateIf((o: CreateOrderDto) => o.deliveryMethod === 'retirada')
+  @IsString()
+  @MinLength(1, { message: 'Selecione o ponto de retirada.' })
+  pickupPointId?: string;
+
+  @ApiPropertyOptional({ type: GiftCardDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => GiftCardDto)
+  giftCard?: GiftCardDto;
 
   @ApiProperty({ type: [OrderItemDto] })
   @ValidateNested({ each: true })

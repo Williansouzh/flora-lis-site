@@ -1,60 +1,154 @@
-import { CalendarDays, Package, ShoppingBag, TrendingUp } from 'lucide-react'
+import type { ComponentType } from 'react'
 import {
-  eventRepository,
-  orderRepository,
-  productRepository,
-} from '@/lib/repositories'
+  AlertTriangle,
+  CalendarClock,
+  Package,
+  PiggyBank,
+  ShoppingBag,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react'
+import { metricsRepository, orderRepository } from '@/lib/repositories'
 import { formatCurrency } from '@/lib/utils/format'
-import { ORDER_STATUS_LABELS } from '@/types/order'
+import { ORDER_STATUS_LABELS, type OrderStatus } from '@/types/order'
+import type { StockMetrics } from '@/types/metrics'
 
 export const dynamic = 'force-dynamic'
 
+const MOVEMENT_META: { key: keyof StockMetrics['movements']; label: string; color: string }[] = [
+  { key: 'entrada', label: 'Entradas', color: 'bg-rosa-suave' },
+  { key: 'venda', label: 'Vendas', color: 'bg-dourado' },
+  { key: 'ajuste', label: 'Ajustes', color: 'bg-vinho' },
+  { key: 'perda', label: 'Perdas', color: 'bg-texto-suave' },
+]
+
 export default async function DashboardPage() {
-  const [products, events, orders] = await Promise.all([
-    productRepository.findAll(),
-    eventRepository.findAll(true),
+  const [metrics, orders] = await Promise.all([
+    metricsRepository.getOverview(30),
     orderRepository.findAll(),
   ])
 
-  const revenue = orders
-    .filter((o) => o.status !== 'cancelado')
-    .reduce((sum, o) => sum + o.total, 0)
+  const { sales, inventory, expiring, movements, ordersByStatus } = metrics
+  const recent = orders.slice(0, 6)
+  const maxMovement = Math.max(1, ...MOVEMENT_META.map((m) => movements[m.key]))
 
-  const stats = [
+  const primary = [
     {
-      label: 'Faturamento',
-      value: formatCurrency(revenue),
+      label: 'Faturamento (30d)',
+      value: formatCurrency(sales.revenue),
       icon: TrendingUp,
+      hint: `${sales.orders} pedido(s)`,
     },
-    { label: 'Pedidos', value: String(orders.length), icon: ShoppingBag },
-    { label: 'Produtos', value: String(products.length), icon: Package },
-    { label: 'Eventos', value: String(events.length), icon: CalendarDays },
+    {
+      label: 'Lucro estimado (30d)',
+      value: formatCurrency(sales.profit),
+      icon: PiggyBank,
+      hint: `margem ${Math.round(sales.margin * 100)}%`,
+    },
+    {
+      label: 'Perdas (30d)',
+      value: `${movements.perda} un.`,
+      icon: TrendingDown,
+      hint: `${movements.venda} vendidas`,
+    },
+    {
+      label: 'A vencer (7d)',
+      value: `${expiring.units} un.`,
+      icon: CalendarClock,
+      hint: `${expiring.lots} lote(s)`,
+    },
   ]
 
-  const recent = orders.slice(0, 6)
+  const inventoryCards = [
+    {
+      label: 'Estoque a custo',
+      value: formatCurrency(inventory.valuationCost),
+      icon: Wallet,
+      hint: `${inventory.units} un. em ${inventory.products} produtos`,
+    },
+    {
+      label: 'Estoque a preço de venda',
+      value: formatCurrency(inventory.valuationRetail),
+      icon: Package,
+      hint: 'potencial de faturamento',
+    },
+    {
+      label: 'Ruptura',
+      value: `${inventory.outOfStock} esgotado(s)`,
+      icon: AlertTriangle,
+      hint: `${inventory.lowStock} com estoque baixo`,
+    },
+    {
+      label: 'Pedidos (30d)',
+      value: String(sales.orders),
+      icon: ShoppingBag,
+      hint: formatCurrency(sales.cogs) + ' em custo',
+    },
+  ]
 
   return (
     <div className="space-y-8">
       <header>
         <h1 className="font-heading text-3xl text-bordo">Visão geral</h1>
-        <p className="text-texto-suave">
-          Acompanhe os números da floricultura em tempo real.
-        </p>
+        <p className="text-texto-suave">Indicadores dos últimos 30 dias.</p>
       </header>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {stats.map(({ label, value, icon: Icon }) => (
-          <div
-            key={label}
-            className="rounded-xl border border-border bg-background p-5"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-texto-suave">{label}</span>
-              <Icon className="size-4 text-dourado" />
-            </div>
-            <p className="mt-2 font-heading text-2xl text-foreground">{value}</p>
-          </div>
+        {primary.map((s) => (
+          <StatCard key={s.label} {...s} />
         ))}
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {inventoryCards.map((s) => (
+          <StatCard key={s.label} {...s} />
+        ))}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-xl border border-border bg-background p-5">
+          <h2 className="font-heading text-xl text-foreground">
+            Movimentações de estoque (30d)
+          </h2>
+          <ul className="mt-4 space-y-3">
+            {MOVEMENT_META.map((m) => (
+              <li key={m.key}>
+                <div className="mb-1 flex items-center justify-between text-sm">
+                  <span className="text-texto-suave">{m.label}</span>
+                  <span className="font-medium text-foreground">
+                    {movements[m.key]} un.
+                  </span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-creme">
+                  <div
+                    className={`h-full rounded-full ${m.color}`}
+                    style={{ width: `${(movements[m.key] / maxMovement) * 100}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="rounded-xl border border-border bg-background p-5">
+          <h2 className="font-heading text-xl text-foreground">Pedidos por status</h2>
+          <ul className="mt-4 space-y-2">
+            {(Object.keys(ORDER_STATUS_LABELS) as OrderStatus[]).map((status) => (
+              <li
+                key={status}
+                className="flex items-center justify-between text-sm"
+              >
+                <span className="text-texto-suave">
+                  {ORDER_STATUS_LABELS[status]}
+                </span>
+                <span className="font-medium text-foreground">
+                  {ordersByStatus[status] ?? 0}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
 
       <section className="rounded-xl border border-border bg-background">
@@ -89,6 +183,29 @@ export default async function DashboardPage() {
           </ul>
         )}
       </section>
+    </div>
+  )
+}
+
+function StatCard({
+  label,
+  value,
+  icon: Icon,
+  hint,
+}: {
+  label: string
+  value: string
+  icon: ComponentType<{ className?: string }>
+  hint?: string
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-background p-5">
+      <div className="flex items-center justify-between">
+        <span className="text-sm text-texto-suave">{label}</span>
+        <Icon className="size-4 text-dourado" />
+      </div>
+      <p className="mt-2 font-heading text-2xl text-foreground">{value}</p>
+      {hint && <p className="mt-1 text-xs text-texto-suave">{hint}</p>}
     </div>
   )
 }

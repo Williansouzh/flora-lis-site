@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { FieldError } from '@/components/ui/field-error'
+import { ProductImageField } from '@/components/admin/product-image-field'
 import { eventSchema, type EventFormValues } from '@/lib/validations/event'
 import type { FloriEvent } from '@/types/event'
 
@@ -21,6 +22,8 @@ export function EventForm({ event, onSubmit, submitting }: EventFormProps) {
   const {
     register,
     handleSubmit,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<EventFormValues>({
     resolver: zodResolver(eventSchema),
@@ -100,11 +103,11 @@ export function EventForm({ event, onSubmit, submitting }: EventFormProps) {
         </div>
       </div>
 
-      <div>
-        <Label htmlFor="image">Imagem (URL)</Label>
-        <Input id="image" {...register('image')} />
-        <FieldError message={errors.image?.message} />
-      </div>
+      <ProductImageField
+        value={watch('image')}
+        onChange={(url) => setValue('image', url, { shouldValidate: true })}
+        error={errors.image?.message}
+      />
 
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" {...register('isActive')} className="size-4" />

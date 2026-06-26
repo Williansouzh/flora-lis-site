@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 
 export function OrderConfirmation({ order, pix }: { order: Order; pix: PixInfo }) {
   const clear = useCartStore((s) => s.clear)
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<'brcode' | 'key' | null>(null)
 
   // O pedido já foi persistido no servidor; limpamos o carrinho local uma vez.
   useEffect(() => {
@@ -28,13 +28,13 @@ export function OrderConfirmation({ order, pix }: { order: Order; pix: PixInfo }
     }
   }
 
-  async function copyKey() {
+  async function copy(value: string, which: 'brcode' | 'key') {
     try {
-      await navigator.clipboard.writeText(pix.key)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      await navigator.clipboard.writeText(value)
+      setCopied(which)
+      setTimeout(() => setCopied(null), 2000)
     } catch {
-      setCopied(false)
+      setCopied(null)
     }
   }
 
@@ -56,14 +56,36 @@ export function OrderConfirmation({ order, pix }: { order: Order; pix: PixInfo }
         <p className="mt-1 text-sm text-muted-foreground">
           Favorecido: {pix.receiverName}
         </p>
+
+        {order.pixCode ? (
+          <div className="mt-4 rounded-lg bg-rosa-claro/60 px-4 py-3">
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">
+              Pix copia e cola (valor já incluso)
+            </p>
+            <p className="mt-1 line-clamp-2 break-all font-mono text-xs text-foreground">
+              {order.pixCode}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              onClick={() => copy(order.pixCode as string, 'brcode')}
+            >
+              {copied === 'brcode' ? <Check className="size-4" /> : <Copy className="size-4" />}
+              {copied === 'brcode' ? 'Copiado' : 'Copiar código Pix'}
+            </Button>
+          </div>
+        ) : null}
+
         <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-rosa-claro/60 px-4 py-3">
           <div className="min-w-0">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">Chave Pix</p>
             <p className="truncate font-mono text-sm text-foreground">{pix.key}</p>
           </div>
-          <Button type="button" variant="outline" size="sm" onClick={copyKey}>
-            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-            {copied ? 'Copiado' : 'Copiar'}
+          <Button type="button" variant="outline" size="sm" onClick={() => copy(pix.key, 'key')}>
+            {copied === 'key' ? <Check className="size-4" /> : <Copy className="size-4" />}
+            {copied === 'key' ? 'Copiado' : 'Copiar'}
           </Button>
         </div>
         <div className="mt-4 flex items-center justify-between border-t border-border pt-4">

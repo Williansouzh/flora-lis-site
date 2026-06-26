@@ -4,9 +4,22 @@ E-commerce romântico de floricultura com vitrine pública, carrinho, checkout c
 Pix + WhatsApp, página de eventos/workshops e um painel administrativo completo.
 
 Construído com **Next.js 16 (App Router)**, **React 19**, **TypeScript**,
-**Tailwind CSS v4** e **Zustand**. Os dados hoje vivem em uma camada de
-repositórios em memória, projetada para ser trocada por **MongoDB** sem alterar
-a interface das telas.
+**Tailwind CSS v4** e **Zustand** no front, e uma API **NestJS 11 + MongoDB
+(Mongoose)** no backend. O front fala com a API por uma camada de repositórios
+(BFF), então trocar a fonte de dados não exige mudar nenhuma tela.
+
+> Arquitetura, domínios e decisões de design: **[ARCHITECTURE.md](ARCHITECTURE.md)**.
+
+### Funcionalidades de gestão
+
+- **Estoque auditável**: ledger imutável de movimentos (entrada/venda/ajuste/perda).
+- **Perecibilidade (FEFO)**: lotes com validade, consumo do que vence primeiro e
+  alerta de "a vencer".
+- **Custo & margem**: custo por produto, margem no catálogo e lucro real por
+  período (COGS congelado na venda).
+- **KPIs**: dashboard de faturamento, lucro, ruptura, perdas e valor de estoque.
+- **PIX copia-e-cola**: BR Code (EMV) gerado com o valor do pedido embutido.
+- **Notificações** de pedido (canal de console; pronto para WhatsApp/e-mail).
 
 ---
 
@@ -30,6 +43,16 @@ A aplicação sobe em `http://localhost:3000`.
 
 > A senha é armazenada **com hash bcrypt** no seed (`lib/data/users.mock.ts`).
 > Nenhuma senha em texto puro é mantida no código.
+
+### Clientes de teste (seed)
+
+| Campo | Valor |
+| --- | --- |
+| E-mails | `ana.demo@floraelis.com.br`, `bruno.demo@floraelis.com.br`, `camila.demo@floraelis.com.br`, `daniel.demo@floraelis.com.br` |
+| Senha | `cliente123` |
+
+Esses clientes vêm com pedidos de demonstração vinculados para testar o fluxo
+de `/conta`, `/checkout` e do painel administrativo com mais contexto real.
 
 ---
 

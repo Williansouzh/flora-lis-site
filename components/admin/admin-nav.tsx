@@ -6,7 +6,9 @@ import {
   CalendarDays,
   LayoutDashboard,
   LogOut,
+  MapPin,
   Package,
+  Settings,
   ShoppingBag,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -17,6 +19,8 @@ const LINKS = [
   { href: '/admin/produtos', label: 'Produtos', icon: Package },
   { href: '/admin/eventos', label: 'Eventos', icon: CalendarDays },
   { href: '/admin/pedidos', label: 'Pedidos', icon: ShoppingBag },
+  { href: '/admin/retirada', label: 'Pontos de retirada', icon: MapPin },
+  { href: '/admin/configuracoes', label: 'Configurações', icon: Settings },
 ]
 
 export function AdminNav({ userName }: { userName: string }) {

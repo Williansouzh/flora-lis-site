@@ -1,13 +1,23 @@
 import type { Metadata } from 'next'
 import { CheckoutForm } from '@/components/checkout/checkout-form'
 import { CheckoutSummary } from '@/components/checkout/checkout-summary'
+import { CheckoutUpsell } from '@/components/checkout/checkout-upsell'
+import { pickupPointRepository, productRepository, settingsRepository } from '@/lib/repositories'
 
 export const metadata: Metadata = {
   title: 'Finalizar pedido',
   description: 'Informe seus dados e endereço para concluir o pedido na Flora & Lis.',
 }
 
-export default function CheckoutPage() {
+export const dynamic = 'force-dynamic'
+
+export default async function CheckoutPage() {
+  const [pickupPoints, suggestions, settings] = await Promise.all([
+    pickupPointRepository.findAllActive(),
+    productRepository.findAll({ onlyActive: true, onlyFeatured: true }),
+    settingsRepository.get(),
+  ])
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
       <header className="mb-8">
@@ -15,15 +25,16 @@ export default function CheckoutPage() {
           Finalizar pedido
         </h1>
         <p className="mt-2 text-muted-foreground">
-          Preencha seus dados de entrega. O pagamento é feito via Pix e a
+          Escolha entrega ou retirada. O pagamento é feito via Pix e a
           confirmação acontece pelo WhatsApp.
         </p>
       </header>
 
       <div className="grid gap-10 lg:grid-cols-[1fr_22rem]">
-        <CheckoutForm />
-        <div className="lg:order-last">
+        <CheckoutForm pickupPoints={pickupPoints} giftCardPrice={settings.giftCardPrice} />
+        <div className="flex flex-col gap-6 lg:order-last">
           <CheckoutSummary />
+          <CheckoutUpsell products={suggestions} />
         </div>
       </div>
     </div>

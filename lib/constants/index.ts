@@ -17,6 +17,14 @@ export const PIX_KEY = process.env.NEXT_PUBLIC_PIX_KEY ?? 'contato@floraelis.com
 
 export const PIX_RECEIVER_NAME = 'Flora & Lis Floricultura LTDA'
 
+/**
+ * Preço do cartão com mensagem (centavos), só para EXIBIÇÃO no checkout.
+ * O valor cobrado é sempre o do servidor (`GIFT_CARD_PRICE` da API).
+ */
+export const GIFT_CARD_PRICE = Number(
+  process.env.NEXT_PUBLIC_GIFT_CARD_PRICE ?? '590',
+)
+
 export const CATEGORY_OPTIONS = PRODUCT_CATEGORIES.map((value) => ({
   value,
   label: CATEGORY_LABELS[value],

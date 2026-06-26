@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
-import { formatDateTime } from '@/lib/utils/format'
+import { formatCurrency, formatDateShort, formatDateTime } from '@/lib/utils/format'
 import type { Product } from '@/types/product'
 
 type MovementType = 'venda' | 'entrada' | 'ajuste' | 'perda'
@@ -18,6 +18,17 @@ interface StockMovement {
   type: MovementType
   delta: number
   resultingStock: number
+  note: string
+  by: string
+  createdAt: string
+}
+
+interface StockLot {
+  id: string
+  quantity: number
+  initialQuantity: number
+  expiresAt: string | null
+  cost: number | null
   note: string
   by: string
   createdAt: string
@@ -39,7 +50,22 @@ const TYPE_VARIANT: Record<MovementType, 'rosa' | 'dourado' | 'vinho' | 'esgotad
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
-/** Gestão de estoque de um produto: entrada/ajuste/perda + histórico (ledger). */
+/** Dias até a validade (negativo = vencido). */
+function daysUntil(iso: string): number {
+  const ms = new Date(iso).getTime() - Date.now()
+  return Math.ceil(ms / 86_400_000)
+}
+
+/** Etiqueta de validade do lote. */
+function ExpiryBadge({ expiresAt }: { expiresAt: string | null }) {
+  if (!expiresAt) return <Badge variant="esgotado">Sem validade</Badge>
+  const d = daysUntil(expiresAt)
+  if (d < 0) return <Badge variant="esgotado">Vencido</Badge>
+  if (d <= 3) return <Badge variant="vinho">Vence em {d}d</Badge>
+  return <Badge variant="dourado">Vence em {d}d</Badge>
+}
+
+/** Gestão de estoque de um produto: entrada/ajuste/perda + lotes + histórico. */
 export function StockManager({
   product,
   onChanged,
@@ -47,20 +73,25 @@ export function StockManager({
   product: Product
   onChanged: () => void
 }) {
-  const { data, mutate, isLoading } = useSWR<{ movements: StockMovement[] }>(
-    `/api/stock/${product.id}`,
-    fetcher,
-  )
+  const { data, mutate, isLoading } = useSWR<{
+    movements: StockMovement[]
+    lots: StockLot[]
+  }>(`/api/stock/${product.id}`, fetcher)
   const movements = data?.movements ?? []
+  const lots = data?.lots ?? []
+  const activeLots = lots.filter((l) => l.quantity > 0)
 
   const [action, setAction] = useState<'restock' | 'adjust' | 'loss'>('restock')
   const [amount, setAmount] = useState('')
   const [note, setNote] = useState('')
+  const [expiresAt, setExpiresAt] = useState('')
+  const [cost, setCost] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [stock, setStock] = useState(product.stock)
 
   const isAdjust = action === 'adjust'
+  const isRestock = action === 'restock'
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -74,7 +105,15 @@ export function StockManager({
     try {
       const body = isAdjust
         ? { action, delta: n, note }
-        : { action, quantity: n, note }
+        : isRestock
+          ? {
+              action,
+              quantity: n,
+              note,
+              expiresAt: expiresAt || undefined,
+              cost: cost ? Math.round(Number(cost)) : undefined,
+            }
+          : { action, quantity: n, note }
       const res = await fetch(`/api/stock/${product.id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -88,6 +127,8 @@ export function StockManager({
       setStock(result.product?.stock ?? stock)
       setAmount('')
       setNote('')
+      setExpiresAt('')
+      setCost('')
       await mutate()
       onChanged()
     } catch {
@@ -131,6 +172,31 @@ export function StockManager({
             />
           </div>
         </div>
+
+        {isRestock && (
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label htmlFor="stock-expires">Validade do lote</Label>
+              <Input
+                id="stock-expires"
+                type="date"
+                value={expiresAt}
+                onChange={(e) => setExpiresAt(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label htmlFor="stock-cost">Custo unit. (centavos)</Label>
+              <Input
+                id="stock-cost"
+                type="number"
+                value={cost}
+                onChange={(e) => setCost(e.target.value)}
+                placeholder="ex: 1500"
+              />
+            </div>
+          </div>
+        )}
+
         <div>
           <Label htmlFor="stock-note">Observação (opcional)</Label>
           <Input
@@ -150,6 +216,46 @@ export function StockManager({
           Registrar
         </Button>
       </form>
+
+      <div>
+        <h3 className="mb-2 font-medium text-foreground">Lotes ativos (FEFO)</h3>
+        {isLoading ? (
+          <p className="text-sm text-texto-suave">Carregando…</p>
+        ) : activeLots.length === 0 ? (
+          <p className="text-sm text-texto-suave">
+            Nenhum lote ativo. Registre uma entrada com validade para rastrear a perecibilidade.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {activeLots.map((lot) => (
+              <li
+                key={lot.id}
+                className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <ExpiryBadge expiresAt={lot.expiresAt} />
+                    <span className="text-foreground">{lot.quantity} un.</span>
+                    {lot.cost != null && (
+                      <span className="text-xs text-texto-suave">
+                        custo {formatCurrency(lot.cost)}
+                      </span>
+                    )}
+                  </div>
+                  {lot.expiresAt && (
+                    <p className="text-xs text-texto-suave">
+                      validade {formatDateShort(lot.expiresAt)}
+                    </p>
+                  )}
+                </div>
+                <span className="shrink-0 text-right text-xs text-texto-suave">
+                  de {lot.initialQuantity}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       <div>
         <h3 className="mb-2 font-medium text-foreground">Histórico</h3>

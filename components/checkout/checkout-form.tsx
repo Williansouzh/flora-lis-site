@@ -1,13 +1,16 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { LoaderCircle } from 'lucide-react'
+import { LoaderCircle, MapPin, Store } from 'lucide-react'
 import { checkoutSchema, type CheckoutFormValues } from '@/lib/validations/checkout'
 import { useCartStore } from '@/store/cart-store'
+import { useCheckoutUiStore } from '@/store/checkout-ui-store'
 import { BRAZILIAN_STATES } from '@/lib/constants'
+import { formatCurrency } from '@/lib/utils/format'
+import type { PickupPoint } from '@/types/pickup-point'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -15,24 +18,53 @@ import { Textarea } from '@/components/ui/textarea'
 import { NativeSelect } from '@/components/ui/select'
 import { FieldError } from '@/components/ui/field-error'
 
-export function CheckoutForm() {
+export function CheckoutForm({
+  pickupPoints,
+  giftCardPrice,
+}: {
+  pickupPoints: PickupPoint[]
+  giftCardPrice: number
+}) {
   const router = useRouter()
   const items = useCartStore((s) => s.items)
-  const [serverError, setServerError] = useState<string | null>(null)
+  const setGiftCardEnabled = useCheckoutUiStore((s) => s.setGiftCardEnabled)
+  const setGiftCardPrice = useCheckoutUiStore((s) => s.setGiftCardPrice)
+
+  // Sincroniza o preço dinâmico (do servidor) com o store assim que o componente monta.
+  useEffect(() => {
+    setGiftCardPrice(giftCardPrice)
+  }, [giftCardPrice, setGiftCardPrice])
+
+  const hasPickup = pickupPoints.length > 0
 
   const {
     register,
     handleSubmit,
+    watch,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
-    defaultValues: { address: { state: 'SP' } },
+    defaultValues: {
+      deliveryMethod: 'entrega',
+      address: { state: 'SP' },
+      giftCardEnabled: false,
+      giftCard: { message: '', from: '', to: '' },
+    },
   })
 
+  const deliveryMethod = watch('deliveryMethod')
+  const giftCardEnabled = watch('giftCardEnabled')
+  const isPickup = deliveryMethod === 'retirada'
+
+  // Reflete o cartão no resumo (total) via store compartilhada.
+  useEffect(() => {
+    setGiftCardEnabled(!!giftCardEnabled)
+  }, [giftCardEnabled, setGiftCardEnabled])
+
   async function onSubmit(values: CheckoutFormValues) {
-    setServerError(null)
     if (items.length === 0) {
-      setServerError('Seu carrinho está vazio.')
+      setError('root', { message: 'Seu carrinho está vazio.' })
       return
     }
 
@@ -54,13 +86,15 @@ export function CheckoutForm() {
       })
       const data = await res.json()
       if (!res.ok) {
-        setServerError(data.error ?? 'Não foi possível concluir o pedido.')
+        setError('root', {
+          message: data.error ?? 'Não foi possível concluir o pedido.',
+        })
         return
       }
       const token = encodeURIComponent(data.order.accessToken ?? '')
       router.push(`/checkout/sucesso/${data.order.id}?token=${token}`)
     } catch {
-      setServerError('Erro de conexão. Tente novamente.')
+      setError('root', { message: 'Erro de conexão. Tente novamente.' })
     }
   }
 
@@ -81,71 +115,156 @@ export function CheckoutForm() {
           </div>
         </div>
         <div className="flex flex-col gap-1.5 sm:max-w-xs">
-          <Label htmlFor="deliveryDate">Data de entrega desejada</Label>
+          <Label htmlFor="deliveryDate">Data desejada</Label>
           <Input id="deliveryDate" type="date" {...register('deliveryDate')} />
         </div>
       </fieldset>
 
       <fieldset className="flex flex-col gap-4">
-        <legend className="font-serif text-xl text-vinho">Endereço de entrega</legend>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="recipientName">Quem vai receber</Label>
-          <Input id="recipientName" {...register('address.recipientName')} aria-invalid={!!errors.address?.recipientName} />
-          <FieldError message={errors.address?.recipientName?.message} />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <Label htmlFor="street">Rua / Logradouro</Label>
-            <Input id="street" {...register('address.street')} aria-invalid={!!errors.address?.street} />
-            <FieldError message={errors.address?.street?.message} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="number">Número</Label>
-            <Input id="number" {...register('address.number')} aria-invalid={!!errors.address?.number} />
-            <FieldError message={errors.address?.number?.message} />
-          </div>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="complement">Complemento (opcional)</Label>
-            <Input id="complement" {...register('address.complement')} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="neighborhood">Bairro</Label>
-            <Input id="neighborhood" {...register('address.neighborhood')} aria-invalid={!!errors.address?.neighborhood} />
-            <FieldError message={errors.address?.neighborhood?.message} />
-          </div>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-6">
-          <div className="flex flex-col gap-1.5 sm:col-span-3">
-            <Label htmlFor="city">Cidade</Label>
-            <Input id="city" {...register('address.city')} aria-invalid={!!errors.address?.city} />
-            <FieldError message={errors.address?.city?.message} />
-          </div>
-          <div className="flex flex-col gap-1.5 sm:col-span-1">
-            <Label htmlFor="state">UF</Label>
-            <NativeSelect id="state" {...register('address.state')}>
-              {BRAZILIAN_STATES.map((uf) => (
-                <option key={uf} value={uf}>{uf}</option>
-              ))}
-            </NativeSelect>
-            <FieldError message={errors.address?.state?.message} />
-          </div>
-          <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <Label htmlFor="zipCode">CEP</Label>
-            <Input id="zipCode" placeholder="00000-000" {...register('address.zipCode')} aria-invalid={!!errors.address?.zipCode} />
-            <FieldError message={errors.address?.zipCode?.message} />
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="deliveryNotes">Observações para entrega (opcional)</Label>
-          <Textarea id="deliveryNotes" rows={3} placeholder="Ponto de referência, recado no cartão, etc." {...register('address.deliveryNotes')} />
+        <legend className="font-serif text-xl text-vinho">Como você prefere receber?</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label
+            className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+              !isPickup ? 'border-vinho bg-rosa-claro/40' : 'border-border'
+            }`}
+          >
+            <input type="radio" value="entrega" {...register('deliveryMethod')} className="mt-1" />
+            <span>
+              <span className="flex items-center gap-2 font-medium text-foreground">
+                <MapPin className="size-4" /> Entrega no endereço
+              </span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">
+                Levamos as flores onde você quiser.
+              </span>
+            </span>
+          </label>
+          <label
+            className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+              isPickup ? 'border-vinho bg-rosa-claro/40' : 'border-border'
+            } ${!hasPickup ? 'pointer-events-none opacity-50' : ''}`}
+          >
+            <input type="radio" value="retirada" disabled={!hasPickup} {...register('deliveryMethod')} className="mt-1" />
+            <span>
+              <span className="flex items-center gap-2 font-medium text-foreground">
+                <Store className="size-4" /> Retirar em um ponto
+              </span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">
+                {hasPickup ? 'Sem custo de entrega.' : 'Indisponível no momento.'}
+              </span>
+            </span>
+          </label>
         </div>
       </fieldset>
 
-      {serverError && (
+      {isPickup ? (
+        <fieldset className="flex flex-col gap-4">
+          <legend className="font-serif text-xl text-vinho">Ponto de retirada</legend>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="pickupPointId">Escolha o local</Label>
+            <NativeSelect id="pickupPointId" defaultValue="" {...register('pickupPointId')}>
+              <option value="" disabled>
+                Selecione um ponto…
+              </option>
+              {pickupPoints.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} — {p.neighborhood}, {p.city}
+                </option>
+              ))}
+            </NativeSelect>
+            <FieldError message={errors.pickupPointId?.message} />
+          </div>
+          <PickupDetails points={pickupPoints} selectedId={watch('pickupPointId')} />
+        </fieldset>
+      ) : (
+        <fieldset className="flex flex-col gap-4">
+          <legend className="font-serif text-xl text-vinho">Endereço de entrega</legend>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="recipientName">Quem vai receber</Label>
+            <Input id="recipientName" {...register('address.recipientName')} aria-invalid={!!errors.address?.recipientName} />
+            <FieldError message={errors.address?.recipientName?.message} />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <Label htmlFor="street">Rua / Logradouro</Label>
+              <Input id="street" {...register('address.street')} aria-invalid={!!errors.address?.street} />
+              <FieldError message={errors.address?.street?.message} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="number">Número</Label>
+              <Input id="number" {...register('address.number')} aria-invalid={!!errors.address?.number} />
+              <FieldError message={errors.address?.number?.message} />
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="complement">Complemento (opcional)</Label>
+              <Input id="complement" {...register('address.complement')} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="neighborhood">Bairro</Label>
+              <Input id="neighborhood" {...register('address.neighborhood')} aria-invalid={!!errors.address?.neighborhood} />
+              <FieldError message={errors.address?.neighborhood?.message} />
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-6">
+            <div className="flex flex-col gap-1.5 sm:col-span-3">
+              <Label htmlFor="city">Cidade</Label>
+              <Input id="city" {...register('address.city')} aria-invalid={!!errors.address?.city} />
+              <FieldError message={errors.address?.city?.message} />
+            </div>
+            <div className="flex flex-col gap-1.5 sm:col-span-1">
+              <Label htmlFor="state">UF</Label>
+              <NativeSelect id="state" {...register('address.state')}>
+                {BRAZILIAN_STATES.map((uf) => (
+                  <option key={uf} value={uf}>{uf}</option>
+                ))}
+              </NativeSelect>
+              <FieldError message={errors.address?.state?.message} />
+            </div>
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <Label htmlFor="zipCode">CEP</Label>
+              <Input id="zipCode" placeholder="00000-000" {...register('address.zipCode')} aria-invalid={!!errors.address?.zipCode} />
+              <FieldError message={errors.address?.zipCode?.message} />
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="deliveryNotes">Observações para entrega (opcional)</Label>
+            <Textarea id="deliveryNotes" rows={3} placeholder="Ponto de referência, horário, etc." {...register('address.deliveryNotes')} />
+          </div>
+        </fieldset>
+      )}
+
+      <fieldset className="flex flex-col gap-4">
+        <legend className="font-serif text-xl text-vinho">Cartão com mensagem</legend>
+        <label className="flex items-center gap-3 text-sm">
+          <input type="checkbox" {...register('giftCardEnabled')} className="size-4" />
+          Incluir um cartão com mensagem
+          <span className="font-medium text-vinho">+ {formatCurrency(giftCardPrice)}</span>
+        </label>
+        {giftCardEnabled && (
+          <div className="flex flex-col gap-4 rounded-xl border border-border bg-rosa-claro/20 p-4">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="giftMessage">Mensagem</Label>
+              <Textarea id="giftMessage" rows={3} maxLength={300} placeholder="Escreva uma mensagem carinhosa…" {...register('giftCard.message')} />
+              <FieldError message={errors.giftCard?.message?.message} />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="giftFrom">De (opcional)</Label>
+                <Input id="giftFrom" {...register('giftCard.from')} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="giftTo">Para (opcional)</Label>
+                <Input id="giftTo" {...register('giftCard.to')} />
+              </div>
+            </div>
+          </div>
+        )}
+      </fieldset>
+
+      {errors.root && (
         <p role="alert" className="rounded-md bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          {serverError}
+          {errors.root.message}
         </p>
       )}
 
@@ -154,5 +273,27 @@ export function CheckoutForm() {
         Revisar e gerar Pix
       </Button>
     </form>
+  )
+}
+
+/** Mostra o endereço/horário do ponto selecionado. */
+function PickupDetails({
+  points,
+  selectedId,
+}: {
+  points: PickupPoint[]
+  selectedId?: string
+}) {
+  const point = points.find((p) => p.id === selectedId)
+  if (!point) return null
+  return (
+    <div className="rounded-lg bg-creme/60 px-4 py-3 text-sm text-muted-foreground">
+      <p className="font-medium text-foreground">{point.name}</p>
+      <p>
+        {point.street}, {point.number}
+        {point.complement ? ` — ${point.complement}` : ''} · {point.neighborhood}, {point.city}/{point.state}
+      </p>
+      {point.hours && <p className="mt-0.5">🕒 {point.hours}</p>}
+    </div>
   )
 }

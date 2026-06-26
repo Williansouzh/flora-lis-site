@@ -26,13 +26,36 @@ export async function POST(request: Request) {
     )
   }
 
-  const { items, ...rest } = parsed.data
+  const {
+    items,
+    giftCardEnabled,
+    giftCard,
+    address,
+    pickupPointId,
+    ...rest
+  } = parsed.data
+
+  // Cartão só vai para a API quando habilitado e com mensagem.
+  const cleanGiftCard =
+    giftCardEnabled && giftCard?.message?.trim()
+      ? {
+          message: giftCard.message.trim(),
+          from: giftCard.from?.trim() || undefined,
+          to: giftCard.to?.trim() || undefined,
+        }
+      : undefined
+
   try {
     const { order } = await apiFetch<{ order: Order }>('/orders', {
       method: 'POST',
       auth: 'customer',
       body: {
-        ...rest,
+        ...rest, // customerName, customerPhone, deliveryDate, deliveryMethod
+        // Endereço só na entrega; ponto só na retirada.
+        ...(rest.deliveryMethod === 'retirada'
+          ? { pickupPointId }
+          : { address }),
+        ...(cleanGiftCard ? { giftCard: cleanGiftCard } : {}),
         // A API recalcula o preço: só produto e quantidade são confiáveis.
         items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
       },

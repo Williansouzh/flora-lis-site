@@ -28,6 +28,12 @@ export const productSchema = z.object({
     .positive()
     .nullable()
     .optional(),
+  cost: z
+    .number()
+    .int()
+    .min(0, 'O custo não pode ser negativo.')
+    .nullable()
+    .optional(),
   images: z
     .array(z.string().min(1, 'URL da imagem inválida.'))
     .min(1, 'Adicione ao menos uma imagem.'),

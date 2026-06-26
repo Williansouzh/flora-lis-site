@@ -19,6 +19,8 @@ export interface ProductFilter {
 
 export interface IProductRepository {
   findAll(filter?: ProductFilter): Promise<Product[]>
+  /** Lista para o painel admin (inclui `cost`); exige sessão de admin. */
+  findAllForAdmin(): Promise<Product[]>
   findBySlug(slug: string): Promise<Product | null>
   create(input: ProductInput): Promise<Product>
   update(id: string, input: Partial<ProductInput>): Promise<Product | null>

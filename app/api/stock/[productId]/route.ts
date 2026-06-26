@@ -18,11 +18,13 @@ export async function GET(
   }
   const { productId } = await params
   try {
-    const data = await apiFetch<{ movements: unknown[] }>(
-      `/stock/${productId}/movements`,
-      { auth: 'admin' },
-    )
-    return NextResponse.json(data)
+    const [movements, lots] = await Promise.all([
+      apiFetch<{ movements: unknown[] }>(`/stock/${productId}/movements`, {
+        auth: 'admin',
+      }),
+      apiFetch<{ lots: unknown[] }>(`/stock/${productId}/lots`, { auth: 'admin' }),
+    ])
+    return NextResponse.json({ ...movements, ...lots })
   } catch (error) {
     if (error instanceof ApiError) {
       return NextResponse.json({ error: error.message }, { status: error.status })
@@ -47,7 +49,14 @@ export async function POST(
   }
   const { productId } = await params
 
-  let body: { action?: string; quantity?: number; delta?: number; note?: string }
+  let body: {
+    action?: string
+    quantity?: number
+    delta?: number
+    note?: string
+    expiresAt?: string
+    cost?: number
+  }
   try {
     body = await request.json()
   } catch {
@@ -62,7 +71,14 @@ export async function POST(
   const payload =
     body.action === 'adjust'
       ? { delta: body.delta, note: body.note }
-      : { quantity: body.quantity, note: body.note }
+      : body.action === 'restock'
+        ? {
+            quantity: body.quantity,
+            note: body.note,
+            expiresAt: body.expiresAt || undefined,
+            cost: body.cost,
+          }
+        : { quantity: body.quantity, note: body.note }
 
   try {
     const data = await apiFetch(`/stock/${productId}/${path}`, {

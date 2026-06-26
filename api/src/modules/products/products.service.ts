@@ -24,6 +24,11 @@ export class ProductsService {
     return this.repo.findAll(filter);
   }
 
+  /** Lista para o painel admin — inclui `cost` (margem). */
+  async findAllManaged(): Promise<ProductDocument[]> {
+    return this.repo.findAll({}, true);
+  }
+
   async findBySlug(slug: string): Promise<ProductDocument> {
     const product = await this.repo.findBySlug(slug);
     if (!product) throw new NotFoundException('Produto não encontrado.');

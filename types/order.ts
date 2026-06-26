@@ -2,6 +2,7 @@ export interface OrderItem {
   productId: string
   name: string
   unitPrice: number // centavos
+  unitCost?: number // centavos (custo congelado na venda)
   quantity: number
 }
 
@@ -15,6 +16,21 @@ export interface DeliveryAddress {
   state: string
   zipCode: string
   deliveryNotes?: string
+}
+
+export const DELIVERY_METHODS = ['entrega', 'retirada'] as const
+export type DeliveryMethod = (typeof DELIVERY_METHODS)[number]
+
+export interface PickupSnapshot {
+  pointId: string
+  name: string
+  address: string
+}
+
+export interface GiftCard {
+  message: string
+  from?: string
+  to?: string
 }
 
 export const ORDER_STATUSES = [
@@ -45,9 +61,17 @@ export interface Order {
   total: number
   customerName: string
   customerPhone: string
-  address: DeliveryAddress
+  deliveryMethod: DeliveryMethod
+  /** Presente quando `deliveryMethod === 'entrega'`. */
+  address?: DeliveryAddress | null
+  /** Presente quando `deliveryMethod === 'retirada'`. */
+  pickupPoint?: PickupSnapshot | null
+  giftCard?: GiftCard | null
+  giftCardFee?: number
   deliveryDate?: string
   paymentMethod: 'pix'
+  /** BR Code PIX ("copia e cola") com o valor já embutido. */
+  pixCode?: string
   status: OrderStatus
   createdAt: string
 }

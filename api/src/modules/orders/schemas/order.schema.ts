@@ -12,6 +12,9 @@ export const ORDER_STATUSES = [
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+export const DELIVERY_METHODS = ['entrega', 'retirada'] as const;
+export type DeliveryMethod = (typeof DELIVERY_METHODS)[number];
+
 export type OrderDocument = HydratedDocument<Order>;
 
 @Schema({ _id: false })
@@ -24,6 +27,10 @@ export class OrderItem {
 
   @Prop({ required: true, min: 0 })
   unitPrice: number;
+
+  /** Custo unitário no momento da venda (centavos) — congela o COGS p/ margem. */
+  @Prop({ required: true, min: 0, default: 0 })
+  unitCost: number;
 
   @Prop({ required: true, min: 1 })
   quantity: number;
@@ -61,6 +68,35 @@ export class DeliveryAddress {
 }
 const DeliveryAddressSchema = SchemaFactory.createForClass(DeliveryAddress);
 
+/** Snapshot do ponto de retirada escolhido (imutável no pedido). */
+@Schema({ _id: false })
+export class PickupSnapshot {
+  @Prop({ required: true })
+  pointId: string;
+
+  @Prop({ required: true })
+  name: string;
+
+  /** Endereço formatado em uma linha, congelado no momento do pedido. */
+  @Prop({ required: true })
+  address: string;
+}
+const PickupSnapshotSchema = SchemaFactory.createForClass(PickupSnapshot);
+
+/** Cartão com mensagem que acompanha as flores (opcional). */
+@Schema({ _id: false })
+export class GiftCard {
+  @Prop({ required: true })
+  message: string;
+
+  @Prop({ default: '' })
+  from: string;
+
+  @Prop({ default: '' })
+  to: string;
+}
+const GiftCardSchema = SchemaFactory.createForClass(GiftCard);
+
 /**
  * Pedido. O total é SEMPRE recalculado no servidor a partir do catálogo.
  * `accessToken` permite a página de sucesso (pública) ler o pedido sem expor
@@ -86,8 +122,24 @@ export class Order {
   @Prop({ required: true })
   customerPhone: string;
 
-  @Prop({ type: DeliveryAddressSchema, required: true })
-  address: DeliveryAddress;
+  @Prop({ required: true, enum: DELIVERY_METHODS, default: 'entrega', index: true })
+  deliveryMethod: DeliveryMethod;
+
+  /** Endereço — presente apenas quando `deliveryMethod === 'entrega'`. */
+  @Prop({ type: DeliveryAddressSchema, default: null })
+  address: DeliveryAddress | null;
+
+  /** Ponto de retirada — presente apenas quando `deliveryMethod === 'retirada'`. */
+  @Prop({ type: PickupSnapshotSchema, default: null })
+  pickupPoint: PickupSnapshot | null;
+
+  /** Cartão com mensagem (opcional). */
+  @Prop({ type: GiftCardSchema, default: null })
+  giftCard: GiftCard | null;
+
+  /** Taxa do cartão em centavos (0 quando não há cartão). */
+  @Prop({ required: true, min: 0, default: 0 })
+  giftCardFee: number;
 
   @Prop({ type: String, default: null })
   deliveryDate: string | null;
@@ -100,6 +152,10 @@ export class Order {
 
   @Prop({ required: true, index: true })
   accessToken: string;
+
+  /** BR Code PIX ("copia e cola") com o valor do pedido embutido. */
+  @Prop({ default: '' })
+  pixCode: string;
 
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Customer', default: null, index: true })
   customerId: Types.ObjectId | null;

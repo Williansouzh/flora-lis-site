@@ -37,6 +37,7 @@ export function ProductForm({ product, onSubmit, submitting }: ProductFormProps)
           category: product.category,
           price: product.price,
           discountPrice: product.discountPrice ?? undefined,
+          cost: product.cost ?? undefined,
           images: product.images,
           stock: product.stock,
           lowStockThreshold: product.lowStockThreshold ?? 3,
@@ -106,6 +107,17 @@ export function ProductForm({ product, onSubmit, submitting }: ProductFormProps)
             {...register('lowStockThreshold', { valueAsNumber: true })}
           />
           <FieldError message={errors.lowStockThreshold?.message} />
+        </div>
+        <div>
+          <Label htmlFor="cost">Custo unitário (centavos)</Label>
+          <Input
+            id="cost"
+            type="number"
+            {...register('cost', {
+              setValueAs: (v) => (v === '' || v == null ? undefined : Number(v)),
+            })}
+          />
+          <FieldError message={errors.cost?.message} />
         </div>
       </div>
 

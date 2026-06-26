@@ -3,6 +3,7 @@ export const PRODUCT_CATEGORIES = [
   'buques',
   'eventos',
   'presentes',
+  'cartoes',
 ] as const
 
 export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number]
@@ -12,6 +13,7 @@ export const CATEGORY_LABELS: Record<ProductCategory, string> = {
   buques: 'Buquês',
   eventos: 'Eventos',
   presentes: 'Presentes',
+  cartoes: 'Cartões',
 }
 
 /**
@@ -28,6 +30,8 @@ export interface Product {
   category: ProductCategory
   price: number
   discountPrice?: number | null
+  /** Custo unitário corrente em centavos (base para margem/lucro). */
+  cost?: number | null
   images: string[]
   stock: number
   /** Limite para alerta de estoque baixo (estoque <= limite). */

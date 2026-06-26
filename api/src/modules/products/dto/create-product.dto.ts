@@ -74,6 +74,13 @@ export class CreateProductDto {
   @Min(0)
   lowStockThreshold?: number;
 
+  @ApiPropertyOptional({ description: 'Custo unitário em centavos', example: 9000 })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsInt()
+  @Min(0)
+  cost?: number | null;
+
   @ApiProperty({ default: true })
   @IsBoolean()
   isActive: boolean;

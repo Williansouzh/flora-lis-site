@@ -25,21 +25,32 @@ export class ProductsRepository {
     @InjectModel(Product.name) private readonly model: Model<ProductDocument>,
   ) {}
 
-  async findAll(filter: ProductFilter = {}): Promise<ProductDocument[]> {
+  /**
+   * `includeCost` controla a exposição do custo: storefront público NÃO recebe
+   * `cost` (margem é sensível); o painel admin recebe.
+   */
+  async findAll(
+    filter: ProductFilter = {},
+    includeCost = false,
+  ): Promise<ProductDocument[]> {
     const query: FilterQuery<ProductDocument> = {};
     if (filter.onlyActive) query.isActive = true;
     if (filter.onlyFeatured) query.isFeatured = true;
     if (filter.category) query.category = filter.category;
     if (filter.search) query.$text = { $search: filter.search };
-    return this.model.find(query).sort({ createdAt: -1 }).exec();
+    const q = this.model.find(query).sort({ createdAt: -1 });
+    if (!includeCost) q.select('-cost');
+    return q.exec();
   }
 
+  /** Uso interno (pedidos, updates): inclui `cost`. Nunca exposto direto. */
   findById(id: string): Promise<ProductDocument | null> {
     return this.model.findById(id).exec();
   }
 
+  /** Leitura pública por slug — sem `cost`. */
   findBySlug(slug: string): Promise<ProductDocument | null> {
-    return this.model.findOne({ slug }).exec();
+    return this.model.findOne({ slug }).select('-cost').exec();
   }
 
   create(data: Partial<Product>): Promise<ProductDocument> {
@@ -75,6 +86,13 @@ export class ProductsRepository {
   incrementStock(id: string, quantity: number): Promise<ProductDocument | null> {
     return this.model
       .findByIdAndUpdate(id, { $inc: { stock: quantity } }, { new: true })
+      .exec();
+  }
+
+  /** Atualiza o custo unitário corrente (última entrada com custo informado). */
+  updateCost(id: string, cost: number): Promise<ProductDocument | null> {
+    return this.model
+      .findByIdAndUpdate(id, { cost }, { new: true })
       .exec();
   }
 

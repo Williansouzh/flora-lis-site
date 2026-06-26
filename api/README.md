@@ -17,7 +17,7 @@ Requer **pnpm** (via Corepack: `corepack enable`).
 cp .env.example .env          # ajuste AUTH_SECRET (>= 32 chars) e MONGODB_URI
 pnpm install
 docker compose up -d mongo    # ou use um MongoDB já existente
-pnpm seed                     # popula produtos, eventos e o admin
+pnpm seed                     # popula catálogo, pedidos demo, clientes e o admin
 pnpm start:dev
 ```
 
@@ -97,6 +97,16 @@ Mongoose do domínio (mesma filosofia de Repository Pattern do frontend).
 | `pnpm test` | Testes unitários |
 | `pnpm test:e2e` | Testes e2e (MongoDB em memória) |
 | `pnpm lint` | ESLint |
+
+### Dados de demonstração
+
+O seed recria um catálogo maior com pedidos e clientes de teste para facilitar
+validação do dashboard, da área administrativa e das consultas por cliente.
+
+- Admin: `admin@floraelis.com.br` / `flora2026`
+- Clientes demo: `ana.demo@floraelis.com.br`, `bruno.demo@floraelis.com.br`,
+  `camila.demo@floraelis.com.br`, `daniel.demo@floraelis.com.br`
+- Senha dos clientes demo: `cliente123`
 
 ## Regras de negócio garantidas por testes
 

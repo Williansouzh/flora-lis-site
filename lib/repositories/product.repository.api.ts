@@ -19,6 +19,14 @@ export class ApiProductRepository implements IProductRepository {
     return products
   }
 
+  async findAllForAdmin(): Promise<Product[]> {
+    const { products } = await apiFetch<{ products: Product[] }>(
+      '/products/manage',
+      { auth: 'admin' },
+    )
+    return products
+  }
+
   async findBySlug(slug: string): Promise<Product | null> {
     try {
       const { product } = await apiFetch<{ product: Product }>(

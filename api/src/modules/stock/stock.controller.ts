@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, DefaultValuePipe, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
@@ -21,6 +21,15 @@ export class StockController {
     return { products }
   }
 
+  @Get('expiring')
+  @ApiOperation({ summary: 'Lotes que vencem nos próximos N dias (padrão 7).' })
+  async expiring(
+    @Query('days', new DefaultValuePipe(7), ParseIntPipe) days: number,
+  ) {
+    const lots = await this.service.expiringLots(days)
+    return { lots }
+  }
+
   @Get(':productId/movements')
   @ApiOperation({ summary: 'Histórico de movimentações de um produto.' })
   async movements(@Param('productId') productId: string) {
@@ -28,14 +37,24 @@ export class StockController {
     return { movements }
   }
 
+  @Get(':productId/lots')
+  @ApiOperation({ summary: 'Lotes de um produto (perecibilidade).' })
+  async lots(@Param('productId') productId: string) {
+    const lots = await this.service.listLots(productId)
+    return { lots }
+  }
+
   @Post(':productId/restock')
-  @ApiOperation({ summary: 'Entrada de estoque (reposição).' })
+  @ApiOperation({ summary: 'Entrada de estoque (reposição + lote).' })
   async restock(
     @Param('productId') productId: string,
     @Body() dto: RestockDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.service.restock(productId, dto.quantity, dto.note, user.name)
+    return this.service.restock(productId, dto.quantity, dto.note, user.name, {
+      expiresAt: dto.expiresAt,
+      cost: dto.cost,
+    })
   }
 
   @Post(':productId/adjust')

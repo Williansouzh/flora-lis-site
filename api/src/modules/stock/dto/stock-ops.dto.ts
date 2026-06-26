@@ -1,12 +1,34 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsOptional, IsString, MaxLength, Min, NotEquals } from 'class-validator';
+import {
+  IsInt,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  MaxLength,
+  Min,
+  NotEquals,
+} from 'class-validator';
 
-/** Reposição (entrada) de estoque. */
+/** Reposição (entrada) de estoque — cria um lote (perecibilidade FEFO). */
 export class RestockDto {
   @ApiProperty({ example: 10, description: 'Quantidade adicionada' })
   @IsInt()
   @Min(1)
   quantity: number;
+
+  @ApiPropertyOptional({
+    example: '2026-07-15',
+    description: 'Validade do lote (ISO). Vazio = não perecível.',
+  })
+  @IsOptional()
+  @IsISO8601()
+  expiresAt?: string;
+
+  @ApiPropertyOptional({ example: 1500, description: 'Custo unitário em centavos' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  cost?: number;
 
   @ApiPropertyOptional({ example: 'Compra do fornecedor X' })
   @IsOptional()

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import useSWR from 'swr'
-import { Boxes, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Boxes, CalendarClock, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Modal } from '@/components/ui/modal'
@@ -18,6 +18,21 @@ const DEFAULT_LOW_STOCK = 3
 const isLowStock = (p: Product) =>
   p.stock <= (p.lowStockThreshold ?? DEFAULT_LOW_STOCK)
 
+/** Margem percentual sobre o preço efetivo; null quando não há custo. */
+const marginPct = (p: Product): number | null => {
+  if (p.cost == null) return null
+  const price = p.discountPrice ?? p.price
+  if (price <= 0) return null
+  return Math.round(((price - p.cost) / price) * 100)
+}
+
+interface ExpiringLot {
+  id: string
+  productName: string
+  quantity: number
+  expiresAt: string | null
+}
+
 export function ProductsManager({ initial }: { initial: Product[] }) {
   const { data, mutate } = useSWR<{ products: Product[] }>(
     '/api/products',
@@ -25,6 +40,13 @@ export function ProductsManager({ initial }: { initial: Product[] }) {
     { fallbackData: { products: initial } },
   )
   const products = data?.products ?? []
+
+  const { data: expiringData } = useSWR<{ lots: ExpiringLot[] }>(
+    '/api/stock/expiring?days=7',
+    fetcher,
+  )
+  const expiringLots = expiringData?.lots ?? []
+  const expiringUnits = expiringLots.reduce((sum, l) => sum + l.quantity, 0)
 
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Product | null>(null)
@@ -100,6 +122,22 @@ export function ProductsManager({ initial }: { initial: Product[] }) {
         </div>
       )}
 
+      {expiringLots.length > 0 && (
+        <div className="flex items-center gap-2 rounded-lg border border-vinho/30 bg-vinho/5 px-4 py-3 text-sm text-bordo">
+          <CalendarClock className="size-4 shrink-0" />
+          <span>
+            {expiringUnits} unidade(s) em {expiringLots.length} lote(s){' '}
+            <strong>vencem nos próximos 7 dias</strong>
+            {' — '}
+            {expiringLots
+              .slice(0, 3)
+              .map((l) => l.productName)
+              .join(', ')}
+            {expiringLots.length > 3 ? '…' : '.'}
+          </span>
+        </div>
+      )}
+
       <div className="overflow-hidden rounded-xl border border-border bg-background">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-border bg-creme/50 text-texto-suave">
@@ -107,6 +145,7 @@ export function ProductsManager({ initial }: { initial: Product[] }) {
               <th className="px-4 py-3 font-medium">Produto</th>
               <th className="px-4 py-3 font-medium">Categoria</th>
               <th className="px-4 py-3 font-medium">Preço</th>
+              <th className="px-4 py-3 font-medium">Margem</th>
               <th className="px-4 py-3 font-medium">Estoque</th>
               <th className="px-4 py-3 font-medium">Status</th>
               <th className="px-4 py-3 font-medium text-right">Ações</th>
@@ -123,6 +162,22 @@ export function ProductsManager({ initial }: { initial: Product[] }) {
                 </td>
                 <td className="px-4 py-3 text-foreground">
                   {formatCurrency(product.discountPrice ?? product.price)}
+                </td>
+                <td className="px-4 py-3">
+                  {(() => {
+                    const m = marginPct(product)
+                    if (m === null)
+                      return <span className="text-texto-suave">—</span>
+                    return (
+                      <span
+                        className={
+                          m < 0 ? 'text-destructive' : 'text-foreground'
+                        }
+                      >
+                        {m}%
+                      </span>
+                    )
+                  })()}
                 </td>
                 <td className="px-4 py-3 text-foreground">
                   <span className="inline-flex items-center gap-2">

@@ -7,6 +7,7 @@ export const PRODUCT_CATEGORIES = [
   'buques',
   'eventos',
   'presentes',
+  'cartoes',
 ] as const;
 export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
 
@@ -38,6 +39,10 @@ export class Product {
 
   @Prop({ type: Number, default: null, min: 0 })
   discountPrice: number | null;
+
+  /** Custo unitário corrente em centavos (base para margem/lucro). */
+  @Prop({ type: Number, default: null, min: 0 })
+  cost: number | null;
 
   @Prop({ type: [String], required: true })
   images: string[];

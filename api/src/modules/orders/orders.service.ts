@@ -9,8 +9,18 @@ import {
 import { Types } from 'mongoose';
 import { ProductsRepository } from '../products/products.repository';
 import { StockService, type SaleEntry } from '../stock/stock.service';
+import { PixService } from '../payments/pix.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { PickupPointsService } from '../pickup-points/pickup-points.service';
+import { SettingsService } from '../settings/settings.service';
 import { CreateOrderDto } from './dto/create-order.dto';
-import { OrderDocument, OrderItem, OrderStatus } from './schemas/order.schema';
+import {
+  GiftCard,
+  OrderDocument,
+  OrderItem,
+  OrderStatus,
+  PickupSnapshot,
+} from './schemas/order.schema';
 import { OrdersRepository } from './orders.repository';
 
 @Injectable()
@@ -19,6 +29,10 @@ export class OrdersService {
     private readonly repo: OrdersRepository,
     private readonly products: ProductsRepository,
     private readonly stock: StockService,
+    private readonly pix: PixService,
+    private readonly notifications: NotificationsService,
+    private readonly pickupPoints: PickupPointsService,
+    private readonly settingsService: SettingsService,
   ) {}
 
   /**
@@ -35,6 +49,25 @@ export class OrdersService {
     if (dto.items.length === 0) {
       throw new BadRequestException('O carrinho está vazio.');
     }
+
+    // Resolve a forma de entrega ANTES de mexer no estoque (falha barata).
+    const deliveryMethod = dto.deliveryMethod ?? 'entrega';
+    const { address, pickupPoint } = await this.resolveFulfillment(
+      deliveryMethod,
+      dto,
+    );
+
+    // Cartão (opcional) — taxa vem das configurações do BD, nunca do cliente.
+    const giftCard: GiftCard | null = dto.giftCard
+      ? {
+          message: dto.giftCard.message,
+          from: dto.giftCard.from ?? '',
+          to: dto.giftCard.to ?? '',
+        }
+      : null;
+    const giftCardFee = giftCard
+      ? await this.settingsService.getGiftCardPrice()
+      : 0;
 
     const items: OrderItem[] = [];
     let subtotal = 0;
@@ -61,6 +94,7 @@ export class OrdersService {
         productId: product.id,
         name: product.name,
         unitPrice: effective,
+        unitCost: product.cost ?? 0,
         quantity: requested.quantity,
       });
     }
@@ -89,26 +123,34 @@ export class OrdersService {
     }
 
     try {
+      const grandTotal = total + giftCardFee;
+      const accessToken = randomUUID();
+      const { brcode } = this.pix.buildCharge({
+        amount: grandTotal,
+        txid: accessToken.replace(/-/g, ''),
+      });
       const order = await this.repo.create({
         items,
         subtotal,
         discount: subtotal - total,
-        total,
+        giftCardFee,
+        total: grandTotal,
         customerName: dto.customerName,
         customerPhone: dto.customerPhone,
-        address: {
-          ...dto.address,
-          complement: dto.address.complement ?? '',
-          deliveryNotes: dto.address.deliveryNotes ?? '',
-        },
+        deliveryMethod,
+        address,
+        pickupPoint,
+        giftCard,
         deliveryDate: dto.deliveryDate?.trim() ? dto.deliveryDate : null,
         paymentMethod: 'pix',
         status: 'pendente',
-        accessToken: randomUUID(),
+        accessToken,
+        pixCode: brcode,
         customerId: customerId ? new Types.ObjectId(customerId) : null,
       });
       // Registra as saídas no ledger (best-effort, não falha o pedido).
       await this.stock.recordSales(order.id, saleEntries);
+      this.notifications.orderCreated(order);
       return order;
     } catch (err) {
       await this.rollbackStock(debited);
@@ -155,7 +197,49 @@ export class OrdersService {
   async updateStatus(id: string, status: OrderStatus): Promise<OrderDocument> {
     const updated = await this.repo.updateStatus(id, status);
     if (!updated) throw new NotFoundException('Pedido não encontrado.');
+    this.notifications.orderStatusChanged(updated);
     return updated;
+  }
+
+  /**
+   * Resolve entrega vs. retirada. Na retirada, busca o ponto, garante que está
+   * ativo e congela um snapshot do endereço no pedido.
+   */
+  private async resolveFulfillment(
+    method: 'entrega' | 'retirada',
+    dto: CreateOrderDto,
+  ): Promise<{
+    address: OrderDocument['address'];
+    pickupPoint: PickupSnapshot | null;
+  }> {
+    if (method === 'retirada') {
+      if (!dto.pickupPointId) {
+        throw new BadRequestException('Selecione o ponto de retirada.');
+      }
+      const point = await this.pickupPoints.findById(dto.pickupPointId);
+      if (!point.isActive) {
+        throw new ConflictException('Ponto de retirada indisponível.');
+      }
+      const address = `${point.street}, ${point.number}${
+        point.complement ? ` - ${point.complement}` : ''
+      } — ${point.neighborhood}, ${point.city}/${point.state}`;
+      return {
+        address: null,
+        pickupPoint: { pointId: point.id, name: point.name, address },
+      };
+    }
+
+    if (!dto.address) {
+      throw new BadRequestException('Informe o endereço de entrega.');
+    }
+    return {
+      address: {
+        ...dto.address,
+        complement: dto.address.complement ?? '',
+        deliveryNotes: dto.address.deliveryNotes ?? '',
+      },
+      pickupPoint: null,
+    };
   }
 
   private async rollbackStock(

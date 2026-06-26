@@ -3,13 +3,13 @@ import { productSchema } from '@/lib/validations/product'
 import { productRepository } from '@/lib/repositories'
 import { requireAdminSession } from '@/lib/services/auth.service'
 
-/** Lista produtos (admin — inclui inativos). */
+/** Lista produtos para o painel (inclui inativos e custo). */
 export async function GET() {
   const session = await requireAdminSession()
   if (!session) {
     return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
   }
-  const products = await productRepository.findAll()
+  const products = await productRepository.findAllForAdmin()
   return NextResponse.json({ products })
 }
 

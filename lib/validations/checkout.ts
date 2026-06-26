@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { BRAZILIAN_STATES } from '@/lib/constants'
+import { DELIVERY_METHODS } from '@/types/order'
 
 export const addressSchema = z.object({
   recipientName: z.string().min(2, 'Informe o nome de quem vai receber.'),
@@ -15,7 +16,13 @@ export const addressSchema = z.object({
   deliveryNotes: z.string().optional().or(z.literal('')),
 })
 
-export const checkoutSchema = z.object({
+export const giftCardSchema = z.object({
+  message: z.string().max(300, 'Mensagem muito longa.').optional().or(z.literal('')),
+  from: z.string().max(60).optional().or(z.literal('')),
+  to: z.string().max(60).optional().or(z.literal('')),
+})
+
+const baseSchema = z.object({
   customerName: z.string().min(2, 'Informe seu nome completo.'),
   customerPhone: z
     .string()
@@ -24,8 +31,47 @@ export const checkoutSchema = z.object({
       'Telefone inválido. Use (11) 99999-9999.',
     ),
   deliveryDate: z.string().optional().or(z.literal('')),
-  address: addressSchema,
+  deliveryMethod: z.enum(DELIVERY_METHODS),
+  address: addressSchema.partial().optional(),
+  pickupPointId: z.string().optional().or(z.literal('')),
+  giftCardEnabled: z.boolean().optional(),
+  giftCard: giftCardSchema.optional(),
 })
+
+/** Valida endereço/ponto conforme a forma de entrega e a mensagem do cartão. */
+function refineCheckout(
+  data: z.infer<typeof baseSchema>,
+  ctx: z.RefinementCtx,
+): void {
+  if (data.deliveryMethod === 'entrega') {
+    const parsed = addressSchema.safeParse(data.address ?? {})
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['address', ...issue.path],
+          message: issue.message,
+        })
+      }
+    }
+  } else if (!data.pickupPointId) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['pickupPointId'],
+      message: 'Selecione o ponto de retirada.',
+    })
+  }
+
+  if (data.giftCardEnabled && !data.giftCard?.message?.trim()) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['giftCard', 'message'],
+      message: 'Escreva a mensagem do cartão.',
+    })
+  }
+}
+
+export const checkoutSchema = baseSchema.superRefine(refineCheckout)
 
 export type CheckoutFormValues = z.infer<typeof checkoutSchema>
 export type AddressFormValues = z.infer<typeof addressSchema>
@@ -38,8 +84,10 @@ export const orderItemSchema = z.object({
   quantity: z.number().int().positive(),
 })
 
-export const createOrderSchema = checkoutSchema.extend({
-  items: z.array(orderItemSchema).min(1, 'O carrinho está vazio.'),
-})
+export const createOrderSchema = baseSchema
+  .extend({
+    items: z.array(orderItemSchema).min(1, 'O carrinho está vazio.'),
+  })
+  .superRefine(refineCheckout)
 
 export type CreateOrderPayload = z.infer<typeof createOrderSchema>

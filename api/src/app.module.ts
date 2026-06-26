@@ -14,7 +14,10 @@ import { CustomersModule } from './modules/customers/customers.module';
 import { ProductsModule } from './modules/products/products.module';
 import { EventsModule } from './modules/events/events.module';
 import { OrdersModule } from './modules/orders/orders.module';
+import { PickupPointsModule } from './modules/pickup-points/pickup-points.module';
+import { SettingsModule } from './modules/settings/settings.module';
 import { StockModule } from './modules/stock/stock.module';
+import { MetricsModule } from './modules/metrics/metrics.module';
 import { HealthModule } from './modules/health/health.module';
 
 @Module({
@@ -34,7 +37,10 @@ import { HealthModule } from './modules/health/health.module';
     ProductsModule,
     EventsModule,
     OrdersModule,
+    PickupPointsModule,
+    SettingsModule,
     StockModule,
+    MetricsModule,
     HealthModule,
   ],
   providers: [

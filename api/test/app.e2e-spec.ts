@@ -12,6 +12,8 @@ let mongod: MongoMemoryServer;
 describe('Flora & Lis API (e2e)', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
+  // Token de admin compartilhado: o login tem rate limit (5/min); logar uma vez.
+  let adminToken: string;
 
   beforeAll(async () => {
     mongod = await MongoMemoryServer.create();
@@ -62,6 +64,11 @@ describe('Flora & Lis API (e2e)', () => {
       isActive: true,
       isFeatured: true,
     });
+
+    const login = await http
+      .post('/api/auth/admin/login')
+      .send({ email: 'admin@floraelis.com.br', password: 'flora2026' });
+    adminToken = login.body.accessToken;
   });
 
   afterAll(async () => {
@@ -119,6 +126,10 @@ describe('Flora & Lis API (e2e)', () => {
       expect(res.body.order.discount).toBe(4000);
       expect(res.body.order.status).toBe('pendente');
       expect(res.body.order.accessToken).toBeDefined();
+
+      // PIX "copia e cola" (BR Code) gerado com o valor embutido e CRC válido.
+      expect(res.body.order.pixCode).toContain('br.gov.bcb.pix');
+      expect(res.body.order.pixCode).toMatch(/6304[0-9A-F]{4}$/);
 
       // Estoque debitado de 2 → 0.
       const prod = await http.get('/api/products/rosa-teste');
@@ -211,10 +222,7 @@ describe('Flora & Lis API (e2e)', () => {
     let productId: string;
 
     beforeAll(async () => {
-      const login = await http
-        .post('/api/auth/admin/login')
-        .send({ email: 'admin@floraelis.com.br', password: 'flora2026' });
-      token = login.body.accessToken;
+      token = adminToken;
 
       const created = await http
         .post('/api/products')
@@ -274,6 +282,233 @@ describe('Flora & Lis API (e2e)', () => {
 
     it('lista de estoque baixo exige admin (401 sem token)', async () => {
       await http.get('/api/stock/low').expect(401);
+    });
+  });
+
+  describe('lotes (perecibilidade / FEFO)', () => {
+    let token: string;
+    let productId: string;
+    const iso = (days: number) =>
+      new Date(Date.now() + days * 86_400_000).toISOString();
+
+    beforeAll(async () => {
+      token = adminToken;
+
+      const created = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          name: 'Flor Perecível',
+          shortDescription: 'Resumo suficientemente longo.',
+          description: 'Descrição suficientemente longa do produto.',
+          category: 'buques',
+          price: 5000,
+          images: ['/img.png'],
+          stock: 0,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+      productId = created.body.product.id;
+
+      // Dois lotes: um que vence em 2 dias, outro em 30.
+      await http
+        .post(`/api/stock/${productId}/restock`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ quantity: 5, expiresAt: iso(2), cost: 1500 })
+        .expect(201);
+      await http
+        .post(`/api/stock/${productId}/restock`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ quantity: 5, expiresAt: iso(30) })
+        .expect(201);
+    });
+
+    it('entrada cria lotes rastreáveis com validade e custo', async () => {
+      const res = await http
+        .get(`/api/stock/${productId}/lots`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body.lots).toHaveLength(2);
+      const soonest = res.body.lots.find((l: { cost: number | null }) => l.cost === 1500);
+      expect(soonest.quantity).toBe(5);
+      expect(soonest.expiresAt).toBeDefined();
+    });
+
+    it('/stock/expiring lista só o lote perto de vencer', async () => {
+      const res = await http
+        .get('/api/stock/expiring?days=7')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      const mine = res.body.lots.filter(
+        (l: { productName: string }) => l.productName === 'Flor Perecível',
+      );
+      expect(mine).toHaveLength(1); // só o de 2 dias; o de 30 fica de fora
+      expect(mine[0].quantity).toBe(5);
+    });
+
+    it('consumo (perda) segue FEFO: esvazia o lote que vence antes', async () => {
+      await http
+        .post(`/api/stock/${productId}/loss`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ quantity: 6, note: 'Murcharam' })
+        .expect(201);
+
+      const res = await http
+        .get(`/api/stock/${productId}/lots`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      const sorted = [...res.body.lots].sort(
+        (a: { expiresAt: string }, b: { expiresAt: string }) =>
+          new Date(a.expiresAt).getTime() - new Date(b.expiresAt).getTime(),
+      );
+      expect(sorted[0].quantity).toBe(0); // lote de 2 dias zerado primeiro
+      expect(sorted[1].quantity).toBe(4); // restante consumido do lote de 30 dias
+    });
+
+    it('reposição com custo atualiza o custo corrente do produto', async () => {
+      // O lote de 2 dias foi criado com cost 1500 no beforeAll deste bloco.
+      const res = await http
+        .get('/api/products/manage')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      const prod = res.body.products.find(
+        (p: { name: string }) => p.name === 'Flor Perecível',
+      );
+      expect(prod.cost).toBe(1500);
+    });
+  });
+
+  describe('custo & margem (privacidade)', () => {
+    it('storefront público NÃO expõe o custo', async () => {
+      const res = await http.get('/api/products?onlyActive=true').expect(200);
+      for (const p of res.body.products) {
+        expect(p.cost).toBeUndefined();
+      }
+    });
+
+    it('lista de gestão exige admin e inclui o custo', async () => {
+      await http.get('/api/products/manage').expect(401);
+
+      const res = await http
+        .get('/api/products/manage')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(res.body.products.length).toBeGreaterThan(0);
+      // pelo menos um produto tem custo definido (campo presente na visão admin).
+      expect(
+        res.body.products.some((p: { cost?: number }) => 'cost' in p),
+      ).toBe(true);
+    });
+  });
+
+  describe('entrega: retirada e cartão', () => {
+    let token: string;
+    let productId: string;
+    let pickupId: string;
+
+    const baseOrder = () => ({
+      customerName: 'Cliente Retirada',
+      customerPhone: '(11) 98888-7777',
+      items: [{ productId, quantity: 1 }],
+    });
+
+    beforeAll(async () => {
+      token = adminToken;
+
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          name: 'Produto Entrega',
+          shortDescription: 'Resumo suficientemente longo.',
+          description: 'Descrição suficientemente longa do produto.',
+          category: 'presentes',
+          price: 10000,
+          images: ['/img.png'],
+          stock: 10,
+          isActive: true,
+          isFeatured: false,
+        });
+      productId = product.body.product.id;
+
+      const point = await http
+        .post('/api/pickup-points')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          name: 'Loja Centro',
+          street: 'Rua Central',
+          number: '100',
+          neighborhood: 'Centro',
+          city: 'São Paulo',
+          state: 'SP',
+          zipCode: '01000-000',
+          hours: 'Seg–Sex 9h–18h',
+        })
+        .expect(201);
+      pickupId = point.body.pickupPoint.id;
+    });
+
+    it('pontos de retirada: lista pública (ativos) e admin protegido', async () => {
+      const pub = await http.get('/api/pickup-points').expect(200);
+      expect(pub.body.pickupPoints.length).toBeGreaterThan(0);
+      await http.get('/api/pickup-points/manage').expect(401);
+    });
+
+    it('cria pedido com RETIRADA: sem endereço, com snapshot do ponto', async () => {
+      const res = await http
+        .post('/api/orders')
+        .send({ ...baseOrder(), deliveryMethod: 'retirada', pickupPointId: pickupId })
+        .expect(201);
+      expect(res.body.order.deliveryMethod).toBe('retirada');
+      expect(res.body.order.address).toBeNull();
+      expect(res.body.order.pickupPoint.name).toBe('Loja Centro');
+      expect(res.body.order.pickupPoint.address).toContain('Rua Central');
+    });
+
+    it('retirada sem ponto selecionado → 400', async () => {
+      await http
+        .post('/api/orders')
+        .send({ ...baseOrder(), deliveryMethod: 'retirada' })
+        .expect(400);
+    });
+
+    it('cartão adiciona taxa server-side ao total', async () => {
+      const res = await http
+        .post('/api/orders')
+        .send({
+          ...baseOrder(),
+          deliveryMethod: 'retirada',
+          pickupPointId: pickupId,
+          giftCard: { message: 'Feliz aniversário!', from: 'João', to: 'Maria' },
+        })
+        .expect(201);
+      expect(res.body.order.giftCardFee).toBe(590);
+      expect(res.body.order.total).toBe(10000 + 590);
+      expect(res.body.order.giftCard.message).toBe('Feliz aniversário!');
+    });
+  });
+
+  describe('métricas (KPIs)', () => {
+    it('exige admin (401 sem token)', async () => {
+      await http.get('/api/metrics').expect(401);
+    });
+
+    it('retorna a visão consolidada de KPIs', async () => {
+      const res = await http
+        .get('/api/metrics?days=30')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(res.body.period.days).toBe(30);
+      expect(res.body.sales).toHaveProperty('revenue');
+      expect(res.body.sales).toHaveProperty('profit');
+      expect(res.body.sales).toHaveProperty('margin');
+      expect(res.body.inventory).toHaveProperty('valuationCost');
+      expect(res.body.movements).toHaveProperty('venda');
+      expect(res.body.expiring).toHaveProperty('units');
+      // Houve ao menos uma venda nos testes anteriores → faturamento > 0.
+      expect(res.body.sales.revenue).toBeGreaterThan(0);
     });
   });
 });
