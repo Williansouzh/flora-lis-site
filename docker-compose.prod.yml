@@ -10,10 +10,40 @@
 #   WEB_IMAGE          — ghcr.io/<owner>/<repo>/web:<sha>
 #
 # Variáveis opcionais (.env):
+#
+#   — E-mail (nodemailer SMTP; silencioso se SMTP_HOST não estiver definido) —
+#   SMTP_HOST          ex: smtp.sendgrid.net
+#   SMTP_PORT          ex: 587
+#   SMTP_USER          ex: apikey
+#   SMTP_PASS          ex: SG.xxxxxxxxxxxxxxxxx
+#   SMTP_FROM          ex: "Flora & Lis <noreply@floraelis.com.br>"
+#   FRONTEND_URL       ex: https://floraelis.com.br  (usado em links nos e-mails)
+#
+#   — 2FA admin (ativo por padrão; requer SMTP configurado) —
+#   TWO_FACTOR_ENABLED false  para desativar (ex: em staging/dev)
+#
+#   — S3 para imagens (fallback para disco local se S3_BUCKET não estiver definido) —
+#   S3_BUCKET          ex: flora-lis-uploads
+#   S3_REGION          ex: us-east-1
+#   AWS_ACCESS_KEY_ID
+#   AWS_SECRET_ACCESS_KEY
+#   S3_BASE_URL        ex: https://flora-lis-uploads.s3.us-east-1.amazonaws.com
+#
+#   — Sentry (monitoramento de erros; sem-op se DSN não estiver definido) —
+#   SENTRY_DSN              DSN do projeto Sentry para a API (NestJS)
+#   NEXT_PUBLIC_SENTRY_DSN  DSN do projeto Sentry para o frontend (Next.js)
+#   SENTRY_AUTH_TOKEN       token de autenticação para upload de source maps (opcional)
+#
+#   — Alertas de estoque —
+#   (configurar e-mails destinatários em Configurações → Alertas no painel admin)
+#
+#   — App —
 #   NEXT_PUBLIC_WHATSAPP_NUMBER   (default: 5511999999999)
 #   NEXT_PUBLIC_PIX_KEY           (default: contato@floraelis.com.br)
-#   SEED_ADMIN_EMAIL              (default: admin@floraelis.com.br)
-#   SEED_ADMIN_PASSWORD           (default: flora2026)
+#
+#   — Seed do banco (apenas ao usar o perfil `seed`) —
+#   SEED_ADMIN_EMAIL        (default: admin@floraelis.com.br)
+#   SEED_ADMIN_PASSWORD     (default: flora2026)
 
 x-auth-secret: &auth-secret ${AUTH_SECRET:?defina AUTH_SECRET no .env}
 
@@ -41,6 +71,22 @@ services:
       MONGODB_URI: mongodb://mongo:27017/flora-lis
       AUTH_SECRET: *auth-secret
       CORS_ORIGIN: ${CORS_ORIGIN:?defina CORS_ORIGIN no .env}
+      FRONTEND_URL: ${FRONTEND_URL:-}
+      # E-mail
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      # 2FA
+      TWO_FACTOR_ENABLED: ${TWO_FACTOR_ENABLED:-true}
+      # S3
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      # Sentry
+      SENTRY_DSN: ${SENTRY_DSN:-}
     ports:
       - "4000:4000"  # só localhost; Nginx expõe externamente
     healthcheck:
@@ -62,6 +108,16 @@ services:
       NEXT_PUBLIC_WHATSAPP_NUMBER: ${NEXT_PUBLIC_WHATSAPP_NUMBER:-5511999999999}
       NEXT_PUBLIC_PIX_KEY: ${NEXT_PUBLIC_PIX_KEY:-contato@floraelis.com.br}
       UPLOADS_DIR: /app/uploads
+      # S3
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      S3_BASE_URL: ${S3_BASE_URL:-}
+      # Sentry
+      NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_AUTH_TOKEN: ${SENTRY_AUTH_TOKEN:-}
     volumes:
       - uploads-data:/app/uploads
     ports:
