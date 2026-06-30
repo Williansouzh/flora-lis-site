@@ -177,5 +177,10 @@ jobs:
               --env-file .env --env-file .image-tags \
               up -d --remove-orphans
 
+            # Roda o seed (idempotente: preserva admin e dados existentes).
+            docker compose -f docker-compose.prod.yml \
+              --env-file .env --env-file .image-tags \
+              --profile seed run --rm seed
+
             # Limpa imagens antigas para não encher o disco.
             docker image prune -f

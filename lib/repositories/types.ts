@@ -15,10 +15,21 @@ export interface ProductFilter {
   search?: string
   onlyActive?: boolean
   onlyFeatured?: boolean
+  page?: number
+  limit?: number
+}
+
+export interface PaginatedProductsResult {
+  products: Product[]
+  total: number
+  page: number
+  limit: number
+  pages: number
 }
 
 export interface IProductRepository {
   findAll(filter?: ProductFilter): Promise<Product[]>
+  findAllPaginated(filter?: ProductFilter): Promise<PaginatedProductsResult>
   /** Lista para o painel admin (inclui `cost`); exige sessão de admin. */
   findAllForAdmin(): Promise<Product[]>
   findBySlug(slug: string): Promise<Product | null>

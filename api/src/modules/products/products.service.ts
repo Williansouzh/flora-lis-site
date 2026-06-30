@@ -24,6 +24,31 @@ export class ProductsService {
     return this.repo.findAll(filter);
   }
 
+  async findAllPaginated(query: QueryProductDto): Promise<{
+    products: ProductDocument[];
+    total: number;
+    page: number;
+    limit: number;
+    pages: number;
+  }> {
+    const filter: ProductFilter = {
+      category: query.category,
+      search: query.search,
+      onlyActive: query.onlyActive === 'true',
+      onlyFeatured: query.onlyFeatured === 'true',
+    };
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 12;
+    const { items, total } = await this.repo.findAllPaginated(filter, page, limit);
+    return {
+      products: items,
+      total,
+      page,
+      limit,
+      pages: Math.ceil(total / limit),
+    };
+  }
+
   /** Lista para o painel admin — inclui `cost` (margem). */
   async findAllManaged(): Promise<ProductDocument[]> {
     return this.repo.findAll({}, true);

@@ -3,6 +3,7 @@ import { Suspense } from 'react'
 import { productRepository } from '@/lib/repositories'
 import { ProductFilters } from '@/components/products/product-filters'
 import { ProductGrid } from '@/components/products/product-grid'
+import { ProductPagination } from '@/components/products/product-pagination'
 import { SectionHeading } from '@/components/shared/section-heading'
 import { CATEGORY_LABELS, PRODUCT_CATEGORIES } from '@/lib/constants'
 import type { ProductCategory } from '@/types/product'
@@ -13,6 +14,8 @@ export const metadata: Metadata = {
     'Explore buquês, arranjos e presentes florais artesanais da Flora & Lis.',
 }
 
+const PAGE_SIZE = 12
+
 function isCategory(value?: string): value is ProductCategory {
   return !!value && (PRODUCT_CATEGORIES as readonly string[]).includes(value)
 }
@@ -20,14 +23,22 @@ function isCategory(value?: string): value is ProductCategory {
 export default async function ProdutosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ categoria?: string; busca?: string }>
+  searchParams: Promise<{ categoria?: string; busca?: string; pagina?: string }>
 }) {
-  const { categoria, busca } = await searchParams
-  const products = await productRepository.findAll({
+  const { categoria, busca, pagina } = await searchParams
+  const page = Math.max(1, Number(pagina) || 1)
+
+  const { products, total, pages } = await productRepository.findAllPaginated({
     onlyActive: true,
     category: isCategory(categoria) ? categoria : undefined,
     search: busca,
+    page,
+    limit: PAGE_SIZE,
   })
+
+  const rawSearchParams: Record<string, string> = {}
+  if (categoria) rawSearchParams.categoria = categoria
+  if (busca) rawSearchParams.busca = busca
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-16">
@@ -45,8 +56,13 @@ export default async function ProdutosPage({
       </div>
 
       <p className="mt-6 text-sm text-muted-foreground" aria-live="polite">
-        {products.length}{' '}
-        {products.length === 1 ? 'produto encontrado' : 'produtos encontrados'}
+        {total}{' '}
+        {total === 1 ? 'produto encontrado' : 'produtos encontrados'}
+        {pages > 1 && (
+          <span className="ml-1">
+            — página {page} de {pages}
+          </span>
+        )}
       </p>
 
       <div className="mt-6">
@@ -63,6 +79,8 @@ export default async function ProdutosPage({
           </div>
         )}
       </div>
+
+      <ProductPagination page={page} pages={pages} searchParams={rawSearchParams} />
     </div>
   )
 }

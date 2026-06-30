@@ -14,6 +14,11 @@ export interface ProductFilter {
   onlyFeatured?: boolean;
 }
 
+export interface PaginatedResult<T> {
+  items: T[];
+  total: number;
+}
+
 /**
  * Isola o acesso ao MongoDB (Mongoose) do restante do domínio. O Service
  * depende desta classe, nunca do Model diretamente — facilita testes e mantém
@@ -41,6 +46,32 @@ export class ProductsRepository {
     const q = this.model.find(query).sort({ createdAt: -1 });
     if (!includeCost) q.select('-cost');
     return q.exec();
+  }
+
+  async findAllPaginated(
+    filter: ProductFilter = {},
+    page = 1,
+    limit = 12,
+    includeCost = false,
+  ): Promise<PaginatedResult<ProductDocument>> {
+    const query: FilterQuery<ProductDocument> = {};
+    if (filter.onlyActive) query.isActive = true;
+    if (filter.onlyFeatured) query.isFeatured = true;
+    if (filter.category) query.category = filter.category;
+    if (filter.search) query.$text = { $search: filter.search };
+
+    const [items, total] = await Promise.all([
+      this.model
+        .find(query)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .select(includeCost ? '' : '-cost')
+        .exec(),
+      this.model.countDocuments(query),
+    ]);
+
+    return { items, total };
   }
 
   /** Uso interno (pedidos, updates): inclui `cost`. Nunca exposto direto. */

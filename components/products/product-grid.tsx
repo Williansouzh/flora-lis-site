@@ -14,9 +14,13 @@ export function ProductGrid({ products }: { products: Product[] }) {
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
       {products.map((product, index) => (
-        // Os primeiros 4 cards são above-the-fold em 1280px (grid de 4 colunas):
-        // carregam com prioridade; o restante usa lazy-loading padrão.
-        <ProductCard key={product.id} product={product} priority={index < 4} />
+        <div
+          key={product.id}
+          className="animate-fade-up"
+          style={{ animationDelay: `${Math.min(index, 7) * 60}ms` }}
+        >
+          <ProductCard product={product} priority={index < 4} />
+        </div>
       ))}
     </div>
   )

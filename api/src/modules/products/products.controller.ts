@@ -25,10 +25,9 @@ export class ProductsController {
 
   @Get()
   @Public()
-  @ApiOperation({ summary: 'Lista produtos (filtros opcionais).' })
+  @ApiOperation({ summary: 'Lista produtos paginados (filtros opcionais).' })
   async findAll(@Query() query: QueryProductDto) {
-    const products = await this.service.findAll(query);
-    return { products };
+    return this.service.findAllPaginated(query);
   }
 
   @Get('manage')
