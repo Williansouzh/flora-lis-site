@@ -42,7 +42,7 @@ services:
       AUTH_SECRET: *auth-secret
       CORS_ORIGIN: ${CORS_ORIGIN:?defina CORS_ORIGIN no .env}
     ports:
-      - '127.0.0.1:4000:4000'   # só localhost; Nginx expõe externamente
+      - '3000:3000'   # só localhost; Nginx expõe externamente
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://localhost:4000/api/health']
       interval: 10s
@@ -65,7 +65,7 @@ services:
     volumes:
       - uploads-data:/app/uploads
     ports:
-      - '127.0.0.1:3000:3000'   # só localhost; Nginx expõe externamente
+      - '4000:4000' # só localhost; Nginx expõe externamente
 
   # Serviço one-shot para semear o banco (não sobe com `up` normal).
   seed:
