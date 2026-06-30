@@ -9,11 +9,13 @@ export function CheckoutSummary() {
   const items = useCartStore((s) => s.items)
   const giftCardEnabled = useCheckoutUiStore((s) => s.giftCardEnabled)
   const giftCardPrice = useCheckoutUiStore((s) => s.giftCardPrice)
-  // unitPrice já é o preço efetivo (com desconto), então subtotal === itens.
+  const deliveryFee = useCheckoutUiStore((s) => s.deliveryFee)
+  const couponDiscount = useCheckoutUiStore((s) => s.couponDiscount)
+  const couponCode = useCheckoutUiStore((s) => s.couponCode)
+
   const subtotal = useCartStore(selectSubtotal)
-  const discount = 0
   const giftCardFee = giftCardEnabled ? giftCardPrice : 0
-  const total = subtotal + giftCardFee
+  const total = Math.max(0, subtotal + giftCardFee + deliveryFee - couponDiscount)
 
   return (
     <aside className="rounded-xl border border-border bg-card p-6">
@@ -45,16 +47,22 @@ export function CheckoutSummary() {
           <dt>Subtotal</dt>
           <dd>{formatCurrency(subtotal)}</dd>
         </div>
-        {discount > 0 && (
-          <div className="flex justify-between text-dourado">
-            <dt>Descontos</dt>
-            <dd>- {formatCurrency(discount)}</dd>
-          </div>
-        )}
         {giftCardFee > 0 && (
           <div className="flex justify-between text-muted-foreground">
             <dt>Cartão com mensagem</dt>
             <dd>{formatCurrency(giftCardFee)}</dd>
+          </div>
+        )}
+        {deliveryFee > 0 && (
+          <div className="flex justify-between text-muted-foreground">
+            <dt>Taxa de entrega</dt>
+            <dd>{formatCurrency(deliveryFee)}</dd>
+          </div>
+        )}
+        {couponDiscount > 0 && (
+          <div className="flex justify-between text-dourado">
+            <dt>Cupom {couponCode ? `(${couponCode})` : ''}</dt>
+            <dd>- {formatCurrency(couponDiscount)}</dd>
           </div>
         )}
         <div className="flex justify-between border-t border-border pt-2 text-base font-semibold text-foreground">

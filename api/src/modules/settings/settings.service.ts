@@ -30,10 +30,29 @@ export class SettingsService {
     return settings.giftCardPrice;
   }
 
+  async getDeliveryFee(): Promise<number> {
+    const settings = await this.getSettings();
+    return settings.deliveryFee ?? 0;
+  }
+
+  async getAlertEmails(): Promise<string[]> {
+    const settings = await this.getSettings();
+    return (settings.alertEmails ?? '')
+      .split(',')
+      .map((e) => e.trim())
+      .filter(Boolean);
+  }
+
   async update(dto: UpdateSettingsDto): Promise<SettingsDocument> {
+    const patch: Partial<{ giftCardPrice: number; deliveryFee: number; alertEmails: string }> = {
+      giftCardPrice: dto.giftCardPrice,
+    };
+    if (dto.deliveryFee !== undefined) patch.deliveryFee = dto.deliveryFee;
+    if (dto.alertEmails !== undefined) patch.alertEmails = dto.alertEmails;
+
     return this.model.findOneAndUpdate(
       {},
-      { $set: { giftCardPrice: dto.giftCardPrice } },
+      { $set: patch },
       { upsert: true, new: true },
     );
   }

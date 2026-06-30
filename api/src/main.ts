@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/node';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
@@ -6,19 +7,27 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
+  // Initialize Sentry before anything else — only active when SENTRY_DSN is set.
+  if (process.env.SENTRY_DSN) {
+    Sentry.init({
+      dsn: process.env.SENTRY_DSN,
+      environment: process.env.NODE_ENV ?? 'production',
+      tracesSampleRate: 0.1,
+    });
+    Logger.log('Sentry inicializado.', 'Bootstrap');
+  }
+
   const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService);
 
   app.setGlobalPrefix('api');
 
-  // Segurança: cabeçalhos (helmet) + CORS restrito à origem do frontend.
   app.use(helmet());
   app.enableCors({
     origin: config.get<string>('corsOrigin'),
     credentials: true,
   });
 
-  // Validação global: rejeita campos desconhecidos e converte tipos.
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -28,7 +37,6 @@ async function bootstrap() {
     }),
   );
 
-  // Documentação OpenAPI em /api/docs.
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Flora & Lis — API')
     .setDescription('API da floricultura: produtos, eventos, pedidos e auth.')

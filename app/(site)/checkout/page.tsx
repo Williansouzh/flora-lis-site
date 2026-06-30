@@ -31,7 +31,11 @@ export default async function CheckoutPage() {
       </header>
 
       <div className="grid gap-10 lg:grid-cols-[1fr_22rem]">
-        <CheckoutForm pickupPoints={pickupPoints} giftCardPrice={settings.giftCardPrice} />
+        <CheckoutForm
+          pickupPoints={pickupPoints}
+          giftCardPrice={settings.giftCardPrice}
+          deliveryFee={settings.deliveryFee ?? 0}
+        />
         <div className="flex flex-col gap-6 lg:order-last">
           <CheckoutSummary />
           <CheckoutUpsell products={suggestions} />

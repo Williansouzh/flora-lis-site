@@ -26,4 +26,13 @@ export class MetricsController {
     const safeDays = Math.min(Math.max(days, 1), 365);
     return this.service.overview(safeDays);
   }
+
+  @Get('revenue-chart')
+  @ApiOperation({ summary: 'Faturamento diário (últimos N dias).' })
+  async revenueChart(
+    @Query('days', new DefaultValuePipe(30), ParseIntPipe) days: number,
+  ) {
+    const safeDays = Math.min(Math.max(days, 1), 90);
+    return { data: await this.service.dailyRevenue(safeDays) };
+  }
 }

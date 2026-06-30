@@ -1,18 +1,12 @@
 import { NextResponse } from 'next/server'
-import { mkdir, writeFile } from 'node:fs/promises'
-import { randomUUID } from 'node:crypto'
-import path from 'node:path'
 import { requireAdminSession } from '@/lib/services/auth.service'
-import {
-  ALLOWED_IMAGE_TYPES,
-  MAX_UPLOAD_BYTES,
-  UPLOADS_DIR,
-} from '@/lib/uploads'
+import { ALLOWED_IMAGE_TYPES, MAX_UPLOAD_BYTES } from '@/lib/uploads'
+import { saveImage } from '@/lib/storage'
 
 /**
  * Upload de imagem de produto (somente admin). Recebe o arquivo via multipart,
- * valida tipo/tamanho, grava no diretório de uploads e devolve a URL pública
- * (mesma origem: `/uploads/<arquivo>`), pronta para o campo `images` do produto.
+ * valida tipo/tamanho, grava no S3 (se configurado) ou no filesystem local,
+ * e devolve a URL pública pronta para o campo `images` do produto.
  */
 export async function POST(request: Request) {
   const session = await requireAdminSession()
@@ -47,9 +41,7 @@ export async function POST(request: Request) {
   }
 
   const buffer = Buffer.from(await file.arrayBuffer())
-  await mkdir(UPLOADS_DIR, { recursive: true })
-  const filename = `${randomUUID()}.${ext}`
-  await writeFile(path.join(UPLOADS_DIR, filename), buffer)
+  const url = await saveImage(buffer, file.type, ext)
 
-  return NextResponse.json({ url: `/uploads/${filename}` }, { status: 201 })
+  return NextResponse.json({ url }, { status: 201 })
 }

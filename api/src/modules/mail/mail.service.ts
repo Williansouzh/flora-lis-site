@@ -1,0 +1,163 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import * as nodemailer from 'nodemailer';
+import type { Transporter } from 'nodemailer';
+
+@Injectable()
+export class MailService {
+  private readonly logger = new Logger(MailService.name);
+  private transporter: Transporter | null = null;
+  private readonly from: string;
+  private readonly enabled: boolean;
+
+  constructor(private readonly config: ConfigService) {
+    const host = this.config.get<string>('smtpHost');
+    this.from = this.config.get<string>('smtpFrom') ?? 'Flora & Lis <noreply@floraelis.com.br>';
+    this.enabled = !!host;
+
+    if (this.enabled) {
+      this.transporter = nodemailer.createTransport({
+        host,
+        port: this.config.get<number>('smtpPort') ?? 587,
+        secure: this.config.get<boolean>('smtpSecure') ?? false,
+        auth: {
+          user: this.config.get<string>('smtpUser'),
+          pass: this.config.get<string>('smtpPass'),
+        },
+      });
+      this.logger.log(`Email habilitado via ${host}`);
+    } else {
+      this.logger.warn('SMTP_HOST não configurado — emails desabilitados.');
+    }
+  }
+
+  async sendOtp(to: string, name: string, code: string): Promise<void> {
+    await this.send(to, '🌸 Código de verificação — Flora & Lis', `
+      <div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
+        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${name} 👋</h1>
+        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
+          Use o código abaixo para concluir o seu acesso ao painel administrativo:
+        </p>
+        <div style="text-align:center;background:#fff;border:2px solid #c9974d;border-radius:8px;padding:20px;margin:0 0 24px">
+          <span style="font-size:36px;font-weight:bold;letter-spacing:10px;color:#7a2e3d">${code}</span>
+        </div>
+        <p style="color:#7a6a5f;font-size:13px;margin:0">
+          O código expira em <strong>10 minutos</strong>. Se você não solicitou este acesso, ignore este email.
+        </p>
+      </div>
+    `);
+  }
+
+  async sendOrderConfirmation(to: string, orderData: {
+    customerName: string;
+    orderId: string;
+    total: number;
+    items: { name: string; quantity: number; unitPrice: number }[];
+    accessToken: string;
+    frontendUrl: string;
+  }): Promise<void> {
+    const { customerName, orderId, total, items, accessToken, frontendUrl } = orderData;
+    const itemsHtml = items.map(i =>
+      `<tr>
+        <td style="padding:8px 0;color:#3d2b1f;font-size:14px">${i.name}</td>
+        <td style="padding:8px 0;color:#7a6a5f;font-size:14px;text-align:center">${i.quantity}</td>
+        <td style="padding:8px 0;color:#3d2b1f;font-size:14px;text-align:right">${formatBRL(i.unitPrice * i.quantity)}</td>
+      </tr>`
+    ).join('');
+
+    await this.send(to, '✅ Pedido recebido — Flora & Lis', `
+      <div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
+        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 4px">Pedido recebido! 🌸</h1>
+        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">Olá, ${customerName}. Recebemos seu pedido e em breve entraremos em contato.</p>
+        <table style="width:100%;border-collapse:collapse;margin:0 0 16px">
+          <thead>
+            <tr style="border-bottom:1px solid #ecddcf">
+              <th style="text-align:left;padding:8px 0;color:#7a6a5f;font-size:12px;font-weight:normal">Produto</th>
+              <th style="text-align:center;padding:8px 0;color:#7a6a5f;font-size:12px;font-weight:normal">Qtd</th>
+              <th style="text-align:right;padding:8px 0;color:#7a6a5f;font-size:12px;font-weight:normal">Valor</th>
+            </tr>
+          </thead>
+          <tbody>${itemsHtml}</tbody>
+          <tfoot>
+            <tr style="border-top:1px solid #ecddcf">
+              <td colspan="2" style="padding:12px 0;font-weight:bold;color:#3d2b1f">Total</td>
+              <td style="padding:12px 0;font-weight:bold;color:#7a2e3d;text-align:right;font-size:16px">${formatBRL(total)}</td>
+            </tr>
+          </tfoot>
+        </table>
+        <a href="${frontendUrl}/checkout/sucesso/${orderId}?token=${accessToken}"
+           style="display:inline-block;background:#7a2e3d;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px">
+          Ver pedido
+        </a>
+        <p style="color:#7a6a5f;font-size:12px;margin:24px 0 0">Pagamento via Pix — o código está disponível na página do pedido.</p>
+      </div>
+    `);
+  }
+
+  async sendOrderStatusChanged(to: string, orderData: {
+    customerName: string;
+    orderId: string;
+    status: string;
+    statusLabel: string;
+    accessToken: string;
+    frontendUrl: string;
+  }): Promise<void> {
+    const { customerName, orderId, status, statusLabel, accessToken, frontendUrl } = orderData;
+    const emoji: Record<string, string> = {
+      confirmado: '✅', em_preparo: '🌸', em_entrega: '🚚', entregue: '🎉', cancelado: '❌',
+    };
+    await this.send(to, `${emoji[status] ?? '📦'} Pedido ${statusLabel} — Flora & Lis`, `
+      <div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
+        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">${emoji[status] ?? '📦'} ${statusLabel}</h1>
+        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
+          Olá, ${customerName}! O status do seu pedido foi atualizado para <strong>${statusLabel}</strong>.
+        </p>
+        <a href="${frontendUrl}/checkout/sucesso/${orderId}?token=${accessToken}"
+           style="display:inline-block;background:#7a2e3d;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px">
+          Ver pedido
+        </a>
+      </div>
+    `);
+  }
+
+  async sendStockAlert(to: string, lots: { productName: string; quantity: number; expiresAt: Date }[]): Promise<void> {
+    const rows = lots.map(l =>
+      `<tr>
+        <td style="padding:8px 0;color:#3d2b1f;font-size:14px">${l.productName}</td>
+        <td style="padding:8px 0;color:#7a6a5f;font-size:14px;text-align:center">${l.quantity} un.</td>
+        <td style="padding:8px 0;color:#b3261e;font-size:14px;text-align:right">${l.expiresAt.toLocaleDateString('pt-BR')}</td>
+      </tr>`
+    ).join('');
+
+    await this.send(to, '⚠️ Lotes próximos do vencimento — Flora & Lis', `
+      <div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
+        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">⚠️ Alerta de estoque</h1>
+        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">Os seguintes lotes vencem nos próximos 3 dias:</p>
+        <table style="width:100%;border-collapse:collapse">
+          <thead>
+            <tr style="border-bottom:1px solid #ecddcf">
+              <th style="text-align:left;padding:8px 0;color:#7a6a5f;font-size:12px;font-weight:normal">Produto</th>
+              <th style="text-align:center;padding:8px 0;color:#7a6a5f;font-size:12px;font-weight:normal">Qtd</th>
+              <th style="text-align:right;padding:8px 0;color:#7a6a5f;font-size:12px;font-weight:normal">Vence em</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <p style="color:#7a6a5f;font-size:12px;margin:24px 0 0">Acesse o painel para ajustar o estoque.</p>
+      </div>
+    `);
+  }
+
+  private async send(to: string, subject: string, html: string): Promise<void> {
+    if (!this.enabled || !this.transporter) return;
+    try {
+      await this.transporter.sendMail({ from: this.from, to, subject, html });
+    } catch (err) {
+      this.logger.error(`Falha ao enviar email para ${to}`, err as Error);
+    }
+  }
+}
+
+function formatBRL(cents: number): string {
+  return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}

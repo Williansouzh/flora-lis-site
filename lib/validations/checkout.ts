@@ -30,12 +30,14 @@ const baseSchema = z.object({
       /^\(?\d{2}\)?\s?\d{4,5}-?\d{4}$/,
       'Telefone inválido. Use (11) 99999-9999.',
     ),
+  customerEmail: z.string().email('E-mail inválido.').optional().or(z.literal('')),
   deliveryDate: z.string().optional().or(z.literal('')),
   deliveryMethod: z.enum(DELIVERY_METHODS),
   address: addressSchema.partial().optional(),
   pickupPointId: z.string().optional().or(z.literal('')),
   giftCardEnabled: z.boolean().optional(),
   giftCard: giftCardSchema.optional(),
+  couponCode: z.string().optional().or(z.literal('')),
 })
 
 /** Valida endereço/ponto conforme a forma de entrega e a mensagem do cartão. */

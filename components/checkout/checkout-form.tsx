@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { LoaderCircle, MapPin, Store } from 'lucide-react'
+import { LoaderCircle, MapPin, Store, Tag, X } from 'lucide-react'
 import { checkoutSchema, type CheckoutFormValues } from '@/lib/validations/checkout'
-import { useCartStore } from '@/store/cart-store'
+import { useCartStore, selectSubtotal } from '@/store/cart-store'
 import { useCheckoutUiStore } from '@/store/checkout-ui-store'
 import { BRAZILIAN_STATES } from '@/lib/constants'
 import { formatCurrency } from '@/lib/utils/format'
@@ -21,16 +21,21 @@ import { FieldError } from '@/components/ui/field-error'
 export function CheckoutForm({
   pickupPoints,
   giftCardPrice,
+  deliveryFee: initialDeliveryFee,
 }: {
   pickupPoints: PickupPoint[]
   giftCardPrice: number
+  deliveryFee: number
 }) {
   const router = useRouter()
   const items = useCartStore((s) => s.items)
+  const subtotal = useCartStore(selectSubtotal)
   const setGiftCardEnabled = useCheckoutUiStore((s) => s.setGiftCardEnabled)
   const setGiftCardPrice = useCheckoutUiStore((s) => s.setGiftCardPrice)
+  const setDeliveryFee = useCheckoutUiStore((s) => s.setDeliveryFee)
+  const setCouponDiscount = useCheckoutUiStore((s) => s.setCouponDiscount)
+  const setCouponCode = useCheckoutUiStore((s) => s.setCouponCode)
 
-  // Sincroniza o preço dinâmico (do servidor) com o store assim que o componente monta.
   useEffect(() => {
     setGiftCardPrice(giftCardPrice)
   }, [giftCardPrice, setGiftCardPrice])
@@ -57,10 +62,52 @@ export function CheckoutForm({
   const giftCardEnabled = watch('giftCardEnabled')
   const isPickup = deliveryMethod === 'retirada'
 
-  // Reflete o cartão no resumo (total) via store compartilhada.
   useEffect(() => {
     setGiftCardEnabled(!!giftCardEnabled)
   }, [giftCardEnabled, setGiftCardEnabled])
+
+  useEffect(() => {
+    setDeliveryFee(isPickup ? 0 : initialDeliveryFee)
+  }, [isPickup, initialDeliveryFee, setDeliveryFee])
+
+  // Coupon state
+  const [couponInput, setCouponInput] = useState('')
+  const [couponStatus, setCouponStatus] = useState<'idle' | 'loading' | 'applied' | 'error'>('idle')
+  const [couponError, setCouponError] = useState<string | null>(null)
+  const [appliedCode, setAppliedCode] = useState<string | null>(null)
+
+  async function applyCoupon() {
+    const code = couponInput.trim().toUpperCase()
+    if (!code) return
+    setCouponStatus('loading')
+    setCouponError(null)
+    try {
+      const res = await fetch(`/api/coupons/validate?code=${encodeURIComponent(code)}&subtotal=${subtotal}`)
+      const data = await res.json()
+      if (!res.ok) {
+        const msg = data.message ?? data.error ?? 'Cupom inválido.'
+        setCouponError(Array.isArray(msg) ? msg.join(' ') : msg)
+        setCouponStatus('error')
+        return
+      }
+      setCouponDiscount(data.discountAmount)
+      setCouponCode(data.coupon.code)
+      setAppliedCode(data.coupon.code)
+      setCouponStatus('applied')
+    } catch {
+      setCouponError('Não foi possível validar o cupom.')
+      setCouponStatus('error')
+    }
+  }
+
+  function removeCoupon() {
+    setCouponDiscount(0)
+    setCouponCode(null)
+    setAppliedCode(null)
+    setCouponInput('')
+    setCouponStatus('idle')
+    setCouponError(null)
+  }
 
   async function onSubmit(values: CheckoutFormValues) {
     if (items.length === 0) {
@@ -76,6 +123,7 @@ export function CheckoutForm({
         unitPrice: item.unitPrice,
         quantity: item.quantity,
       })),
+      couponCode: appliedCode ?? undefined,
     }
 
     try {
@@ -114,6 +162,11 @@ export function CheckoutForm({
             <FieldError message={errors.customerPhone?.message} />
           </div>
         </div>
+        <div className="flex flex-col gap-1.5 sm:max-w-sm">
+          <Label htmlFor="customerEmail">E-mail (opcional) — para receber confirmação do pedido</Label>
+          <Input id="customerEmail" type="email" placeholder="seu@email.com" {...register('customerEmail')} aria-invalid={!!errors.customerEmail} />
+          <FieldError message={errors.customerEmail?.message} />
+        </div>
         <div className="flex flex-col gap-1.5 sm:max-w-xs">
           <Label htmlFor="deliveryDate">Data desejada</Label>
           <Input id="deliveryDate" type="date" {...register('deliveryDate')} />
@@ -134,7 +187,9 @@ export function CheckoutForm({
                 <MapPin className="size-4" /> Entrega no endereço
               </span>
               <span className="mt-0.5 block text-sm text-muted-foreground">
-                Levamos as flores onde você quiser.
+                {initialDeliveryFee > 0
+                  ? `Taxa de entrega: ${formatCurrency(initialDeliveryFee)}`
+                  : 'Frete grátis.'}
               </span>
             </span>
           </label>
@@ -235,6 +290,41 @@ export function CheckoutForm({
       )}
 
       <fieldset className="flex flex-col gap-4">
+        <legend className="font-serif text-xl text-vinho">Cupom de desconto</legend>
+        {couponStatus === 'applied' ? (
+          <div className="flex items-center gap-2 rounded-xl border border-dourado/50 bg-dourado/10 px-4 py-3">
+            <Tag className="size-4 text-dourado shrink-0" />
+            <span className="flex-1 text-sm font-medium text-foreground">
+              Cupom <strong>{appliedCode}</strong> aplicado!
+            </span>
+            <button type="button" onClick={removeCoupon} className="text-muted-foreground hover:text-foreground">
+              <X className="size-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="flex gap-2 sm:max-w-sm">
+            <Input
+              placeholder="CÓDIGO DO CUPOM"
+              value={couponInput}
+              onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+              className="uppercase tracking-wider"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={applyCoupon}
+              disabled={couponStatus === 'loading' || !couponInput.trim()}
+            >
+              {couponStatus === 'loading' ? <LoaderCircle className="size-4 animate-spin" /> : 'Aplicar'}
+            </Button>
+          </div>
+        )}
+        {couponError && (
+          <p className="text-sm text-destructive">{couponError}</p>
+        )}
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-4">
         <legend className="font-serif text-xl text-vinho">Cartão com mensagem</legend>
         <label className="flex items-center gap-3 text-sm">
           <input type="checkbox" {...register('giftCardEnabled')} className="size-4" />
@@ -276,7 +366,6 @@ export function CheckoutForm({
   )
 }
 
-/** Mostra o endereço/horário do ponto selecionado. */
 function PickupDetails({
   points,
   selectedId,

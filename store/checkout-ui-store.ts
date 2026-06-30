@@ -2,10 +2,6 @@
 
 import { create } from 'zustand'
 
-/**
- * Estado de UI do checkout compartilhado entre o formulário e o resumo (ex.:
- * refletir a taxa do cartão no total). Não persiste — é só da sessão de compra.
- */
 import { GIFT_CARD_PRICE } from '@/lib/constants'
 
 interface CheckoutUiState {
@@ -13,12 +9,23 @@ interface CheckoutUiState {
   setGiftCardEnabled: (value: boolean) => void
   giftCardPrice: number
   setGiftCardPrice: (price: number) => void
+  deliveryFee: number
+  setDeliveryFee: (fee: number) => void
+  couponDiscount: number
+  setCouponDiscount: (discount: number) => void
+  couponCode: string | null
+  setCouponCode: (code: string | null) => void
 }
 
 export const useCheckoutUiStore = create<CheckoutUiState>((set) => ({
   giftCardEnabled: false,
   setGiftCardEnabled: (giftCardEnabled) => set({ giftCardEnabled }),
-  /** Inicializado com o valor env; o checkout-form sobrescreve com o do servidor. */
   giftCardPrice: GIFT_CARD_PRICE,
   setGiftCardPrice: (giftCardPrice) => set({ giftCardPrice }),
+  deliveryFee: 0,
+  setDeliveryFee: (deliveryFee) => set({ deliveryFee }),
+  couponDiscount: 0,
+  setCouponDiscount: (couponDiscount) => set({ couponDiscount }),
+  couponCode: null,
+  setCouponCode: (couponCode) => set({ couponCode }),
 }))

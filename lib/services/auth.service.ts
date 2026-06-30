@@ -13,18 +13,27 @@ import { SESSION_COOKIE, verifySession } from './session'
 const SESSION_MAX_AGE = 60 * 60 * 8 // 8h (igual à expiração do token de admin)
 
 interface LoginResponse {
-  accessToken: string
-  user: { id: string; name: string; email: string; role: string }
+  accessToken?: string
+  user?: { id: string; name: string; email: string; role: string }
+  requiresTwoFactor?: boolean
+  pendingToken?: string
 }
 
+export type LoginResult =
+  | { status: 'ok' }
+  | { status: 'invalid_credentials' }
+  | { status: 'two_factor_required'; pendingToken: string }
+
 /**
- * Faz login na API e grava o cookie de sessão. Retorna `true` em caso de
- * sucesso, `false` para credenciais inválidas.
+ * Faz login na API. Retorna:
+ * - `ok` → sessão gravada no cookie
+ * - `invalid_credentials` → credenciais erradas
+ * - `two_factor_required` → OTP enviado por email, pendingToken para 2ª etapa
  */
 export async function loginAdmin(
   email: string,
   password: string,
-): Promise<boolean> {
+): Promise<LoginResult> {
   let data: LoginResponse
   try {
     data = await apiFetch<LoginResponse>('/auth/admin/login', {
@@ -32,7 +41,50 @@ export async function loginAdmin(
       body: { email, password },
     })
   } catch (err) {
-    if (err instanceof ApiError && err.status === 401) return false
+    if (err instanceof ApiError && err.status === 401) {
+      return { status: 'invalid_credentials' }
+    }
+    throw err
+  }
+
+  if (data.requiresTwoFactor && data.pendingToken) {
+    return { status: 'two_factor_required', pendingToken: data.pendingToken }
+  }
+
+  if (data.accessToken) {
+    const cookieStore = await cookies()
+    cookieStore.set(SESSION_COOKIE, data.accessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: SESSION_MAX_AGE,
+    })
+    return { status: 'ok' }
+  }
+
+  return { status: 'invalid_credentials' }
+}
+
+interface VerifyOtpResponse {
+  accessToken: string
+}
+
+/** Verifica o OTP da 2ª etapa e cria a sessão se válido. */
+export async function verifyAdminOtp(
+  pendingToken: string,
+  code: string,
+): Promise<'ok' | 'invalid'> {
+  let data: VerifyOtpResponse
+  try {
+    data = await apiFetch<VerifyOtpResponse>('/auth/admin/verify-otp', {
+      method: 'POST',
+      body: { pendingToken, code },
+    })
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 400 || err.status === 401)) {
+      return 'invalid'
+    }
     throw err
   }
 
@@ -44,7 +96,7 @@ export async function loginAdmin(
     path: '/',
     maxAge: SESSION_MAX_AGE,
   })
-  return true
+  return 'ok'
 }
 
 export async function destroySession(): Promise<void> {

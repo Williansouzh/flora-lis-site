@@ -24,7 +24,8 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: 'Corpo inválido.' }, { status: 400 })
   }
 
-  const { giftCardPrice } = body as { giftCardPrice?: unknown }
+  const { giftCardPrice, deliveryFee, alertEmails } = body as Record<string, unknown>
+
   if (typeof giftCardPrice !== 'number' || !Number.isInteger(giftCardPrice) || giftCardPrice < 0) {
     return NextResponse.json(
       { error: 'giftCardPrice deve ser um inteiro ≥ 0 (centavos).' },
@@ -32,6 +33,14 @@ export async function PUT(request: Request) {
     )
   }
 
-  const settings = await settingsRepository.update({ giftCardPrice })
+  const patch: Parameters<typeof settingsRepository.update>[0] = { giftCardPrice }
+  if (typeof deliveryFee === 'number' && Number.isInteger(deliveryFee) && deliveryFee >= 0) {
+    patch.deliveryFee = deliveryFee
+  }
+  if (typeof alertEmails === 'string') {
+    patch.alertEmails = alertEmails
+  }
+
+  const settings = await settingsRepository.update(patch)
   return NextResponse.json({ settings })
 }

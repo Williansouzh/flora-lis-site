@@ -7,9 +7,11 @@ import {
   Patch,
   Post,
   Query,
+  Res,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
@@ -98,5 +100,16 @@ export class OrdersController {
   ) {
     const order = await this.service.updateStatus(id, dto.status);
     return { order };
+  }
+
+  @Get('export/csv')
+  @Roles(...ADMIN_ROLES)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Exporta pedidos para CSV (admin).' })
+  async exportCsv(@Res() res: Response) {
+    const csv = await this.service.exportCsv();
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="pedidos-${new Date().toISOString().slice(0, 10)}.csv"`);
+    res.send('﻿' + csv); // BOM para Excel reconhecer UTF-8
   }
 }

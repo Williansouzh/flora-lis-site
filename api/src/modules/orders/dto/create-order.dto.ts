@@ -2,10 +2,12 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
+  IsEmail,
   IsIn,
   IsInt,
   IsOptional,
   IsString,
+  IsUppercase,
   Matches,
   MaxLength,
   Min,
@@ -110,6 +112,11 @@ export class CreateOrderDto {
   @Matches(PHONE_REGEX, { message: 'Telefone inválido. Use (11) 99999-9999.' })
   customerPhone: string;
 
+  @ApiPropertyOptional({ example: 'cliente@email.com' })
+  @IsOptional()
+  @IsEmail({}, { message: 'Email inválido.' })
+  customerEmail?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
@@ -139,6 +146,12 @@ export class CreateOrderDto {
   @ValidateNested()
   @Type(() => GiftCardDto)
   giftCard?: GiftCardDto;
+
+  @ApiPropertyOptional({ example: 'FLORES10' })
+  @IsOptional()
+  @IsString()
+  @IsUppercase()
+  couponCode?: string;
 
   @ApiProperty({ type: [OrderItemDto] })
   @ValidateNested({ each: true })

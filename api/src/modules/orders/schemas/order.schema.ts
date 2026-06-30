@@ -122,6 +122,9 @@ export class Order {
   @Prop({ required: true })
   customerPhone: string;
 
+  @Prop({ default: null, type: String })
+  customerEmail: string | null;
+
   @Prop({ required: true, enum: DELIVERY_METHODS, default: 'entrega', index: true })
   deliveryMethod: DeliveryMethod;
 
@@ -141,6 +144,10 @@ export class Order {
   @Prop({ required: true, min: 0, default: 0 })
   giftCardFee: number;
 
+  /** Taxa de entrega em centavos (0 na retirada). */
+  @Prop({ required: true, min: 0, default: 0 })
+  deliveryFee: number;
+
   @Prop({ type: String, default: null })
   deliveryDate: string | null;
 
@@ -159,6 +166,9 @@ export class Order {
 
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Customer', default: null, index: true })
   customerId: Types.ObjectId | null;
+
+  // Preenchido por timestamps: true (sem @Prop); declarado para tipagem.
+  createdAt: Date;
 }
 
 export const OrderSchema = SchemaFactory.createForClass(Order);

@@ -187,4 +187,37 @@ export class MetricsService {
     ]);
     return row ? { lots: row.lots, units: row.units } : { lots: 0, units: 0 };
   }
+
+  /** Faturamento diário agregado (para gráfico de área). */
+  async dailyRevenue(days: number): Promise<{ date: string; revenue: number; orders: number }[]> {
+    const since = new Date();
+    since.setDate(since.getDate() - days + 1);
+    since.setHours(0, 0, 0, 0);
+
+    const rows = await this.orders.aggregate<{ date: string; revenue: number; orders: number }>([
+      { $match: { createdAt: { $gte: since }, status: { $ne: 'cancelado' } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'America/Sao_Paulo' } },
+          revenue: { $sum: '$total' },
+          orders: { $sum: 1 },
+        },
+      },
+      { $project: { _id: 0, date: '$_id', revenue: 1, orders: 1 } },
+      { $sort: { date: 1 } },
+    ]);
+
+    // Preenche dias sem pedidos com zero para o gráfico ficar contínuo.
+    const map = new Map(rows.map((r) => [r.date, r]));
+    const result: { date: string; revenue: number; orders: number }[] = [];
+    const d = new Date(since);
+    const today = new Date();
+    today.setHours(23, 59, 59, 999);
+    while (d <= today) {
+      const key = d.toISOString().slice(0, 10);
+      result.push(map.get(key) ?? { date: key, revenue: 0, orders: 0 });
+      d.setDate(d.getDate() + 1);
+    }
+    return result;
+  }
 }

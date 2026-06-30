@@ -1,10 +1,14 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcryptjs';
 import type { JwtPayload, Role } from 'src/common/roles';
 import { UsersService } from '../users/users.service';
 import { CustomersService } from '../customers/customers.service';
+import { MailService } from '../mail/mail.service';
+import { Otp, OtpDocument } from './schemas/otp.schema';
 import { RegisterCustomerDto } from '../customers/dto/register-customer.dto';
 import { LoginDto } from './dto/login.dto';
 
@@ -13,21 +17,87 @@ export interface AuthResult {
   user: { id: string; name: string; email: string; role: Role };
 }
 
+export interface PendingTwoFactorResult {
+  requiresTwoFactor: true;
+  pendingToken: string;
+}
+
 @Injectable()
 export class AuthService {
+  private readonly twoFactorEnabled: boolean;
+
   constructor(
     private readonly users: UsersService,
     private readonly customers: CustomersService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
-  ) {}
+    private readonly mail: MailService,
+    @InjectModel(Otp.name) private readonly otpModel: Model<OtpDocument>,
+  ) {
+    this.twoFactorEnabled = this.config.get<boolean>('twoFactorEnabled') ?? true;
+  }
 
-  /** Login do painel administrativo. */
-  async loginAdmin(dto: LoginDto): Promise<AuthResult> {
+  /** Login do painel administrativo (com 2FA quando habilitado). */
+  async loginAdmin(dto: LoginDto): Promise<AuthResult | PendingTwoFactorResult> {
     const user = await this.users.findByEmail(dto.email);
     if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
       throw new UnauthorizedException('E-mail ou senha incorretos.');
     }
+
+    if (!this.twoFactorEnabled) {
+      return this.buildResult(
+        { sub: user.id, name: user.name, email: user.email, role: user.role },
+        this.config.get<string>('jwtAdminExpiresIn') as string,
+      );
+    }
+
+    // Gera OTP de 6 dígitos, salva com TTL de 10 min.
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    await this.otpModel.deleteMany({ adminUserId: new Types.ObjectId(user.id) });
+    await this.otpModel.create({ adminUserId: new Types.ObjectId(user.id), code, expiresAt, used: false });
+
+    // Envia OTP por email (best-effort — não falha o login).
+    void this.mail.sendOtp(user.email, user.name, code);
+
+    // Token temporário que só autoriza a rota /auth/admin/verify-otp.
+    const pendingToken = await this.jwt.signAsync(
+      { sub: user.id, purpose: '2fa' } as JwtPayload & { purpose: string },
+      { expiresIn: '10m' },
+    );
+
+    return { requiresTwoFactor: true, pendingToken };
+  }
+
+  /** Verifica o OTP e retorna o token de sessão completo. */
+  async verifyOtp(pendingToken: string, code: string): Promise<AuthResult> {
+    let payload: { sub: string; purpose?: string };
+    try {
+      payload = await this.jwt.verifyAsync(pendingToken);
+    } catch {
+      throw new UnauthorizedException('Token expirado ou inválido.');
+    }
+
+    if (payload.purpose !== '2fa') {
+      throw new UnauthorizedException('Token inválido.');
+    }
+
+    const otp = await this.otpModel.findOne({
+      adminUserId: new Types.ObjectId(payload.sub),
+      code,
+      used: false,
+      expiresAt: { $gt: new Date() },
+    });
+
+    if (!otp) {
+      throw new UnauthorizedException('Código incorreto ou expirado.');
+    }
+
+    await this.otpModel.updateOne({ _id: otp._id }, { used: true });
+
+    const user = await this.users.findById(payload.sub);
+    if (!user) throw new UnauthorizedException('Usuário não encontrado.');
+
     return this.buildResult(
       { sub: user.id, name: user.name, email: user.email, role: user.role },
       this.config.get<string>('jwtAdminExpiresIn') as string,
@@ -38,12 +108,7 @@ export class AuthService {
   async registerCustomer(dto: RegisterCustomerDto): Promise<AuthResult> {
     const customer = await this.customers.register(dto);
     return this.buildResult(
-      {
-        sub: customer.id,
-        name: customer.name,
-        email: customer.email,
-        role: 'customer',
-      },
+      { sub: customer.id, name: customer.name, email: customer.email, role: 'customer' },
       this.config.get<string>('jwtCustomerExpiresIn') as string,
     );
   }
@@ -51,38 +116,22 @@ export class AuthService {
   /** Login de cliente. */
   async loginCustomer(dto: LoginDto): Promise<AuthResult> {
     const customer = await this.customers.findByEmail(dto.email);
-    if (
-      !customer ||
-      !(await bcrypt.compare(dto.password, customer.passwordHash))
-    ) {
+    if (!customer || !(await bcrypt.compare(dto.password, customer.passwordHash))) {
       throw new UnauthorizedException('E-mail ou senha incorretos.');
     }
     return this.buildResult(
-      {
-        sub: customer.id,
-        name: customer.name,
-        email: customer.email,
-        role: 'customer',
-      },
+      { sub: customer.id, name: customer.name, email: customer.email, role: 'customer' },
       this.config.get<string>('jwtCustomerExpiresIn') as string,
     );
   }
 
-  private async buildResult(
-    payload: JwtPayload,
-    expiresIn: string,
-  ): Promise<AuthResult> {
+  private async buildResult(payload: JwtPayload, expiresIn: string): Promise<AuthResult> {
     const accessToken = await this.jwt.signAsync(payload, {
       expiresIn: expiresIn as `${number}${'h' | 'd' | 'm' | 's'}`,
     });
     return {
       accessToken,
-      user: {
-        id: payload.sub,
-        name: payload.name,
-        email: payload.email,
-        role: payload.role,
-      },
+      user: { id: payload.sub, name: payload.name, email: payload.email, role: payload.role },
     };
   }
 }

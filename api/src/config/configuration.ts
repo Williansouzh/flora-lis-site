@@ -10,12 +10,27 @@ export interface AppConfig {
   jwtAdminExpiresIn: string;
   jwtCustomerExpiresIn: string;
   corsOrigin: string;
+  frontendUrl: string;
   seedAdminEmail: string;
   seedAdminPassword: string;
   pixKey: string;
   pixMerchantName: string;
   pixMerchantCity: string;
   giftCardPrice: number;
+  // Email / SMTP
+  smtpHost: string | undefined;
+  smtpPort: number;
+  smtpSecure: boolean;
+  smtpUser: string | undefined;
+  smtpPass: string | undefined;
+  smtpFrom: string;
+  // 2FA
+  twoFactorEnabled: boolean;
+  // AWS S3
+  s3Bucket: string | undefined;
+  s3Region: string;
+  s3AccessKey: string | undefined;
+  s3SecretKey: string | undefined;
 }
 
 export default (): AppConfig => ({
@@ -26,10 +41,25 @@ export default (): AppConfig => ({
   jwtAdminExpiresIn: process.env.JWT_ADMIN_EXPIRES_IN ?? '8h',
   jwtCustomerExpiresIn: process.env.JWT_CUSTOMER_EXPIRES_IN ?? '7d',
   corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:3000',
+  frontendUrl: process.env.FRONTEND_URL ?? process.env.CORS_ORIGIN ?? 'http://localhost:3000',
   seedAdminEmail: process.env.SEED_ADMIN_EMAIL ?? 'admin@floraelis.com.br',
   seedAdminPassword: process.env.SEED_ADMIN_PASSWORD ?? 'flora2026',
   pixKey: process.env.PIX_KEY ?? 'contato@floraelis.com.br',
   pixMerchantName: process.env.PIX_MERCHANT_NAME ?? 'Flora e Lis',
   pixMerchantCity: process.env.PIX_MERCHANT_CITY ?? 'SAO PAULO',
   giftCardPrice: parseInt(process.env.GIFT_CARD_PRICE ?? '590', 10),
+  // Email
+  smtpHost: process.env.SMTP_HOST,
+  smtpPort: parseInt(process.env.SMTP_PORT ?? '587', 10),
+  smtpSecure: process.env.SMTP_SECURE === 'true',
+  smtpUser: process.env.SMTP_USER,
+  smtpPass: process.env.SMTP_PASS,
+  smtpFrom: process.env.SMTP_FROM ?? 'Flora & Lis <noreply@floraelis.com.br>',
+  // 2FA
+  twoFactorEnabled: process.env.TWO_FACTOR_ENABLED !== 'false',
+  // S3
+  s3Bucket: process.env.S3_BUCKET,
+  s3Region: process.env.S3_REGION ?? 'us-east-1',
+  s3AccessKey: process.env.AWS_ACCESS_KEY_ID,
+  s3SecretKey: process.env.AWS_SECRET_ACCESS_KEY,
 });

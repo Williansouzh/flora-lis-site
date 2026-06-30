@@ -9,6 +9,14 @@ export type SettingsDocument = HydratedDocument<Settings>;
 export class Settings {
   @Prop({ required: true, min: 0, default: 590 })
   giftCardPrice: number;
+
+  /** Taxa de entrega em centavos. 0 = frete grátis. */
+  @Prop({ required: true, min: 0, default: 0 })
+  deliveryFee: number;
+
+  /** Email(s) dos admins para alertas de estoque (separados por vírgula). */
+  @Prop({ default: '' })
+  alertEmails: string;
 }
 
 export const SettingsSchema = SchemaFactory.createForClass(Settings);

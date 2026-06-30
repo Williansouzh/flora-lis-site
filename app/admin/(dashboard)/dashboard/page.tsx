@@ -13,6 +13,7 @@ import { metricsRepository, orderRepository } from '@/lib/repositories'
 import { formatCurrency } from '@/lib/utils/format'
 import { ORDER_STATUS_LABELS, type OrderStatus } from '@/types/order'
 import type { StockMetrics } from '@/types/metrics'
+import { RevenueChart } from '@/components/admin/revenue-chart'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,9 +25,10 @@ const MOVEMENT_META: { key: keyof StockMetrics['movements']; label: string; colo
 ]
 
 export default async function DashboardPage() {
-  const [metrics, orders] = await Promise.all([
+  const [metrics, orders, chartData] = await Promise.all([
     metricsRepository.getOverview(30),
     orderRepository.findAll(),
+    metricsRepository.getDailyRevenue(30),
   ])
 
   const { sales, inventory, expiring, movements, ordersByStatus } = metrics
@@ -105,6 +107,11 @@ export default async function DashboardPage() {
           <StatCard key={s.label} {...s} />
         ))}
       </div>
+
+      <section className="rounded-xl border border-border bg-background p-5">
+        <h2 className="mb-4 font-heading text-xl text-foreground">Faturamento diário (30d)</h2>
+        <RevenueChart data={chartData} />
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-xl border border-border bg-background p-5">

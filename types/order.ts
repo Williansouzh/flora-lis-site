@@ -68,6 +68,8 @@ export interface Order {
   pickupPoint?: PickupSnapshot | null
   giftCard?: GiftCard | null
   giftCardFee?: number
+  deliveryFee?: number
+  customerEmail?: string | null
   deliveryDate?: string
   paymentMethod: 'pix'
   /** BR Code PIX ("copia e cola") com o valor já embutido. */

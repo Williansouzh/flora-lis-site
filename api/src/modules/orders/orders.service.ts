@@ -6,10 +6,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Types } from 'mongoose';
 import { ProductsRepository } from '../products/products.repository';
 import { StockService, type SaleEntry } from '../stock/stock.service';
 import { PixService } from '../payments/pix.service';
+import { MailService } from '../mail/mail.service';
+import { CouponsService } from '../coupons/coupons.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PickupPointsService } from '../pickup-points/pickup-points.service';
 import { SettingsService } from '../settings/settings.service';
@@ -23,6 +26,15 @@ import {
 } from './schemas/order.schema';
 import { OrdersRepository } from './orders.repository';
 
+const STATUS_LABELS: Record<string, string> = {
+  pendente: 'Pendente',
+  confirmado: 'Confirmado',
+  em_preparo: 'Em preparo',
+  em_entrega: 'Em entrega',
+  entregue: 'Entregue',
+  cancelado: 'Cancelado',
+};
+
 @Injectable()
 export class OrdersService {
   constructor(
@@ -30,9 +42,12 @@ export class OrdersService {
     private readonly products: ProductsRepository,
     private readonly stock: StockService,
     private readonly pix: PixService,
+    private readonly mail: MailService,
+    private readonly coupons: CouponsService,
     private readonly notifications: NotificationsService,
     private readonly pickupPoints: PickupPointsService,
     private readonly settingsService: SettingsService,
+    private readonly config: ConfigService,
   ) {}
 
   /**
@@ -65,9 +80,10 @@ export class OrdersService {
           to: dto.giftCard.to ?? '',
         }
       : null;
-    const giftCardFee = giftCard
-      ? await this.settingsService.getGiftCardPrice()
-      : 0;
+    const [giftCardFee, deliveryFee] = await Promise.all([
+      giftCard ? this.settingsService.getGiftCardPrice() : Promise.resolve(0),
+      deliveryMethod === 'entrega' ? this.settingsService.getDeliveryFee() : Promise.resolve(0),
+    ]);
 
     const items: OrderItem[] = [];
     let subtotal = 0;
@@ -123,7 +139,16 @@ export class OrdersService {
     }
 
     try {
-      const grandTotal = total + giftCardFee;
+      // Aplica cupom (opcional). O desconto é calculado sobre `total` (após descontos de produto).
+      let couponDiscount = 0;
+      let couponId: string | undefined;
+      if (dto.couponCode) {
+        const couponResult = await this.coupons.validate(dto.couponCode, total);
+        couponDiscount = couponResult.discountAmount;
+        couponId = couponResult.coupon.id;
+      }
+
+      const grandTotal = Math.max(0, total + giftCardFee + deliveryFee - couponDiscount);
       const accessToken = randomUUID();
       const { brcode } = this.pix.buildCharge({
         amount: grandTotal,
@@ -132,11 +157,13 @@ export class OrdersService {
       const order = await this.repo.create({
         items,
         subtotal,
-        discount: subtotal - total,
+        discount: subtotal - total + couponDiscount,
         giftCardFee,
+        deliveryFee,
         total: grandTotal,
         customerName: dto.customerName,
         customerPhone: dto.customerPhone,
+        customerEmail: dto.customerEmail ?? null,
         deliveryMethod,
         address,
         pickupPoint,
@@ -150,7 +177,19 @@ export class OrdersService {
       });
       // Registra as saídas no ledger (best-effort, não falha o pedido).
       await this.stock.recordSales(order.id, saleEntries);
+      if (couponId) void this.coupons.incrementUsage(couponId);
       this.notifications.orderCreated(order);
+      if (order.customerEmail) {
+        const frontendUrl = this.config.get<string>('frontendUrl') ?? '';
+        void this.mail.sendOrderConfirmation(order.customerEmail, {
+          customerName: order.customerName,
+          orderId: order.id,
+          total: order.total,
+          items: order.items.map(i => ({ name: i.name, quantity: i.quantity, unitPrice: i.unitPrice })),
+          accessToken: order.accessToken,
+          frontendUrl,
+        });
+      }
       return order;
     } catch (err) {
       await this.rollbackStock(debited);
@@ -198,7 +237,49 @@ export class OrdersService {
     const updated = await this.repo.updateStatus(id, status);
     if (!updated) throw new NotFoundException('Pedido não encontrado.');
     this.notifications.orderStatusChanged(updated);
+    if (updated.customerEmail && status !== 'pendente') {
+      const frontendUrl = this.config.get<string>('frontendUrl') ?? '';
+      void this.mail.sendOrderStatusChanged(updated.customerEmail, {
+        customerName: updated.customerName,
+        orderId: updated.id,
+        status,
+        statusLabel: STATUS_LABELS[status] ?? status,
+        accessToken: updated.accessToken,
+        frontendUrl,
+      });
+    }
     return updated;
+  }
+
+  async exportCsv(): Promise<string> {
+    const orders = await this.repo.findAll();
+    const header = [
+      'ID', 'Data', 'Cliente', 'Email', 'Telefone',
+      'Método', 'Status', 'Subtotal (R$)', 'Desconto (R$)',
+      'Frete (R$)', 'Cartão (R$)', 'Total (R$)', 'Produtos',
+    ].join(';');
+
+    const rows = orders.map((o) => {
+      const fmt = (v: number) => (v / 100).toFixed(2).replace('.', ',');
+      const products = o.items.map(i => `${i.name} x${i.quantity}`).join(' | ');
+      return [
+        o.id,
+        new Date(o.createdAt).toLocaleString('pt-BR'),
+        o.customerName,
+        o.customerEmail ?? '',
+        o.customerPhone,
+        o.deliveryMethod,
+        STATUS_LABELS[o.status] ?? o.status,
+        fmt(o.subtotal),
+        fmt(o.discount),
+        fmt(o.deliveryFee ?? 0),
+        fmt(o.giftCardFee),
+        fmt(o.total),
+        products,
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';');
+    });
+
+    return [header, ...rows].join('\n');
   }
 
   /**

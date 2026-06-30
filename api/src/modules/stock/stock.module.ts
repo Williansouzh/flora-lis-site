@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ProductsModule } from '../products/products.module';
+import { SettingsModule } from '../settings/settings.module';
 import {
   StockMovement,
   StockMovementSchema,
@@ -10,6 +11,7 @@ import { StockController } from './stock.controller';
 import { StockService } from './stock.service';
 import { StockRepository } from './stock.repository';
 import { StockLotRepository } from './stock-lot.repository';
+import { StockAlertsService } from './stock-alerts.service';
 
 @Module({
   imports: [
@@ -18,9 +20,10 @@ import { StockLotRepository } from './stock-lot.repository';
       { name: StockLot.name, schema: StockLotSchema },
     ]),
     ProductsModule,
+    SettingsModule,
   ],
   controllers: [StockController],
-  providers: [StockService, StockRepository, StockLotRepository],
+  providers: [StockService, StockRepository, StockLotRepository, StockAlertsService],
   exports: [StockService],
 })
 export class StockModule {}

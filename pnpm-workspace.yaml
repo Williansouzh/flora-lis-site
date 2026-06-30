@@ -10,5 +10,6 @@ minimumReleaseAge: 0
 # Decisão explícita sobre scripts de build (sharp não é usado — imagens são
 # `unoptimized`; msw é transitiva e não necessária em runtime).
 allowBuilds:
+  '@sentry/cli': set this to true or false
   msw: false
   sharp: false

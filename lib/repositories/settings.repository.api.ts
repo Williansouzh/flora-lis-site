@@ -2,6 +2,8 @@ import { apiFetch } from '@/lib/api/client'
 
 export interface AppSettings {
   giftCardPrice: number
+  deliveryFee?: number
+  alertEmails?: string
 }
 
 export class ApiSettingsRepository {
