@@ -20,6 +20,7 @@ describe('Flora & Lis API (e2e)', () => {
     process.env.MONGODB_URI = mongod.getUri();
     process.env.AUTH_SECRET = 'segredo-de-teste-com-mais-de-32-caracteres!';
     process.env.NODE_ENV = 'test';
+    process.env.TWO_FACTOR_ENABLED = 'false'; // sem SMTP nos testes
 
     const { AppModule } = await import('../src/app.module');
     const { Product } = await import('../src/modules/products/schemas/product.schema');
