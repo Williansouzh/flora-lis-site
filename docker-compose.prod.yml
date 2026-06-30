@@ -1,0 +1,87 @@
+# Compose de PRODUÇÃO — usa imagens pré-construídas pelo CI (ghcr.io).
+# NÃO tem `build:` — o servidor apenas faz pull e restart.
+#
+# Variáveis obrigatórias (.env no servidor):
+#   AUTH_SECRET        — segredo JWT compartilhado (≥ 32 caracteres)
+#   CORS_ORIGIN        — URL do frontend, ex: https://floraelis.com.br
+#
+# Variáveis geradas pelo CI (.image-tags no servidor):
+#   API_IMAGE          — ghcr.io/<owner>/<repo>/api:<sha>
+#   WEB_IMAGE          — ghcr.io/<owner>/<repo>/web:<sha>
+#
+# Variáveis opcionais (.env):
+#   NEXT_PUBLIC_WHATSAPP_NUMBER   (default: 5511999999999)
+#   NEXT_PUBLIC_PIX_KEY           (default: contato@floraelis.com.br)
+#   SEED_ADMIN_EMAIL              (default: admin@floraelis.com.br)
+#   SEED_ADMIN_PASSWORD           (default: flora2026)
+
+x-auth-secret: &auth-secret ${AUTH_SECRET:?defina AUTH_SECRET no .env}
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    image: ${API_IMAGE:?API_IMAGE não definido — rode o deploy via CI}
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      MONGODB_URI: mongodb://mongo:27017/flora-lis
+      AUTH_SECRET: *auth-secret
+      CORS_ORIGIN: ${CORS_ORIGIN:?defina CORS_ORIGIN no .env}
+    ports:
+      - '127.0.0.1:4000:4000'   # só localhost; Nginx expõe externamente
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:4000/api/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    image: ${WEB_IMAGE:?WEB_IMAGE não definido — rode o deploy via CI}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      API_URL: http://api:4000/api
+      AUTH_SECRET: *auth-secret
+      NEXT_PUBLIC_WHATSAPP_NUMBER: ${NEXT_PUBLIC_WHATSAPP_NUMBER:-5511999999999}
+      NEXT_PUBLIC_PIX_KEY: ${NEXT_PUBLIC_PIX_KEY:-contato@floraelis.com.br}
+      UPLOADS_DIR: /app/uploads
+    volumes:
+      - uploads-data:/app/uploads
+    ports:
+      - '127.0.0.1:3000:3000'   # só localhost; Nginx expõe externamente
+
+  # Serviço one-shot para semear o banco (não sobe com `up` normal).
+  seed:
+    image: ${API_IMAGE:?API_IMAGE não definido}
+    profiles: ['seed']
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongo:27017/flora-lis
+      AUTH_SECRET: *auth-secret
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@floraelis.com.br}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-flora2026}
+    command: ['node', 'dist/database/seed.js']
+
+volumes:
+  mongo-data:
+  uploads-data:
