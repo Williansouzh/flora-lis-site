@@ -36,4 +36,4 @@ export class Coupon {
 }
 
 export const CouponSchema = SchemaFactory.createForClass(Coupon);
-CouponSchema.index({ code: 1 }, { unique: true });
+// O índice único de `code` já é criado pelo `unique: true` no @Prop acima.

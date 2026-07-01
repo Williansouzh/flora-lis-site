@@ -31,6 +31,11 @@ export class MailService {
     }
   }
 
+  /** True quando o SMTP está configurado e os emails serão realmente enviados. */
+  get isEnabled(): boolean {
+    return this.enabled;
+  }
+
   async sendOtp(to: string, name: string, code: string): Promise<void> {
     await this.send(to, '🌸 Código de verificação — Flora & Lis', `
       <div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">

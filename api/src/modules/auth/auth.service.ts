@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
@@ -24,6 +24,7 @@ export interface PendingTwoFactorResult {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   private readonly twoFactorEnabled: boolean;
 
   constructor(
@@ -34,7 +35,17 @@ export class AuthService {
     private readonly mail: MailService,
     @InjectModel(Otp.name) private readonly otpModel: Model<OtpDocument>,
   ) {
-    this.twoFactorEnabled = this.config.get<boolean>('twoFactorEnabled') ?? true;
+    const wanted = this.config.get<boolean>('twoFactorEnabled') ?? true;
+    // O 2FA é entregue por email. Sem SMTP configurado o OTP nunca chegaria e o
+    // admin ficaria trancado para fora — então caímos para login direto.
+    if (wanted && !this.mail.isEnabled) {
+      this.logger.warn(
+        'TWO_FACTOR_ENABLED=true mas SMTP não configurado — 2FA desativado para não bloquear o login. Configure SMTP_* para ativar o 2FA.',
+      );
+      this.twoFactorEnabled = false;
+    } else {
+      this.twoFactorEnabled = wanted;
+    }
   }
 
   /** Login do painel administrativo (com 2FA quando habilitado). */
