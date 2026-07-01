@@ -8,6 +8,18 @@ import type { SessionPayload } from '@/types/user'
  */
 export const SESSION_COOKIE = 'flora_session'
 
+/**
+ * Define se os cookies de sessão levam o flag `Secure`. Por padrão é `true` em
+ * produção (o navegador só envia o cookie via HTTPS). Se o site ainda roda sem
+ * TLS (HTTP puro), um cookie Secure é DESCARTADO pelo navegador e o login entra
+ * em loop — nesse caso defina `COOKIE_SECURE=false` no .env até configurar HTTPS.
+ */
+export function isSecureCookie(): boolean {
+  if (process.env.COOKIE_SECURE === 'false') return false
+  if (process.env.COOKIE_SECURE === 'true') return true
+  return process.env.NODE_ENV === 'production'
+}
+
 function getSecretKey(): Uint8Array {
   const secret = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET
   if (!secret) {

@@ -40,6 +40,8 @@
 #   — App —
 #   NEXT_PUBLIC_WHATSAPP_NUMBER   (default: 5511999999999)
 #   NEXT_PUBLIC_PIX_KEY           (default: contato@floraelis.com.br)
+#   COOKIE_SECURE      false  se o site roda sem HTTPS (senão o login entra em
+#                             loop — o navegador descarta o cookie Secure).
 #
 #   — Seed do banco (apenas ao usar o perfil `seed`) —
 #   SEED_ADMIN_EMAIL        (default: admin@floraelis.com.br)
@@ -108,6 +110,10 @@ services:
       NEXT_PUBLIC_WHATSAPP_NUMBER: ${NEXT_PUBLIC_WHATSAPP_NUMBER:-5511999999999}
       NEXT_PUBLIC_PIX_KEY: ${NEXT_PUBLIC_PIX_KEY:-contato@floraelis.com.br}
       UPLOADS_DIR: /app/uploads
+      # Cookie de sessão: deixe true (default em produção). Só use false se o
+      # site ainda roda sem HTTPS — senão o navegador descarta o cookie e o
+      # login entra em loop.
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
       # S3
       S3_BUCKET: ${S3_BUCKET:-}
       S3_REGION: ${S3_REGION:-us-east-1}

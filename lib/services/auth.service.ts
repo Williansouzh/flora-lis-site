@@ -2,7 +2,7 @@ import 'server-only'
 import { cookies } from 'next/headers'
 import { apiFetch, ApiError } from '@/lib/api/client'
 import type { SessionPayload } from '@/types/user'
-import { SESSION_COOKIE, verifySession } from './session'
+import { SESSION_COOKIE, isSecureCookie, verifySession } from './session'
 
 /**
  * Autenticação do admin. A validação de credenciais e a emissão do JWT são
@@ -55,7 +55,7 @@ export async function loginAdmin(
     const cookieStore = await cookies()
     cookieStore.set(SESSION_COOKIE, data.accessToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: isSecureCookie(),
       sameSite: 'lax',
       path: '/',
       maxAge: SESSION_MAX_AGE,
@@ -91,7 +91,7 @@ export async function verifyAdminOtp(
   const cookieStore = await cookies()
   cookieStore.set(SESSION_COOKIE, data.accessToken, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: isSecureCookie(),
     sameSite: 'lax',
     path: '/',
     maxAge: SESSION_MAX_AGE,

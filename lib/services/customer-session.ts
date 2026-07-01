@@ -1,6 +1,6 @@
 import 'server-only'
 import { cookies } from 'next/headers'
-import { verifyToken } from './session'
+import { isSecureCookie, verifyToken } from './session'
 
 /**
  * Sessão do CLIENTE (login opcional da loja). Token emitido pela API e guardado
@@ -26,7 +26,7 @@ export async function setCustomerSession(token: string): Promise<void> {
   const store = await cookies()
   store.set(CUSTOMER_COOKIE, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: isSecureCookie(),
     sameSite: 'lax',
     path: '/',
     maxAge: CUSTOMER_MAX_AGE,
