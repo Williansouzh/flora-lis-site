@@ -209,7 +209,7 @@ jobs:
             # Troca os containers (downtime mínimo: só o tempo de restart).
             docker compose -f docker-compose.prod.yml \
               --env-file .env --env-file .image-tags \
-              up -d --remove-orphans
+              up -d --remove-orphans --force-recreate
 
             # Remove camadas órfãs para não encher o disco.
             docker image prune -f
