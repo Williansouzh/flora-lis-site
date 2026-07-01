@@ -31,7 +31,7 @@ export default async function ProdutoPage({ params }: Params) {
   if (!product || !product.isActive) notFound()
 
   const related = (
-    await productRepository.findAll({ onlyActive: true, category: product.category })
+    await productRepository.findAll({ onlyActive: true, category: product.category }).catch(() => [])
   )
     .filter((p) => p.id !== product.id)
     .slice(0, 4)

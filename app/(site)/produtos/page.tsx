@@ -34,7 +34,7 @@ export default async function ProdutosPage({
     search: busca,
     page,
     limit: PAGE_SIZE,
-  })
+  }).catch(() => ({ products: [], total: 0, pages: 0 }))
 
   const rawSearchParams: Record<string, string> = {}
   if (categoria) rawSearchParams.categoria = categoria

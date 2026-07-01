@@ -8,8 +8,8 @@ import { Testimonials } from "@/components/home/testimonials"
 
 export default async function HomePage() {
   const [featured, allEvents] = await Promise.all([
-    productRepository.findAll({ onlyActive: true, onlyFeatured: true }),
-    eventRepository.findAll(true),
+    productRepository.findAll({ onlyActive: true, onlyFeatured: true }).catch(() => []),
+    eventRepository.findAll(true).catch(() => []),
   ])
   const events = allEvents.slice(0, 3)
 

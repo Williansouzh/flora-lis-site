@@ -66,8 +66,8 @@ export async function apiFetch<T>(
     method: opts.method ?? 'GET',
     headers,
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-    // Dados sempre frescos: o conteúdo é gerido pelo admin em tempo real.
     cache: 'no-store',
+    signal: AbortSignal.timeout(8000),
   })
 
   const data = await res.json().catch(() => null)

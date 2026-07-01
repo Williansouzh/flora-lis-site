@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 }
 
 export default async function EventsPage() {
-  const events = await eventRepository.findAll(true)
+  const events = await eventRepository.findAll(true).catch(() => [])
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">

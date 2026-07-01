@@ -13,9 +13,9 @@ export const dynamic = 'force-dynamic'
 
 export default async function CheckoutPage() {
   const [pickupPoints, suggestions, settings] = await Promise.all([
-    pickupPointRepository.findAllActive(),
-    productRepository.findAll({ onlyActive: true, onlyFeatured: true }),
-    settingsRepository.get(),
+    pickupPointRepository.findAllActive().catch(() => []),
+    productRepository.findAll({ onlyActive: true, onlyFeatured: true }).catch(() => []),
+    settingsRepository.get().catch(() => ({ giftCardPrice: 0, deliveryFee: 0 })),
   ])
 
   return (
