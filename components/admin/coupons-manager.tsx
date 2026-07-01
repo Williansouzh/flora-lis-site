@@ -7,8 +7,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import { AdminPagination } from '@/components/admin/admin-pagination'
 import { formatCurrency } from '@/lib/utils/format'
-import type { Coupon, CreateCouponInput } from '@/lib/repositories/coupon.repository.api'
+import type {
+  Coupon,
+  CreateCouponInput,
+  PaginatedCoupons,
+} from '@/lib/repositories/coupon.repository.api'
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
@@ -21,13 +26,18 @@ const EMPTY_FORM: CreateCouponInput = {
   expiresAt: null,
 }
 
-export function CouponsManager({ initial }: { initial: Coupon[] }) {
-  const { data, mutate } = useSWR<{ coupons: Coupon[] }>(
-    '/api/admin/coupons',
+const PAGE_SIZE = 20
+
+export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
+  const [page, setPage] = useState(1)
+  const { data, mutate } = useSWR<PaginatedCoupons>(
+    `/api/admin/coupons?page=${page}&limit=${PAGE_SIZE}`,
     fetcher,
-    { fallbackData: { coupons: initial } },
+    { fallbackData: initial, keepPreviousData: true },
   )
-  const coupons = data?.coupons ?? initial
+  const coupons = data?.coupons ?? []
+  const total = data?.total ?? 0
+  const pages = data?.pages ?? 1
 
   const [form, setForm] = useState<CreateCouponInput>(EMPTY_FORM)
   const [creating, setCreating] = useState(false)
@@ -55,9 +65,10 @@ export function CouponsManager({ initial }: { initial: Coupon[] }) {
         const body = await res.json().catch(() => ({}))
         throw new Error(body.message ?? body.error ?? 'Erro ao criar cupom.')
       }
-      await mutate()
       setForm(EMPTY_FORM)
       setShowForm(false)
+      setPage(1)
+      await mutate()
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -85,7 +96,7 @@ export function CouponsManager({ initial }: { initial: Coupon[] }) {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-heading text-3xl text-bordo">Cupons de desconto</h1>
-          <p className="text-texto-suave">{coupons.length} cupom(ns) cadastrado(s).</p>
+          <p className="text-texto-suave">{total} cupom(ns) cadastrado(s).</p>
         </div>
         <Button onClick={() => setShowForm((v) => !v)} size="sm">
           <Plus className="size-4" />
@@ -217,6 +228,8 @@ export function CouponsManager({ initial }: { initial: Coupon[] }) {
           ))}
         </ul>
       )}
+
+      <AdminPagination page={page} pages={pages} onPageChange={setPage} />
     </div>
   )
 }

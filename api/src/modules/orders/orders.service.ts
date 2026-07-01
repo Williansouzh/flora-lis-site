@@ -201,6 +201,28 @@ export class OrdersService {
     return this.repo.findAll();
   }
 
+  /** Listagem paginada para o painel admin. */
+  async findAllPaginated(
+    page = 1,
+    limit = 20,
+    status?: OrderStatus,
+    search?: string,
+  ): Promise<{
+    orders: OrderDocument[];
+    total: number;
+    page: number;
+    limit: number;
+    pages: number;
+  }> {
+    const { items, total } = await this.repo.findAllPaginated(
+      page,
+      limit,
+      status,
+      search,
+    );
+    return { orders: items, total, page, limit, pages: Math.ceil(total / limit) };
+  }
+
   findByCustomer(customerId: string): Promise<OrderDocument[]> {
     return this.repo.findByCustomer(customerId);
   }

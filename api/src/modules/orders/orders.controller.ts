@@ -22,6 +22,7 @@ import { ADMIN_ROLES, type AuthenticatedUser } from 'src/common/roles';
 import { OrdersService } from './orders.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
+import { QueryOrdersDto } from './dto/query-orders.dto';
 
 @ApiTags('orders')
 @Controller('orders')
@@ -50,8 +51,19 @@ export class OrdersController {
   @Get()
   @Roles(...ADMIN_ROLES)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Lista todos os pedidos (admin).' })
-  async findAll() {
+  @ApiOperation({
+    summary:
+      'Lista pedidos (admin). Sem `page` retorna todos; com `page` retorna paginado.',
+  })
+  async findAll(@Query() query: QueryOrdersDto) {
+    if (query.page !== undefined) {
+      return this.service.findAllPaginated(
+        query.page,
+        query.limit ?? 20,
+        query.status,
+        query.search,
+      );
+    }
     const orders = await this.service.findAll();
     return { orders };
   }

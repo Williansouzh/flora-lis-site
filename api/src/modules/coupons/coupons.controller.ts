@@ -5,6 +5,7 @@ import { Roles } from 'src/common/decorators/roles.decorator';
 import { ADMIN_ROLES } from 'src/common/roles';
 import { CouponsService } from './coupons.service';
 import { CreateCouponDto, UpdateCouponDto } from './dto/create-coupon.dto';
+import { QueryCouponsDto } from './dto/query-coupons.dto';
 
 @ApiTags('coupons')
 @Controller('coupons')
@@ -14,8 +15,14 @@ export class CouponsController {
   @Get()
   @Roles(...ADMIN_ROLES)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Lista todos os cupons (admin).' })
-  async findAll() {
+  @ApiOperation({
+    summary:
+      'Lista cupons (admin). Sem `page` retorna todos; com `page` retorna paginado.',
+  })
+  async findAll(@Query() query: QueryCouponsDto) {
+    if (query.page !== undefined) {
+      return this.service.findAllPaginated(query.page, query.limit ?? 20);
+    }
     return { coupons: await this.service.findAll() };
   }
 

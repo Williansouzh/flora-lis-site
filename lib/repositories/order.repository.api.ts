@@ -1,6 +1,8 @@
 import type { Order, OrderStatus } from '@/types/order'
 import { apiFetch, ApiError } from '@/lib/api/client'
-import type { IOrderRepository } from './types'
+import type { IOrderRepository, OrdersQuery, PaginatedOrders } from './types'
+
+export type { OrdersQuery, PaginatedOrders } from './types'
 
 export class ApiOrderRepository implements IOrderRepository {
   async findAll(): Promise<Order[]> {
@@ -8,6 +10,20 @@ export class ApiOrderRepository implements IOrderRepository {
       auth: 'admin',
     })
     return orders
+  }
+
+  /** Página de pedidos (admin), com filtro por status e busca por cliente. */
+  async findAllPaginated(query: OrdersQuery = {}): Promise<PaginatedOrders> {
+    return apiFetch<PaginatedOrders>('/orders', {
+      auth: 'admin',
+      query: {
+        page: query.page ?? 1,
+        limit: query.limit ?? 20,
+        status:
+          query.status && query.status !== 'todos' ? query.status : undefined,
+        search: query.search?.trim() || undefined,
+      },
+    })
   }
 
   async findById(id: string): Promise<Order | null> {

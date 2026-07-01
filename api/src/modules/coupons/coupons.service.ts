@@ -25,6 +25,29 @@ export class CouponsService {
     return this.model.find().sort({ createdAt: -1 }).exec();
   }
 
+  /** Listagem paginada para o painel admin. */
+  async findAllPaginated(
+    page = 1,
+    limit = 20,
+  ): Promise<{
+    coupons: CouponDocument[];
+    total: number;
+    page: number;
+    limit: number;
+    pages: number;
+  }> {
+    const [coupons, total] = await Promise.all([
+      this.model
+        .find()
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .exec(),
+      this.model.countDocuments(),
+    ]);
+    return { coupons, total, page, limit, pages: Math.ceil(total / limit) };
+  }
+
   async findById(id: string): Promise<CouponDocument> {
     const coupon = await this.model.findById(id).exec();
     if (!coupon) throw new NotFoundException('Cupom não encontrado.');

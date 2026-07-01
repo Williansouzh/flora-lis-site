@@ -76,12 +76,18 @@ export async function POST(request: Request) {
   }
 }
 
-/** Lista todos os pedidos (somente admin). */
-export async function GET() {
+/** Lista paginada de pedidos (somente admin). */
+export async function GET(request: Request) {
   const session = await requireAdminSession()
   if (!session) {
     return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
   }
-  const orders = await orderRepository.findAll()
-  return NextResponse.json({ orders })
+  const { searchParams } = new URL(request.url)
+  const data = await orderRepository.findAllPaginated({
+    page: Number(searchParams.get('page') ?? '1'),
+    limit: Number(searchParams.get('limit') ?? '20'),
+    status: (searchParams.get('status') as Order['status'] | null) ?? undefined,
+    search: searchParams.get('search') ?? undefined,
+  })
+  return NextResponse.json(data)
 }

@@ -29,10 +29,26 @@ export interface UpdateCouponInput {
   expiresAt?: string | null
 }
 
+export interface PaginatedCoupons {
+  coupons: Coupon[]
+  total: number
+  page: number
+  limit: number
+  pages: number
+}
+
 export class ApiCouponRepository {
   async findAll(): Promise<Coupon[]> {
     const { coupons } = await apiFetch<{ coupons: Coupon[] }>('/coupons', { auth: 'admin' })
     return coupons
+  }
+
+  /** Página de cupons (admin). */
+  async findAllPaginated(page = 1, limit = 20): Promise<PaginatedCoupons> {
+    return apiFetch<PaginatedCoupons>('/coupons', {
+      auth: 'admin',
+      query: { page, limit },
+    })
   }
 
   async create(data: CreateCouponInput): Promise<Coupon> {

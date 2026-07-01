@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { FilterQuery, Model, Types } from 'mongoose';
 import { Order, OrderDocument, OrderStatus } from './schemas/order.schema';
+
+/** Escapa caracteres especiais para uso seguro em RegExp. */
+function escapeRegex(input: string): string {
+  return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 @Injectable()
 export class OrdersRepository {
@@ -15,6 +20,32 @@ export class OrdersRepository {
 
   findAll(): Promise<OrderDocument[]> {
     return this.model.find().sort({ createdAt: -1 }).exec();
+  }
+
+  /** Página de pedidos com filtro opcional por status e busca por cliente. */
+  async findAllPaginated(
+    page = 1,
+    limit = 20,
+    status?: OrderStatus,
+    search?: string,
+  ): Promise<{ items: OrderDocument[]; total: number }> {
+    const query: FilterQuery<OrderDocument> = {};
+    if (status) query.status = status;
+    if (search?.trim()) {
+      const rx = new RegExp(escapeRegex(search.trim()), 'i');
+      query.$or = [{ customerName: rx }, { customerPhone: rx }];
+    }
+
+    const [items, total] = await Promise.all([
+      this.model
+        .find(query)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .exec(),
+      this.model.countDocuments(query),
+    ]);
+    return { items, total };
   }
 
   findById(id: string): Promise<OrderDocument | null> {

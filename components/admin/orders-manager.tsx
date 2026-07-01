@@ -1,20 +1,23 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import useSWR from 'swr'
 import { Search } from 'lucide-react'
 import { NativeSelect } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { AdminPagination } from '@/components/admin/admin-pagination'
 import { formatCurrency, formatDateTime } from '@/lib/utils/format'
+import type { PaginatedOrders } from '@/lib/repositories/order.repository.api'
 import {
   ORDER_STATUS_LABELS,
   ORDER_STATUSES,
-  type Order,
   type OrderStatus,
 } from '@/types/order'
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
+
+const PAGE_SIZE = 20
 
 const STATUS_VARIANT: Record<OrderStatus, 'rosa' | 'dourado' | 'vinho' | 'neutral' | 'esgotado'> = {
   pendente: 'dourado',
@@ -25,23 +28,40 @@ const STATUS_VARIANT: Record<OrderStatus, 'rosa' | 'dourado' | 'vinho' | 'neutra
   cancelado: 'esgotado',
 }
 
-export function OrdersManager({ initial }: { initial: Order[] }) {
-  const { data, mutate } = useSWR<{ orders: Order[] }>('/api/orders', fetcher, {
-    fallbackData: { orders: initial },
-  })
-  const orders = data?.orders ?? []
-  const [expanded, setExpanded] = useState<string | null>(null)
+export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
+  const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'todos'>('todos')
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [expanded, setExpanded] = useState<string | null>(null)
 
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase()
-    return orders.filter(
-      (o) =>
-        (statusFilter === 'todos' || o.status === statusFilter) &&
-        (term === '' || o.customerName.toLowerCase().includes(term)),
-    )
-  }, [orders, statusFilter, search])
+  // Debounce da busca — volta para a página 1 a cada novo termo.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(search)
+      setPage(1)
+    }, 300)
+    return () => clearTimeout(t)
+  }, [search])
+
+  const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) })
+  if (statusFilter !== 'todos') params.set('status', statusFilter)
+  if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim())
+  const key = `/api/orders?${params.toString()}`
+
+  const { data, mutate } = useSWR<PaginatedOrders>(key, fetcher, {
+    fallbackData: initial,
+    keepPreviousData: true,
+  })
+
+  const orders = data?.orders ?? []
+  const total = data?.total ?? 0
+  const pages = data?.pages ?? 1
+
+  function changeStatus(value: OrderStatus | 'todos') {
+    setStatusFilter(value)
+    setPage(1)
+  }
 
   async function updateStatus(id: string, status: OrderStatus) {
     await fetch(`/api/orders/${id}/status`, {
@@ -52,12 +72,17 @@ export function OrdersManager({ initial }: { initial: Order[] }) {
     await mutate()
   }
 
+  const rangeStart = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1
+  const rangeEnd = Math.min(page * PAGE_SIZE, total)
+
   return (
     <div className="space-y-6">
       <header>
         <h1 className="font-heading text-3xl text-bordo">Pedidos</h1>
         <p className="text-texto-suave">
-          {filtered.length} de {orders.length} pedido(s).
+          {total === 0
+            ? 'Nenhum pedido.'
+            : `Mostrando ${rangeStart}–${rangeEnd} de ${total} pedido(s).`}
         </p>
       </header>
 
@@ -66,7 +91,7 @@ export function OrdersManager({ initial }: { initial: Order[] }) {
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-texto-suave" />
           <Input
             aria-label="Buscar por cliente"
-            placeholder="Buscar por cliente…"
+            placeholder="Buscar por cliente ou telefone…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
@@ -75,7 +100,7 @@ export function OrdersManager({ initial }: { initial: Order[] }) {
         <NativeSelect
           aria-label="Filtrar por status"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as OrderStatus | 'todos')}
+          onChange={(e) => changeStatus(e.target.value as OrderStatus | 'todos')}
           className="w-48"
         >
           <option value="todos">Todos os status</option>
@@ -87,15 +112,15 @@ export function OrdersManager({ initial }: { initial: Order[] }) {
         </NativeSelect>
       </div>
 
-      {filtered.length === 0 ? (
+      {orders.length === 0 ? (
         <p className="rounded-xl border border-border bg-background px-5 py-12 text-center text-texto-suave">
-          {orders.length === 0
+          {total === 0
             ? 'Nenhum pedido recebido ainda.'
             : 'Nenhum pedido encontrado para o filtro.'}
         </p>
       ) : (
         <div className="space-y-3">
-          {filtered.map((order) => (
+          {orders.map((order) => (
             <div
               key={order.id}
               className="rounded-xl border border-border bg-background"
@@ -199,6 +224,8 @@ export function OrdersManager({ initial }: { initial: Order[] }) {
           ))}
         </div>
       )}
+
+      <AdminPagination page={page} pages={pages} onPageChange={setPage} />
     </div>
   )
 }

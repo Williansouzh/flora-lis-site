@@ -55,8 +55,25 @@ export interface IEventRepository {
   register(id: string, data: EventRegistrationInput): Promise<FloriEvent | null>
 }
 
+export interface PaginatedOrders {
+  orders: Order[]
+  total: number
+  page: number
+  limit: number
+  pages: number
+}
+
+export interface OrdersQuery {
+  page?: number
+  limit?: number
+  status?: OrderStatus | 'todos'
+  search?: string
+}
+
 export interface IOrderRepository {
   findAll(): Promise<Order[]>
+  /** Listagem paginada (admin), com filtro por status e busca por cliente. */
+  findAllPaginated(query?: OrdersQuery): Promise<PaginatedOrders>
   /** Leitura por admin (exige sessão de admin). */
   findById(id: string): Promise<Order | null>
   /** Leitura pública da página de sucesso, autorizada pelo token do pedido. */
