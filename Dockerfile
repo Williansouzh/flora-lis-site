@@ -6,6 +6,10 @@ WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
+# GIT_SHA muda a cada commit → quebra o cache a partir daqui, garantindo
+# que COPY e pnpm build sempre rodem com o código mais recente.
+ARG GIT_SHA=dev
+RUN echo "sha=${GIT_SHA}" > /dev/null
 COPY . .
 # O build não chama a API (as páginas que a consomem são dinâmicas/no-store),
 # então não é preciso AUTH_SECRET/API_URL em tempo de build.

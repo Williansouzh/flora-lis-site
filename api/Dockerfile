@@ -6,6 +6,9 @@ ENV MONGOMS_DISABLE_POSTINSTALL=1
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
+# GIT_SHA muda a cada commit → quebra o cache a partir daqui.
+ARG GIT_SHA=dev
+RUN echo "sha=${GIT_SHA}" > /dev/null
 COPY . .
 RUN pnpm build
 
