@@ -1,6 +1,12 @@
 import type { FloriEvent, FloriEventInput } from '@/types/event'
 import { apiFetch, ApiError } from '@/lib/api/client'
-import type { EventRegistrationInput, IEventRepository } from './types'
+import type {
+  EventRegistrationInput,
+  IEventRepository,
+  PaginatedEvents,
+} from './types'
+
+export type { PaginatedEvents } from './types'
 
 export class ApiEventRepository implements IEventRepository {
   async findAll(onlyActive = false): Promise<FloriEvent[]> {
@@ -8,6 +14,16 @@ export class ApiEventRepository implements IEventRepository {
       query: { onlyActive: onlyActive || undefined },
     })
     return events
+  }
+
+  /** Página de eventos (admin — inclui inativos). */
+  async findAllPaginated(
+    query: { page?: number; limit?: number } = {},
+  ): Promise<PaginatedEvents> {
+    return apiFetch<PaginatedEvents>('/events', {
+      auth: 'admin',
+      query: { page: query.page ?? 1, limit: query.limit ?? 20 },
+    })
   }
 
   async findBySlug(slug: string): Promise<FloriEvent | null> {

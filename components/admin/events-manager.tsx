@@ -7,19 +7,26 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Modal } from '@/components/ui/modal'
 import { EventForm } from '@/components/admin/event-form'
+import { AdminPagination } from '@/components/admin/admin-pagination'
 import { formatCurrency, formatDate } from '@/lib/utils/format'
 import type { FloriEvent } from '@/types/event'
+import type { PaginatedEvents } from '@/lib/repositories/event.repository.api'
 import type { EventFormValues } from '@/lib/validations/event'
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
-export function EventsManager({ initial }: { initial: FloriEvent[] }) {
-  const { data, mutate } = useSWR<{ events: FloriEvent[] }>(
-    '/api/events',
+const PAGE_SIZE = 20
+
+export function EventsManager({ initial }: { initial: PaginatedEvents }) {
+  const [page, setPage] = useState(1)
+  const { data, mutate } = useSWR<PaginatedEvents>(
+    `/api/events?page=${page}&limit=${PAGE_SIZE}`,
     fetcher,
-    { fallbackData: { events: initial } },
+    { fallbackData: initial, keepPreviousData: true },
   )
   const events = data?.events ?? []
+  const total = data?.total ?? 0
+  const pages = data?.pages ?? 1
 
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<FloriEvent | null>(null)
@@ -53,8 +60,9 @@ export function EventsManager({ initial }: { initial: FloriEvent[] }) {
         const body = await res.json().catch(() => ({}))
         throw new Error(body.error ?? 'Erro ao salvar evento.')
       }
-      await mutate()
+      if (!editing) setPage(1)
       setOpen(false)
+      await mutate()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro inesperado.')
     } finally {
@@ -74,7 +82,7 @@ export function EventsManager({ initial }: { initial: FloriEvent[] }) {
         <div>
           <h1 className="font-heading text-3xl text-bordo">Eventos</h1>
           <p className="text-texto-suave">
-            {events.length} evento(s) cadastrado(s).
+            {total} evento(s) cadastrado(s).
           </p>
         </div>
         <Button onClick={openCreate}>
@@ -140,6 +148,8 @@ export function EventsManager({ initial }: { initial: FloriEvent[] }) {
           </tbody>
         </table>
       </div>
+
+      <AdminPagination page={page} pages={pages} onPageChange={setPage} />
 
       <Modal
         open={open}

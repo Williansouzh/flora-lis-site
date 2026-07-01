@@ -1,15 +1,18 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import useSWR from 'swr'
-import { Boxes, CalendarClock, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Boxes, CalendarClock, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
 import { ProductForm } from '@/components/admin/product-form'
 import { StockManager } from '@/components/admin/stock-manager'
+import { AdminPagination } from '@/components/admin/admin-pagination'
 import { formatCurrency } from '@/lib/utils/format'
 import { CATEGORY_LABELS, type Product } from '@/types/product'
+import type { PaginatedProductsResult } from '@/lib/repositories/product.repository.api'
 import type { ProductFormValues } from '@/lib/validations/product'
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
@@ -33,13 +36,32 @@ interface ExpiringLot {
   expiresAt: string | null
 }
 
-export function ProductsManager({ initial }: { initial: Product[] }) {
-  const { data, mutate } = useSWR<{ products: Product[] }>(
-    '/api/products',
+const PAGE_SIZE = 20
+
+export function ProductsManager({ initial }: { initial: PaginatedProductsResult }) {
+  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(search)
+      setPage(1)
+    }, 300)
+    return () => clearTimeout(t)
+  }, [search])
+
+  const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) })
+  if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim())
+
+  const { data, mutate } = useSWR<PaginatedProductsResult>(
+    `/api/products?${params.toString()}`,
     fetcher,
-    { fallbackData: { products: initial } },
+    { fallbackData: initial, keepPreviousData: true },
   )
   const products = data?.products ?? []
+  const total = data?.total ?? 0
+  const pages = data?.pages ?? 1
 
   const { data: expiringData } = useSWR<{ lots: ExpiringLot[] }>(
     '/api/stock/expiring?days=7',
@@ -83,8 +105,9 @@ export function ProductsManager({ initial }: { initial: Product[] }) {
         const body = await res.json().catch(() => ({}))
         throw new Error(body.error ?? 'Erro ao salvar produto.')
       }
-      await mutate()
+      if (!editing) setPage(1)
       setOpen(false)
+      await mutate()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro inesperado.')
     } finally {
@@ -104,7 +127,7 @@ export function ProductsManager({ initial }: { initial: Product[] }) {
         <div>
           <h1 className="font-heading text-3xl text-bordo">Produtos</h1>
           <p className="text-texto-suave">
-            {products.length} produto(s) cadastrado(s).
+            {total} produto(s) cadastrado(s).
           </p>
         </div>
         <Button onClick={openCreate}>
@@ -112,6 +135,17 @@ export function ProductsManager({ initial }: { initial: Product[] }) {
           Novo produto
         </Button>
       </header>
+
+      <div className="relative max-w-sm">
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-texto-suave" />
+        <Input
+          aria-label="Buscar produto"
+          placeholder="Buscar por nome…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="pl-9"
+        />
+      </div>
 
       {lowStockCount > 0 && (
         <div className="flex items-center gap-2 rounded-lg border border-dourado/40 bg-dourado/10 px-4 py-3 text-sm text-bordo">
@@ -227,6 +261,8 @@ export function ProductsManager({ initial }: { initial: Product[] }) {
           </tbody>
         </table>
       </div>
+
+      <AdminPagination page={page} pages={pages} onPageChange={setPage} />
 
       <Modal
         open={open}

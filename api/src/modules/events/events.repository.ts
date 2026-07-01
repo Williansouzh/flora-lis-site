@@ -20,6 +20,23 @@ export class EventsRepository {
     return this.eventModel.find(query).sort({ date: -1 }).exec();
   }
 
+  /** Página de eventos (admin — inclui inativos). */
+  async findAllPaginated(
+    page = 1,
+    limit = 20,
+  ): Promise<{ items: EventDocument[]; total: number }> {
+    const [items, total] = await Promise.all([
+      this.eventModel
+        .find()
+        .sort({ date: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .exec(),
+      this.eventModel.countDocuments(),
+    ]);
+    return { items, total };
+  }
+
   findById(id: string): Promise<EventDocument | null> {
     return this.eventModel.findById(id).exec();
   }

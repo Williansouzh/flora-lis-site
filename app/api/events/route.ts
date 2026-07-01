@@ -3,14 +3,18 @@ import { eventSchema } from '@/lib/validations/event'
 import { eventRepository } from '@/lib/repositories'
 import { requireAdminSession } from '@/lib/services/auth.service'
 
-/** Lista eventos (admin — inclui inativos). */
-export async function GET() {
+/** Lista paginada de eventos (admin — inclui inativos). */
+export async function GET(request: Request) {
   const session = await requireAdminSession()
   if (!session) {
     return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
   }
-  const events = await eventRepository.findAll()
-  return NextResponse.json({ events })
+  const { searchParams } = new URL(request.url)
+  const data = await eventRepository.findAllPaginated({
+    page: Number(searchParams.get('page') ?? '1'),
+    limit: Number(searchParams.get('limit') ?? '20'),
+  })
+  return NextResponse.json(data)
 }
 
 /** Cria um novo evento. */

@@ -1,6 +1,13 @@
 import type { Product, ProductInput } from '@/types/product'
 import { apiFetch, ApiError } from '@/lib/api/client'
-import type { IProductRepository, PaginatedProductsResult, ProductFilter } from './types'
+import type {
+  AdminProductsQuery,
+  IProductRepository,
+  PaginatedProductsResult,
+  ProductFilter,
+} from './types'
+
+export type { AdminProductsQuery, PaginatedProductsResult } from './types'
 
 /**
  * Implementação do ProductRepository sobre a API NestJS. As operações de
@@ -38,6 +45,20 @@ export class ApiProductRepository implements IProductRepository {
       { auth: 'admin' },
     )
     return products
+  }
+
+  /** Página para o painel admin (inclui `cost`), com busca opcional. */
+  async findAllForAdminPaginated(
+    query: AdminProductsQuery = {},
+  ): Promise<PaginatedProductsResult> {
+    return apiFetch<PaginatedProductsResult>('/products/manage', {
+      auth: 'admin',
+      query: {
+        page: query.page ?? 1,
+        limit: query.limit ?? 20,
+        search: query.search?.trim() || undefined,
+      },
+    })
   }
 
   async findBySlug(slug: string): Promise<Product | null> {

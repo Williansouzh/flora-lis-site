@@ -25,8 +25,18 @@ export class EventsController {
 
   @Get()
   @Public()
-  @ApiOperation({ summary: 'Lista eventos. ?onlyActive=true para só os ativos.' })
-  async findAll(@Query('onlyActive') onlyActive?: string) {
+  @ApiOperation({
+    summary:
+      'Lista eventos. ?onlyActive=true só os ativos; ?page=N retorna paginado (admin).',
+  })
+  async findAll(
+    @Query('onlyActive') onlyActive?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    if (page !== undefined) {
+      return this.service.findAllPaginated(Number(page) || 1, Number(limit) || 20);
+    }
     const events = await this.service.findAll(onlyActive === 'true');
     return { events };
   }

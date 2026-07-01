@@ -27,11 +27,21 @@ export interface PaginatedProductsResult {
   pages: number
 }
 
+export interface AdminProductsQuery {
+  page?: number
+  limit?: number
+  search?: string
+}
+
 export interface IProductRepository {
   findAll(filter?: ProductFilter): Promise<Product[]>
   findAllPaginated(filter?: ProductFilter): Promise<PaginatedProductsResult>
   /** Lista para o painel admin (inclui `cost`); exige sessão de admin. */
   findAllForAdmin(): Promise<Product[]>
+  /** Página para o painel admin (inclui `cost`), com busca opcional. */
+  findAllForAdminPaginated(
+    query?: AdminProductsQuery,
+  ): Promise<PaginatedProductsResult>
   findBySlug(slug: string): Promise<Product | null>
   create(input: ProductInput): Promise<Product>
   update(id: string, input: Partial<ProductInput>): Promise<Product | null>
@@ -45,8 +55,18 @@ export interface EventRegistrationInput {
   email?: string
 }
 
+export interface PaginatedEvents {
+  events: FloriEvent[]
+  total: number
+  page: number
+  limit: number
+  pages: number
+}
+
 export interface IEventRepository {
   findAll(onlyActive?: boolean): Promise<FloriEvent[]>
+  /** Página de eventos (admin — inclui inativos). */
+  findAllPaginated(query?: { page?: number; limit?: number }): Promise<PaginatedEvents>
   findBySlug(slug: string): Promise<FloriEvent | null>
   create(input: FloriEventInput): Promise<FloriEvent>
   update(id: string, input: Partial<FloriEventInput>): Promise<FloriEvent | null>

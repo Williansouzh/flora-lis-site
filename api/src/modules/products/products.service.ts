@@ -54,6 +54,25 @@ export class ProductsService {
     return this.repo.findAll({}, true);
   }
 
+  /** Lista paginada para o painel admin (inclui `cost`). */
+  async findAllManagedPaginated(query: QueryProductDto): Promise<{
+    products: ProductDocument[];
+    total: number;
+    page: number;
+    limit: number;
+    pages: number;
+  }> {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const { items, total } = await this.repo.findAllPaginated(
+      { search: query.search },
+      page,
+      limit,
+      true,
+    );
+    return { products: items, total, page, limit, pages: Math.ceil(total / limit) };
+  }
+
   async findBySlug(slug: string): Promise<ProductDocument> {
     const product = await this.repo.findBySlug(slug);
     if (!product) throw new NotFoundException('Produto não encontrado.');

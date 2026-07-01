@@ -21,6 +21,21 @@ export class EventsService {
     return this.repo.findAll(onlyActive);
   }
 
+  /** Listagem paginada para o painel admin. */
+  async findAllPaginated(
+    page = 1,
+    limit = 20,
+  ): Promise<{
+    events: EventDocument[];
+    total: number;
+    page: number;
+    limit: number;
+    pages: number;
+  }> {
+    const { items, total } = await this.repo.findAllPaginated(page, limit);
+    return { events: items, total, page, limit, pages: Math.ceil(total / limit) };
+  }
+
   async findBySlug(slug: string): Promise<EventDocument> {
     const event = await this.repo.findBySlug(slug);
     if (!event) throw new NotFoundException('Evento não encontrado.');
