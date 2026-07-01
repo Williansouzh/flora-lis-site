@@ -99,6 +99,11 @@ export function OrderConfirmation({ order, pix }: { order: Order; pix: PixInfo }
           <MessageCircle className="size-5" />
           Enviar comprovante pelo WhatsApp
         </Button>
+        <Button asChild variant="outline" className="w-full">
+          <Link href={`/meu-pedido/${order.id}?token=${encodeURIComponent(order.accessToken ?? '')}`}>
+            Acompanhar meu pedido
+          </Link>
+        </Button>
         <Button asChild variant="ghost" className="w-full">
           <Link href="/produtos">Continuar comprando</Link>
         </Button>

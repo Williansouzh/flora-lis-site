@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { ProductPurchase } from '@/components/products/product-purchase'
 import { ProductGrid } from '@/components/products/product-grid'
 import { SectionHeading } from '@/components/shared/section-heading'
+import { ProductReviews } from '@/components/site/product-reviews'
 
 interface Params {
   params: Promise<{ slug: string }>
@@ -39,8 +40,32 @@ export default async function ProdutoPage({ params }: Params) {
   const hasDiscount =
     typeof product.discountPrice === 'number' && product.discountPrice < product.price
 
+  const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://floraelis.com.br'
+  const effectivePrice = (product.discountPrice ?? product.price) / 100
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: product.description,
+    image: product.images[0] ? `${BASE_URL}${product.images[0]}` : undefined,
+    offers: {
+      '@type': 'Offer',
+      price: effectivePrice.toFixed(2),
+      priceCurrency: 'BRL',
+      availability: product.stock > 0
+        ? 'https://schema.org/InStock'
+        : 'https://schema.org/OutOfStock',
+      url: `${BASE_URL}/produtos/${product.slug}`,
+    },
+  }
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-12">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <nav aria-label="Trilha de navegação" className="mb-6 flex items-center gap-1 text-sm text-muted-foreground">
         <Link href="/" className="hover:text-foreground">Início</Link>
         <ChevronRight className="size-3.5" />
@@ -107,6 +132,8 @@ export default async function ProdutoPage({ params }: Params) {
           </ul>
         </div>
       </div>
+
+      <ProductReviews productId={product.id} />
 
       {related.length > 0 && (
         <section className="mt-20">

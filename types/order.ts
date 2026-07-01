@@ -21,6 +21,14 @@ export interface DeliveryAddress {
 export const DELIVERY_METHODS = ['entrega', 'retirada'] as const
 export type DeliveryMethod = (typeof DELIVERY_METHODS)[number]
 
+export const DELIVERY_TIME_WINDOWS = ['manha', 'tarde', 'noite'] as const
+export type DeliveryTimeWindow = (typeof DELIVERY_TIME_WINDOWS)[number]
+export const DELIVERY_TIME_WINDOW_LABELS: Record<DeliveryTimeWindow, string> = {
+  manha: 'Manhã (8h–12h)',
+  tarde: 'Tarde (12h–18h)',
+  noite: 'Noite (18h–22h)',
+}
+
 export interface PickupSnapshot {
   pointId: string
   name: string
@@ -70,11 +78,15 @@ export interface Order {
   giftCardFee?: number
   deliveryFee?: number
   customerEmail?: string | null
-  deliveryDate?: string
-  paymentMethod: 'pix'
+  deliveryDate?: string | null
+  deliveryTimeWindow?: DeliveryTimeWindow | null
+  paymentMethod: 'pix' | 'cartao'
   /** BR Code PIX ("copia e cola") com o valor já embutido. */
   pixCode?: string
+  /** ID do pagamento no gateway externo (ex: Mercado Pago). */
+  gatewayPaymentId?: string | null
   status: OrderStatus
+  accessToken?: string
   createdAt: string
 }
 

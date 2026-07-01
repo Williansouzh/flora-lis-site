@@ -15,7 +15,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { DELIVERY_METHODS, type DeliveryMethod } from '../schemas/order.schema';
+import { DELIVERY_METHODS, DELIVERY_TIME_WINDOWS, type DeliveryMethod, type DeliveryTimeWindow } from '../schemas/order.schema';
 
 const PHONE_REGEX = /^\(?\d{2}\)?\s?\d{4,5}-?\d{4}$/;
 const CEP_REGEX = /^\d{5}-?\d{3}$/;
@@ -121,6 +121,11 @@ export class CreateOrderDto {
   @IsOptional()
   @IsString()
   deliveryDate?: string;
+
+  @ApiPropertyOptional({ enum: DELIVERY_TIME_WINDOWS })
+  @IsOptional()
+  @IsIn([...DELIVERY_TIME_WINDOWS])
+  deliveryTimeWindow?: DeliveryTimeWindow;
 
   @ApiPropertyOptional({ enum: DELIVERY_METHODS, default: 'entrega' })
   @IsOptional()

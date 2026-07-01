@@ -1,0 +1,100 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { Public } from 'src/common/decorators/public.decorator';
+import { Roles } from 'src/common/decorators/roles.decorator';
+import { ADMIN_ROLES } from 'src/common/roles';
+import { ReviewsService } from './reviews.service';
+import { CreateReviewDto } from './dto/create-review.dto';
+
+@ApiTags('reviews')
+@Controller('reviews')
+export class ReviewsController {
+  constructor(private readonly service: ReviewsService) {}
+
+  /** Envia uma avaliação (público, rate-limited). Fica pendente de aprovação. */
+  @Post()
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Envia avaliação de produto (público).' })
+  async create(@Body() dto: CreateReviewDto) {
+    const review = await this.service.create(dto);
+    return { review };
+  }
+
+  /** Lista avaliações aprovadas de um produto (público). */
+  @Get('product/:productId')
+  @Public()
+  @ApiOperation({ summary: 'Avaliações aprovadas de um produto.' })
+  async findByProduct(@Param('productId') productId: string) {
+    const reviews = await this.service.findByProduct(productId);
+    return { reviews };
+  }
+
+  /** Estatísticas de avaliação de um produto (público). */
+  @Get('product/:productId/stats')
+  @Public()
+  @ApiOperation({ summary: 'Média e contagem de avaliações de um produto.' })
+  async getStats(@Param('productId') productId: string) {
+    return this.service.getProductStats(productId);
+  }
+
+  /** Lista avaliações pendentes (admin). */
+  @Get('pending')
+  @Roles(...ADMIN_ROLES)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Avaliações pendentes de aprovação (admin).' })
+  async findPending(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const result = await this.service.findAllPending(Number(page ?? 1), Number(limit ?? 20));
+    const pages = Math.ceil(result.total / Number(limit ?? 20));
+    return { reviews: result.items, total: result.total, pages };
+  }
+
+  /** Lista avaliações aprovadas (admin — para gestão). */
+  @Get('approved')
+  @Roles(...ADMIN_ROLES)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Avaliações aprovadas (admin).' })
+  async findApproved(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const result = await this.service.findAllApproved(Number(page ?? 1), Number(limit ?? 20));
+    const pages = Math.ceil(result.total / Number(limit ?? 20));
+    return { reviews: result.items, total: result.total, pages };
+  }
+
+  /** Aprova uma avaliação (admin). */
+  @Patch(':id/approve')
+  @Roles(...ADMIN_ROLES)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Aprova avaliação (admin).' })
+  async approve(@Param('id') id: string) {
+    const review = await this.service.approve(id);
+    return { review };
+  }
+
+  /** Rejeita/exclui uma avaliação (admin). */
+  @Delete(':id')
+  @Roles(...ADMIN_ROLES)
+  @ApiBearerAuth()
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Rejeita/remove avaliação (admin).' })
+  async reject(@Param('id') id: string) {
+    await this.service.reject(id);
+  }
+}

@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       method: 'POST',
       auth: 'customer',
       body: {
-        ...rest, // customerName, customerPhone, deliveryDate, deliveryMethod
+        ...rest, // customerName, customerPhone, deliveryDate, deliveryTimeWindow, deliveryMethod
         // Endereço só na entrega; ponto só na retirada.
         ...(rest.deliveryMethod === 'retirada'
           ? { pickupPointId }

@@ -35,6 +35,7 @@ export default async function CheckoutPage() {
           pickupPoints={pickupPoints}
           giftCardPrice={settings.giftCardPrice}
           deliveryFee={settings.deliveryFee ?? 0}
+          deliveryTimeCutoffHour={settings.deliveryTimeCutoffHour ?? 16}
         />
         <div className="flex flex-col gap-6 lg:order-last">
           <CheckoutSummary />

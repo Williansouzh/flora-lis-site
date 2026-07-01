@@ -11,6 +11,7 @@ import { Types } from 'mongoose';
 import { ProductsRepository } from '../products/products.repository';
 import { StockService, type SaleEntry } from '../stock/stock.service';
 import { PixService } from '../payments/pix.service';
+import { MercadoPagoService } from '../payments/mercadopago.service';
 import { MailService } from '../mail/mail.service';
 import { CouponsService } from '../coupons/coupons.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -42,6 +43,7 @@ export class OrdersService {
     private readonly products: ProductsRepository,
     private readonly stock: StockService,
     private readonly pix: PixService,
+    private readonly mp: MercadoPagoService,
     private readonly mail: MailService,
     private readonly coupons: CouponsService,
     private readonly notifications: NotificationsService,
@@ -150,10 +152,37 @@ export class OrdersService {
 
       const grandTotal = Math.max(0, total + giftCardFee + deliveryFee - couponDiscount);
       const accessToken = randomUUID();
-      const { brcode } = this.pix.buildCharge({
-        amount: grandTotal,
-        txid: accessToken.replace(/-/g, ''),
-      });
+
+      // Resolve o código Pix: gateway quando configurado, offline caso contrário.
+      const [gateway, mpToken] = await Promise.all([
+        this.settingsService.getPaymentGateway(),
+        this.settingsService.getMercadoPagoAccessToken(),
+      ]);
+
+      let pixCode = '';
+      let gatewayPaymentId: string | null = null;
+      const useMp = gateway === 'mercadopago' && Boolean(mpToken);
+
+      if (useMp) {
+        try {
+          const mpResult = await this.mp.createPixPayment(mpToken, {
+            amount: grandTotal,
+            orderId: accessToken,
+            customerName: dto.customerName,
+            customerEmail: dto.customerEmail ?? '',
+          });
+          pixCode = mpResult.pixCode;
+          gatewayPaymentId = mpResult.paymentId;
+        } catch {
+          // Fallback silencioso para BR Code offline se MP falhar.
+          const { brcode } = this.pix.buildCharge({ amount: grandTotal, txid: accessToken.replace(/-/g, '') });
+          pixCode = brcode;
+        }
+      } else {
+        const { brcode } = this.pix.buildCharge({ amount: grandTotal, txid: accessToken.replace(/-/g, '') });
+        pixCode = brcode;
+      }
+
       const order = await this.repo.create({
         items,
         subtotal,
@@ -169,10 +198,12 @@ export class OrdersService {
         pickupPoint,
         giftCard,
         deliveryDate: dto.deliveryDate?.trim() ? dto.deliveryDate : null,
+        deliveryTimeWindow: dto.deliveryTimeWindow ?? null,
         paymentMethod: 'pix',
         status: 'pendente',
         accessToken,
-        pixCode: brcode,
+        pixCode,
+        gatewayPaymentId,
         customerId: customerId ? new Types.ObjectId(customerId) : null,
       });
       // Registra as saídas no ledger (best-effort, não falha o pedido).
@@ -271,6 +302,19 @@ export class OrdersService {
       });
     }
     return updated;
+  }
+
+  /** Atualiza o status do pedido cujo gateway payment id bate — usado pelo webhook MP. */
+  async updateStatusByGatewayId(
+    orderId: string,
+    status: OrderStatus,
+    gatewayPaymentId: string,
+  ): Promise<void> {
+    const order = await this.repo.findById(orderId);
+    if (!order) return;
+    if (order.status === status) return;
+    await this.repo.updateGatewayPaymentId(orderId, gatewayPaymentId);
+    await this.updateStatus(orderId, status);
   }
 
   async exportCsv(): Promise<string> {

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { BRAZILIAN_STATES } from '@/lib/constants'
-import { DELIVERY_METHODS } from '@/types/order'
+import { DELIVERY_METHODS, DELIVERY_TIME_WINDOWS } from '@/types/order'
 
 export const addressSchema = z.object({
   recipientName: z.string().min(2, 'Informe o nome de quem vai receber.'),
@@ -32,6 +32,7 @@ const baseSchema = z.object({
     ),
   customerEmail: z.string().email('E-mail inválido.').optional().or(z.literal('')),
   deliveryDate: z.string().optional().or(z.literal('')),
+  deliveryTimeWindow: z.enum(DELIVERY_TIME_WINDOWS).optional().nullable(),
   deliveryMethod: z.enum(DELIVERY_METHODS),
   address: addressSchema.partial().optional(),
   pickupPointId: z.string().optional().or(z.literal('')),

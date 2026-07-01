@@ -22,6 +22,7 @@ import { StockModule } from './modules/stock/stock.module';
 import { MetricsModule } from './modules/metrics/metrics.module';
 import { HealthModule } from './modules/health/health.module';
 import { CouponsModule } from './modules/coupons/coupons.module';
+import { ReviewsModule } from './modules/reviews/reviews.module';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import { CouponsModule } from './modules/coupons/coupons.module';
     MetricsModule,
     HealthModule,
     CouponsModule,
+    ReviewsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

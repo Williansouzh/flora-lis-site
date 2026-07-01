@@ -1,0 +1,104 @@
+# Flora & Lis — Roadmap de Melhorias
+
+Documento técnico das funcionalidades implementadas e planejadas para tornar a plataforma mais completa operacionalmente.
+
+---
+
+## ✅ Implementado nesta versão
+
+### 1. Configurações de pagamento via painel admin
+Seção "Pagamento" nas configurações do super-admin:
+- **Gateway ativo**: `nenhum` (fluxo WhatsApp) ou `Mercado Pago`
+- **Access Token do Mercado Pago**: armazenado criptografado, nunca exposto ao frontend
+- **Número do WhatsApp**: exibido no botão flutuante e nos links de confirmação
+- **Corte para entrega no mesmo dia**: hora limite (ex.: 16h); após o corte, datas do dia atual ficam desabilitadas no checkout
+
+### 2. Janelas de horário de entrega
+Campo opcional no checkout: **Manhã (8h–12h)**, **Tarde (12h–18h)**, **Noite (18h–22h)**.  
+Exibido nos detalhes do pedido no admin e na página de acompanhamento.
+
+### 3. Auto-preenchimento de CEP (ViaCEP)
+Ao sair do campo CEP no checkout, o sistema consulta a API pública [ViaCEP](https://viacep.com.br/) e preenche automaticamente rua, bairro, cidade e UF — reduzindo abandono e erros.
+
+### 4. Página de acompanhamento de pedido (`/meu-pedido/[id]`)
+Página pública (autenticada por `accessToken`) com:
+- Timeline de status: Pendente → Confirmado → Em preparo → Em entrega → Entregue
+- Detalhes do pedido (itens, endereço, data de entrega, janela de horário)
+- Link para o WhatsApp da loja
+- Sem necessidade de login
+
+### 5. Botão flutuante do WhatsApp
+Exibido em todas as páginas do site público. Número configurado pelo admin no painel de configurações.
+
+### 6. Integração Mercado Pago (Pix + Cartão)
+Quando o gateway está configurado:
+- **Pix**: gera QR Code e "copia e cola" via API do MP
+- **Cartão de crédito/débito**: renderiza o formulário de pagamento do MP (Checkout Bricks)
+- **Webhook**: confirma o pagamento automaticamente → pedido muda para `confirmado` + e-mail disparado
+- **Fallback**: gateway desativado = fluxo WhatsApp manual continua funcionando sem nenhuma alteração
+
+### 7. Sistema de avaliações com foto
+- Cliente avalia o produto após a entrega (1–5 estrelas + texto + foto opcional)
+- Avaliações ficam pendentes de aprovação pelo admin
+- Exibidas na página do produto e na listagem
+- Média de estrelas calculada em tempo real
+
+### 8. Banner de consentimento LGPD
+- Exibido na primeira visita
+- Aceite salvo em `localStorage`
+- Links para Política de Privacidade
+
+### 9. SEO
+- `sitemap.xml` dinâmico (produtos e eventos ativos)
+- `robots.txt` (bloqueia admin/api/checkout)
+- Dados estruturados (JSON-LD) `Product` e `LocalBusiness` nas páginas de produto
+
+---
+
+## 🔮 Planejado (próximas versões)
+
+### Lembretes de datas
+> "Cadastre aniversários de quem você ama e a gente te avisa 1 semana antes."
+- Módulo `reminders` no cliente: nome, relação, data
+- Cron job semanal envia e-mail com sugestão de produto
+- Alta retenção com custo marginal zero
+
+### Assinatura de flores (entrega recorrente)
+> Receita previsível; raramente encontrado em floriculturas pequenas.
+- Planos: semanal, quinzenal, mensal
+- Integração com MP Subscriptions
+- Dashboard admin para gestão das assinaturas ativas
+
+### Recuperação de carrinho abandonado
+- Salvar carrinho no servidor quando cliente tem e-mail (login opcional)
+- Cron 24h envia e-mail com link de retorno
+- Taxa de conversão típica: 5–15% dos abandonos
+
+### Frete por CEP/bairro
+- Tabela de frete no admin: bairro/região → valor
+- Substituir o frete fixo global por valor dinâmico calculado no checkout
+
+### Rota de entrega do dia / impressão
+- Tela admin "Entregas de hoje": pedidos `em_entrega` do dia
+- Ordenados por bairro para otimizar rota
+- Botão "Imprimir etiquetas" (PDF)
+
+### Variações de produto (P/M/G, cor)
+- Schema de variações: `{ label: string, priceDelta: number }`
+- Seletor na página do produto
+- Pedido registra qual variação foi escolhida
+
+---
+
+## Guia de operação: como ativar o Mercado Pago
+
+1. Crie uma conta em [mercadopago.com.br](https://www.mercadopago.com.br/)
+2. Acesse Desenvolvedor → Credenciais → **Access Token de Produção**
+3. No painel admin Flora & Lis → **Configurações** → seção "Pagamento":
+   - Selecione "Mercado Pago" como gateway
+   - Cole o Access Token
+   - Salve
+4. Configure o webhook no MP → URL: `https://SEU_DOMINIO/api/payments/webhook`
+   - Eventos: `payment`
+
+Sem essas configurações, o sistema opera normalmente no modo WhatsApp.

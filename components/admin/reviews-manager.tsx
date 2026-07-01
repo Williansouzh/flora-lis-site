@@ -1,0 +1,162 @@
+'use client'
+
+import { useState } from 'react'
+import useSWR from 'swr'
+import { Check, Star, Trash2 } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { AdminPagination } from '@/components/admin/admin-pagination'
+import { formatDate } from '@/lib/utils/format'
+import type { Review } from '@/types/review'
+
+const fetcher = (url: string) => fetch(url).then((r) => r.json())
+const PAGE_SIZE = 20
+
+interface PaginatedReviews { reviews: Review[]; total: number; pages: number }
+
+function StarsSmall({ rating }: { rating: number }) {
+  return (
+    <span className="flex gap-0.5">
+      {[1, 2, 3, 4, 5].map((s) => (
+        <Star
+          key={s}
+          className={`size-3.5 ${s <= rating ? 'fill-dourado text-dourado' : 'text-border'}`}
+        />
+      ))}
+    </span>
+  )
+}
+
+function ReviewsTab({
+  endpoint,
+  label,
+  canApprove,
+}: {
+  endpoint: string
+  label: string
+  canApprove: boolean
+}) {
+  const [page, setPage] = useState(1)
+  const { data, mutate } = useSWR<PaginatedReviews>(
+    `${endpoint}?page=${page}&limit=${PAGE_SIZE}`,
+    fetcher,
+    { keepPreviousData: true },
+  )
+  const reviews = data?.reviews ?? []
+  const pages = data?.pages ?? 1
+  const total = data?.total ?? 0
+
+  async function approve(id: string) {
+    await fetch(`/api/reviews/${id}`, { method: 'PATCH' })
+    await mutate()
+  }
+
+  async function reject(id: string) {
+    if (!confirm('Remover avaliação?')) return
+    await fetch(`/api/reviews/${id}`, { method: 'DELETE' })
+    await mutate()
+  }
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-texto-suave">{total} avaliação{total !== 1 ? 'ões' : ''}</p>
+
+      {reviews.length === 0 ? (
+        <p className="rounded-xl border border-border bg-background px-5 py-8 text-center text-sm text-texto-suave">
+          Nenhuma {label.toLowerCase()} no momento.
+        </p>
+      ) : (
+        <ul className="space-y-3">
+          {reviews.map((r) => (
+            <li
+              key={r.id}
+              className="flex items-start gap-4 rounded-xl border border-border bg-background p-4"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium text-foreground">{r.customerName}</span>
+                  <StarsSmall rating={r.rating} />
+                  <Badge variant={r.isApproved ? 'rosa' : 'esgotado'}>
+                    {r.isApproved ? 'Aprovada' : 'Pendente'}
+                  </Badge>
+                  <span className="text-xs text-texto-suave">{formatDate(r.createdAt)}</span>
+                </div>
+                {r.text && (
+                  <p className="mt-1 text-sm text-foreground line-clamp-3">{r.text}</p>
+                )}
+                <p className="mt-1 text-xs text-texto-suave">Produto ID: {r.productId}</p>
+              </div>
+              <div className="flex shrink-0 gap-2">
+                {canApprove && (
+                  <button
+                    type="button"
+                    onClick={() => void approve(r.id)}
+                    aria-label="Aprovar avaliação"
+                    className="rounded-md p-1.5 text-green-600 hover:bg-green-50"
+                  >
+                    <Check className="size-4" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void reject(r.id)}
+                  aria-label="Remover avaliação"
+                  className="rounded-md p-1.5 text-texto-suave hover:bg-destructive/10 hover:text-destructive"
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <AdminPagination page={page} pages={pages} onPageChange={setPage} />
+    </div>
+  )
+}
+
+export function ReviewsManager() {
+  const [tab, setTab] = useState<'pending' | 'approved'>('pending')
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1 className="font-heading text-3xl text-bordo">Avaliações</h1>
+        <p className="text-texto-suave">Gerencie as avaliações enviadas pelos clientes.</p>
+      </header>
+
+      <div className="flex gap-1 rounded-lg border border-border bg-creme/40 p-1 w-fit">
+        {(['pending', 'approved'] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => setTab(t)}
+            className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+              tab === t
+                ? 'bg-background text-foreground shadow-sm'
+                : 'text-texto-suave hover:text-foreground'
+            }`}
+          >
+            {t === 'pending' ? 'Pendentes' : 'Aprovadas'}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'pending' ? (
+        <ReviewsTab
+          key="pending"
+          endpoint="/api/reviews/pending"
+          label="Pendentes"
+          canApprove
+        />
+      ) : (
+        <ReviewsTab
+          key="approved"
+          endpoint="/api/reviews/approved"
+          label="Aprovadas"
+          canApprove={false}
+        />
+      )}
+    </div>
+  )
+}

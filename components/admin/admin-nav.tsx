@@ -10,6 +10,7 @@ import {
   Package,
   Settings,
   ShoppingBag,
+  Star,
   Tag,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -22,6 +23,7 @@ const LINKS = [
   { href: '/admin/pedidos', label: 'Pedidos', icon: ShoppingBag },
   { href: '/admin/retirada', label: 'Pontos de retirada', icon: MapPin },
   { href: '/admin/cupons', label: 'Cupons', icon: Tag },
+  { href: '/admin/avaliacoes', label: 'Avaliações', icon: Star },
   { href: '/admin/configuracoes', label: 'Configurações', icon: Settings },
 ]
 

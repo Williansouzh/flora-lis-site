@@ -64,4 +64,14 @@ export class OrdersRepository {
       .findByIdAndUpdate(id, { status }, { new: true })
       .exec();
   }
+
+  findByGatewayPaymentId(gatewayPaymentId: string): Promise<OrderDocument | null> {
+    return this.model.findOne({ gatewayPaymentId }).exec();
+  }
+
+  updateGatewayPaymentId(id: string, gatewayPaymentId: string): Promise<OrderDocument | null> {
+    return this.model
+      .findByIdAndUpdate(id, { gatewayPaymentId }, { new: true })
+      .exec();
+  }
 }

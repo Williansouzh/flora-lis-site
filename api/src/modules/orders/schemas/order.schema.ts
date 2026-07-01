@@ -2,6 +2,9 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types, Schema as MongooseSchema } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
 
+export const DELIVERY_TIME_WINDOWS = ['manha', 'tarde', 'noite'] as const;
+export type DeliveryTimeWindow = (typeof DELIVERY_TIME_WINDOWS)[number];
+
 export const ORDER_STATUSES = [
   'pendente',
   'confirmado',
@@ -151,8 +154,16 @@ export class Order {
   @Prop({ type: String, default: null })
   deliveryDate: string | null;
 
+  /** Janela de horário de entrega (manhã/tarde/noite). Opcional. */
+  @Prop({ enum: [...DELIVERY_TIME_WINDOWS, null], default: null, type: String })
+  deliveryTimeWindow: DeliveryTimeWindow | null;
+
   @Prop({ required: true, default: 'pix' })
   paymentMethod: string;
+
+  /** ID do pagamento no gateway (ex: payment_id do Mercado Pago). */
+  @Prop({ type: String, default: null })
+  gatewayPaymentId: string | null;
 
   @Prop({ required: true, enum: ORDER_STATUSES, default: 'pendente', index: true })
   status: OrderStatus;

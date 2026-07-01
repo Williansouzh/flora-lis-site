@@ -1,16 +1,17 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { LoaderCircle, MapPin, Store, Tag, X } from 'lucide-react'
+import { LoaderCircle, MapPin, Search, Store, Tag, X } from 'lucide-react'
 import { checkoutSchema, type CheckoutFormValues } from '@/lib/validations/checkout'
 import { useCartStore, selectSubtotal } from '@/store/cart-store'
 import { useCheckoutUiStore } from '@/store/checkout-ui-store'
 import { BRAZILIAN_STATES } from '@/lib/constants'
 import { formatCurrency } from '@/lib/utils/format'
 import type { PickupPoint } from '@/types/pickup-point'
+import { DELIVERY_TIME_WINDOW_LABELS, type DeliveryTimeWindow } from '@/types/order'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -18,14 +19,24 @@ import { Textarea } from '@/components/ui/textarea'
 import { NativeSelect } from '@/components/ui/select'
 import { FieldError } from '@/components/ui/field-error'
 
+interface ViaCepResponse {
+  logradouro: string
+  bairro: string
+  localidade: string
+  uf: string
+  erro?: boolean
+}
+
 export function CheckoutForm({
   pickupPoints,
   giftCardPrice,
   deliveryFee: initialDeliveryFee,
+  deliveryTimeCutoffHour = 16,
 }: {
   pickupPoints: PickupPoint[]
   giftCardPrice: number
   deliveryFee: number
+  deliveryTimeCutoffHour?: number
 }) {
   const router = useRouter()
   const items = useCartStore((s) => s.items)
@@ -46,6 +57,7 @@ export function CheckoutForm({
     register,
     handleSubmit,
     watch,
+    setValue,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<CheckoutFormValues>({
@@ -55,6 +67,7 @@ export function CheckoutForm({
       address: { state: 'SP' },
       giftCardEnabled: false,
       giftCard: { message: '', from: '', to: '' },
+      deliveryTimeWindow: null,
     },
   })
 
@@ -69,6 +82,45 @@ export function CheckoutForm({
   useEffect(() => {
     setDeliveryFee(isPickup ? 0 : initialDeliveryFee)
   }, [isPickup, initialDeliveryFee, setDeliveryFee])
+
+  // ViaCEP auto-fill
+  const [cepLoading, setCepLoading] = useState(false)
+  const [cepError, setCepError] = useState<string | null>(null)
+  const cepRef = useRef<string>('')
+
+  async function lookupCep(raw: string) {
+    const cep = raw.replace(/\D/g, '')
+    if (cep.length !== 8 || cep === cepRef.current) return
+    cepRef.current = cep
+    setCepLoading(true)
+    setCepError(null)
+    try {
+      const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`, {
+        signal: AbortSignal.timeout(5000),
+      })
+      const data: ViaCepResponse = await res.json()
+      if (data.erro) {
+        setCepError('CEP não encontrado.')
+        return
+      }
+      if (data.logradouro) setValue('address.street', data.logradouro)
+      if (data.bairro) setValue('address.neighborhood', data.bairro)
+      if (data.localidade) setValue('address.city', data.localidade)
+      if (data.uf) setValue('address.state', data.uf as (typeof BRAZILIAN_STATES)[number])
+    } catch {
+      setCepError('Não foi possível consultar o CEP.')
+    } finally {
+      setCepLoading(false)
+    }
+  }
+
+  // Min delivery date: today if before cutoff, tomorrow otherwise
+  const minDeliveryDate = (() => {
+    const now = new Date()
+    const d = new Date(now)
+    if (now.getHours() >= deliveryTimeCutoffHour) d.setDate(d.getDate() + 1)
+    return d.toISOString().split('T')[0]
+  })()
 
   // Coupon state
   const [couponInput, setCouponInput] = useState('')
@@ -146,6 +198,8 @@ export function CheckoutForm({
     }
   }
 
+  const TIME_WINDOWS = Object.entries(DELIVERY_TIME_WINDOW_LABELS) as [DeliveryTimeWindow, string][]
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-8" noValidate>
       <fieldset className="flex flex-col gap-4">
@@ -167,9 +221,20 @@ export function CheckoutForm({
           <Input id="customerEmail" type="email" placeholder="seu@email.com" {...register('customerEmail')} aria-invalid={!!errors.customerEmail} />
           <FieldError message={errors.customerEmail?.message} />
         </div>
-        <div className="flex flex-col gap-1.5 sm:max-w-xs">
-          <Label htmlFor="deliveryDate">Data desejada</Label>
-          <Input id="deliveryDate" type="date" {...register('deliveryDate')} />
+        <div className="grid gap-4 sm:grid-cols-2 sm:max-w-sm">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="deliveryDate">Data desejada</Label>
+            <Input id="deliveryDate" type="date" min={minDeliveryDate} {...register('deliveryDate')} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="deliveryTimeWindow">Horário de entrega</Label>
+            <NativeSelect id="deliveryTimeWindow" {...register('deliveryTimeWindow')}>
+              <option value="">Qualquer horário</option>
+              {TIME_WINDOWS.map(([val, label]) => (
+                <option key={val} value={val}>{label}</option>
+              ))}
+            </NativeSelect>
+          </div>
         </div>
       </fieldset>
 
@@ -238,18 +303,39 @@ export function CheckoutForm({
             <Input id="recipientName" {...register('address.recipientName')} aria-invalid={!!errors.address?.recipientName} />
             <FieldError message={errors.address?.recipientName?.message} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
+
+          {/* CEP com auto-fill */}
+          <div className="grid gap-4 sm:grid-cols-6">
             <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <Label htmlFor="zipCode">CEP</Label>
+              <div className="relative">
+                <Input
+                  id="zipCode"
+                  placeholder="00000-000"
+                  {...register('address.zipCode', {
+                    onBlur: (e) => void lookupCep(e.target.value),
+                  })}
+                  aria-invalid={!!errors.address?.zipCode}
+                />
+                {cepLoading && (
+                  <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-pulse text-texto-suave" />
+                )}
+              </div>
+              {cepError && <p className="text-xs text-destructive">{cepError}</p>}
+              <FieldError message={errors.address?.zipCode?.message} />
+            </div>
+            <div className="flex flex-col gap-1.5 sm:col-span-3">
               <Label htmlFor="street">Rua / Logradouro</Label>
               <Input id="street" {...register('address.street')} aria-invalid={!!errors.address?.street} />
               <FieldError message={errors.address?.street?.message} />
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5 sm:col-span-1">
               <Label htmlFor="number">Número</Label>
               <Input id="number" {...register('address.number')} aria-invalid={!!errors.address?.number} />
               <FieldError message={errors.address?.number?.message} />
             </div>
           </div>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="complement">Complemento (opcional)</Label>
@@ -261,13 +347,14 @@ export function CheckoutForm({
               <FieldError message={errors.address?.neighborhood?.message} />
             </div>
           </div>
+
           <div className="grid gap-4 sm:grid-cols-6">
-            <div className="flex flex-col gap-1.5 sm:col-span-3">
+            <div className="flex flex-col gap-1.5 sm:col-span-4">
               <Label htmlFor="city">Cidade</Label>
               <Input id="city" {...register('address.city')} aria-invalid={!!errors.address?.city} />
               <FieldError message={errors.address?.city?.message} />
             </div>
-            <div className="flex flex-col gap-1.5 sm:col-span-1">
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
               <Label htmlFor="state">UF</Label>
               <NativeSelect id="state" {...register('address.state')}>
                 {BRAZILIAN_STATES.map((uf) => (
@@ -276,12 +363,8 @@ export function CheckoutForm({
               </NativeSelect>
               <FieldError message={errors.address?.state?.message} />
             </div>
-            <div className="flex flex-col gap-1.5 sm:col-span-2">
-              <Label htmlFor="zipCode">CEP</Label>
-              <Input id="zipCode" placeholder="00000-000" {...register('address.zipCode')} aria-invalid={!!errors.address?.zipCode} />
-              <FieldError message={errors.address?.zipCode?.message} />
-            </div>
           </div>
+
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="deliveryNotes">Observações para entrega (opcional)</Label>
             <Textarea id="deliveryNotes" rows={3} placeholder="Ponto de referência, horário, etc." {...register('address.deliveryNotes')} />
