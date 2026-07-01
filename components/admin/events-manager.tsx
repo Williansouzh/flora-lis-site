@@ -91,8 +91,8 @@ export function EventsManager({ initial }: { initial: PaginatedEvents }) {
         </Button>
       </header>
 
-      <div className="overflow-hidden rounded-xl border border-border bg-background">
-        <table className="w-full text-left text-sm">
+      <div className="overflow-x-auto rounded-xl border border-border bg-background">
+        <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="border-b border-border bg-creme/50 text-texto-suave">
             <tr>
               <th className="px-4 py-3 font-medium">Evento</th>

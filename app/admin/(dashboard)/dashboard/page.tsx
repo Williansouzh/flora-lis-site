@@ -206,12 +206,12 @@ function StatCard({
   hint?: string
 }) {
   return (
-    <div className="rounded-xl border border-border bg-background p-5">
-      <div className="flex items-center justify-between">
+    <div className="rounded-xl border border-border bg-background p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-2">
         <span className="text-sm text-texto-suave">{label}</span>
-        <Icon className="size-4 text-dourado" />
+        <Icon className="size-4 shrink-0 text-dourado" />
       </div>
-      <p className="mt-2 font-heading text-2xl text-foreground">{value}</p>
+      <p className="mt-2 font-heading text-xl text-foreground sm:text-2xl">{value}</p>
       {hint && <p className="mt-1 text-xs text-texto-suave">{hint}</p>}
     </div>
   )
