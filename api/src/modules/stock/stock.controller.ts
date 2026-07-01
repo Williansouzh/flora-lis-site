@@ -21,6 +21,13 @@ export class StockController {
     return { products }
   }
 
+  @Get('low/count')
+  @ApiOperation({ summary: 'Quantidade de produtos com estoque baixo.' })
+  async lowCount() {
+    const count = await this.service.countLowStock()
+    return { count }
+  }
+
   @Get('expiring')
   @ApiOperation({ summary: 'Lotes que vencem nos próximos N dias (padrão 7).' })
   async expiring(

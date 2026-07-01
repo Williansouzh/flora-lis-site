@@ -70,13 +70,18 @@ export function ProductsManager({ initial }: { initial: PaginatedProductsResult 
   const expiringLots = expiringData?.lots ?? []
   const expiringUnits = expiringLots.reduce((sum, l) => sum + l.quantity, 0)
 
+  // Contagem de estoque baixo do catálogo inteiro (não só da página visível).
+  const { data: lowStockData, mutate: mutateLowStock } = useSWR<{ count: number }>(
+    '/api/stock/low-count',
+    fetcher,
+  )
+  const lowStockCount = lowStockData?.count ?? 0
+
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Product | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [stockProduct, setStockProduct] = useState<Product | null>(null)
-
-  const lowStockCount = products.filter(isLowStock).length
 
   function openCreate() {
     setEditing(null)
@@ -107,7 +112,7 @@ export function ProductsManager({ initial }: { initial: PaginatedProductsResult 
       }
       if (!editing) setPage(1)
       setOpen(false)
-      await mutate()
+      await Promise.all([mutate(), mutateLowStock()])
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro inesperado.')
     } finally {
@@ -118,7 +123,7 @@ export function ProductsManager({ initial }: { initial: PaginatedProductsResult 
   async function handleDelete(product: Product) {
     if (!confirm(`Excluir "${product.name}"?`)) return
     await fetch(`/api/products/${product.id}`, { method: 'DELETE' })
-    await mutate()
+    await Promise.all([mutate(), mutateLowStock()])
   }
 
   return (
@@ -287,7 +292,10 @@ export function ProductsManager({ initial }: { initial: PaginatedProductsResult 
         title={stockProduct ? `Estoque — ${stockProduct.name}` : 'Estoque'}
       >
         {stockProduct && (
-          <StockManager product={stockProduct} onChanged={() => void mutate()} />
+          <StockManager
+            product={stockProduct}
+            onChanged={() => void Promise.all([mutate(), mutateLowStock()])}
+          />
         )}
       </Modal>
     </div>

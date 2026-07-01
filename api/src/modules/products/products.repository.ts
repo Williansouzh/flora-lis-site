@@ -134,4 +134,11 @@ export class ProductsRepository {
       .sort({ stock: 1 })
       .exec();
   }
+
+  /** Quantidade de produtos com estoque baixo (catálogo inteiro). */
+  countLowStock(): Promise<number> {
+    return this.model
+      .countDocuments({ $expr: { $lte: ['$stock', '$lowStockThreshold'] } })
+      .exec();
+  }
 }

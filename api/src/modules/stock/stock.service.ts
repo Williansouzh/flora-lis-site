@@ -221,4 +221,8 @@ export class StockService {
   lowStock(): Promise<ProductDocument[]> {
     return this.products.findLowStock();
   }
+
+  countLowStock(): Promise<number> {
+    return this.products.countLowStock();
+  }
 }
