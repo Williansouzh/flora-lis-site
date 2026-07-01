@@ -37,11 +37,16 @@
 #   — Alertas de estoque —
 #   (configurar e-mails destinatários em Configurações → Alertas no painel admin)
 #
+#   — TLS / Nginx (setup inicial: bash nginx/init-letsencrypt.sh) —
+#   CERTBOT_EMAIL      email para avisos de expiração do certificado
+#   CERTBOT_STAGING    1 para testar sem bater no rate limit do Let's Encrypt
+#
 #   — App —
 #   NEXT_PUBLIC_WHATSAPP_NUMBER   (default: 5511999999999)
 #   NEXT_PUBLIC_PIX_KEY           (default: contato@floraelis.com.br)
-#   COOKIE_SECURE      false  se o site roda sem HTTPS (senão o login entra em
-#                             loop — o navegador descarta o cookie Secure).
+#   COOKIE_SECURE      true (default) com HTTPS ativo. Use false SÓ enquanto o
+#                      site ainda roda em HTTP puro (senão o navegador descarta
+#                      o cookie Secure e o login entra em loop).
 #
 #   — Seed do banco (apenas ao usar o perfil `seed`) —
 #   SEED_ADMIN_EMAIL        (default: admin@floraelis.com.br)
@@ -89,8 +94,10 @@ services:
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
       # Sentry
       SENTRY_DSN: ${SENTRY_DSN:-}
-    ports:
-      - "4000:4000"  # só localhost; Nginx expõe externamente
+    # Sem `ports`: a API só é acessível pela rede interna do Docker (o web fala
+    # com ela em api:4000). O navegador nunca a alcança diretamente.
+    expose:
+      - "4000"
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://localhost:4000/api/health']
       interval: 10s
@@ -126,8 +133,38 @@ services:
       SENTRY_AUTH_TOKEN: ${SENTRY_AUTH_TOKEN:-}
     volumes:
       - uploads-data:/app/uploads
+    # Sem `ports`: só o nginx alcança o web (web:3000) pela rede interna.
+    expose:
+      - "3000"
+
+  # ── Reverse proxy + TLS (Let's Encrypt) ──────────────────────────────────
+  # Único serviço com portas públicas (80/443). Encaminha tudo para o web.
+  # Antes do primeiro start com HTTPS, rode: bash nginx/init-letsencrypt.sh
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
     ports:
-      - "3000:3000" # só localhost; Nginx expõe externamente
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/app.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certbot/conf:/etc/letsencrypt:ro
+      - ./certbot/www:/var/www/certbot:ro
+    # Recarrega a cada 6h para pegar certificados renovados pelo certbot.
+    command: >
+      /bin/sh -c "while :; do sleep 6h & wait $${!}; nginx -s reload; done & nginx -g 'daemon off;'"
+
+  certbot:
+    image: certbot/certbot
+    restart: unless-stopped
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    # Tenta renovar a cada 12h (só renova de fato quando perto de expirar).
+    entrypoint: >
+      /bin/sh -c "trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done"
 
   # Serviço one-shot para semear o banco (não sobe com `up` normal).
   seed:

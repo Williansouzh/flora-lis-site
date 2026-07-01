@@ -164,13 +164,13 @@ jobs:
           echo "API_IMAGE=ghcr.io/${REPO}/api" >> $GITHUB_ENV
           echo "WEB_IMAGE=ghcr.io/${REPO}/web" >> $GITHUB_ENV
 
-      - name: Envia docker-compose.prod.yml para o EC2
+      - name: Envia compose e config do nginx para o EC2
         uses: appleboy/scp-action@v0.1.7
         with:
           host:     ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key:      ${{ secrets.EC2_SSH_KEY }}
-          source:   docker-compose.prod.yml
+          source:   "docker-compose.prod.yml,nginx/app.conf,nginx/init-letsencrypt.sh"
           target:   /opt/flora-lis/
 
       - name: Deploy via SSH

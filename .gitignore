@@ -16,3 +16,6 @@ node_modules
 
 # Imagens enviadas em runtime (admin)
 /uploads/
+
+# Certificados TLS gerados pelo Certbot no servidor (runtime)
+/certbot/
