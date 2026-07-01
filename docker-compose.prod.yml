@@ -37,7 +37,9 @@
 #   — Alertas de estoque —
 #   (configurar e-mails destinatários em Configurações → Alertas no painel admin)
 #
-#   — TLS / Nginx (setup inicial: bash nginx/init-letsencrypt.sh) —
+#   — TLS / Nginx (setup inicial: DOMAIN=... bash nginx/init-letsencrypt.sh) —
+#   DOMAIN             domínio do site. Sem domínio próprio use <ip>.sslip.io
+#                      (ex.: 52-1-2-3.sslip.io → HTTPS grátis apontando pro IP).
 #   CERTBOT_EMAIL      email para avisos de expiração do certificado
 #   CERTBOT_STAGING    1 para testar sem bater no rate limit do Let's Encrypt
 #

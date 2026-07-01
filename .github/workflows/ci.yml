@@ -170,7 +170,7 @@ jobs:
           host:     ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key:      ${{ secrets.EC2_SSH_KEY }}
-          source:   "docker-compose.prod.yml,nginx/app.conf,nginx/init-letsencrypt.sh"
+          source:   "docker-compose.prod.yml,nginx/app.http.conf,nginx/app.https.conf.template,nginx/init-letsencrypt.sh"
           target:   /opt/flora-lis/
 
       - name: Deploy via SSH
@@ -193,6 +193,12 @@ jobs:
             # Grava as tags desta revisão.
             printf 'API_IMAGE=%s:%s\nWEB_IMAGE=%s:%s\n' \
               "${API_IMAGE}" "${SHA}" "${WEB_IMAGE}" "${SHA}" > .image-tags
+
+            # Garante estrutura do nginx. Na 1ª vez (sem cert ainda) usa a
+            # config HTTP-only; depois do init-letsencrypt.sh o app.conf já é a
+            # versão HTTPS e NÃO é sobrescrito aqui.
+            mkdir -p nginx certbot/conf certbot/www
+            [ -f nginx/app.conf ] || cp nginx/app.http.conf nginx/app.conf
 
             # Pull paralelo das duas imagens enquanto os containers antigos
             # ainda estão no ar (zero-downtime durante o pull).
