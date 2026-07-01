@@ -209,9 +209,10 @@ jobs:
             mkdir -p nginx certbot/conf certbot/www
             [ -f nginx/app.conf ] || cp nginx/app.http.conf nginx/app.conf
 
-            # Pull sequencial para garantir que ambos estejam disponíveis antes do up.
-            docker pull "${API_IMAGE}:${SHA}"
-            docker pull "${WEB_IMAGE}:${SHA}"
+            # Puxa exatamente as imagens que o compose vai usar (mesmo comportamento do comando manual).
+            docker compose -f docker-compose.prod.yml \
+              --env-file .env --env-file .image-tags \
+              pull
 
             # Troca os containers (downtime mínimo: só o tempo de restart).
             docker compose -f docker-compose.prod.yml \
