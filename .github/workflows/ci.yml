@@ -10,14 +10,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# ─── Variáveis compartilhadas ───────────────────────────────────────────────
 env:
   REGISTRY: ghcr.io
 
-# ─── Jobs ───────────────────────────────────────────────────────────────────
 jobs:
 
-  # ── 1. Testes e build da API ─────────────────────────────────────────────
+  # ── 1a. Testes e build da API ─────────────────────────────────────────────
   api:
     name: API — build + e2e
     runs-on: ubuntu-latest
@@ -30,6 +28,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: pnpm
+          cache-dependency-path: api/pnpm-lock.yaml
 
       - name: Habilita pnpm
         run: corepack enable && corepack prepare pnpm@11.8.0 --activate
@@ -43,7 +43,7 @@ jobs:
       - name: Testes e2e
         run: pnpm test:e2e
 
-  # ── 2. Type-check e build do frontend ────────────────────────────────────
+  # ── 1b. Type-check e build do frontend ───────────────────────────────────
   web:
     name: Web — type-check + build
     runs-on: ubuntu-latest
@@ -53,6 +53,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: Habilita pnpm
         run: corepack enable && corepack prepare pnpm@11.8.0 --activate
@@ -66,77 +68,102 @@ jobs:
       - name: Build
         run: pnpm build
 
-  # ── 3. Build e push das imagens Docker (só na main) ──────────────────────
-  docker:
-    name: Docker — build + push
+  # ── 2a. Build e push da imagem da API (paralelo com 2b) ──────────────────
+  docker-api:
+    name: Docker — API
     runs-on: ubuntu-latest
-    needs: [api, web]
-    # Só roda em push para main (não em PRs).
+    needs: [api]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
-      packages: write   # permissão para push no ghcr.io
-
+      packages: write
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Define nomes de imagem em lowercase
+      - name: Define nome da imagem
+        id: meta
         run: |
           REPO=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
-          echo "API_IMAGE=ghcr.io/${REPO}/api" >> $GITHUB_ENV
-          echo "WEB_IMAGE=ghcr.io/${REPO}/web" >> $GITHUB_ENV
+          echo "image=ghcr.io/${REPO}/api" >> $GITHUB_OUTPUT
 
-      - name: Login no GitHub Container Registry
+      - name: Login no GHCR
         uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Configura buildx (cache + multi-arch futuro)
-        uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v3
 
-      # -- API --
-      - name: Build e push — API
+      - name: Build e push
         uses: docker/build-push-action@v6
         with:
           context: ./api
           push: true
           tags: |
-            ${{ env.API_IMAGE }}:latest
-            ${{ env.API_IMAGE }}:${{ github.sha }}
+            ${{ steps.meta.outputs.image }}:latest
+            ${{ steps.meta.outputs.image }}:${{ github.sha }}
           cache-from: type=gha,scope=api
           cache-to:   type=gha,scope=api,mode=max
 
-      # -- Web --
-      - name: Build e push — Web
+  # ── 2b. Build e push da imagem Web (paralelo com 2a) ─────────────────────
+  docker-web:
+    name: Docker — Web
+    runs-on: ubuntu-latest
+    needs: [web]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Define nome da imagem
+        id: meta
+        run: |
+          REPO=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          echo "image=ghcr.io/${REPO}/web" >> $GITHUB_OUTPUT
+
+      - name: Login no GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build e push
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
           tags: |
-            ${{ env.WEB_IMAGE }}:latest
-            ${{ env.WEB_IMAGE }}:${{ github.sha }}
+            ${{ steps.meta.outputs.image }}:latest
+            ${{ steps.meta.outputs.image }}:${{ github.sha }}
           cache-from: type=gha,scope=web
           cache-to:   type=gha,scope=web,mode=max
 
-  # ── 4. Deploy no EC2 ─────────────────────────────────────────────────────
+  # ── 3. Deploy no EC2 ─────────────────────────────────────────────────────
   deploy:
     name: Deploy — EC2
     runs-on: ubuntu-latest
-    needs: [docker]
-    environment: production   # mostra o env no GitHub e pode ter aprovação manual
+    needs: [docker-api, docker-web]
+    environment: production
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Define nomes de imagem em lowercase
+      - name: Define nomes de imagem
         run: |
           REPO=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
           echo "API_IMAGE=ghcr.io/${REPO}/api" >> $GITHUB_ENV
           echo "WEB_IMAGE=ghcr.io/${REPO}/web" >> $GITHUB_ENV
 
-      # Copia o docker-compose.prod.yml para o servidor.
       - name: Envia docker-compose.prod.yml para o EC2
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -146,7 +173,6 @@ jobs:
           source:   docker-compose.prod.yml
           target:   /opt/flora-lis/
 
-      # Executa o pull + restart via SSH.
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
         env:
@@ -158,29 +184,26 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key:      ${{ secrets.EC2_SSH_KEY }}
           envs:     SHA,API_IMAGE,WEB_IMAGE
+          # Tempo máximo para o healthcheck da API subir.
+          command_timeout: 5m
           script: |
             set -euo pipefail
             cd /opt/flora-lis
 
-            # Grava as tags da imagem desta revisão.
-            cat > .image-tags <<EOF
-            API_IMAGE=${API_IMAGE}:${SHA}
-            WEB_IMAGE=${WEB_IMAGE}:${SHA}
-            EOF
+            # Grava as tags desta revisão.
+            printf 'API_IMAGE=%s:%s\nWEB_IMAGE=%s:%s\n' \
+              "${API_IMAGE}" "${SHA}" "${WEB_IMAGE}" "${SHA}" > .image-tags
 
-            # Pull das novas imagens e restart.
-            docker compose -f docker-compose.prod.yml \
-              --env-file .env --env-file .image-tags \
-              pull
+            # Pull paralelo das duas imagens enquanto os containers antigos
+            # ainda estão no ar (zero-downtime durante o pull).
+            docker pull "${API_IMAGE}:${SHA}" &
+            docker pull "${WEB_IMAGE}:${SHA}" &
+            wait
 
+            # Troca os containers (downtime mínimo: só o tempo de restart).
             docker compose -f docker-compose.prod.yml \
               --env-file .env --env-file .image-tags \
               up -d --remove-orphans
 
-            # Roda o seed (idempotente: preserva admin e dados existentes).
-            docker compose -f docker-compose.prod.yml \
-              --env-file .env --env-file .image-tags \
-              --profile seed run --rm seed
-
-            # Limpa imagens antigas para não encher o disco.
+            # Remove camadas órfãs para não encher o disco.
             docker image prune -f
