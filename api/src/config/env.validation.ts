@@ -23,20 +23,21 @@ export const envValidationSchema = Joi.object({
   PIX_MERCHANT_NAME: Joi.string().max(25).default('Flora e Lis'),
   PIX_MERCHANT_CITY: Joi.string().max(15).default('SAO PAULO'),
   GIFT_CARD_PRICE: Joi.number().integer().min(0).default(590),
+  FRONTEND_URL: Joi.string().allow('').optional(),
   // Email (todos opcionais — sem SMTP_HOST os emails ficam silenciosamente desabilitados)
-  SMTP_HOST: Joi.string().optional(),
+  SMTP_HOST: Joi.string().allow('').optional(),
   SMTP_PORT: Joi.number().default(587),
   SMTP_SECURE: Joi.string().valid('true', 'false').default('false'),
-  SMTP_USER: Joi.string().optional(),
-  SMTP_PASS: Joi.string().optional(),
-  SMTP_FROM: Joi.string().optional(),
+  SMTP_USER: Joi.string().allow('').optional(),
+  SMTP_PASS: Joi.string().allow('').optional(),
+  SMTP_FROM: Joi.string().allow('').optional(),
   // 2FA (desabilitar: TWO_FACTOR_ENABLED=false)
   TWO_FACTOR_ENABLED: Joi.string().valid('true', 'false').default('true'),
   // S3 (todos opcionais — sem S3_BUCKET usa armazenamento local)
-  S3_BUCKET: Joi.string().optional(),
+  S3_BUCKET: Joi.string().allow('').optional(),
   S3_REGION: Joi.string().default('us-east-1'),
-  AWS_ACCESS_KEY_ID: Joi.string().optional(),
-  AWS_SECRET_ACCESS_KEY: Joi.string().optional(),
+  AWS_ACCESS_KEY_ID: Joi.string().allow('').optional(),
+  AWS_SECRET_ACCESS_KEY: Joi.string().allow('').optional(),
   // Sentry
-  SENTRY_DSN: Joi.string().optional(),
+  SENTRY_DSN: Joi.string().allow('').optional(),
 });
