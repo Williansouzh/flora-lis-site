@@ -18,7 +18,9 @@
 #   CERTBOT_STAGING  1 = ambiente de teste (evita rate limit ao depurar)
 set -euo pipefail
 
-getenv() { grep -E "^$1=" .env 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"'; }
+# `|| true` no fim: sem isto, quando a chave não existe no .env o grep retorna
+# 1 e, com `set -euo pipefail`, o script morreria em silêncio no `email=`.
+getenv() { grep -E "^$1=" .env 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"' || true; }
 
 DOMAIN="${DOMAIN:-$(getenv DOMAIN)}"
 email="${CERTBOT_EMAIL:-$(getenv CERTBOT_EMAIL)}"; email="${email:-williansouza4041@gmail.com}"
