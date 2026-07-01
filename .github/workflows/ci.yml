@@ -25,14 +25,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Habilita pnpm
+        run: corepack enable && corepack prepare pnpm@11.8.0 --activate
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
           cache-dependency-path: api/pnpm-lock.yaml
-
-      - name: Habilita pnpm
-        run: corepack enable && corepack prepare pnpm@11.8.0 --activate
 
       - name: Instala dependências
         run: pnpm install --frozen-lockfile
@@ -50,14 +50,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Habilita pnpm
+        run: corepack enable && corepack prepare pnpm@11.8.0 --activate
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-
-      - name: Habilita pnpm
-        run: corepack enable && corepack prepare pnpm@11.8.0 --activate
 
       - name: Instala dependências
         run: pnpm install --frozen-lockfile
