@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
+import { tenantScoped } from 'src/common/tenant-scope.plugin';
 
 export type ReviewDocument = HydratedDocument<Review>;
 
@@ -29,4 +30,5 @@ export class Review {
 }
 
 export const ReviewSchema = SchemaFactory.createForClass(Review);
+tenantScoped(ReviewSchema);
 ReviewSchema.index({ productId: 1, isApproved: 1 });

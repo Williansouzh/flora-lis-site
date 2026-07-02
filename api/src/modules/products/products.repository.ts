@@ -141,4 +141,9 @@ export class ProductsRepository {
       .countDocuments({ $expr: { $lte: ['$stock', '$lowStockThreshold'] } })
       .exec();
   }
+
+  /** Tamanho do catálogo da loja (limite por plano do SaaS). */
+  countAll(): Promise<number> {
+    return this.model.countDocuments({}).exec();
+  }
 }

@@ -2,7 +2,13 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { SmartImage } from "@/components/ui/smart-image"
 
-export function Hero() {
+interface HeroProps {
+  title?: string
+  subtitle?: string
+  image?: string
+}
+
+export function Hero({ title, subtitle, image }: HeroProps) {
   return (
     <section className="relative overflow-hidden bg-secondary">
       <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 md:grid-cols-2 md:gap-12 md:py-20">
@@ -11,11 +17,11 @@ export function Hero() {
             Floricultura artesanal
           </span>
           <h1 className="font-serif text-4xl leading-tight text-foreground text-balance md:text-6xl">
-            Flores que traduzem o que as palavras não alcançam
+            {title?.trim() || "Flores que traduzem o que as palavras não alcançam"}
           </h1>
           <p className="max-w-md text-pretty leading-relaxed text-muted-foreground">
-            Buquês, arranjos e presentes criados à mão na Flora &amp; Lis. Entregamos emoção com entrega no mesmo dia em
-            toda a cidade.
+            {subtitle?.trim() ||
+              "Buquês, arranjos e presentes criados à mão. Entregamos emoção com entrega no mesmo dia em toda a cidade."}
           </p>
           <div className="flex flex-wrap gap-3">
             <Button asChild size="lg">
@@ -29,8 +35,8 @@ export function Hero() {
 
         <div className="relative aspect-[4/5] overflow-hidden rounded-xl shadow-lg md:aspect-[3/4]">
           <SmartImage
-            src="/images/hero.png"
-            alt="Atelier da Flora & Lis repleto de arranjos florais românticos"
+            src={image?.trim() || "/images/hero.png"}
+            alt="Arranjos florais da loja"
             fill
             priority
             sizes="(max-width: 768px) 100vw, 50vw"

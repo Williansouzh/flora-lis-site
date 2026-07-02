@@ -1,5 +1,5 @@
 import 'server-only'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { SESSION_COOKIE } from '@/lib/services/session'
 import { CUSTOMER_COOKIE } from '@/lib/services/customer-session'
 
@@ -42,6 +42,20 @@ async function resolveToken(opts: ApiFetchOptions): Promise<string | undefined> 
   return store.get(name)?.value
 }
 
+/**
+ * Host que o visitante usou (subdomínio da loja ou domínio próprio) — a API
+ * resolve o tenant por ele. Fora de request (build/prerender) retorna
+ * undefined e a API cai no tenant padrão.
+ */
+async function resolveTenantHost(): Promise<string | undefined> {
+  try {
+    const hdrs = await headers()
+    return hdrs.get('x-forwarded-host') ?? hdrs.get('host') ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
 function buildUrl(path: string, query?: Query): string {
   const url = new URL(`${API_URL}${path}`)
   if (query) {
@@ -58,9 +72,13 @@ export async function apiFetch<T>(
   path: string,
   opts: ApiFetchOptions = {},
 ): Promise<T> {
-  const token = await resolveToken(opts)
+  const [token, tenantHost] = await Promise.all([
+    resolveToken(opts),
+    resolveTenantHost(),
+  ])
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (token) headers.Authorization = `Bearer ${token}`
+  if (tenantHost) headers['x-tenant-host'] = tenantHost
 
   const res = await fetch(buildUrl(path, opts.query), {
     method: opts.method ?? 'GET',

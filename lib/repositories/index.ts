@@ -5,6 +5,8 @@ import { ApiMetricsRepository } from './metrics.repository.api'
 import { ApiPickupPointRepository } from './pickup-point.repository.api'
 import { ApiSettingsRepository } from './settings.repository.api'
 import { ApiCouponRepository } from './coupon.repository.api'
+import { ApiTenantRepository } from './tenant.repository.api'
+import { ApiDeliveryZoneRepository } from './delivery-zone.repository.api'
 import type {
   IEventRepository,
   IOrderRepository,
@@ -29,3 +31,5 @@ export const metricsRepository = new ApiMetricsRepository()
 export const pickupPointRepository = new ApiPickupPointRepository()
 export const settingsRepository = new ApiSettingsRepository()
 export const couponRepository = new ApiCouponRepository()
+export const tenantRepository = new ApiTenantRepository()
+export const deliveryZoneRepository = new ApiDeliveryZoneRepository()

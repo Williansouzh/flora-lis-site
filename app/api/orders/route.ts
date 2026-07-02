@@ -58,8 +58,12 @@ export async function POST(request: Request) {
           : { address }),
         ...(cleanGiftCard ? { giftCard: cleanGiftCard } : {}),
         ...(couponCode ? { couponCode: couponCode.toUpperCase() } : {}),
-        // A API recalcula o preço: só produto e quantidade são confiáveis.
-        items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+        // A API recalcula o preço: só produto, variação e quantidade são confiáveis.
+        items: items.map((i) => ({
+          productId: i.productId,
+          quantity: i.quantity,
+          ...(i.variantLabel ? { variantLabel: i.variantLabel } : {}),
+        })),
       },
     })
     return NextResponse.json({ order }, { status: 201 })

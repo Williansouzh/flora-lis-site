@@ -112,6 +112,7 @@ export function OrderTracker({ order }: { order: Order }) {
             <li key={i} className="flex items-center justify-between py-3 text-sm">
               <span className="text-foreground">
                 {item.quantity}x {item.name}
+                {item.variantLabel ? ` (${item.variantLabel})` : ''}
               </span>
               <span className="text-texto-suave">
                 {formatCurrency(item.unitPrice * item.quantity)}

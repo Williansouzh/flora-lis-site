@@ -1,12 +1,105 @@
-import { IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  Max,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { PAYMENT_GATEWAYS, type PaymentGateway } from '../schemas/settings.schema';
+import {
+  HOME_SECTION_KEYS,
+  PAYMENT_GATEWAYS,
+  type HomeSectionKey,
+  type PaymentGateway,
+} from '../schemas/settings.schema';
+
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+const HEX_COLOR_MSG = 'Cor inválida: use o formato #rrggbb.';
+
+export class StoreThemeDto {
+  @ApiPropertyOptional({ example: '#7a2e3d' })
+  @IsOptional()
+  @Matches(HEX_COLOR, { message: HEX_COLOR_MSG })
+  primaryColor?: string;
+
+  @ApiPropertyOptional({ example: '#c9974d' })
+  @IsOptional()
+  @Matches(HEX_COLOR, { message: HEX_COLOR_MSG })
+  accentColor?: string;
+
+  @ApiPropertyOptional({ example: '#fbf6f2' })
+  @IsOptional()
+  @Matches(HEX_COLOR, { message: HEX_COLOR_MSG })
+  backgroundColor?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  logoUrl?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  tagline?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  heroTitle?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(240)
+  heroSubtitle?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  heroImage?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  instagramUrl?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  facebookUrl?: string;
+}
+
+export class HomeSectionDto {
+  @ApiProperty({ enum: HOME_SECTION_KEYS })
+  @IsIn(HOME_SECTION_KEYS)
+  key: HomeSectionKey;
+
+  @ApiProperty()
+  @IsBoolean()
+  enabled: boolean;
+}
 
 export class UpdateSettingsDto {
-  @ApiProperty({ description: 'Preço do cartão com mensagem em centavos', example: 590 })
+  @ApiPropertyOptional({ description: 'Preço do cartão com mensagem em centavos', example: 590 })
+  @IsOptional()
   @IsInt()
   @Min(0)
-  giftCardPrice: number;
+  giftCardPrice?: number;
 
   @ApiPropertyOptional({ description: 'Taxa de entrega em centavos. 0 = grátis.', example: 1500 })
   @IsOptional()
@@ -40,4 +133,21 @@ export class UpdateSettingsDto {
   @Min(0)
   @Max(23)
   deliveryTimeCutoffHour?: number;
+
+  @ApiPropertyOptional({ type: StoreThemeDto, description: 'Identidade visual da loja.' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => StoreThemeDto)
+  theme?: StoreThemeDto;
+
+  @ApiPropertyOptional({
+    type: [HomeSectionDto],
+    description: 'Ordem e visibilidade das seções da home.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(HOME_SECTION_KEYS.length)
+  @ValidateNested({ each: true })
+  @Type(() => HomeSectionDto)
+  homeSections?: HomeSectionDto[];
 }

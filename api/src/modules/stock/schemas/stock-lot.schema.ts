@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
+import { tenantScoped } from 'src/common/tenant-scope.plugin';
 
 export type StockLotDocument = HydratedDocument<StockLot>;
 
@@ -48,6 +49,7 @@ export class StockLot {
 }
 
 export const StockLotSchema = SchemaFactory.createForClass(StockLot);
+tenantScoped(StockLotSchema);
 
 // Consulta FEFO e alerta de vencimento: lotes ativos ordenados por validade.
 StockLotSchema.index({ productId: 1, quantity: 1, expiresAt: 1 });

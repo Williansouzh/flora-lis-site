@@ -95,7 +95,10 @@ export function CartDrawer() {
           <>
             <ul className="flex-1 divide-y divide-border overflow-y-auto px-5">
               {items.map((item) => (
-                <CartItem key={item.productId} item={item} />
+                <CartItem
+                  key={`${item.productId}:${item.variantLabel ?? ''}`}
+                  item={item}
+                />
               ))}
             </ul>
 

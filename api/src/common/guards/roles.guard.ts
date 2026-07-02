@@ -28,6 +28,9 @@ export class RolesGuard implements CanActivate {
       .switchToHttp()
       .getRequest<{ user?: AuthenticatedUser }>();
 
+    // Superadmin (plataforma) tem acesso a qualquer rota autenticada.
+    if (user?.role === 'superadmin') return true;
+
     if (!user || !required.includes(user.role)) {
       throw new ForbiddenException('Acesso negado para o seu perfil.');
     }

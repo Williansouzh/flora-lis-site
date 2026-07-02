@@ -19,8 +19,9 @@ export function CheckoutUpsell({ products }: { products: Product[] }) {
     () => new Set(items.map((i) => i.productId)),
     [items],
   )
+  // Produtos com variações exigem escolha na página deles — fora do 1-clique.
   const suggestions = products
-    .filter((p) => p.stock > 0 && !inCart.has(p.id))
+    .filter((p) => p.stock > 0 && !inCart.has(p.id) && !p.variants?.length)
     .slice(0, 3)
 
   if (suggestions.length === 0) return null
@@ -56,6 +57,7 @@ function SuggestionRow({
       slug: product.slug,
       name: product.name,
       image: product.images[0] ?? '',
+      variantLabel: null,
       unitPrice: price,
       stock: product.stock,
     })

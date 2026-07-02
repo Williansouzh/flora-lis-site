@@ -30,8 +30,4 @@ export class UsersService {
   }): Promise<AdminUserDocument> {
     return this.model.create(data);
   }
-
-  count(): Promise<number> {
-    return this.model.estimatedDocumentCount().exec();
-  }
 }

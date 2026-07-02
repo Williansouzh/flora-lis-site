@@ -37,11 +37,15 @@ export class MercadoPagoService {
       customerName: string;
       customerEmail: string;
       description?: string;
+      /** URL do webhook desta loja (carrega o tenant no query string). */
+      notificationUrl?: string;
+      storeName?: string;
     },
   ): Promise<MpPixResult> {
+    const storeName = params.storeName ?? 'Flora & Lis';
     const payload = {
       transaction_amount: params.amount / 100,
-      description: params.description ?? 'Pedido Flora & Lis',
+      description: params.description ?? `Pedido ${storeName}`,
       payment_method_id: 'pix',
       payer: {
         email: params.customerEmail || 'cliente@floraelis.com.br',
@@ -49,7 +53,8 @@ export class MercadoPagoService {
         last_name: params.customerName.split(' ').slice(1).join(' ') || '-',
       },
       external_reference: params.orderId,
-      statement_descriptor: 'Flora & Lis',
+      statement_descriptor: storeName.slice(0, 22),
+      ...(params.notificationUrl ? { notification_url: params.notificationUrl } : {}),
     };
 
     const res = await fetch(`${this.baseUrl}/v1/payments`, {

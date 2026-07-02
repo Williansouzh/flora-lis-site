@@ -24,10 +24,15 @@ export function CartItem({ item }: { item: CartItemType }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-2">
-          <p className="text-sm font-medium text-texto">{item.name}</p>
+          <div>
+            <p className="text-sm font-medium text-texto">{item.name}</p>
+            {item.variantLabel && (
+              <p className="text-xs text-texto-suave">{item.variantLabel}</p>
+            )}
+          </div>
           <button
             type="button"
-            onClick={() => removeItem(item.productId)}
+            onClick={() => removeItem(item.productId, item.variantLabel)}
             className="shrink-0 text-texto-suave transition-colors hover:text-destructive"
             aria-label={`Remover ${item.name} do carrinho`}
           >
@@ -43,7 +48,9 @@ export function CartItem({ item }: { item: CartItemType }) {
           <div className="flex items-center rounded-full border border-border">
             <button
               type="button"
-              onClick={() => updateQuantity(item.productId, item.quantity - 1)}
+              onClick={() =>
+                updateQuantity(item.productId, item.variantLabel, item.quantity - 1)
+              }
               className="inline-flex size-8 items-center justify-center rounded-full text-vinho hover:bg-rosa-suave"
               aria-label="Diminuir quantidade"
             >
@@ -54,7 +61,9 @@ export function CartItem({ item }: { item: CartItemType }) {
             </span>
             <button
               type="button"
-              onClick={() => updateQuantity(item.productId, item.quantity + 1)}
+              onClick={() =>
+                updateQuantity(item.productId, item.variantLabel, item.quantity + 1)
+              }
               disabled={item.quantity >= item.stock}
               className="inline-flex size-8 items-center justify-center rounded-full text-vinho hover:bg-rosa-suave disabled:opacity-40"
               aria-label="Aumentar quantidade"

@@ -1,5 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { PLAN_LIMITS } from '../tenants/plans';
+import { TenantsService } from '../tenants/tenants.service';
 import { ProductsService } from './products.service';
 import { ProductsRepository } from './products.repository';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -35,6 +37,13 @@ describe('ProductsService', () => {
             findBySlug: jest.fn(),
             create: jest.fn((data) => Promise.resolve(data)),
             update: jest.fn(),
+            countAll: jest.fn().mockResolvedValue(0),
+          },
+        },
+        {
+          provide: TenantsService,
+          useValue: {
+            limitsFor: jest.fn().mockReturnValue(PLAN_LIMITS.pro),
           },
         },
       ],

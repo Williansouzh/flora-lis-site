@@ -79,9 +79,12 @@ export function CheckoutForm({
     setGiftCardEnabled(!!giftCardEnabled)
   }, [giftCardEnabled, setGiftCardEnabled])
 
+  // Frete por zona: cotado pelo CEP; null = ainda sem CEP (taxa padrão).
+  const [zoneQuote, setZoneQuote] = useState<{ fee: number; zoneName: string | null } | null>(null)
+
   useEffect(() => {
-    setDeliveryFee(isPickup ? 0 : initialDeliveryFee)
-  }, [isPickup, initialDeliveryFee, setDeliveryFee])
+    setDeliveryFee(isPickup ? 0 : (zoneQuote?.fee ?? initialDeliveryFee))
+  }, [isPickup, initialDeliveryFee, zoneQuote, setDeliveryFee])
 
   // ViaCEP auto-fill
   const [cepLoading, setCepLoading] = useState(false)
@@ -94,6 +97,15 @@ export function CheckoutForm({
     cepRef.current = cep
     setCepLoading(true)
     setCepError(null)
+
+    // Cotação de frete — best-effort, em paralelo ao ViaCEP.
+    void fetch(`/api/delivery-zones/quote?cep=${cep}`, { signal: AbortSignal.timeout(5000) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((quote: { fee: number; zoneName: string | null } | null) => {
+        if (quote && typeof quote.fee === 'number') setZoneQuote(quote)
+      })
+      .catch(() => {})
+
     try {
       const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`, {
         signal: AbortSignal.timeout(5000),
@@ -172,6 +184,7 @@ export function CheckoutForm({
       items: items.map((item) => ({
         productId: item.productId,
         name: item.name,
+        variantLabel: item.variantLabel,
         unitPrice: item.unitPrice,
         quantity: item.quantity,
       })),
@@ -322,6 +335,14 @@ export function CheckoutForm({
                 )}
               </div>
               {cepError && <p className="text-xs text-destructive">{cepError}</p>}
+              {zoneQuote?.zoneName && (
+                <p className="text-xs text-texto-suave">
+                  Frete para {zoneQuote.zoneName}:{' '}
+                  <strong>
+                    {zoneQuote.fee === 0 ? 'grátis' : formatCurrency(zoneQuote.fee)}
+                  </strong>
+                </p>
+              )}
               <FieldError message={errors.address?.zipCode?.message} />
             </div>
             <div className="flex flex-col gap-1.5 sm:col-span-3">

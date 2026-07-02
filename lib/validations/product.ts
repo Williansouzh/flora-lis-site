@@ -45,11 +45,32 @@ export const productSchema = z.object({
     .optional(),
   isActive: z.boolean(),
   isFeatured: z.boolean(),
+  variants: z
+    .array(
+      z.object({
+        label: z.string().min(1, 'Informe o nome da variação.').max(40),
+        price: z
+          .number({ message: 'Informe o preço da variação.' })
+          .int('O preço deve estar em centavos.')
+          .positive('O preço deve ser maior que zero.'),
+      }),
+    )
+    .max(12, 'Máximo de 12 variações.')
+    .optional(),
 }).refine(
   (data) => data.discountPrice == null || data.discountPrice < data.price,
   {
     message: 'O preço promocional deve ser menor que o preço original.',
     path: ['discountPrice'],
+  },
+).refine(
+  (data) => {
+    const labels = (data.variants ?? []).map((v) => v.label.trim().toLowerCase())
+    return new Set(labels).size === labels.length
+  },
+  {
+    message: 'As variações não podem ter nomes repetidos.',
+    path: ['variants'],
   },
 )
 

@@ -17,6 +17,15 @@ export const CATEGORY_LABELS: Record<ProductCategory, string> = {
 }
 
 /**
+ * Variação de produto (tamanho/cor). `price` é o preço FINAL da variação em
+ * centavos. O estoque é compartilhado no nível do produto.
+ */
+export interface ProductVariant {
+  label: string
+  price: number
+}
+
+/**
  * Forma (shape) idêntica ao documento futuro do MongoDB.
  * `id` substituirá `_id` (string) na migração.
  * `price`/`discountPrice` em centavos para evitar erros de ponto flutuante.
@@ -38,6 +47,8 @@ export interface Product {
   lowStockThreshold?: number
   isActive: boolean
   isFeatured: boolean
+  /** Variações (tamanho/cor). Vazio ou ausente = produto sem variação. */
+  variants?: ProductVariant[]
   createdAt: string
   updatedAt: string
 }

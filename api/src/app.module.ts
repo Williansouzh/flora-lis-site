@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
@@ -23,6 +23,10 @@ import { MetricsModule } from './modules/metrics/metrics.module';
 import { HealthModule } from './modules/health/health.module';
 import { CouponsModule } from './modules/coupons/coupons.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
+import { TenantsModule } from './modules/tenants/tenants.module';
+import { TenantResolverMiddleware } from './modules/tenants/tenant-resolver.middleware';
+import { BillingModule } from './modules/billing/billing.module';
+import { DeliveryZonesModule } from './modules/delivery-zones/delivery-zones.module';
 
 @Module({
   imports: [
@@ -36,6 +40,7 @@ import { ReviewsModule } from './modules/reviews/reviews.module';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
     MailModule,
     DatabaseModule,
+    TenantsModule,
     AuthModule,
     UsersModule,
     CustomersModule,
@@ -49,6 +54,8 @@ import { ReviewsModule } from './modules/reviews/reviews.module';
     HealthModule,
     CouponsModule,
     ReviewsModule,
+    BillingModule,
+    DeliveryZonesModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
@@ -57,4 +64,9 @@ import { ReviewsModule } from './modules/reviews/reviews.module';
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    // Toda request roda dentro do contexto do tenant resolvido pelo host.
+    consumer.apply(TenantResolverMiddleware).forRoutes('*');
+  }
+}

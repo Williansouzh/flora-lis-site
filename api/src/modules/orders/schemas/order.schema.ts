@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types, Schema as MongooseSchema } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
+import { tenantScoped } from 'src/common/tenant-scope.plugin';
 
 export const DELIVERY_TIME_WINDOWS = ['manha', 'tarde', 'noite'] as const;
 export type DeliveryTimeWindow = (typeof DELIVERY_TIME_WINDOWS)[number];
@@ -27,6 +28,10 @@ export class OrderItem {
 
   @Prop({ required: true })
   name: string;
+
+  /** Variação escolhida (ex.: "M", "Vermelho"). null = produto sem variação. */
+  @Prop({ type: String, default: null })
+  variantLabel: string | null;
 
   @Prop({ required: true, min: 0 })
   unitPrice: number;
@@ -183,3 +188,4 @@ export class Order {
 }
 
 export const OrderSchema = SchemaFactory.createForClass(Order);
+tenantScoped(OrderSchema);

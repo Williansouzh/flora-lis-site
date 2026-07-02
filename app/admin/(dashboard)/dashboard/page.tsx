@@ -9,11 +9,12 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react'
-import { metricsRepository, orderRepository } from '@/lib/repositories'
+import { metricsRepository, orderRepository, tenantRepository } from '@/lib/repositories'
 import { formatCurrency } from '@/lib/utils/format'
 import { ORDER_STATUS_LABELS, type OrderStatus } from '@/types/order'
 import type { StockMetrics } from '@/types/metrics'
 import { RevenueChart } from '@/components/admin/revenue-chart'
+import { OnboardingChecklist } from '@/components/admin/onboarding-checklist'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,10 +26,11 @@ const MOVEMENT_META: { key: keyof StockMetrics['movements']; label: string; colo
 ]
 
 export default async function DashboardPage() {
-  const [metrics, orders, chartData] = await Promise.all([
+  const [metrics, orders, chartData, tenant] = await Promise.all([
     metricsRepository.getOverview(30),
     orderRepository.findAll(),
     metricsRepository.getDailyRevenue(30),
+    tenantRepository.me().catch(() => null),
   ])
 
   const { sales, inventory, expiring, movements, ordersByStatus } = metrics
@@ -95,6 +97,8 @@ export default async function DashboardPage() {
         <h1 className="font-heading text-3xl text-bordo">Visão geral</h1>
         <p className="text-texto-suave">Indicadores dos últimos 30 dias.</p>
       </header>
+
+      {tenant && !tenant.onboardingCompleted && <OnboardingChecklist />}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {primary.map((s) => (

@@ -1,13 +1,14 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
+import { tenantScoped } from 'src/common/tenant-scope.plugin';
 
 export type CouponDocument = HydratedDocument<Coupon>;
 export type DiscountType = 'percent' | 'fixed';
 
 @Schema({ collection: 'coupons', timestamps: true, toJSON: baseToJSON })
 export class Coupon {
-  @Prop({ required: true, unique: true, uppercase: true, trim: true })
+  @Prop({ required: true, uppercase: true, trim: true })
   code: string;
 
   @Prop({ required: true, enum: ['percent', 'fixed'] })
@@ -36,4 +37,7 @@ export class Coupon {
 }
 
 export const CouponSchema = SchemaFactory.createForClass(Coupon);
-// O índice único de `code` já é criado pelo `unique: true` no @Prop acima.
+tenantScoped(CouponSchema);
+
+// Código único POR LOJA (era global na era single-tenant).
+CouponSchema.index({ tenantId: 1, code: 1 }, { unique: true });

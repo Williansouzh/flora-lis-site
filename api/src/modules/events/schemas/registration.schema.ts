@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
+import { tenantScoped } from 'src/common/tenant-scope.plugin';
 
 export type RegistrationDocument = HydratedDocument<Registration>;
 
@@ -25,3 +26,4 @@ export class Registration {
 }
 
 export const RegistrationSchema = SchemaFactory.createForClass(Registration);
+tenantScoped(RegistrationSchema);

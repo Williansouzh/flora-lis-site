@@ -1,0 +1,54 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+
+/**
+ * Contexto de tenant propagado via AsyncLocalStorage: o middleware HTTP (e os
+ * crons/webhooks, explicitamente) abrem o contexto e TODA query Mongoose de
+ * schema tenant-escopado é filtrada por ele automaticamente (ver
+ * `tenant-scope.plugin.ts`). Funções puras em vez de service DI para que o
+ * plugin do Mongoose (fora do ciclo do Nest) consiga ler o contexto.
+ */
+export interface TenantStore {
+  tenantId: string;
+  slug: string;
+  plan: string;
+}
+
+/** Lançado quando uma query tenant-escopada roda sem tenant no contexto. */
+export class TenantContextMissingError extends Error {
+  constructor(operation: string) {
+    super(
+      `Operação "${operation}" em coleção multi-tenant sem tenant no contexto. ` +
+        'Abra o contexto com runWithTenant() ou use a opção skipTenantScope conscientemente.',
+    );
+    this.name = 'TenantContextMissingError';
+  }
+}
+
+const storage = new AsyncLocalStorage<TenantStore>();
+
+export function runWithTenant<T>(store: TenantStore, fn: () => T): T {
+  return storage.run(store, fn);
+}
+
+/**
+ * Fixa o contexto para o RESTANTE da execução atual. Apenas para scripts de
+ * linha de comando (seed/migrações) — em código de request use `runWithTenant`,
+ * que restaura o contexto anterior ao final.
+ */
+export function enterTenant(store: TenantStore): void {
+  storage.enterWith(store);
+}
+
+export function currentTenant(): TenantStore | undefined {
+  return storage.getStore();
+}
+
+export function currentTenantId(): string | undefined {
+  return storage.getStore()?.tenantId;
+}
+
+export function requireTenantId(operation = 'query'): string {
+  const id = currentTenantId();
+  if (!id) throw new TenantContextMissingError(operation);
+  return id;
+}

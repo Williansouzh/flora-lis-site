@@ -1,0 +1,42 @@
+import { ApiProperty } from '@nestjs/swagger';
+import {
+  IsEmail,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
+
+export class SignupTenantDto {
+  @ApiProperty({ example: 'Floricultura Jardim Secreto' })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  storeName: string;
+
+  @ApiProperty({
+    example: 'jardim-secreto',
+    description: 'Endereço da loja: {slug}.plataforma — minúsculas, números e hífens.',
+  })
+  @IsString()
+  @Matches(/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])?$/, {
+    message: 'Endereço inválido: use 3–40 letras minúsculas, números e hífens.',
+  })
+  slug: string;
+
+  @ApiProperty({ example: 'Maria Silva' })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  adminName: string;
+
+  @ApiProperty({ example: 'maria@jardimsecreto.com.br' })
+  @IsEmail()
+  email: string;
+
+  @ApiProperty({ minLength: 8 })
+  @IsString()
+  @MinLength(8, { message: 'A senha deve ter no mínimo 8 caracteres.' })
+  @MaxLength(72)
+  password: string;
+}

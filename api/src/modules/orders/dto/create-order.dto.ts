@@ -30,6 +30,12 @@ export class OrderItemDto {
   @IsInt()
   @Min(1)
   quantity: number;
+
+  @ApiPropertyOptional({ example: 'M', description: 'Variação escolhida (quando o produto tem variações).' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  variantLabel?: string;
 }
 
 export class AddressDto {

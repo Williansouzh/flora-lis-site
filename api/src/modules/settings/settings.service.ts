@@ -1,8 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { ConfigService } from '@nestjs/config';
-import { Settings, SettingsDocument, type PaymentGateway } from './schemas/settings.schema';
+import { currentTenant } from 'src/common/tenant-context';
+import { TenantsService } from '../tenants/tenants.service';
+import {
+  HOME_SECTION_KEYS,
+  Settings,
+  SettingsDocument,
+  type PaymentGateway,
+} from './schemas/settings.schema';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
 
 @Injectable()
@@ -12,6 +19,7 @@ export class SettingsService {
   constructor(
     @InjectModel(Settings.name) private readonly model: Model<SettingsDocument>,
     private readonly config: ConfigService,
+    private readonly tenants: TenantsService,
   ) {
     this.defaultGiftCardPrice = this.config.get<number>('giftCardPrice') ?? 590;
   }
@@ -72,7 +80,19 @@ export class SettingsService {
   }
 
   async update(dto: UpdateSettingsDto): Promise<SettingsDocument> {
-    const patch: Partial<Settings> = { giftCardPrice: dto.giftCardPrice };
+    // Gateway de pagamento é recurso do plano Profissional.
+    if (dto.paymentGateway && dto.paymentGateway !== 'none') {
+      const tenant = currentTenant();
+      const limits = this.tenants.limitsFor(tenant?.plan ?? 'free');
+      if (!limits.allowPaymentGateway) {
+        throw new ForbiddenException(
+          'Receber via gateway de pagamento é exclusivo do plano Profissional.',
+        );
+      }
+    }
+
+    const patch: Record<string, unknown> = {};
+    if (dto.giftCardPrice !== undefined) patch.giftCardPrice = dto.giftCardPrice;
     if (dto.deliveryFee !== undefined) patch.deliveryFee = dto.deliveryFee;
     if (dto.alertEmails !== undefined) patch.alertEmails = dto.alertEmails;
     if (dto.paymentGateway !== undefined) patch.paymentGateway = dto.paymentGateway;
@@ -80,10 +100,33 @@ export class SettingsService {
     if (dto.whatsappNumber !== undefined) patch.whatsappNumber = dto.whatsappNumber;
     if (dto.deliveryTimeCutoffHour !== undefined) patch.deliveryTimeCutoffHour = dto.deliveryTimeCutoffHour;
 
+    // Tema: merge por campo (dot notation) — atualizar só a cor primária não
+    // apaga o restante da identidade visual.
+    if (dto.theme) {
+      for (const [key, value] of Object.entries(dto.theme)) {
+        if (value !== undefined) patch[`theme.${key}`] = value;
+      }
+    }
+
+    if (dto.homeSections !== undefined) {
+      this.assertValidHomeSections(dto.homeSections.map((s) => s.key));
+      patch.homeSections = dto.homeSections;
+    }
+
     return this.model.findOneAndUpdate(
       {},
       { $set: patch },
       { upsert: true, new: true },
     );
+  }
+
+  /** A lista deve conter TODAS as seções, sem repetição — só muda ordem/visibilidade. */
+  private assertValidHomeSections(keys: string[]): void {
+    const unique = new Set(keys);
+    if (unique.size !== keys.length || unique.size !== HOME_SECTION_KEYS.length) {
+      throw new BadRequestException(
+        'homeSections deve conter todas as seções exatamente uma vez.',
+      );
+    }
   }
 }

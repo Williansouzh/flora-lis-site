@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/select'
 import { formatCurrency } from '@/lib/utils/format'
-import type { AdminAppSettings } from '@/lib/repositories/settings.repository.api'
+import type { AdminAppSettings } from '@/types/settings'
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 

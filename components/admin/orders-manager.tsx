@@ -173,8 +173,9 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
                       <p className="mb-1 font-medium text-foreground">Itens</p>
                       <ul className="space-y-1 text-texto-suave">
                         {order.items.map((item) => (
-                          <li key={item.productId}>
-                            {item.quantity}× {item.name} —{' '}
+                          <li key={`${item.productId}:${item.variantLabel ?? ''}`}>
+                            {item.quantity}× {item.name}
+                            {item.variantLabel ? ` (${item.variantLabel})` : ''} —{' '}
                             {formatCurrency(item.unitPrice * item.quantity)}
                           </li>
                         ))}

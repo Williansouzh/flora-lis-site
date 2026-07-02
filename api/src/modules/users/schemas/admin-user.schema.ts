@@ -1,19 +1,24 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
+import { HydratedDocument, Types } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
+import { tenantScoped } from 'src/common/tenant-scope.plugin';
 
-export const ADMIN_ROLE_VALUES = ['master', 'gerente'] as const;
+export const ADMIN_ROLE_VALUES = ['superadmin', 'master', 'gerente'] as const;
 export type AdminRole = (typeof ADMIN_ROLE_VALUES)[number];
 
 export type AdminUserDocument = HydratedDocument<AdminUser>;
 
-/** Usuário do painel administrativo. `passwordHash` nunca é serializado. */
+/**
+ * Usuário do painel administrativo. `passwordHash` nunca é serializado.
+ * `superadmin` administra a plataforma toda (vive no tenant padrão, mas os
+ * guards o autorizam em qualquer loja).
+ */
 @Schema({ timestamps: true, toJSON: baseToJSON })
 export class AdminUser {
   @Prop({ required: true, trim: true })
   name: string;
 
-  @Prop({ required: true, unique: true, lowercase: true, trim: true, index: true })
+  @Prop({ required: true, lowercase: true, trim: true })
   email: string;
 
   @Prop({ required: true })
@@ -21,6 +26,13 @@ export class AdminUser {
 
   @Prop({ required: true, enum: ADMIN_ROLE_VALUES, default: 'gerente' })
   role: AdminRole;
+
+  /** Adicionado pelo plugin `tenantScoped` — declarado para tipagem. */
+  tenantId: Types.ObjectId;
 }
 
 export const AdminUserSchema = SchemaFactory.createForClass(AdminUser);
+tenantScoped(AdminUserSchema);
+
+// Email único POR LOJA (o mesmo email pode administrar lojas diferentes).
+AdminUserSchema.index({ tenantId: 1, email: 1 }, { unique: true });

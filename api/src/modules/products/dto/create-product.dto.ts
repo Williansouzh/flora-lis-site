@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsBoolean,
@@ -12,8 +14,22 @@ import {
   Min,
   MinLength,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 import { PRODUCT_CATEGORIES, ProductCategory } from '../schemas/product.schema';
+
+export class ProductVariantDto {
+  @ApiProperty({ example: 'M' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(40)
+  label: string;
+
+  @ApiProperty({ description: 'Preço FINAL da variação em centavos', example: 21900 })
+  @IsInt()
+  @Min(1)
+  price: number;
+}
 
 /**
  * Payload de criação de produto. Preços em CENTAVOS (inteiros).
@@ -88,4 +104,15 @@ export class CreateProductDto {
   @ApiProperty({ default: false })
   @IsBoolean()
   isFeatured: boolean;
+
+  @ApiPropertyOptional({
+    type: [ProductVariantDto],
+    description: 'Variações (tamanho/cor). Vazio = sem variação.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @ValidateNested({ each: true })
+  @Type(() => ProductVariantDto)
+  variants?: ProductVariantDto[];
 }

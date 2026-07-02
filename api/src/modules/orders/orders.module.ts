@@ -7,6 +7,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { PickupPointsModule } from '../pickup-points/pickup-points.module';
 import { SettingsModule } from '../settings/settings.module';
 import { CouponsModule } from '../coupons/coupons.module';
+import { DeliveryZonesModule } from '../delivery-zones/delivery-zones.module';
 import { MercadoPagoService } from '../payments/mercadopago.service';
 import { PaymentsController } from '../payments/payments.controller';
 import { Order, OrderSchema } from './schemas/order.schema';
@@ -24,6 +25,7 @@ import { OrdersRepository } from './orders.repository';
     PickupPointsModule,
     SettingsModule,
     CouponsModule,
+    DeliveryZonesModule,
   ],
   controllers: [OrdersController, PaymentsController],
   providers: [OrdersService, OrdersRepository, MercadoPagoService],

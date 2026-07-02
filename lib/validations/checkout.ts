@@ -83,6 +83,7 @@ export type AddressFormValues = z.infer<typeof addressSchema>
 export const orderItemSchema = z.object({
   productId: z.string().min(1),
   name: z.string().min(1),
+  variantLabel: z.string().max(40).nullable().optional(),
   unitPrice: z.number().int().positive(),
   quantity: z.number().int().positive(),
 })

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { Menu, ShoppingBag, User, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { STORE_NAME } from '@/lib/constants'
+import { SmartImage } from '@/components/ui/smart-image'
 import { selectTotalItems, useCartStore } from '@/store/cart-store'
 
 const NAV_LINKS = [
@@ -15,7 +16,12 @@ const NAV_LINKS = [
   { href: '/sobre', label: 'Sobre' },
 ]
 
-export function SiteHeader() {
+interface SiteHeaderProps {
+  storeName?: string
+  logoUrl?: string
+}
+
+export function SiteHeader({ storeName = STORE_NAME, logoUrl }: SiteHeaderProps) {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
@@ -29,14 +35,26 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-creme/85 backdrop-blur-md">
       <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 px-4 md:px-6">
-        <Link href="/" className="flex flex-col leading-none">
-          <span className="font-heading text-2xl font-semibold tracking-tight text-vinho md:text-3xl">
-            {STORE_NAME}
-          </span>
-          <span className="text-[0.65rem] uppercase tracking-[0.3em] text-dourado">
-            Floricultura
-          </span>
-        </Link>
+        {logoUrl ? (
+          <Link href="/" className="relative block h-14 w-40" aria-label={storeName}>
+            <SmartImage
+              src={logoUrl}
+              alt={storeName}
+              fill
+              sizes="160px"
+              className="object-contain object-left"
+            />
+          </Link>
+        ) : (
+          <Link href="/" className="flex flex-col leading-none">
+            <span className="font-heading text-2xl font-semibold tracking-tight text-vinho md:text-3xl">
+              {storeName}
+            </span>
+            <span className="text-[0.65rem] uppercase tracking-[0.3em] text-dourado">
+              Floricultura
+            </span>
+          </Link>
+        )}
 
         <nav className="hidden items-center gap-8 md:flex" aria-label="Principal">
           {NAV_LINKS.map((link) => {

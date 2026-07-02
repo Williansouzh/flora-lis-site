@@ -1,6 +1,8 @@
 export interface OrderItem {
   productId: string
   name: string
+  /** Variação escolhida (ex.: "M"). null/ausente = produto sem variação. */
+  variantLabel?: string | null
   unitPrice: number // centavos
   unitCost?: number // centavos (custo congelado na venda)
   quantity: number

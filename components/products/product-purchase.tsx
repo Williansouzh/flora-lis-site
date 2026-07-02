@@ -2,17 +2,57 @@
 
 import { useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
-import type { Product } from '@/types/product'
+import { cn } from '@/lib/utils'
+import { formatCurrency } from '@/lib/utils/format'
+import type { Product, ProductVariant } from '@/types/product'
 import { AddToCartButton } from './add-to-cart-button'
 
-/** Seletor de quantidade + botão de adicionar, respeitando o estoque. */
+/**
+ * Seletor de variação (quando houver) + quantidade + botão de adicionar,
+ * respeitando o estoque (compartilhado entre as variações).
+ */
 export function ProductPurchase({ product }: { product: Product }) {
   const [quantity, setQuantity] = useState(1)
+  const variants = product.variants ?? []
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(
+    variants.length > 0 ? variants[0] : null,
+  )
   const maxReached = quantity >= product.stock
   const soldOut = product.stock <= 0
 
   return (
     <div className="flex flex-col gap-4">
+      {variants.length > 0 && !soldOut && (
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium text-foreground">Opções</span>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Variação">
+            {variants.map((variant) => {
+              const selected = selectedVariant?.label === variant.label
+              return (
+                <button
+                  key={variant.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setSelectedVariant(variant)}
+                  className={cn(
+                    'rounded-full border px-4 py-2 text-sm font-medium transition-colors',
+                    selected
+                      ? 'border-vinho bg-vinho text-primary-foreground'
+                      : 'border-border text-foreground hover:border-vinho hover:text-vinho',
+                  )}
+                >
+                  {variant.label}
+                  <span className={cn('ml-2 text-xs', selected ? 'opacity-80' : 'text-muted-foreground')}>
+                    {formatCurrency(variant.price)}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
       {!soldOut && (
         <div className="flex items-center gap-4">
           <span className="text-sm font-medium text-foreground">Quantidade</span>
@@ -45,7 +85,12 @@ export function ProductPurchase({ product }: { product: Product }) {
         </div>
       )}
 
-      <AddToCartButton product={product} quantity={quantity} className="w-full sm:w-auto" />
+      <AddToCartButton
+        product={product}
+        quantity={quantity}
+        selectedVariant={selectedVariant}
+        className="w-full sm:w-auto"
+      />
     </div>
   )
 }

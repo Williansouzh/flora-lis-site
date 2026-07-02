@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
+import { tenantScoped } from 'src/common/tenant-scope.plugin';
 
 export type EventDocument = HydratedDocument<Event>;
 
@@ -10,7 +11,7 @@ export type EventDocument = HydratedDocument<Event>;
  */
 @Schema({ timestamps: true, toJSON: baseToJSON })
 export class Event {
-  @Prop({ required: true, unique: true, index: true, trim: true })
+  @Prop({ required: true, trim: true })
   slug: string;
 
   @Prop({ required: true, trim: true })
@@ -45,3 +46,7 @@ export class Event {
 }
 
 export const EventSchema = SchemaFactory.createForClass(Event);
+tenantScoped(EventSchema);
+
+// Slug único POR LOJA (era global na era single-tenant).
+EventSchema.index({ tenantId: 1, slug: 1 }, { unique: true });

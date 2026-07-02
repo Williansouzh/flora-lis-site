@@ -69,6 +69,11 @@ export class OrdersRepository {
     return this.model.findOne({ gatewayPaymentId }).exec();
   }
 
+  /** Busca pelo token público — é o `external_reference` enviado ao gateway. */
+  findByAccessToken(accessToken: string): Promise<OrderDocument | null> {
+    return this.model.findOne({ accessToken }).exec();
+  }
+
   updateGatewayPaymentId(id: string, gatewayPaymentId: string): Promise<OrderDocument | null> {
     return this.model
       .findByIdAndUpdate(id, { gatewayPaymentId }, { new: true })

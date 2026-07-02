@@ -1,0 +1,24 @@
+import { Global, Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import { UsersModule } from '../users/users.module';
+import { Tenant, TenantSchema } from './schemas/tenant.schema';
+import { TenantBootstrapService } from './tenant-bootstrap.service';
+import { TenantsController } from './tenants.controller';
+import { TenantsService } from './tenants.service';
+
+/**
+ * Global: o TenantsService é usado pelo middleware de resolução (toda request)
+ * e por módulos de domínio para checar limites de plano — importar em cada um
+ * criaria ruído sem benefício.
+ */
+@Global()
+@Module({
+  imports: [
+    MongooseModule.forFeature([{ name: Tenant.name, schema: TenantSchema }]),
+    UsersModule,
+  ],
+  controllers: [TenantsController],
+  providers: [TenantsService, TenantBootstrapService],
+  exports: [TenantsService],
+})
+export class TenantsModule {}

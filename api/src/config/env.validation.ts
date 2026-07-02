@@ -40,4 +40,14 @@ export const envValidationSchema = Joi.object({
   AWS_SECRET_ACCESS_KEY: Joi.string().allow('').optional(),
   // Sentry
   SENTRY_DSN: Joi.string().allow('').optional(),
+  // SaaS multi-tenant
+  PLATFORM_DOMAIN: Joi.string().hostname().default('floraelis.com.br'),
+  DEFAULT_TENANT_SLUG: Joi.string()
+    .pattern(/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])?$/)
+    .default('flora-lis'),
+  DEFAULT_TENANT_NAME: Joi.string().default('Flora & Lis'),
+  API_PUBLIC_URL: Joi.string().uri().allow('').optional(),
+  // Billing da plataforma (assinatura Mercado Pago das lojas)
+  PLATFORM_MP_ACCESS_TOKEN: Joi.string().allow('').optional(),
+  PRO_PLAN_PRICE: Joi.number().integer().min(0).default(9900),
 });

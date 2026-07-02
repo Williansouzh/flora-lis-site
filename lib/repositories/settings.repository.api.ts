@@ -1,20 +1,16 @@
 import { apiFetch } from '@/lib/api/client'
+import type { AdminAppSettings, AppSettings } from '@/types/settings'
 
-export type PaymentGateway = 'none' | 'mercadopago'
-
-export interface AppSettings {
-  giftCardPrice: number
-  deliveryFee?: number
-  alertEmails?: string
-  paymentGateway?: PaymentGateway
-  whatsappNumber?: string
-  deliveryTimeCutoffHour?: number
-}
-
-/** Inclui o Access Token do MP — somente para uso admin no servidor. */
-export interface AdminAppSettings extends AppSettings {
-  mercadoPagoAccessToken?: string
-}
+// Re-export para compatibilidade com importadores server-side existentes.
+export type {
+  AdminAppSettings,
+  AppSettings,
+  HomeSection,
+  HomeSectionKey,
+  PaymentGateway,
+  StoreTheme,
+} from '@/types/settings'
+export { HOME_SECTION_KEYS, HOME_SECTION_LABELS } from '@/types/settings'
 
 export class ApiSettingsRepository {
   async get(): Promise<AppSettings> {

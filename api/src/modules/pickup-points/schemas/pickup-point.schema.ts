@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
+import { tenantScoped } from 'src/common/tenant-scope.plugin';
 
 export type PickupPointDocument = HydratedDocument<PickupPoint>;
 
@@ -43,3 +44,4 @@ export class PickupPoint {
 }
 
 export const PickupPointSchema = SchemaFactory.createForClass(PickupPoint);
+tenantScoped(PickupPointSchema);

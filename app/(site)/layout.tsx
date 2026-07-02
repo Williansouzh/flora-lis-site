@@ -4,16 +4,30 @@ import { SiteFooter } from '@/components/layout/site-footer'
 import { CartDrawer } from '@/components/cart/cart-drawer'
 import { WhatsAppButton } from '@/components/site/whatsapp-button'
 import { CookieConsent } from '@/components/site/cookie-consent'
-import { settingsRepository } from '@/lib/repositories'
+import { StoreThemeStyle } from '@/components/site/store-theme-style'
+import { settingsRepository, tenantRepository } from '@/lib/repositories'
+import { STORE_NAME } from '@/lib/constants'
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {
-  const settings = await settingsRepository.get().catch(() => null)
+  const [settings, store] = await Promise.all([
+    settingsRepository.get().catch(() => null),
+    tenantRepository.current().catch(() => null),
+  ])
+
+  const storeName = store?.name ?? STORE_NAME
+  const theme = settings?.theme
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <SiteHeader />
+      <StoreThemeStyle theme={theme} />
+      <SiteHeader storeName={storeName} logoUrl={theme?.logoUrl} />
       <main className="flex-1">{children}</main>
-      <SiteFooter />
+      <SiteFooter
+        storeName={storeName}
+        tagline={theme?.tagline}
+        instagramUrl={theme?.instagramUrl}
+        whatsappNumber={settings?.whatsappNumber}
+      />
       <CartDrawer />
       <WhatsAppButton number={settings?.whatsappNumber} />
       <CookieConsent />

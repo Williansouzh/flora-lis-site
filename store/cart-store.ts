@@ -2,7 +2,7 @@
 
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { CartItem } from '@/types/cart'
+import { isSameCartLine, type CartItem } from '@/types/cart'
 
 /**
  * Estado do carrinho com Zustand.
@@ -11,14 +11,21 @@ import type { CartItem } from '@/types/cart'
  * estado global compartilhado entre header, drawer, catálogo e checkout, e o
  * middleware `persist` resolve a persistência em localStorage com uma linha,
  * evitando boilerplate de provider/reducer e re-renders desnecessários.
+ *
+ * Cada linha do carrinho é identificada por produto + variação: o mesmo
+ * produto em tamanhos diferentes vira duas linhas independentes.
  */
 
 interface CartState {
   items: CartItem[]
   isOpen: boolean
   addItem: (item: Omit<CartItem, 'quantity'>, quantity?: number) => void
-  removeItem: (productId: string) => void
-  updateQuantity: (productId: string, quantity: number) => void
+  removeItem: (productId: string, variantLabel?: string | null) => void
+  updateQuantity: (
+    productId: string,
+    variantLabel: string | null,
+    quantity: number,
+  ) => void
   clear: () => void
   openCart: () => void
   closeCart: () => void
@@ -33,18 +40,16 @@ export const useCartStore = create<CartState>()(
 
       addItem: (item, quantity = 1) =>
         set((state) => {
-          const existing = state.items.find(
-            (i) => i.productId === item.productId,
+          const variantLabel = item.variantLabel ?? null
+          const existing = state.items.find((i) =>
+            isSameCartLine(i, item.productId, variantLabel),
           )
           if (existing) {
-            const nextQty = Math.min(
-              existing.quantity + quantity,
-              item.stock,
-            )
+            const nextQty = Math.min(existing.quantity + quantity, item.stock)
             return {
               isOpen: true,
               items: state.items.map((i) =>
-                i.productId === item.productId
+                isSameCartLine(i, item.productId, variantLabel)
                   ? { ...i, quantity: nextQty }
                   : i,
               ),
@@ -54,21 +59,23 @@ export const useCartStore = create<CartState>()(
             isOpen: true,
             items: [
               ...state.items,
-              { ...item, quantity: Math.min(quantity, item.stock) },
+              { ...item, variantLabel, quantity: Math.min(quantity, item.stock) },
             ],
           }
         }),
 
-      removeItem: (productId) =>
+      removeItem: (productId, variantLabel = null) =>
         set((state) => ({
-          items: state.items.filter((i) => i.productId !== productId),
+          items: state.items.filter(
+            (i) => !isSameCartLine(i, productId, variantLabel),
+          ),
         })),
 
-      updateQuantity: (productId, quantity) =>
+      updateQuantity: (productId, variantLabel, quantity) =>
         set((state) => ({
           items: state.items
             .map((i) =>
-              i.productId === productId
+              isSameCartLine(i, productId, variantLabel)
                 ? { ...i, quantity: Math.max(0, Math.min(quantity, i.stock)) }
                 : i,
             )

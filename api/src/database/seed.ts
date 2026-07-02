@@ -6,6 +6,8 @@ import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'node:crypto';
 import { Model, Types } from 'mongoose';
 import { AppModule } from '../app.module';
+import { enterTenant } from '../common/tenant-context';
+import { Tenant, TenantDocument } from '../modules/tenants/schemas/tenant.schema';
 import { Customer, CustomerDocument } from '../modules/customers/schemas/customer.schema';
 import { Event, EventDocument } from '../modules/events/schemas/event.schema';
 import {
@@ -134,6 +136,7 @@ const demoStatuses: OrderStatus[] = [
 type DemoOrderItem = {
   productId: string;
   name: string;
+  variantLabel: string | null;
   unitPrice: number;
   unitCost: number;
   quantity: number;
@@ -283,6 +286,7 @@ function buildDemoOrders(params: {
       items.push({
         productId: product.id,
         name: product.name,
+        variantLabel: null,
         unitPrice,
         unitCost,
         quantity,
@@ -368,6 +372,25 @@ async function seed() {
     const customerModel = app.get<Model<CustomerDocument>>(
       getModelToken(Customer.name),
     );
+    const tenantModel = app.get<Model<TenantDocument>>(getModelToken(Tenant.name));
+
+    // Todo o seed roda no contexto do tenant padrão — o plugin de escopo
+    // carimba o tenantId em cada documento inserido.
+    const defaultSlug = config.get<string>('defaultTenantSlug') ?? 'flora-lis';
+    const tenant = await tenantModel.findOneAndUpdate(
+      { slug: defaultSlug },
+      {
+        $setOnInsert: {
+          name: config.get<string>('defaultTenantName') ?? 'Flora & Lis',
+          slug: defaultSlug,
+          plan: 'pro',
+          onboardingCompleted: true,
+        },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    );
+    enterTenant({ tenantId: tenant.id as string, slug: tenant.slug, plan: tenant.plan });
+    logger.log(`Seed no tenant "${tenant.slug}".`);
 
     await productModel.deleteMany({});
     const products = (await productModel.insertMany([

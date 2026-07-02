@@ -1,8 +1,8 @@
 'use client'
 
-import { useForm } from 'react-hook-form'
+import { useFieldArray, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { LoaderCircle } from 'lucide-react'
+import { LoaderCircle, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -25,6 +25,7 @@ export function ProductForm({ product, onSubmit, submitting }: ProductFormProps)
     handleSubmit,
     setValue,
     watch,
+    control,
     formState: { errors },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
@@ -43,6 +44,7 @@ export function ProductForm({ product, onSubmit, submitting }: ProductFormProps)
           lowStockThreshold: product.lowStockThreshold ?? 3,
           isActive: product.isActive,
           isFeatured: product.isFeatured,
+          variants: product.variants ?? [],
         }
       : {
           category: 'romance',
@@ -52,8 +54,11 @@ export function ProductForm({ product, onSubmit, submitting }: ProductFormProps)
           lowStockThreshold: 3,
           isActive: true,
           isFeatured: false,
+          variants: [],
         },
   })
+
+  const variantsField = useFieldArray({ control, name: 'variants' })
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -142,6 +147,60 @@ export function ProductForm({ product, onSubmit, submitting }: ProductFormProps)
           />
           <FieldError message={errors.discountPrice?.message} />
         </div>
+      </div>
+
+      {/* ─── Variações (tamanho/cor) ─── */}
+      <div className="space-y-2 rounded-lg border border-border p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <Label>Variações (opcional)</Label>
+            <p className="text-xs text-muted-foreground">
+              Ex.: tamanhos P/M/G ou cores, cada uma com preço próprio. O
+              estoque é compartilhado entre as variações.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => variantsField.append({ label: '', price: 0 })}
+            disabled={variantsField.fields.length >= 12}
+          >
+            <Plus className="size-3.5" />
+            Adicionar
+          </Button>
+        </div>
+        {variantsField.fields.map((field, index) => (
+          <div key={field.id} className="flex items-start gap-2">
+            <div className="flex-1">
+              <Input
+                placeholder="Nome (ex.: M)"
+                aria-label={`Nome da variação ${index + 1}`}
+                {...register(`variants.${index}.label`)}
+              />
+              <FieldError message={errors.variants?.[index]?.label?.message} />
+            </div>
+            <div className="flex-1">
+              <Input
+                type="number"
+                placeholder="Preço (centavos)"
+                aria-label={`Preço da variação ${index + 1}`}
+                {...register(`variants.${index}.price`, { valueAsNumber: true })}
+              />
+              <FieldError message={errors.variants?.[index]?.price?.message} />
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => variantsField.remove(index)}
+              aria-label={`Remover variação ${index + 1}`}
+            >
+              <Trash2 className="size-4 text-destructive" />
+            </Button>
+          </div>
+        ))}
+        <FieldError message={errors.variants?.root?.message ?? errors.variants?.message} />
       </div>
 
       <ProductImageField

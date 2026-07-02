@@ -4,14 +4,17 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   CalendarDays,
+  Gem,
   LayoutDashboard,
   LogOut,
   MapPin,
   Package,
+  Palette,
   Settings,
   ShoppingBag,
   Star,
   Tag,
+  Truck,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { logoutAction } from '@/app/admin/actions'
@@ -22,9 +25,12 @@ const LINKS = [
   { href: '/admin/eventos', label: 'Eventos', icon: CalendarDays },
   { href: '/admin/pedidos', label: 'Pedidos', icon: ShoppingBag },
   { href: '/admin/retirada', label: 'Pontos de retirada', icon: MapPin },
+  { href: '/admin/entregas', label: 'Zonas de entrega', icon: Truck },
   { href: '/admin/cupons', label: 'Cupons', icon: Tag },
   { href: '/admin/avaliacoes', label: 'Avaliações', icon: Star },
+  { href: '/admin/aparencia', label: 'Aparência', icon: Palette },
   { href: '/admin/configuracoes', label: 'Configurações', icon: Settings },
+  { href: '/admin/plano', label: 'Plano', icon: Gem },
 ]
 
 export function AdminNav({ userName }: { userName: string }) {

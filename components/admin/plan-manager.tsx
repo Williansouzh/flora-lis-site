@@ -1,0 +1,119 @@
+'use client'
+
+import { useState } from 'react'
+import { Check, Gem, LoaderCircle, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { formatCurrency } from '@/lib/utils/format'
+import type { BillingStatus } from '@/lib/repositories/tenant.repository.api'
+
+interface FeatureRow {
+  label: string
+  free: string | boolean
+  pro: string | boolean
+}
+
+const FEATURES: FeatureRow[] = [
+  { label: 'Produtos no catálogo', free: 'Até 25', pro: 'Ilimitados' },
+  { label: 'Fotos por produto', free: '3', pro: '8' },
+  { label: 'Pedidos e checkout Pix', free: true, pro: true },
+  { label: 'Cupons e avaliações', free: true, pro: true },
+  { label: 'Pagamento automático (Mercado Pago)', free: false, pro: true },
+  { label: 'Domínio próprio', free: false, pro: true },
+]
+
+function FeatureValue({ value }: { value: string | boolean }) {
+  if (value === true) return <Check className="mx-auto size-4 text-green-600" />
+  if (value === false) return <X className="mx-auto size-4 text-texto-suave/50" />
+  return <span>{value}</span>
+}
+
+/** Página "Plano": situação da assinatura e upgrade para o Profissional. */
+export function PlanManager({ status }: { status: BillingStatus }) {
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const isPro = status.plan === 'pro'
+
+  async function handleUpgrade() {
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/admin/billing', { method: 'POST' })
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data.error ?? 'Não foi possível iniciar a assinatura.')
+      }
+      window.location.href = data.checkoutUrl
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erro inesperado.')
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="space-y-8">
+      <header className="flex items-center gap-3">
+        <Gem className="size-6 text-bordo" />
+        <div>
+          <h1 className="font-heading text-3xl text-bordo">Plano</h1>
+          <p className="text-texto-suave">
+            Sua loja está no plano{' '}
+            <Badge variant={isPro ? 'dourado' : 'neutral'}>{status.planLabel}</Badge>
+          </p>
+        </div>
+      </header>
+
+      <section className="overflow-x-auto rounded-xl border border-border bg-background">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border text-texto-suave">
+              <th className="px-4 py-3 text-left font-medium">Recurso</th>
+              <th className="px-4 py-3 text-center font-medium">
+                Grátis
+              </th>
+              <th className="px-4 py-3 text-center font-medium text-bordo">
+                Profissional — {formatCurrency(status.proPlanPrice)}/mês
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {FEATURES.map((row) => (
+              <tr key={row.label} className="border-b border-border/60 last:border-0">
+                <td className="px-4 py-3 text-foreground">{row.label}</td>
+                <td className="px-4 py-3 text-center text-texto-suave">
+                  <FeatureValue value={row.free} />
+                </td>
+                <td className="px-4 py-3 text-center text-foreground">
+                  <FeatureValue value={row.pro} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      {isPro ? (
+        <p className="text-sm text-texto-suave">
+          Plano Profissional ativo
+          {status.planActivatedAt
+            ? ` desde ${new Date(status.planActivatedAt).toLocaleDateString('pt-BR')}`
+            : ''}
+          . Obrigado por crescer com a gente! 🌸
+        </p>
+      ) : (
+        <div className="flex items-center gap-4">
+          <Button onClick={handleUpgrade} disabled={loading || !status.billingEnabled}>
+            {loading && <LoaderCircle className="size-4 animate-spin" />}
+            Assinar o Profissional — {formatCurrency(status.proPlanPrice)}/mês
+          </Button>
+          {!status.billingEnabled && (
+            <p className="text-sm text-texto-suave">
+              Assinaturas em breve — fale com o suporte para upgrade manual.
+            </p>
+          )}
+          {error && <p className="text-sm text-destructive">{error}</p>}
+        </div>
+      )}
+    </div>
+  )
+}

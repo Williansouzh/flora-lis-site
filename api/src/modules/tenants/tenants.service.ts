@@ -1,0 +1,182 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
+import { Tenant, TenantDocument, type TenantPlan } from './schemas/tenant.schema';
+import { PLAN_LIMITS, type PlanLimits } from './plans';
+
+const CACHE_TTL_MS = 60_000;
+
+interface CacheEntry {
+  tenant: TenantDocument | null;
+  expiresAt: number;
+}
+
+const RESERVED_SLUGS = new Set([
+  'www',
+  'api',
+  'app',
+  'admin',
+  'painel',
+  'plataforma',
+  'docs',
+  'status',
+  'mail',
+  'suporte',
+]);
+
+/**
+ * Resolução e gestão de tenants. A resolução por host roda em TODA request
+ * (middleware), então mantém um cache em memória com TTL curto — atualizações
+ * de tenant invalidam o cache localmente (single-instance; ao escalar
+ * horizontalmente, o TTL de 60s limita a janela de inconsistência).
+ */
+@Injectable()
+export class TenantsService {
+  private readonly cache = new Map<string, CacheEntry>();
+  private readonly platformDomain: string;
+  private readonly defaultSlug: string;
+
+  constructor(
+    @InjectModel(Tenant.name) private readonly model: Model<TenantDocument>,
+    config: ConfigService,
+  ) {
+    this.platformDomain = (config.get<string>('platformDomain') ?? '').toLowerCase();
+    this.defaultSlug = config.get<string>('defaultTenantSlug') ?? 'flora-lis';
+  }
+
+  /**
+   * Resolve o tenant dono de um host HTTP:
+   *  - domínio raiz da plataforma / localhost / IP → tenant padrão;
+   *  - `{slug}.{PLATFORM_DOMAIN}` → busca por slug;
+   *  - qualquer outro host → busca por customDomain.
+   */
+  async resolveByHost(rawHost: string): Promise<TenantDocument | null> {
+    const host = normalizeHost(rawHost);
+    if (!host) return this.findBySlugCached(this.defaultSlug);
+
+    if (host === this.platformDomain || host === 'localhost' || isIpAddress(host)) {
+      return this.findBySlugCached(this.defaultSlug);
+    }
+
+    if (this.platformDomain && host.endsWith(`.${this.platformDomain}`)) {
+      const sub = host.slice(0, -(this.platformDomain.length + 1));
+      if (!sub || sub === 'www') return this.findBySlugCached(this.defaultSlug);
+      // Subdomínios aninhados (a.b.dominio) não são lojas válidas.
+      if (sub.includes('.')) return null;
+      return this.findBySlugCached(sub);
+    }
+
+    return this.findByCustomDomainCached(host);
+  }
+
+  async findBySlug(slug: string): Promise<TenantDocument | null> {
+    return this.model.findOne({ slug: slug.toLowerCase().trim() }).exec();
+  }
+
+  async findById(id: string): Promise<TenantDocument | null> {
+    if (!Types.ObjectId.isValid(id)) return null;
+    return this.model.findById(id).exec();
+  }
+
+  async findByPreapprovalId(preapprovalId: string): Promise<TenantDocument | null> {
+    return this.model.findOne({ mpPreapprovalId: preapprovalId }).exec();
+  }
+
+  listAll(): Promise<TenantDocument[]> {
+    return this.model.find().sort({ createdAt: -1 }).exec();
+  }
+
+  /** Lojas ativas — usado pelos crons para iterar tenant a tenant. */
+  listActive(): Promise<TenantDocument[]> {
+    return this.model.find({ status: 'active' }).exec();
+  }
+
+  async create(data: { name: string; slug: string }): Promise<TenantDocument> {
+    const slug = data.slug.toLowerCase().trim();
+    this.assertSlugAllowed(slug);
+    const existing = await this.model.findOne({ slug });
+    if (existing) {
+      throw new ConflictException('Este endereço de loja já está em uso.');
+    }
+    const tenant = await this.model.create({ name: data.name.trim(), slug });
+    this.cache.clear();
+    return tenant;
+  }
+
+  async update(
+    id: string,
+    patch: Partial<
+      Pick<
+        Tenant,
+        'name' | 'customDomain' | 'status' | 'plan' | 'planActivatedAt' | 'mpPreapprovalId' | 'onboardingCompleted'
+      >
+    >,
+  ): Promise<TenantDocument> {
+    if (patch.customDomain) {
+      patch = { ...patch, customDomain: normalizeHost(patch.customDomain) };
+    }
+    const updated = await this.model
+      .findByIdAndUpdate(id, { $set: patch }, { new: true, runValidators: true })
+      .exec();
+    if (!updated) throw new NotFoundException('Loja não encontrada.');
+    this.cache.clear();
+    return updated;
+  }
+
+  async setPlan(id: string, plan: TenantPlan, mpPreapprovalId: string | null): Promise<void> {
+    await this.update(id, {
+      plan,
+      mpPreapprovalId,
+      planActivatedAt: plan === 'pro' ? new Date() : null,
+    });
+  }
+
+  limitsFor(plan: string): PlanLimits {
+    return PLAN_LIMITS[plan as TenantPlan] ?? PLAN_LIMITS.free;
+  }
+
+  private assertSlugAllowed(slug: string): void {
+    if (!/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])?$/.test(slug)) {
+      throw new ConflictException(
+        'Endereço inválido: use 3–40 letras minúsculas, números e hífens.',
+      );
+    }
+    if (RESERVED_SLUGS.has(slug)) {
+      throw new ConflictException('Este endereço de loja é reservado.');
+    }
+  }
+
+  private async findBySlugCached(slug: string): Promise<TenantDocument | null> {
+    return this.cached(`slug:${slug}`, () => this.findBySlug(slug));
+  }
+
+  private async findByCustomDomainCached(host: string): Promise<TenantDocument | null> {
+    return this.cached(`domain:${host}`, () =>
+      this.model.findOne({ customDomain: host }).exec(),
+    );
+  }
+
+  private async cached(
+    key: string,
+    loader: () => Promise<TenantDocument | null>,
+  ): Promise<TenantDocument | null> {
+    const hit = this.cache.get(key);
+    if (hit && hit.expiresAt > Date.now()) return hit.tenant;
+    const tenant = await loader();
+    this.cache.set(key, { tenant, expiresAt: Date.now() + CACHE_TTL_MS });
+    return tenant;
+  }
+}
+
+function normalizeHost(raw: string): string {
+  return raw.toLowerCase().trim().replace(/:\d+$/, '').replace(/^www\./, '');
+}
+
+function isIpAddress(host: string): boolean {
+  return /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(':');
+}

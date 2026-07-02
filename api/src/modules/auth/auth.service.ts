@@ -57,7 +57,13 @@ export class AuthService {
 
     if (!this.twoFactorEnabled) {
       return this.buildResult(
-        { sub: user.id, name: user.name, email: user.email, role: user.role },
+        {
+          sub: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          tenantId: user.tenantId?.toString(),
+        },
         this.config.get<string>('jwtAdminExpiresIn') as string,
       );
     }
@@ -110,7 +116,13 @@ export class AuthService {
     if (!user) throw new UnauthorizedException('Usuário não encontrado.');
 
     return this.buildResult(
-      { sub: user.id, name: user.name, email: user.email, role: user.role },
+      {
+        sub: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        tenantId: user.tenantId?.toString(),
+      },
       this.config.get<string>('jwtAdminExpiresIn') as string,
     );
   }
@@ -119,7 +131,13 @@ export class AuthService {
   async registerCustomer(dto: RegisterCustomerDto): Promise<AuthResult> {
     const customer = await this.customers.register(dto);
     return this.buildResult(
-      { sub: customer.id, name: customer.name, email: customer.email, role: 'customer' },
+      {
+        sub: customer.id,
+        name: customer.name,
+        email: customer.email,
+        role: 'customer',
+        tenantId: customer.tenantId?.toString(),
+      },
       this.config.get<string>('jwtCustomerExpiresIn') as string,
     );
   }
@@ -131,7 +149,13 @@ export class AuthService {
       throw new UnauthorizedException('E-mail ou senha incorretos.');
     }
     return this.buildResult(
-      { sub: customer.id, name: customer.name, email: customer.email, role: 'customer' },
+      {
+        sub: customer.id,
+        name: customer.name,
+        email: customer.email,
+        role: 'customer',
+        tenantId: customer.tenantId?.toString(),
+      },
       this.config.get<string>('jwtCustomerExpiresIn') as string,
     );
   }
@@ -142,7 +166,12 @@ export class AuthService {
     });
     return {
       accessToken,
-      user: { id: payload.sub, name: payload.name, email: payload.email, role: payload.role },
+      user: {
+        id: payload.sub,
+        name: payload.name,
+        email: payload.email,
+        role: payload.role,
+      },
     };
   }
 }

@@ -31,6 +31,15 @@ export interface AppConfig {
   s3Region: string;
   s3AccessKey: string | undefined;
   s3SecretKey: string | undefined;
+  // SaaS multi-tenant
+  platformDomain: string;
+  defaultTenantSlug: string;
+  defaultTenantName: string;
+  /** URL pública da API (para webhooks de gateway). Vazio = sem notification_url. */
+  apiPublicUrl: string;
+  // Billing da plataforma (assinatura das lojas)
+  platformMpAccessToken: string | undefined;
+  proPlanPrice: number;
 }
 
 export default (): AppConfig => ({
@@ -62,4 +71,12 @@ export default (): AppConfig => ({
   s3Region: process.env.S3_REGION ?? 'us-east-1',
   s3AccessKey: process.env.AWS_ACCESS_KEY_ID,
   s3SecretKey: process.env.AWS_SECRET_ACCESS_KEY,
+  // SaaS multi-tenant
+  platformDomain: process.env.PLATFORM_DOMAIN ?? 'floraelis.com.br',
+  defaultTenantSlug: process.env.DEFAULT_TENANT_SLUG ?? 'flora-lis',
+  defaultTenantName: process.env.DEFAULT_TENANT_NAME ?? 'Flora & Lis',
+  apiPublicUrl: process.env.API_PUBLIC_URL ?? '',
+  // Billing da plataforma
+  platformMpAccessToken: process.env.PLATFORM_MP_ACCESS_TOKEN,
+  proPlanPrice: parseInt(process.env.PRO_PLAN_PRICE ?? '9900', 10),
 });

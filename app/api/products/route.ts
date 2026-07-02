@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { productSchema } from '@/lib/validations/product'
 import { productRepository } from '@/lib/repositories'
 import { requireAdminSession } from '@/lib/services/auth.service'
+import { ApiError } from '@/lib/api/client'
 
 /** Lista paginada de produtos para o painel (inclui inativos e custo). */
 export async function GET(request: Request) {
@@ -40,9 +41,17 @@ export async function POST(request: Request) {
     )
   }
 
-  const product = await productRepository.create({
-    ...parsed.data,
-    discountPrice: parsed.data.discountPrice ?? null,
-  })
-  return NextResponse.json({ product }, { status: 201 })
+  try {
+    const product = await productRepository.create({
+      ...parsed.data,
+      discountPrice: parsed.data.discountPrice ?? null,
+    })
+    return NextResponse.json({ product }, { status: 201 })
+  } catch (err) {
+    // Repassa erros de negócio da API (ex.: limite de produtos do plano).
+    if (err instanceof ApiError) {
+      return NextResponse.json({ error: err.message }, { status: err.status })
+    }
+    throw err
+  }
 }

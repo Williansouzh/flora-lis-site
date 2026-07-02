@@ -1,14 +1,17 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { Check, ShoppingBag } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { Product } from '@/types/product'
+import type { Product, ProductVariant } from '@/types/product'
 import { useCartStore } from '@/store/cart-store'
 
 interface AddToCartButtonProps {
   product: Product
   quantity?: number
+  /** Variação escolhida — obrigatória quando o produto tem variações. */
+  selectedVariant?: ProductVariant | null
   className?: string
   variant?: 'solid' | 'soft'
   label?: string
@@ -19,9 +22,18 @@ export function effectivePrice(product: Product): number {
   return product.discountPrice ?? product.price
 }
 
+const buttonClasses = (variant: 'solid' | 'soft', className?: string) =>
+  cn(
+    'inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+    variant === 'solid' && 'bg-vinho text-primary-foreground hover:bg-vinho-escuro',
+    variant === 'soft' && 'bg-rosa-suave text-vinho hover:bg-rosa',
+    className,
+  )
+
 export function AddToCartButton({
   product,
   quantity = 1,
+  selectedVariant = null,
   className,
   variant = 'solid',
   label = 'Adicionar ao carrinho',
@@ -29,6 +41,22 @@ export function AddToCartButton({
   const addItem = useCartStore((s) => s.addItem)
   const [added, setAdded] = useState(false)
   const soldOut = product.stock <= 0
+  const hasVariants = Boolean(product.variants?.length)
+
+  // Produto com variações fora da página dele (cards, listas): leva para a
+  // página do produto, onde a variação é escolhida.
+  if (hasVariants && !selectedVariant && !soldOut) {
+    return (
+      <Link
+        href={`/produtos/${product.slug}`}
+        className={buttonClasses(variant, className)}
+        aria-label={`Escolher opções de ${product.name}`}
+      >
+        <ShoppingBag className="size-4" />
+        Escolher opções
+      </Link>
+    )
+  }
 
   function handleClick() {
     if (soldOut) return
@@ -38,7 +66,8 @@ export function AddToCartButton({
         slug: product.slug,
         name: product.name,
         image: product.images[0] ?? '',
-        unitPrice: effectivePrice(product),
+        variantLabel: selectedVariant?.label ?? null,
+        unitPrice: selectedVariant?.price ?? effectivePrice(product),
         stock: product.stock,
       },
       quantity,
@@ -52,13 +81,7 @@ export function AddToCartButton({
       type="button"
       onClick={handleClick}
       disabled={soldOut}
-      className={cn(
-        'inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-        variant === 'solid' &&
-          'bg-vinho text-primary-foreground hover:bg-vinho-escuro',
-        variant === 'soft' && 'bg-rosa-suave text-vinho hover:bg-rosa',
-        className,
-      )}
+      className={buttonClasses(variant, className)}
       aria-label={soldOut ? 'Produto esgotado' : `${label}: ${product.name}`}
     >
       {added ? (

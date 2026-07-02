@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Types } from 'mongoose';
+import { currentTenant } from 'src/common/tenant-context';
 import { ProductsRepository } from '../products/products.repository';
 import { StockService, type SaleEntry } from '../stock/stock.service';
 import { PixService } from '../payments/pix.service';
@@ -17,6 +18,7 @@ import { CouponsService } from '../coupons/coupons.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PickupPointsService } from '../pickup-points/pickup-points.service';
 import { SettingsService } from '../settings/settings.service';
+import { DeliveryZonesService } from '../delivery-zones/delivery-zones.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import {
   GiftCard,
@@ -49,6 +51,7 @@ export class OrdersService {
     private readonly notifications: NotificationsService,
     private readonly pickupPoints: PickupPointsService,
     private readonly settingsService: SettingsService,
+    private readonly deliveryZones: DeliveryZonesService,
     private readonly config: ConfigService,
   ) {}
 
@@ -82,9 +85,12 @@ export class OrdersService {
           to: dto.giftCard.to ?? '',
         }
       : null;
+    // Frete: zona correspondente ao CEP quando cadastrada, senão taxa padrão.
     const [giftCardFee, deliveryFee] = await Promise.all([
       giftCard ? this.settingsService.getGiftCardPrice() : Promise.resolve(0),
-      deliveryMethod === 'entrega' ? this.settingsService.getDeliveryFee() : Promise.resolve(0),
+      deliveryMethod === 'entrega' && address
+        ? this.deliveryZones.quote(address.zipCode).then((q) => q.fee)
+        : Promise.resolve(0),
     ]);
 
     const items: OrderItem[] = [];
@@ -105,12 +111,36 @@ export class OrdersService {
           `Produto indisponível: ${requested.productId}.`,
         );
       }
-      const effective = product.discountPrice ?? product.price;
-      subtotal += product.price * requested.quantity;
+
+      // Variações: o preço é o da variação escolhida (sem promoção por
+      // variação). Produto com variações exige a escolha de uma.
+      let listPrice = product.price;
+      let effective = product.discountPrice ?? product.price;
+      let variantLabel: string | null = null;
+      if (requested.variantLabel) {
+        const variant = product.variants?.find(
+          (v) => v.label === requested.variantLabel,
+        );
+        if (!variant) {
+          throw new ConflictException(
+            `Variação indisponível: ${product.name} (${requested.variantLabel}).`,
+          );
+        }
+        listPrice = variant.price;
+        effective = variant.price;
+        variantLabel = variant.label;
+      } else if (product.variants?.length) {
+        throw new BadRequestException(
+          `Selecione uma variação para "${product.name}".`,
+        );
+      }
+
+      subtotal += listPrice * requested.quantity;
       total += effective * requested.quantity;
       items.push({
         productId: product.id,
         name: product.name,
+        variantLabel,
         unitPrice: effective,
         unitCost: product.cost ?? 0,
         quantity: requested.quantity,
@@ -165,11 +195,17 @@ export class OrdersService {
 
       if (useMp) {
         try {
+          const tenant = currentTenant();
+          const apiPublicUrl = this.config.get<string>('apiPublicUrl') ?? '';
           const mpResult = await this.mp.createPixPayment(mpToken, {
             amount: grandTotal,
             orderId: accessToken,
             customerName: dto.customerName,
             customerEmail: dto.customerEmail ?? '',
+            notificationUrl:
+              apiPublicUrl && tenant
+                ? `${apiPublicUrl}/payments/webhook?tenant=${tenant.slug}`
+                : undefined,
           });
           pixCode = mpResult.pixCode;
           gatewayPaymentId = mpResult.paymentId;
@@ -304,17 +340,21 @@ export class OrdersService {
     return updated;
   }
 
-  /** Atualiza o status do pedido cujo gateway payment id bate — usado pelo webhook MP. */
-  async updateStatusByGatewayId(
-    orderId: string,
+  /**
+   * Atualiza o status a partir do webhook do gateway. O `external_reference`
+   * enviado ao MP é o `accessToken` do pedido (o pedido ainda não tem id no
+   * momento da criação do pagamento) — a busca é por ele.
+   */
+  async updateStatusByGatewayReference(
+    externalReference: string,
     status: OrderStatus,
     gatewayPaymentId: string,
   ): Promise<void> {
-    const order = await this.repo.findById(orderId);
+    const order = await this.repo.findByAccessToken(externalReference);
     if (!order) return;
     if (order.status === status) return;
-    await this.repo.updateGatewayPaymentId(orderId, gatewayPaymentId);
-    await this.updateStatus(orderId, status);
+    await this.repo.updateGatewayPaymentId(order.id, gatewayPaymentId);
+    await this.updateStatus(order.id, status);
   }
 
   async exportCsv(): Promise<string> {
