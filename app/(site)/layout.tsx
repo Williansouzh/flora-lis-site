@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { SiteHeader } from '@/components/layout/site-header'
 import { SiteFooter } from '@/components/layout/site-footer'
@@ -7,6 +8,19 @@ import { CookieConsent } from '@/components/site/cookie-consent'
 import { StoreThemeStyle } from '@/components/site/store-theme-style'
 import { settingsRepository, tenantRepository } from '@/lib/repositories'
 import { STORE_NAME } from '@/lib/constants'
+
+/** Título/OG por loja — sobrepõe o metadata estático do layout raiz. */
+export async function generateMetadata(): Promise<Metadata> {
+  const store = await tenantRepository.current().catch(() => null)
+  if (!store) return {}
+  return {
+    title: {
+      default: `${store.name} — Floricultura`,
+      template: `%s · ${store.name}`,
+    },
+    openGraph: { title: `${store.name} — Floricultura` },
+  }
+}
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {
   const [settings, store] = await Promise.all([

@@ -27,9 +27,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
   validate(payload: JwtPayload): AuthenticatedUser {
     const requestTenantId = currentTenantId();
+    // Token sem tenantId (legado, pré-SaaS) também é rejeitado: aceitar
+    // significaria uma sessão válida em QUALQUER loja.
     if (
       payload.role !== 'superadmin' &&
-      payload.tenantId &&
       requestTenantId &&
       payload.tenantId !== requestTenantId
     ) {

@@ -75,7 +75,8 @@ export const useCartStore = create<CartState>()(
         set((state) => ({
           items: state.items
             .map((i) =>
-              isSameCartLine(i, productId, variantLabel)
+              // `?? null` cobre itens persistidos antes das variações existirem.
+              isSameCartLine(i, productId, variantLabel ?? null)
                 ? { ...i, quantity: Math.max(0, Math.min(quantity, i.stock)) }
                 : i,
             )

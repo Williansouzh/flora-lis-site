@@ -99,13 +99,18 @@ export class TenantsService {
   async create(data: { name: string; slug: string }): Promise<TenantDocument> {
     const slug = data.slug.toLowerCase().trim();
     this.assertSlugAllowed(slug);
-    const existing = await this.model.findOne({ slug });
-    if (existing) {
-      throw new ConflictException('Este endereço de loja já está em uso.');
+    try {
+      // O índice único é a verificação de disponibilidade: um findOne prévio
+      // deixaria uma janela de corrida entre dois signups simultâneos.
+      const tenant = await this.model.create({ name: data.name.trim(), slug });
+      this.cache.clear();
+      return tenant;
+    } catch (err) {
+      if ((err as { code?: number }).code === 11000) {
+        throw new ConflictException('Este endereço de loja já está em uso.');
+      }
+      throw err;
     }
-    const tenant = await this.model.create({ name: data.name.trim(), slug });
-    this.cache.clear();
-    return tenant;
   }
 
   async update(
@@ -140,6 +145,12 @@ export class TenantsService {
     return PLAN_LIMITS[plan as TenantPlan] ?? PLAN_LIMITS.free;
   }
 
+  /** Remoção usada apenas na compensação do signup (admin falhou ao criar). */
+  async remove(id: string): Promise<void> {
+    await this.model.findByIdAndDelete(id).exec();
+    this.cache.clear();
+  }
+
   private assertSlugAllowed(slug: string): void {
     if (!/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])?$/.test(slug)) {
       throw new ConflictException(
@@ -168,6 +179,9 @@ export class TenantsService {
     const hit = this.cache.get(key);
     if (hit && hit.expiresAt > Date.now()) return hit.tenant;
     const tenant = await loader();
+    // Hosts arbitrários também geram entradas (resultado null) — o teto evita
+    // crescimento sem limite sob scan de subdomínios.
+    if (this.cache.size >= 1000) this.cache.clear();
     this.cache.set(key, { tenant, expiresAt: Date.now() + CACHE_TTL_MS });
     return tenant;
   }

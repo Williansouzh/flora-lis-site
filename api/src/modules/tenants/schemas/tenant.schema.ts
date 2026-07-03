@@ -51,5 +51,10 @@ export class Tenant {
 
 export const TenantSchema = SchemaFactory.createForClass(Tenant);
 
-// Único quando presente; `sparse` permite vários tenants sem domínio próprio.
-TenantSchema.index({ customDomain: 1 }, { unique: true, sparse: true });
+// Único quando presente. `partialFilterExpression` (e não `sparse`): o campo
+// tem default null, e índice sparse INDEXA null — dois tenants sem domínio
+// próprio colidiriam com duplicate key no segundo cadastro.
+TenantSchema.index(
+  { customDomain: 1 },
+  { unique: true, partialFilterExpression: { customDomain: { $type: 'string' } } },
+);

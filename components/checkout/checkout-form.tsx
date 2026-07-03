@@ -265,8 +265,8 @@ export function CheckoutForm({
                 <MapPin className="size-4" /> Entrega no endereço
               </span>
               <span className="mt-0.5 block text-sm text-muted-foreground">
-                {initialDeliveryFee > 0
-                  ? `Taxa de entrega: ${formatCurrency(initialDeliveryFee)}`
+                {(zoneQuote?.fee ?? initialDeliveryFee) > 0
+                  ? `Taxa de entrega: ${formatCurrency(zoneQuote?.fee ?? initialDeliveryFee)}`
                   : 'Frete grátis.'}
               </span>
             </span>

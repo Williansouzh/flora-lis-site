@@ -28,7 +28,12 @@ export class TenantResolverMiddleware implements NestMiddleware {
     }
 
     runWithTenant(
-      { tenantId: tenant.id as string, slug: tenant.slug, plan: tenant.plan },
+      {
+        tenantId: tenant.id as string,
+        slug: tenant.slug,
+        name: tenant.name,
+        plan: tenant.plan,
+      },
       () => next(),
     );
   }

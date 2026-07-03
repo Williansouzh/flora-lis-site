@@ -28,7 +28,12 @@ export class StockAlertsService {
     for (const tenant of tenants) {
       try {
         await runWithTenant(
-          { tenantId: tenant.id as string, slug: tenant.slug, plan: tenant.plan },
+          {
+            tenantId: tenant.id as string,
+            slug: tenant.slug,
+            name: tenant.name,
+            plan: tenant.plan,
+          },
           () => this.checkTenantLots(tenant.slug),
         );
       } catch (err) {

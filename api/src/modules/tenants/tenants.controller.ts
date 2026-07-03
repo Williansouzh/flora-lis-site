@@ -12,10 +12,8 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import * as bcrypt from 'bcryptjs';
-import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
-import type { AuthenticatedUser } from 'src/common/roles';
 import { currentTenant, runWithTenant } from 'src/common/tenant-context';
 import { UsersService } from '../users/users.service';
 import { SignupTenantDto } from './dto/signup-tenant.dto';
@@ -42,17 +40,29 @@ export class TenantsController {
     const tenant = await this.tenants.create({ name: dto.storeName, slug: dto.slug });
 
     // O AdminUser é tenant-escopado: cria dentro do contexto da nova loja.
-    const passwordHash = await bcrypt.hash(dto.password, 10);
-    await runWithTenant(
-      { tenantId: tenant.id as string, slug: tenant.slug, plan: tenant.plan },
-      () =>
-        this.users.create({
-          name: dto.adminName,
-          email: dto.email.toLowerCase().trim(),
-          passwordHash,
-          role: 'master',
-        }),
-    );
+    // Se a criação do admin falhar, remove o tenant — uma loja sem nenhum
+    // acesso seria um beco sem saída (e o slug ficaria bloqueado).
+    try {
+      const passwordHash = await bcrypt.hash(dto.password, 10);
+      await runWithTenant(
+        {
+          tenantId: tenant.id as string,
+          slug: tenant.slug,
+          name: tenant.name,
+          plan: tenant.plan,
+        },
+        () =>
+          this.users.create({
+            name: dto.adminName,
+            email: dto.email.toLowerCase().trim(),
+            passwordHash,
+            role: 'master',
+          }),
+      );
+    } catch (err) {
+      await this.tenants.remove(tenant.id as string);
+      throw err;
+    }
 
     return { tenant: this.toSafeTenant(tenant) };
   }
@@ -115,7 +125,7 @@ export class TenantsController {
   @Roles('superadmin')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Lista todas as lojas da plataforma.' })
-  async listAll(@CurrentUser() _user: AuthenticatedUser) {
+  async listAll() {
     const all = await this.tenants.listAll();
     return all.map((t) => t.toJSON());
   }

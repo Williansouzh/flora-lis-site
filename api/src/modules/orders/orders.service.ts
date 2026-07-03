@@ -202,6 +202,7 @@ export class OrdersService {
             orderId: accessToken,
             customerName: dto.customerName,
             customerEmail: dto.customerEmail ?? '',
+            storeName: tenant?.name,
             notificationUrl:
               apiPublicUrl && tenant
                 ? `${apiPublicUrl}/payments/webhook?tenant=${tenant.slug}`

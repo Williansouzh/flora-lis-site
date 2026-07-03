@@ -10,6 +10,8 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 export interface TenantStore {
   tenantId: string;
   slug: string;
+  /** Nome de exibição da loja (emails, descrição de cobrança no gateway). */
+  name: string;
   plan: string;
 }
 
