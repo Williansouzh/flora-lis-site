@@ -19,9 +19,8 @@ export const envValidationSchema = Joi.object({
   CORS_ORIGIN: Joi.string().default('http://localhost:3000'),
   SEED_ADMIN_EMAIL: Joi.string().email().default('admin@floraelis.com.br'),
   SEED_ADMIN_PASSWORD: Joi.string().min(6).default('flora2026'),
-  PIX_KEY: Joi.string().default('contato@floraelis.com.br'),
-  PIX_MERCHANT_NAME: Joi.string().max(25).default('Flora e Lis'),
-  PIX_MERCHANT_CITY: Joi.string().max(15).default('SAO PAULO'),
+  // A chave Pix é POR LOJA (Settings do tenant) — não existe chave global:
+  // um Pix global faria o pagamento cair na conta da plataforma.
   GIFT_CARD_PRICE: Joi.number().integer().min(0).default(590),
   FRONTEND_URL: Joi.string().allow('').optional(),
   // Email (todos opcionais — sem SMTP_HOST os emails ficam silenciosamente desabilitados)
@@ -50,4 +49,7 @@ export const envValidationSchema = Joi.object({
   // Billing da plataforma (assinatura Mercado Pago das lojas)
   PLATFORM_MP_ACCESS_TOKEN: Joi.string().allow('').optional(),
   PRO_PLAN_PRICE: Joi.number().integer().min(0).default(9900),
+  // Superadmin da plataforma (os dois juntos criam o usuário no boot)
+  SUPERADMIN_EMAIL: Joi.string().email().allow('').optional(),
+  SUPERADMIN_PASSWORD: Joi.string().min(8).allow('').optional(),
 });

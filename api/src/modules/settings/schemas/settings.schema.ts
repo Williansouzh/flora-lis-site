@@ -8,6 +8,18 @@ export type SettingsDocument = HydratedDocument<Settings>;
 export const PAYMENT_GATEWAYS = ['none', 'mercadopago'] as const;
 export type PaymentGateway = (typeof PAYMENT_GATEWAYS)[number];
 
+/** Pares de fontes curados (título + texto). */
+export const FONT_PRESETS = ['romantico', 'elegante', 'moderno', 'classico'] as const;
+export type FontPreset = (typeof FONT_PRESETS)[number];
+
+/** Estilo dos cantos dos cards/botões. */
+export const CORNER_STYLES = ['romantico', 'suave', 'reto'] as const;
+export type CornerStyle = (typeof CORNER_STYLES)[number];
+
+/** Layout do banner principal: lado a lado ou imagem imersiva de fundo. */
+export const HERO_STYLES = ['padrao', 'imersivo'] as const;
+export type HeroStyle = (typeof HERO_STYLES)[number];
+
 /**
  * Identidade visual da loja. Cores em hex — o storefront as injeta como CSS
  * variables sobre o design system. Defaults = paleta original Flora & Lis.
@@ -50,6 +62,34 @@ export class StoreTheme {
 
   @Prop({ default: '' })
   facebookUrl: string;
+
+  /** Par de fontes (título + texto). */
+  @Prop({ enum: FONT_PRESETS, default: 'romantico' })
+  fontPreset: FontPreset;
+
+  /** Cantos: arredondado (romântico), suave ou reto. */
+  @Prop({ enum: CORNER_STYLES, default: 'romantico' })
+  cornerStyle: CornerStyle;
+
+  /** Layout do banner principal da home. */
+  @Prop({ enum: HERO_STYLES, default: 'padrao' })
+  heroStyle: HeroStyle;
+
+  /** Barra de anúncio no topo do site (vazio = oculta). */
+  @Prop({ default: '' })
+  announcementText: string;
+
+  /** Ícone da aba do navegador (upload). */
+  @Prop({ default: '' })
+  faviconUrl: string;
+
+  /** Horários exibidos no rodapé (quebras de linha preservadas). */
+  @Prop({ default: '' })
+  footerHours: string;
+
+  /** Endereço físico exibido no rodapé. */
+  @Prop({ default: '' })
+  footerAddress: string;
 }
 const StoreThemeSchema = SchemaFactory.createForClass(StoreTheme);
 
@@ -96,6 +136,22 @@ export class Settings {
   @Prop({ enum: PAYMENT_GATEWAYS, default: 'none' })
   paymentGateway: PaymentGateway;
 
+  /**
+   * Chave Pix DA LOJA (CPF/CNPJ, email, telefone ou aleatória). O BR Code
+   * "copia e cola" é gerado com ela — o pagamento cai na conta da loja.
+   * Vazio = a loja ainda não configurou; nenhum código Pix é gerado.
+   */
+  @Prop({ default: '' })
+  pixKey: string;
+
+  /** Nome do recebedor exibido no app do banco (razão social ou nome). */
+  @Prop({ default: '' })
+  pixReceiverName: string;
+
+  /** Cidade do recebedor — exigida pelo padrão BR Code. */
+  @Prop({ default: '' })
+  pixCity: string;
+
   /** Access Token do Mercado Pago — nunca exposto em endpoints públicos. */
   @Prop({ default: '' })
   mercadoPagoAccessToken: string;
@@ -118,7 +174,8 @@ export class Settings {
 }
 
 export const SettingsSchema = SchemaFactory.createForClass(Settings);
-tenantScoped(SettingsSchema);
+// `indexTenantId: false`: o índice único abaixo já cobre { tenantId: 1 }.
+tenantScoped(SettingsSchema, { indexTenantId: false });
 
 // Garante o singleton por loja mesmo sob corrida de upserts.
 SettingsSchema.index({ tenantId: 1 }, { unique: true });

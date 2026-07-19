@@ -111,11 +111,19 @@ export async function getCurrentSession(): Promise<SessionPayload | null> {
   return verifySession(token)
 }
 
-/** Qualquer admin autenticado (master ou gerente) tem acesso ao painel. */
+/** Qualquer admin autenticado (superadmin, master ou gerente). */
 export async function requireAdminSession(): Promise<SessionPayload | null> {
   const session = await getCurrentSession()
   if (!session) return null
-  return session.role === 'master' || session.role === 'gerente'
+  return session.role === 'superadmin' ||
+    session.role === 'master' ||
+    session.role === 'gerente'
     ? session
     : null
+}
+
+/** Somente o superadmin da plataforma (gestão de lojas/planos). */
+export async function requireSuperAdminSession(): Promise<SessionPayload | null> {
+  const session = await getCurrentSession()
+  return session?.role === 'superadmin' ? session : null
 }

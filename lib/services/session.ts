@@ -63,12 +63,14 @@ export async function verifyToken(
  * Verifica a sessão de ADMIN. Recusa tokens de cliente (role !== admin) — é o
  * que protege o /admin/* no `proxy.ts` contra um token de cliente válido.
  */
+const ADMIN_ROLES = ['superadmin', 'master', 'gerente'] as const
+
 export async function verifySession(
   token: string | undefined,
 ): Promise<SessionPayload | null> {
   const payload = await verifyToken(token)
   if (!payload) return null
-  if (payload.role !== 'master' && payload.role !== 'gerente') return null
+  if (!(ADMIN_ROLES as readonly string[]).includes(payload.role)) return null
   return {
     sub: payload.sub,
     name: payload.name,

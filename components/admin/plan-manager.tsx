@@ -28,9 +28,10 @@ function FeatureValue({ value }: { value: string | boolean }) {
   return <span>{value}</span>
 }
 
-/** Página "Plano": situação da assinatura e upgrade para o Profissional. */
+/** Página "Plano": assinatura, upgrade e cancelamento self-service. */
 export function PlanManager({ status }: { status: BillingStatus }) {
   const [loading, setLoading] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const isPro = status.plan === 'pro'
 
@@ -47,6 +48,30 @@ export function PlanManager({ status }: { status: BillingStatus }) {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro inesperado.')
       setLoading(false)
+    }
+  }
+
+  async function handleCancel() {
+    if (
+      !window.confirm(
+        'Cancelar a assinatura? Sua loja volta ao plano Grátis imediatamente ' +
+          '(gateway de pagamento e domínio próprio deixam de funcionar).',
+      )
+    ) {
+      return
+    }
+    setCancelling(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/admin/billing/cancel', { method: 'POST' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(data.error ?? 'Não foi possível cancelar agora.')
+      }
+      window.location.reload()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erro inesperado.')
+      setCancelling(false)
     }
   }
 
@@ -93,13 +118,28 @@ export function PlanManager({ status }: { status: BillingStatus }) {
       </section>
 
       {isPro ? (
-        <p className="text-sm text-texto-suave">
-          Plano Profissional ativo
-          {status.planActivatedAt
-            ? ` desde ${new Date(status.planActivatedAt).toLocaleDateString('pt-BR')}`
-            : ''}
-          . Obrigado por crescer com a gente! 🌸
-        </p>
+        <div className="space-y-3">
+          <p className="text-sm text-texto-suave">
+            Plano Profissional ativo
+            {status.planActivatedAt
+              ? ` desde ${new Date(status.planActivatedAt).toLocaleDateString('pt-BR')}`
+              : ''}
+            . Obrigado por crescer com a gente! 🌸
+          </p>
+          {status.hasActiveSubscription ? (
+            <div className="flex items-center gap-4">
+              <Button variant="outline" onClick={handleCancel} disabled={cancelling}>
+                {cancelling && <LoaderCircle className="size-4 animate-spin" />}
+                Cancelar assinatura
+              </Button>
+              {error && <p className="text-sm text-destructive">{error}</p>}
+            </div>
+          ) : (
+            <p className="text-xs text-texto-suave">
+              Seu plano é gerenciado pela plataforma — fale com o suporte para alterá-lo.
+            </p>
+          )}
+        </div>
       ) : (
         <div className="flex items-center gap-4">
           <Button onClick={handleUpgrade} disabled={loading || !status.billingEnabled}>

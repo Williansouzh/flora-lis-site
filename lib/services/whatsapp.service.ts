@@ -1,27 +1,42 @@
 import type { Order } from '@/types/order'
-import { PIX_KEY, STORE_NAME, WHATSAPP_NUMBER } from '@/lib/constants'
 import { formatCurrency, formatDateShort } from '@/lib/utils/format'
 
 /**
  * Monta a mensagem do pedido e a URL do WhatsApp.
- * Mantido como service puro (sem dependências de framework) para ser testável
- * e reutilizável no client e no server.
+ *
+ * Multi-tenant: os dados da loja (nome, número, chave Pix) vêm SEMPRE por
+ * parâmetro — nunca de constantes globais, que apontariam todas as lojas para
+ * o WhatsApp e o Pix da plataforma.
  */
-export function buildOrderMessage(order: Order): string {
+export interface StoreContact {
+  storeName: string
+  /** Número em formato internacional, só dígitos (ex.: 5511999999999). */
+  whatsappNumber?: string
+  /** Chave Pix da loja. Vazia = a loja combina o pagamento pelo WhatsApp. */
+  pixKey?: string
+  /** Nome do favorecido exibido na confirmação do pedido. */
+  pixReceiverName?: string
+}
+
+export function buildOrderMessage(order: Order, store: StoreContact): string {
   const lines: string[] = []
 
-  lines.push(`*Novo pedido — ${STORE_NAME}* 🌸`)
+  lines.push(`*Novo pedido — ${store.storeName}* 🌸`)
   lines.push('')
   lines.push('*Itens:*')
   for (const item of order.items) {
+    const variant = item.variantLabel ? ` (${item.variantLabel})` : ''
     lines.push(
-      `• ${item.quantity}x ${item.name} — ${formatCurrency(item.unitPrice)}`,
+      `• ${item.quantity}x ${item.name}${variant} — ${formatCurrency(item.unitPrice)}`,
     )
   }
   lines.push('')
   lines.push(`Subtotal: ${formatCurrency(order.subtotal)}`)
   if (order.discount > 0) {
     lines.push(`Desconto: -${formatCurrency(order.discount)}`)
+  }
+  if (order.deliveryFee && order.deliveryFee > 0) {
+    lines.push(`Entrega: ${formatCurrency(order.deliveryFee)}`)
   }
   if (order.giftCardFee && order.giftCardFee > 0) {
     lines.push(`Cartão: ${formatCurrency(order.giftCardFee)}`)
@@ -69,15 +84,22 @@ export function buildOrderMessage(order: Order): string {
     lines.push('')
   }
 
-  lines.push(`*Pagamento via Pix* — chave: ${PIX_KEY}`)
-  lines.push(
-    'Vou enviar o comprovante por aqui para confirmar o pedido. Obrigado! 💐',
-  )
+  if (store.pixKey) {
+    lines.push(`*Pagamento via Pix* — chave: ${store.pixKey}`)
+    lines.push(
+      'Vou enviar o comprovante por aqui para confirmar o pedido. Obrigado! 💐',
+    )
+  } else {
+    lines.push('Como faço para pagar? Obrigado! 💐')
+  }
 
   return lines.join('\n')
 }
 
-export function buildWhatsAppUrl(order: Order): string {
-  const text = encodeURIComponent(buildOrderMessage(order))
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${text}`
+/** URL do WhatsApp da loja com a mensagem do pedido. `null` sem número. */
+export function buildWhatsAppUrl(order: Order, store: StoreContact): string | null {
+  const digits = (store.whatsappNumber ?? '').replace(/\D/g, '')
+  if (!digits) return null
+  const text = encodeURIComponent(buildOrderMessage(order, store))
+  return `https://wa.me/${digits}?text=${text}`
 }

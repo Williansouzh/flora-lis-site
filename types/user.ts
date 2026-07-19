@@ -1,4 +1,4 @@
-export type AdminRole = 'master' | 'gerente'
+export type AdminRole = 'superadmin' | 'master' | 'gerente'
 
 /** Conteúdo do token de sessão de admin (JWT em cookie httpOnly). */
 export interface SessionPayload {

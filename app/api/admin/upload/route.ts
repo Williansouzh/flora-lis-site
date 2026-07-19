@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireAdminSession } from '@/lib/services/auth.service'
+import { withAdminSession } from '@/lib/api/route-helpers'
 import { ALLOWED_IMAGE_TYPES, MAX_UPLOAD_BYTES } from '@/lib/uploads'
 import { saveImage } from '@/lib/storage'
 
@@ -8,12 +8,7 @@ import { saveImage } from '@/lib/storage'
  * valida tipo/tamanho, grava no S3 (se configurado) ou no filesystem local,
  * e devolve a URL pública pronta para o campo `images` do produto.
  */
-export async function POST(request: Request) {
-  const session = await requireAdminSession()
-  if (!session) {
-    return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
-  }
-
+export const POST = withAdminSession(async ({ request }) => {
   let form: FormData
   try {
     form = await request.formData()
@@ -34,14 +29,10 @@ export async function POST(request: Request) {
     )
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    return NextResponse.json(
-      { error: 'Imagem muito grande (máximo 5 MB).' },
-      { status: 413 },
-    )
+    return NextResponse.json({ error: 'Imagem muito grande (máximo 5 MB).' }, { status: 413 })
   }
 
   const buffer = Buffer.from(await file.arrayBuffer())
   const url = await saveImage(buffer, file.type, ext)
-
   return NextResponse.json({ url }, { status: 201 })
-}
+})

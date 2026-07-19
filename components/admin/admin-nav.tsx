@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
+  Building2,
   CalendarDays,
   Gem,
   LayoutDashboard,
@@ -15,6 +16,7 @@ import {
   Star,
   Tag,
   Truck,
+  Users,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { logoutAction } from '@/app/admin/actions'
@@ -29,12 +31,27 @@ const LINKS = [
   { href: '/admin/cupons', label: 'Cupons', icon: Tag },
   { href: '/admin/avaliacoes', label: 'Avaliações', icon: Star },
   { href: '/admin/aparencia', label: 'Aparência', icon: Palette },
+  { href: '/admin/equipe', label: 'Equipe', icon: Users },
   { href: '/admin/configuracoes', label: 'Configurações', icon: Settings },
   { href: '/admin/plano', label: 'Plano', icon: Gem },
 ]
 
-export function AdminNav({ userName }: { userName: string }) {
+/** Gestão do SaaS — visível apenas para o superadmin da plataforma. */
+const PLATFORM_LINK = {
+  href: '/admin/plataforma',
+  label: 'Plataforma',
+  icon: Building2,
+}
+
+export function AdminNav({
+  userName,
+  isSuperAdmin = false,
+}: {
+  userName: string
+  isSuperAdmin?: boolean
+}) {
   const pathname = usePathname()
+  const links = isSuperAdmin ? [...LINKS, PLATFORM_LINK] : LINKS
 
   return (
     <nav className="flex h-full flex-col gap-1" aria-label="Navegação do painel">
@@ -43,7 +60,7 @@ export function AdminNav({ userName }: { userName: string }) {
         <p className="text-sm text-texto-suave">Painel administrativo</p>
       </div>
 
-      {LINKS.map(({ href, label, icon: Icon }) => {
+      {links.map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`)
         return (
           <Link

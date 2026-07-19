@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
   IsIn,
@@ -38,6 +38,15 @@ export class UpdateTenantDto {
   @IsString()
   @MaxLength(120)
   customDomain?: string;
+}
+
+/** Redefinição de senha de um admin de loja pelo superadmin. */
+export class ResetUserPasswordDto {
+  @ApiProperty({ minLength: 8 })
+  @IsString()
+  @MinLength(8, { message: 'A senha deve ter no mínimo 8 caracteres.' })
+  @MaxLength(72)
+  password: string;
 }
 
 /** Atualização do próprio tenant pelo admin da loja. */

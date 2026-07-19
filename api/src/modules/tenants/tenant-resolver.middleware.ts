@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable, NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
-import { runWithTenant } from 'src/common/tenant-context';
+import { runWithTenant, tenantStoreOf } from 'src/common/tenant-context';
 import { TenantsService } from './tenants.service';
 
 /**
@@ -27,14 +27,6 @@ export class TenantResolverMiddleware implements NestMiddleware {
       throw new ForbiddenException('Esta loja está temporariamente suspensa.');
     }
 
-    runWithTenant(
-      {
-        tenantId: tenant.id as string,
-        slug: tenant.slug,
-        name: tenant.name,
-        plan: tenant.plan,
-      },
-      () => next(),
-    );
+    runWithTenant(tenantStoreOf(tenant), () => next());
   }
 }

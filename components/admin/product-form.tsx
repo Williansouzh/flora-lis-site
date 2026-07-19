@@ -11,15 +11,22 @@ import { NativeSelect } from '@/components/ui/select'
 import { FieldError } from '@/components/ui/field-error'
 import { productSchema, type ProductFormValues } from '@/lib/validations/product'
 import { CATEGORY_LABELS, PRODUCT_CATEGORIES, type Product } from '@/types/product'
-import { ProductImageField } from './product-image-field'
+import { ProductImagesField } from './product-images-field'
 
 interface ProductFormProps {
   product?: Product | null
   onSubmit: (values: ProductFormValues) => Promise<void>
   submitting: boolean
+  /** Teto de fotos por produto do plano da loja. */
+  maxImages: number
 }
 
-export function ProductForm({ product, onSubmit, submitting }: ProductFormProps) {
+export function ProductForm({
+  product,
+  onSubmit,
+  submitting,
+  maxImages,
+}: ProductFormProps) {
   const {
     register,
     handleSubmit,
@@ -203,12 +210,11 @@ export function ProductForm({ product, onSubmit, submitting }: ProductFormProps)
         <FieldError message={errors.variants?.root?.message ?? errors.variants?.message} />
       </div>
 
-      <ProductImageField
-        value={watch('images')?.[0]}
-        onChange={(url) =>
-          setValue('images', url ? [url] : [], { shouldValidate: true })
-        }
-        error={errors.images?.message}
+      <ProductImagesField
+        value={watch('images') ?? []}
+        onChange={(urls) => setValue('images', urls, { shouldValidate: true })}
+        maxImages={maxImages}
+        error={errors.images?.message ?? errors.images?.root?.message}
       />
 
       <div className="flex gap-6">

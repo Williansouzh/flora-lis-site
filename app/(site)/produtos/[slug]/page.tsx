@@ -5,7 +5,8 @@ import { ChevronRight } from 'lucide-react'
 import { productRepository } from '@/lib/repositories'
 import { formatCurrency } from '@/lib/utils/format'
 import { CATEGORY_LABELS } from '@/lib/constants'
-import { SmartImage } from '@/components/ui/smart-image'
+import { ProductGallery } from '@/components/products/product-gallery'
+import { getBaseUrl } from '@/lib/utils/base-url'
 import { Badge } from '@/components/ui/badge'
 import { ProductPurchase } from '@/components/products/product-purchase'
 import { ProductGrid } from '@/components/products/product-grid'
@@ -40,7 +41,8 @@ export default async function ProdutoPage({ params }: Params) {
   const hasDiscount =
     typeof product.discountPrice === 'number' && product.discountPrice < product.price
 
-  const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://floraelis.com.br'
+  // URL da loja que atende a request (multi-tenant), não da plataforma.
+  const baseUrl = await getBaseUrl()
   const effectivePrice = (product.discountPrice ?? product.price) / 100
 
   const jsonLd = {
@@ -48,7 +50,9 @@ export default async function ProdutoPage({ params }: Params) {
     '@type': 'Product',
     name: product.name,
     description: product.description,
-    image: product.images[0] ? `${BASE_URL}${product.images[0]}` : undefined,
+    image: product.images.map((img) =>
+      img.startsWith('http') ? img : `${baseUrl}${img}`,
+    ),
     offers: {
       '@type': 'Offer',
       price: effectivePrice.toFixed(2),
@@ -56,7 +60,7 @@ export default async function ProdutoPage({ params }: Params) {
       availability: product.stock > 0
         ? 'https://schema.org/InStock'
         : 'https://schema.org/OutOfStock',
-      url: `${BASE_URL}/produtos/${product.slug}`,
+      url: `${baseUrl}/produtos/${product.slug}`,
     },
   }
 
@@ -75,23 +79,11 @@ export default async function ProdutoPage({ params }: Params) {
       </nav>
 
       <div className="grid gap-8 md:grid-cols-2 md:gap-12">
-        <div className="relative aspect-square overflow-hidden rounded-2xl bg-muted">
-          <SmartImage
-            src={product.images[0] || '/placeholder.svg'}
-            alt={product.name}
-            fill
-            priority
-            sizes="(max-width: 768px) 100vw, 50vw"
-            className="object-cover"
-          />
-          {product.stock === 0 && (
-            <div className="absolute inset-0 flex items-center justify-center bg-background/60">
-              <span className="rounded-full bg-foreground px-5 py-2 text-sm font-medium text-background">
-                Esgotado
-              </span>
-            </div>
-          )}
-        </div>
+        <ProductGallery
+          images={product.images}
+          name={product.name}
+          soldOut={product.stock === 0}
+        />
 
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">

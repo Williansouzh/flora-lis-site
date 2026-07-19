@@ -5,7 +5,6 @@ import { Check, Circle, Clock, MessageCircle, Package, Truck } from 'lucide-reac
 import type { Order, OrderStatus } from '@/types/order'
 import { ORDER_STATUS_LABELS, DELIVERY_TIME_WINDOW_LABELS } from '@/types/order'
 import { formatCurrency, formatDate } from '@/lib/utils/format'
-import { WHATSAPP_NUMBER } from '@/lib/constants'
 import { Button } from '@/components/ui/button'
 
 const STATUS_ORDER: OrderStatus[] = [
@@ -34,13 +33,24 @@ const STATUS_DESCRIPTIONS: Record<OrderStatus, string> = {
   cancelado: 'Pedido cancelado. Entre em contato para esclarecimentos.',
 }
 
-export function OrderTracker({ order }: { order: Order }) {
+export function OrderTracker({
+  order,
+  whatsappNumber,
+}: {
+  order: Order
+  whatsappNumber?: string
+}) {
   const isCancelled = order.status === 'cancelado'
   const currentIndex = isCancelled ? -1 : STATUS_ORDER.indexOf(order.status)
 
-  const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-    `Olá! Quero saber sobre o pedido #${order.id.slice(-6).toUpperCase()}.`
-  )}`
+  // Número da própria loja (multi-tenant). Sem número configurado, o botão
+  // de WhatsApp não é exibido — evita apontar para a loja errada.
+  const whatsappDigits = whatsappNumber?.replace(/\D/g, '') || ''
+  const whatsappUrl = whatsappDigits
+    ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+        `Olá! Quero saber sobre o pedido #${order.id.slice(-6).toUpperCase()}.`,
+      )}`
+    : null
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
@@ -174,12 +184,14 @@ export function OrderTracker({ order }: { order: Order }) {
       </div>
 
       <div className="mt-6 flex flex-col gap-3">
-        <Button asChild className="w-full">
-          <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-            <MessageCircle className="size-5" />
-            Falar com a loja no WhatsApp
-          </a>
-        </Button>
+        {whatsappUrl && (
+          <Button asChild className="w-full">
+            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+              <MessageCircle className="size-5" />
+              Falar com a loja no WhatsApp
+            </a>
+          </Button>
+        )}
         <Button asChild variant="ghost" className="w-full">
           <Link href="/produtos">Continuar comprando</Link>
         </Button>

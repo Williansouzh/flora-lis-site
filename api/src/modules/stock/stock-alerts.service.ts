@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { runWithTenant } from 'src/common/tenant-context';
+import { runWithTenant, tenantStoreOf } from 'src/common/tenant-context';
 import { MailService } from '../mail/mail.service';
 import { SettingsService } from '../settings/settings.service';
 import { TenantsService } from '../tenants/tenants.service';
@@ -27,14 +27,8 @@ export class StockAlertsService {
     const tenants = await this.tenants.listActive();
     for (const tenant of tenants) {
       try {
-        await runWithTenant(
-          {
-            tenantId: tenant.id as string,
-            slug: tenant.slug,
-            name: tenant.name,
-            plan: tenant.plan,
-          },
-          () => this.checkTenantLots(tenant.slug),
+        await runWithTenant(tenantStoreOf(tenant), () =>
+          this.checkTenantLots(tenant.slug),
         );
       } catch (err) {
         this.logger.error(`Alerta de estoque falhou para a loja "${tenant.slug}"`, err);

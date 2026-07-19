@@ -1,0 +1,368 @@
+'use client'
+
+import { useState } from 'react'
+import useSWR from 'swr'
+import {
+  Building2,
+  ChevronDown,
+  ChevronUp,
+  Gem,
+  KeyRound,
+  LoaderCircle,
+  PauseCircle,
+  PlayCircle,
+  Sprout,
+  Users,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import type {
+  PlatformTenant,
+  PlatformTenantPatch,
+  PlatformTenantUser,
+} from '@/lib/repositories/tenant.repository.api'
+
+const fetcher = (url: string) => fetch(url).then((r) => r.json())
+
+const ROLE_LABELS: Record<PlatformTenantUser['role'], string> = {
+  superadmin: 'Superadmin',
+  master: 'Proprietário',
+  gerente: 'Gerente',
+}
+
+/**
+ * Painel de plataforma (superadmin): todas as lojas do SaaS com plano,
+ * status, contagens e gestão de usuários (redefinição de senha de suporte).
+ */
+export function PlatformManager({
+  initial,
+  platformDomain,
+}: {
+  initial: PlatformTenant[]
+  platformDomain: string
+}) {
+  const { data, mutate } = useSWR<{ tenants: PlatformTenant[] }>(
+    '/api/admin/platform/tenants',
+    fetcher,
+    { fallbackData: { tenants: initial } },
+  )
+  const tenants = data?.tenants ?? initial
+
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const totals = {
+    stores: tenants.length,
+    pro: tenants.filter((t) => t.plan === 'pro').length,
+    orders: tenants.reduce((sum, t) => sum + t.stats.orders, 0),
+  }
+
+  async function patchTenant(tenant: PlatformTenant, patch: PlatformTenantPatch) {
+    setBusyId(tenant.id)
+    setError(null)
+    try {
+      const res = await fetch(`/api/admin/platform/tenants/${tenant.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(body.error ?? 'Erro ao atualizar a loja.')
+      }
+      await mutate()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erro inesperado.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <div className="space-y-8">
+      <header className="flex items-center gap-3">
+        <Building2 className="size-6 text-bordo" />
+        <div>
+          <h1 className="font-heading text-3xl text-bordo">Plataforma</h1>
+          <p className="text-texto-suave">
+            Gestão das lojas, usuários e planos do SaaS.
+          </p>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-3 gap-4">
+        <StatCard label="Lojas" value={String(totals.stores)} />
+        <StatCard label="No plano Profissional" value={String(totals.pro)} />
+        <StatCard label="Pedidos (todas as lojas)" value={String(totals.orders)} />
+      </div>
+
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+
+      <section className="overflow-x-auto rounded-xl border border-border bg-background">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border text-left text-texto-suave">
+              <th className="px-4 py-3 font-medium">Loja</th>
+              <th className="px-4 py-3 font-medium">Plano</th>
+              <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium">Produtos</th>
+              <th className="px-4 py-3 font-medium">Pedidos</th>
+              <th className="px-4 py-3 font-medium">Criada em</th>
+              <th className="px-4 py-3" />
+            </tr>
+          </thead>
+          <tbody>
+            {tenants.map((tenant) => (
+              <TenantRow
+                key={tenant.id}
+                tenant={tenant}
+                platformDomain={platformDomain}
+                expanded={expandedId === tenant.id}
+                busy={busyId === tenant.id}
+                onToggle={() =>
+                  setExpandedId((id) => (id === tenant.id ? null : tenant.id))
+                }
+                onPatch={(patch) => void patchTenant(tenant, patch)}
+              />
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  )
+}
+
+function StatCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-border bg-background p-4">
+      <p className="text-sm text-texto-suave">{label}</p>
+      <p className="mt-1 font-heading text-2xl text-foreground">{value}</p>
+    </div>
+  )
+}
+
+function TenantRow({
+  tenant,
+  platformDomain,
+  expanded,
+  busy,
+  onToggle,
+  onPatch,
+}: {
+  tenant: PlatformTenant
+  platformDomain: string
+  expanded: boolean
+  busy: boolean
+  onToggle: () => void
+  onPatch: (patch: PlatformTenantPatch) => void
+}) {
+  const suspended = tenant.status === 'suspended'
+  const storeUrl = tenant.customDomain
+    ? `https://${tenant.customDomain}`
+    : `https://${tenant.slug}.${platformDomain}`
+
+  return (
+    <>
+      <tr className="border-b border-border/60">
+        <td className="px-4 py-3">
+          <p className="font-medium text-foreground">{tenant.name}</p>
+          <a
+            href={storeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs text-texto-suave underline-offset-2 hover:underline"
+          >
+            {tenant.customDomain ?? `${tenant.slug}.${platformDomain}`}
+          </a>
+        </td>
+        <td className="px-4 py-3">
+          <Badge variant={tenant.plan === 'pro' ? 'dourado' : 'neutral'}>
+            {tenant.plan === 'pro' ? (
+              <>
+                <Gem className="size-3" /> Profissional
+              </>
+            ) : (
+              <>
+                <Sprout className="size-3" /> Grátis
+              </>
+            )}
+          </Badge>
+        </td>
+        <td className="px-4 py-3">
+          <Badge variant={suspended ? 'esgotado' : 'vinho'}>
+            {suspended ? 'Suspensa' : 'Ativa'}
+          </Badge>
+        </td>
+        <td className="px-4 py-3 text-texto-suave">{tenant.stats.products}</td>
+        <td className="px-4 py-3 text-texto-suave">{tenant.stats.orders}</td>
+        <td className="px-4 py-3 text-texto-suave">
+          {new Date(tenant.createdAt).toLocaleDateString('pt-BR')}
+        </td>
+        <td className="px-4 py-3">
+          <span className="flex items-center justify-end gap-1">
+            {busy && <LoaderCircle className="size-4 animate-spin text-texto-suave" />}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onToggle}
+              aria-label={expanded ? 'Recolher detalhes' : 'Expandir detalhes'}
+              aria-expanded={expanded}
+            >
+              {expanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+            </Button>
+          </span>
+        </td>
+      </tr>
+      {expanded && (
+        <tr className="border-b border-border/60 bg-creme/50">
+          <td colSpan={7} className="px-4 py-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={() => onPatch({ plan: tenant.plan === 'pro' ? 'free' : 'pro' })}
+              >
+                <Gem className="size-3.5" />
+                {tenant.plan === 'pro' ? 'Rebaixar para Grátis' : 'Promover a Profissional'}
+              </Button>
+              <Button
+                variant={suspended ? 'outline' : 'destructive'}
+                size="sm"
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    suspended ||
+                    window.confirm(`Suspender a loja "${tenant.name}"? O site dela sai do ar.`)
+                  ) {
+                    onPatch({ status: suspended ? 'active' : 'suspended' })
+                  }
+                }}
+              >
+                {suspended ? (
+                  <>
+                    <PlayCircle className="size-3.5" /> Reativar loja
+                  </>
+                ) : (
+                  <>
+                    <PauseCircle className="size-3.5" /> Suspender loja
+                  </>
+                )}
+              </Button>
+              <span className="ml-auto text-xs text-texto-suave">
+                {tenant.stats.admins} usuário(s) ·{' '}
+                {tenant.onboardingCompleted ? 'onboarding concluído' : 'em onboarding'}
+              </span>
+            </div>
+            <TenantUsers tenantId={tenant.id} />
+          </td>
+        </tr>
+      )}
+    </>
+  )
+}
+
+function TenantUsers({ tenantId }: { tenantId: string }) {
+  const { data, isLoading } = useSWR<{ users: PlatformTenantUser[] }>(
+    `/api/admin/platform/tenants/${tenantId}/users`,
+    fetcher,
+  )
+  const users = data?.users ?? []
+  const [resettingId, setResettingId] = useState<string | null>(null)
+  const [password, setPassword] = useState('')
+  const [feedback, setFeedback] = useState<string | null>(null)
+
+  async function handleReset(user: PlatformTenantUser) {
+    if (password.length < 8) {
+      setFeedback('A nova senha deve ter no mínimo 8 caracteres.')
+      return
+    }
+    setFeedback(null)
+    const res = await fetch(
+      `/api/admin/platform/tenants/${tenantId}/users/${user.id}/password`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      },
+    )
+    if (res.ok) {
+      setFeedback(`Senha de ${user.email} redefinida.`)
+      setResettingId(null)
+      setPassword('')
+    } else {
+      const body = await res.json().catch(() => ({}))
+      setFeedback(body.error ?? 'Erro ao redefinir a senha.')
+    }
+  }
+
+  return (
+    <div className="mt-4">
+      <p className="mb-2 flex items-center gap-1.5 text-sm font-medium text-foreground">
+        <Users className="size-4" /> Usuários do painel
+      </p>
+      {isLoading ? (
+        <p className="text-sm text-texto-suave">Carregando…</p>
+      ) : users.length === 0 ? (
+        <p className="text-sm text-texto-suave">Nenhum usuário.</p>
+      ) : (
+        <ul className="divide-y divide-border rounded-lg border border-border bg-background">
+          {users.map((user) => (
+            <li key={user.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-foreground">
+                  {user.name}{' '}
+                  <span className="font-normal text-texto-suave">— {user.email}</span>
+                </span>
+                <span className="text-xs text-texto-suave">{ROLE_LABELS[user.role]}</span>
+              </span>
+              {resettingId === user.id ? (
+                <span className="flex items-center gap-2">
+                  <Input
+                    type="password"
+                    placeholder="Nova senha (mín. 8)"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="h-8 w-44 text-sm"
+                    autoFocus
+                  />
+                  <Button size="sm" onClick={() => void handleReset(user)}>
+                    Salvar
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setResettingId(null)
+                      setPassword('')
+                    }}
+                  >
+                    Cancelar
+                  </Button>
+                </span>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setResettingId(user.id)
+                    setFeedback(null)
+                  }}
+                >
+                  <KeyRound className="size-3.5" /> Redefinir senha
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {feedback && <p className="mt-2 text-xs text-texto-suave">{feedback}</p>}
+    </div>
+  )
+}

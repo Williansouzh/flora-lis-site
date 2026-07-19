@@ -24,13 +24,27 @@ export class SettingsService {
     this.defaultGiftCardPrice = this.config.get<number>('giftCardPrice') ?? 590;
   }
 
-  /** Retorna as configurações do singleton, criando-o se ainda não existir. */
+  /**
+   * Retorna as configurações do singleton da loja, criando-o na primeira vez.
+   * Leitura pura no caso comum (documento já existe) — antes era um
+   * `findOneAndUpdate` com upsert, que escrevia no banco a cada leitura (e o
+   * storefront lê settings em todo render). O índice único `{ tenantId }`
+   * protege contra corrida na criação inicial.
+   */
   async getSettings(): Promise<SettingsDocument> {
-    return this.model.findOneAndUpdate(
-      {},
-      { $setOnInsert: { giftCardPrice: this.defaultGiftCardPrice } },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
-    );
+    const existing = await this.model.findOne({});
+    if (existing) return existing;
+
+    try {
+      return await this.model.create({ giftCardPrice: this.defaultGiftCardPrice });
+    } catch (err) {
+      if ((err as { code?: number }).code === 11000) {
+        // Outra request criou o singleton no meio-tempo — relê.
+        const created = await this.model.findOne({});
+        if (created) return created;
+      }
+      throw err;
+    }
   }
 
   /** Versão pública das configurações — exclui dados sensíveis (token MP). */
@@ -97,6 +111,9 @@ export class SettingsService {
     if (dto.alertEmails !== undefined) patch.alertEmails = dto.alertEmails;
     if (dto.paymentGateway !== undefined) patch.paymentGateway = dto.paymentGateway;
     if (dto.mercadoPagoAccessToken !== undefined) patch.mercadoPagoAccessToken = dto.mercadoPagoAccessToken;
+    if (dto.pixKey !== undefined) patch.pixKey = dto.pixKey.trim();
+    if (dto.pixReceiverName !== undefined) patch.pixReceiverName = dto.pixReceiverName.trim();
+    if (dto.pixCity !== undefined) patch.pixCity = dto.pixCity.trim();
     if (dto.whatsappNumber !== undefined) patch.whatsappNumber = dto.whatsappNumber;
     if (dto.deliveryTimeCutoffHour !== undefined) patch.deliveryTimeCutoffHour = dto.deliveryTimeCutoffHour;
 

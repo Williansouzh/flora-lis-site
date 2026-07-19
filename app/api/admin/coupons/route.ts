@@ -1,22 +1,18 @@
 import { NextResponse } from 'next/server'
 import { couponRepository } from '@/lib/repositories'
-import { requireAdminSession } from '@/lib/services/auth.service'
+import { readJson, withAdminSession } from '@/lib/api/route-helpers'
+import type { CreateCouponInput } from '@/lib/repositories/coupon.repository.api'
 
-export async function GET(request: Request) {
-  const session = await requireAdminSession()
-  if (!session) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
+export const GET = withAdminSession(({ request }) => {
   const { searchParams } = new URL(request.url)
-  const data = await couponRepository.findAllPaginated(
+  return couponRepository.findAllPaginated(
     Number(searchParams.get('page') ?? '1'),
     Number(searchParams.get('limit') ?? '20'),
   )
-  return NextResponse.json(data)
-}
+})
 
-export async function POST(request: Request) {
-  const session = await requireAdminSession()
-  if (!session) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
-  const body = await request.json()
-  const coupon = await couponRepository.create(body)
+export const POST = withAdminSession(async ({ request }) => {
+  // A validação de shape do cupom é feita pela API NestJS (DTO).
+  const coupon = await couponRepository.create((await readJson(request)) as CreateCouponInput)
   return NextResponse.json({ coupon }, { status: 201 })
-}
+})

@@ -2,7 +2,15 @@
 
 import { useState } from 'react'
 import useSWR from 'swr'
-import { CreditCard, LoaderCircle, MessageCircle, Settings, ShieldCheck } from 'lucide-react'
+import {
+  AlertTriangle,
+  CreditCard,
+  LoaderCircle,
+  MessageCircle,
+  QrCode,
+  Settings,
+  ShieldCheck,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -31,6 +39,9 @@ export function SettingsManager({ initial }: { initial: AdminAppSettings }) {
     (settings.paymentGateway as 'none' | 'mercadopago') ?? 'none',
   )
   const [mpToken, setMpToken] = useState(settings.mercadoPagoAccessToken ?? '')
+  const [pixKey, setPixKey] = useState(settings.pixKey ?? '')
+  const [pixReceiverName, setPixReceiverName] = useState(settings.pixReceiverName ?? '')
+  const [pixCity, setPixCity] = useState(settings.pixCity ?? '')
   const [whatsappNumber, setWhatsappNumber] = useState(settings.whatsappNumber ?? '')
   const [deliveryCutoff, setDeliveryCutoff] = useState(
     String(settings.deliveryTimeCutoffHour ?? 16),
@@ -69,6 +80,9 @@ export function SettingsManager({ initial }: { initial: AdminAppSettings }) {
           alertEmails,
           paymentGateway,
           mercadoPagoAccessToken: mpToken,
+          pixKey,
+          pixReceiverName,
+          pixCity,
           whatsappNumber,
           deliveryTimeCutoffHour,
         }),
@@ -184,11 +198,75 @@ export function SettingsManager({ initial }: { initial: AdminAppSettings }) {
           </div>
         </section>
 
+        {/* ─── Chave Pix da loja ─── */}
+        <section className="rounded-xl border border-border bg-background p-6 space-y-4">
+          <div className="flex items-center gap-2">
+            <QrCode className="size-5 text-bordo" />
+            <h2 className="font-heading text-lg text-foreground">Sua chave Pix</h2>
+          </div>
+          <p className="text-sm text-texto-suave">
+            O pagamento dos seus pedidos cai <strong>direto na sua conta</strong>.
+            O código &ldquo;copia e cola&rdquo; do checkout é gerado com esta chave.
+          </p>
+
+          {!pixKey.trim() && (
+            <div className="flex items-start gap-2 rounded-lg border border-dourado/50 bg-dourado/10 p-3 text-sm text-bordo">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+              <span>
+                Sem a chave Pix, seus pedidos <strong>não geram código de pagamento</strong> —
+                você precisará combinar o pagamento com o cliente pelo WhatsApp.
+              </span>
+            </div>
+          )}
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="md:col-span-3">
+              <Label htmlFor="pix-key">Chave Pix</Label>
+              <p className="mb-2 text-xs text-texto-suave">
+                CPF/CNPJ, e-mail, telefone ou chave aleatória.
+              </p>
+              <Input
+                id="pix-key"
+                placeholder="seu@email.com.br ou 12.345.678/0001-90"
+                value={pixKey}
+                onChange={(e) => { setPixKey(e.target.value); markChanged() }}
+                maxLength={77}
+              />
+            </div>
+            <div className="md:col-span-2">
+              <Label htmlFor="pix-receiver">Nome do favorecido</Label>
+              <p className="mb-2 text-xs text-texto-suave">
+                Como aparece no app do banco do cliente (máx. 25 caracteres).
+              </p>
+              <Input
+                id="pix-receiver"
+                placeholder="Floricultura Jardim Secreto"
+                value={pixReceiverName}
+                onChange={(e) => { setPixReceiverName(e.target.value); markChanged() }}
+                maxLength={25}
+              />
+            </div>
+            <div>
+              <Label htmlFor="pix-city">Cidade</Label>
+              <p className="mb-2 text-xs text-texto-suave">Máx. 15 caracteres.</p>
+              <Input
+                id="pix-city"
+                placeholder="SAO PAULO"
+                value={pixCity}
+                onChange={(e) => { setPixCity(e.target.value); markChanged() }}
+                maxLength={15}
+              />
+            </div>
+          </div>
+        </section>
+
         {/* ─── Pagamento ─── */}
         <section className="rounded-xl border border-border bg-background p-6 space-y-4">
           <div className="flex items-center gap-2">
             <CreditCard className="size-5 text-bordo" />
-            <h2 className="font-heading text-lg text-foreground">Pagamento</h2>
+            <h2 className="font-heading text-lg text-foreground">
+              Confirmação automática (opcional)
+            </h2>
           </div>
           <div>
             <Label htmlFor="payment-gateway">Gateway de pagamento</Label>

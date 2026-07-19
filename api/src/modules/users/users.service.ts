@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import {
   AdminRole,
   AdminUser,
@@ -29,5 +29,65 @@ export class UsersService {
     role: AdminRole;
   }): Promise<AdminUserDocument> {
     return this.model.create(data);
+  }
+
+  // ——— Equipe da loja (queries tenant-escopadas pelo contexto) ———
+
+  /** Admins da loja atual. Superadmins (plataforma) ficam de fora da lista. */
+  findAllInTenant(): Promise<AdminUserDocument[]> {
+    return this.model
+      .find({ role: { $ne: 'superadmin' } })
+      .sort({ createdAt: 1 })
+      .exec();
+  }
+
+  /** Quantos donos (master) a loja tem — protege o "último master". */
+  countMasters(): Promise<number> {
+    return this.model.countDocuments({ role: 'master' }).exec();
+  }
+
+  updatePasswordHash(id: string, passwordHash: string): Promise<AdminUserDocument | null> {
+    return this.model
+      .findByIdAndUpdate(id, { passwordHash }, { new: true })
+      .exec();
+  }
+
+  updateRole(id: string, role: AdminRole): Promise<AdminUserDocument | null> {
+    return this.model.findByIdAndUpdate(id, { role }, { new: true }).exec();
+  }
+
+  async delete(id: string): Promise<boolean> {
+    const res = await this.model.findByIdAndDelete(id).exec();
+    return res !== null;
+  }
+
+  // ——— Gestão de plataforma (superadmin) ———
+  // `skipTenantScope` + tenantId explícito: o superadmin opera fora do
+  // contexto da loja alvo, então o escopo automático não se aplica.
+
+  /** Admins de uma loja específica — painel de plataforma. */
+  findAllByTenant(tenantId: string): Promise<AdminUserDocument[]> {
+    return this.model
+      .find({ tenantId: new Types.ObjectId(tenantId) })
+      .setOptions({ skipTenantScope: true })
+      .sort({ createdAt: 1 })
+      .exec();
+  }
+
+  /** Redefine a senha de um admin de qualquer loja — suporte da plataforma. */
+  async resetPassword(
+    tenantId: string,
+    userId: string,
+    passwordHash: string,
+  ): Promise<boolean> {
+    if (!Types.ObjectId.isValid(userId)) return false;
+    const res = await this.model
+      .updateOne(
+        { _id: new Types.ObjectId(userId), tenantId: new Types.ObjectId(tenantId) },
+        { $set: { passwordHash } },
+      )
+      .setOptions({ skipTenantScope: true })
+      .exec();
+    return res.matchedCount > 0;
   }
 }

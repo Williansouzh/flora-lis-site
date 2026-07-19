@@ -15,6 +15,7 @@ import { ORDER_STATUS_LABELS, type OrderStatus } from '@/types/order'
 import type { StockMetrics } from '@/types/metrics'
 import { RevenueChart } from '@/components/admin/revenue-chart'
 import { OnboardingChecklist } from '@/components/admin/onboarding-checklist'
+import { PlanUsageCard } from '@/components/admin/plan-usage-card'
 
 export const dynamic = 'force-dynamic'
 
@@ -99,6 +100,7 @@ export default async function DashboardPage() {
       </header>
 
       {tenant && !tenant.onboardingCompleted && <OnboardingChecklist />}
+      {tenant && <PlanUsageCard tenant={tenant} />}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {primary.map((s) => (

@@ -14,10 +14,15 @@ import { Throttle } from '@nestjs/throttler';
 import * as bcrypt from 'bcryptjs';
 import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
-import { currentTenant, runWithTenant } from 'src/common/tenant-context';
+import { currentTenant, runWithTenant, tenantStoreOf } from 'src/common/tenant-context';
 import { UsersService } from '../users/users.service';
+import { ProductsRepository } from '../products/products.repository';
 import { SignupTenantDto } from './dto/signup-tenant.dto';
-import { UpdateMyTenantDto, UpdateTenantDto } from './dto/update-tenant.dto';
+import {
+  ResetUserPasswordDto,
+  UpdateMyTenantDto,
+  UpdateTenantDto,
+} from './dto/update-tenant.dto';
 import { PLAN_LABELS } from './plans';
 import type { TenantDocument } from './schemas/tenant.schema';
 import { TenantsService } from './tenants.service';
@@ -28,6 +33,7 @@ export class TenantsController {
   constructor(
     private readonly tenants: TenantsService,
     private readonly users: UsersService,
+    private readonly products: ProductsRepository,
   ) {}
 
   /** Cria uma nova loja + admin master. Endpoint público da plataforma. */
@@ -44,20 +50,13 @@ export class TenantsController {
     // acesso seria um beco sem saída (e o slug ficaria bloqueado).
     try {
       const passwordHash = await bcrypt.hash(dto.password, 10);
-      await runWithTenant(
-        {
-          tenantId: tenant.id as string,
-          slug: tenant.slug,
-          name: tenant.name,
-          plan: tenant.plan,
-        },
-        () =>
-          this.users.create({
-            name: dto.adminName,
-            email: dto.email.toLowerCase().trim(),
-            passwordHash,
-            role: 'master',
-          }),
+      await runWithTenant(tenantStoreOf(tenant), () =>
+        this.users.create({
+          name: dto.adminName,
+          email: dto.email.toLowerCase().trim(),
+          passwordHash,
+          role: 'master',
+        }),
       );
     } catch (err) {
       await this.tenants.remove(tenant.id as string);
@@ -89,6 +88,9 @@ export class TenantsController {
       ...this.toSafeTenant(tenant),
       planLabel: PLAN_LABELS[tenant.plan],
       limits: this.tenants.limitsFor(tenant.plan),
+      // Consumo atual — o painel mostra "18 de 25 produtos" e sugere upgrade
+      // ANTES de o lojista esbarrar no limite.
+      usage: { products: await this.products.countAll() },
     };
   }
 
@@ -124,10 +126,16 @@ export class TenantsController {
   @Get()
   @Roles('superadmin')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Lista todas as lojas da plataforma.' })
+  @ApiOperation({ summary: 'Lista todas as lojas com contagens (plataforma).' })
   async listAll() {
-    const all = await this.tenants.listAll();
-    return all.map((t) => t.toJSON());
+    const [all, counts] = await Promise.all([
+      this.tenants.listAll(),
+      this.tenants.countsByTenant(),
+    ]);
+    return all.map((t) => ({
+      ...(t.toJSON() as Record<string, unknown>),
+      stats: counts.get(t.id as string) ?? { products: 0, orders: 0, admins: 0 },
+    }));
   }
 
   @Patch(':id')
@@ -144,6 +152,32 @@ export class TenantsController {
         : {}),
     });
     return updated.toJSON();
+  }
+
+  @Get(':id/users')
+  @Roles('superadmin')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Admins de uma loja (plataforma).' })
+  async listTenantUsers(@Param('id') id: string) {
+    const tenant = await this.tenants.findById(id);
+    if (!tenant) throw new NotFoundException('Loja não encontrada.');
+    const users = await this.users.findAllByTenant(id);
+    return { users: users.map((u) => u.toJSON()) };
+  }
+
+  @Patch(':id/users/:userId/password')
+  @Roles('superadmin')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Redefine a senha de um admin de loja (suporte).' })
+  async resetTenantUserPassword(
+    @Param('id') id: string,
+    @Param('userId') userId: string,
+    @Body() dto: ResetUserPasswordDto,
+  ) {
+    const passwordHash = await bcrypt.hash(dto.password, 10);
+    const ok = await this.users.resetPassword(id, userId, passwordHash);
+    if (!ok) throw new NotFoundException('Usuário não encontrado nesta loja.');
+    return { ok: true };
   }
 
   private async requireCurrentTenant(): Promise<TenantDocument> {

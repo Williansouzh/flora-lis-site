@@ -77,6 +77,11 @@ export class OrdersService {
       dto,
     );
 
+    // Configurações da loja lidas UMA vez (antes: 4 leituras separadas por
+    // pedido — taxa do cartão, gateway e token). O frete pode fazer 1 leitura
+    // extra encapsulada no DeliveryZonesService quando cai no fallback.
+    const settings = await this.settingsService.getSettings();
+
     // Cartão (opcional) — taxa vem das configurações do BD, nunca do cliente.
     const giftCard: GiftCard | null = dto.giftCard
       ? {
@@ -87,7 +92,7 @@ export class OrdersService {
       : null;
     // Frete: zona correspondente ao CEP quando cadastrada, senão taxa padrão.
     const [giftCardFee, deliveryFee] = await Promise.all([
-      giftCard ? this.settingsService.getGiftCardPrice() : Promise.resolve(0),
+      Promise.resolve(giftCard ? settings.giftCardPrice : 0),
       deliveryMethod === 'entrega' && address
         ? this.deliveryZones.quote(address.zipCode).then((q) => q.fee)
         : Promise.resolve(0),
@@ -184,14 +189,30 @@ export class OrdersService {
       const accessToken = randomUUID();
 
       // Resolve o código Pix: gateway quando configurado, offline caso contrário.
-      const [gateway, mpToken] = await Promise.all([
-        this.settingsService.getPaymentGateway(),
-        this.settingsService.getMercadoPagoAccessToken(),
-      ]);
+      const gateway = settings.paymentGateway ?? 'none';
+      const mpToken = settings.mercadoPagoAccessToken ?? '';
 
       let pixCode = '';
       let gatewayPaymentId: string | null = null;
       const useMp = gateway === 'mercadopago' && Boolean(mpToken);
+
+      /**
+       * BR Code offline com a chave DA LOJA. Sem chave configurada não há
+       * código: gerar com uma chave de fallback faria o pagamento do cliente
+       * cair na conta errada. A loja combina o pagamento pelo WhatsApp até
+       * configurar o Pix nas Configurações.
+       */
+      const buildOfflinePix = (): string => {
+        if (!settings.pixKey) return '';
+        const { brcode } = this.pix.buildCharge({
+          amount: grandTotal,
+          txid: accessToken.replace(/-/g, ''),
+          key: settings.pixKey,
+          receiverName: settings.pixReceiverName || currentTenant()?.name || 'Loja',
+          city: settings.pixCity || 'BRASIL',
+        });
+        return brcode;
+      };
 
       if (useMp) {
         try {
@@ -212,12 +233,10 @@ export class OrdersService {
           gatewayPaymentId = mpResult.paymentId;
         } catch {
           // Fallback silencioso para BR Code offline se MP falhar.
-          const { brcode } = this.pix.buildCharge({ amount: grandTotal, txid: accessToken.replace(/-/g, '') });
-          pixCode = brcode;
+          pixCode = buildOfflinePix();
         }
       } else {
-        const { brcode } = this.pix.buildCharge({ amount: grandTotal, txid: accessToken.replace(/-/g, '') });
-        pixCode = brcode;
+        pixCode = buildOfflinePix();
       }
 
       const order = await this.repo.create({

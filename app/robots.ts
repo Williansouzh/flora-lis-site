@@ -1,8 +1,10 @@
 import type { MetadataRoute } from 'next'
+import { getBaseUrl } from '@/lib/utils/base-url'
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://floraelis.com.br'
+/** robots.txt DA LOJA que atende a request (aponta para o sitemap dela). */
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const baseUrl = await getBaseUrl()
 
-export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
@@ -11,6 +13,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/admin', '/api/', '/checkout/sucesso', '/meu-pedido', '/conta'],
       },
     ],
-    sitemap: `${BASE_URL}/sitemap.xml`,
+    sitemap: `${baseUrl}/sitemap.xml`,
   }
 }

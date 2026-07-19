@@ -12,10 +12,13 @@ upstream flora_web {
 }
 
 # HTTP :80 — desafio ACME (renovação) + redirect para HTTPS.
+# Wildcard: cada loja do SaaS vive em {slug}.__DOMAIN__ — o nginx precisa
+# responder por todos os subdomínios (o certificado precisa cobri-los também;
+# ver WILDCARD=1 no init-letsencrypt.sh).
 server {
     listen 80 default_server;
     listen [::]:80 default_server;
-    server_name __DOMAIN__;
+    server_name __DOMAIN__ *.__DOMAIN__;
 
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -26,12 +29,12 @@ server {
     }
 }
 
-# HTTPS :443 — site.
+# HTTPS :443 — site (domínio raiz + subdomínios das lojas).
 server {
     listen 443 ssl default_server;
     listen [::]:443 ssl default_server;
     http2 on;
-    server_name __DOMAIN__;
+    server_name __DOMAIN__ *.__DOMAIN__;
 
     ssl_certificate     /etc/letsencrypt/live/__DOMAIN__/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/__DOMAIN__/privkey.pem;

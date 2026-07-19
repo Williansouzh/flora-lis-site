@@ -1,7 +1,9 @@
 'use client'
 
-import { useState } from 'react'
-import { CheckCircle2, LoaderCircle, Store } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CheckCircle2, Gem, LoaderCircle, Sprout, Store } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { formatCurrency } from '@/lib/utils/format'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,6 +18,11 @@ function suggestSlug(name: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 40)
 }
+
+type PlanChoice = 'free' | 'pro'
+
+/** Evento disparado pelos cards de preço da landing para pré-selecionar o plano. */
+export const PLAN_SELECT_EVENT = 'flora:select-plan'
 
 interface FormState {
   storeName: string
@@ -35,15 +42,38 @@ const EMPTY: FormState = {
   password: '',
 }
 
+interface StoreSignupFormProps {
+  platformDomain: string
+  proPlanPrice: number
+  /** Teto de produtos do plano Grátis (exibição). */
+  freeMaxProducts: number
+}
+
 /**
- * Cadastro de nova floricultura na plataforma. Cria a loja + admin master e
- * mostra o endereço {slug}.{domínio} para o primeiro login.
+ * Cadastro de nova floricultura com escolha de plano. A loja é sempre criada
+ * no plano Grátis; quem escolhe o Profissional é direcionado ao painel para
+ * concluir a assinatura (o checkout do MP exige o admin autenticado na loja).
  */
-export function StoreSignupForm({ platformDomain }: { platformDomain: string }) {
+export function StoreSignupForm({
+  platformDomain,
+  proPlanPrice,
+  freeMaxProducts,
+}: StoreSignupFormProps) {
   const [form, setForm] = useState<FormState>(EMPTY)
+  const [plan, setPlan] = useState<PlanChoice>('free')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [createdSlug, setCreatedSlug] = useState<string | null>(null)
+
+  // Os cards de preço da landing pré-selecionam o plano via CustomEvent.
+  useEffect(() => {
+    function onSelect(e: Event) {
+      const detail = (e as CustomEvent<PlanChoice>).detail
+      if (detail === 'free' || detail === 'pro') setPlan(detail)
+    }
+    window.addEventListener(PLAN_SELECT_EVENT, onSelect)
+    return () => window.removeEventListener(PLAN_SELECT_EVENT, onSelect)
+  }, [])
 
   function patch(patchValues: Partial<FormState>) {
     setForm((f) => ({ ...f, ...patchValues }))
@@ -92,12 +122,22 @@ export function StoreSignupForm({ platformDomain }: { platformDomain: string }) 
         >
           {createdSlug}.{platformDomain}
         </a>
-        <p className="mt-4 text-sm text-texto-suave">
-          Acesse o painel administrativo com o email e a senha cadastrados para
-          configurar cores, produtos e formas de entrega.
-        </p>
+        {plan === 'pro' ? (
+          <p className="mt-4 text-sm text-texto-suave">
+            Para ativar o <strong>plano Profissional</strong>, entre no painel
+            com seu email e senha e conclua a assinatura na página{' '}
+            <strong>Plano</strong> — leva menos de um minuto.
+          </p>
+        ) : (
+          <p className="mt-4 text-sm text-texto-suave">
+            Acesse o painel administrativo com o email e a senha cadastrados
+            para configurar cores, produtos e formas de entrega.
+          </p>
+        )}
         <Button asChild className="mt-6">
-          <a href={`${storeUrl}/admin/login`}>Ir para o painel</a>
+          <a href={plan === 'pro' ? `${storeUrl}/admin/plano` : `${storeUrl}/admin/login`}>
+            {plan === 'pro' ? 'Entrar e ativar o Profissional' : 'Ir para o painel'}
+          </a>
         </Button>
       </div>
     )
@@ -110,7 +150,58 @@ export function StoreSignupForm({ platformDomain }: { platformDomain: string }) 
     >
       <div className="flex items-center gap-2">
         <Store className="size-5 text-vinho" />
-        <h2 className="font-heading text-xl text-vinho">Dados da loja</h2>
+        <h2 className="font-heading text-xl text-vinho">Criar minha loja</h2>
+      </div>
+
+      {/* ─── Plano ─── */}
+      <div>
+        <Label>Plano</Label>
+        <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Plano">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={plan === 'free'}
+            onClick={() => setPlan('free')}
+            className={cn(
+              'flex flex-col items-start gap-0.5 rounded-lg border p-3 text-left transition-colors',
+              plan === 'free'
+                ? 'border-vinho bg-rosa-suave/50'
+                : 'border-border hover:border-vinho/50',
+            )}
+          >
+            <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+              <Sprout className="size-4 text-green-600" /> Grátis
+            </span>
+            <span className="text-xs text-texto-suave">
+              R$ 0/mês · até {freeMaxProducts} produtos
+            </span>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={plan === 'pro'}
+            onClick={() => setPlan('pro')}
+            className={cn(
+              'flex flex-col items-start gap-0.5 rounded-lg border p-3 text-left transition-colors',
+              plan === 'pro'
+                ? 'border-vinho bg-rosa-suave/50'
+                : 'border-border hover:border-vinho/50',
+            )}
+          >
+            <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+              <Gem className="size-4 text-dourado" /> Profissional
+            </span>
+            <span className="text-xs text-texto-suave">
+              {formatCurrency(proPlanPrice)}/mês · tudo ilimitado
+            </span>
+          </button>
+        </div>
+        {plan === 'pro' && (
+          <p className="mt-1.5 text-xs text-texto-suave">
+            A loja é criada agora e a assinatura é concluída no painel — nada é
+            cobrado neste passo.
+          </p>
+        )}
       </div>
 
       <div>
@@ -195,10 +286,10 @@ export function StoreSignupForm({ platformDomain }: { platformDomain: string }) 
 
       <Button type="submit" disabled={loading} className="w-full">
         {loading && <LoaderCircle className="size-4 animate-spin" />}
-        Criar minha loja grátis
+        {plan === 'pro' ? 'Criar loja e ativar o Profissional' : 'Criar minha loja grátis'}
       </Button>
       <p className="text-center text-xs text-texto-suave">
-        Grátis para começar — até 25 produtos, sem cartão de crédito.
+        Sem cartão de crédito para começar. Cancele quando quiser.
       </p>
     </form>
   )

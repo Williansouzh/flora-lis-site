@@ -1,49 +1,22 @@
-import { NextResponse } from 'next/server'
 import { tenantRepository } from '@/lib/repositories'
-import { requireAdminSession } from '@/lib/services/auth.service'
 import { ApiError } from '@/lib/api/client'
+import { readJson, withAdminSession } from '@/lib/api/route-helpers'
 
 /** Dados da loja atual (plano, limites, onboarding) para o painel. */
-export async function GET() {
-  const session = await requireAdminSession()
-  if (!session) {
-    return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
-  }
-  const tenant = await tenantRepository.me()
-  return NextResponse.json(tenant)
-}
+export const GET = withAdminSession(() => tenantRepository.me())
 
 /** Atualiza a própria loja (nome, domínio próprio, conclusão do onboarding). */
-export async function PATCH(request: Request) {
-  const session = await requireAdminSession()
-  if (!session) {
-    return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
-  }
+export const PATCH = withAdminSession(async ({ request }) => {
+  const { name, customDomain, onboardingCompleted } = (await readJson(
+    request,
+  )) as Record<string, unknown>
 
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: 'Corpo inválido.' }, { status: 400 })
-  }
-
-  const { name, customDomain, onboardingCompleted } = body as Record<string, unknown>
   const patch: Parameters<typeof tenantRepository.updateMe>[0] = {}
   if (typeof name === 'string') patch.name = name
   if (typeof customDomain === 'string') patch.customDomain = customDomain
   if (typeof onboardingCompleted === 'boolean') patch.onboardingCompleted = onboardingCompleted
-
   if (Object.keys(patch).length === 0) {
-    return NextResponse.json({ error: 'Nenhum campo válido.' }, { status: 422 })
+    throw new ApiError(422, 'Nenhum campo válido.')
   }
-
-  try {
-    const tenant = await tenantRepository.updateMe(patch)
-    return NextResponse.json(tenant)
-  } catch (err) {
-    if (err instanceof ApiError) {
-      return NextResponse.json({ error: err.message }, { status: err.status })
-    }
-    throw err
-  }
-}
+  return tenantRepository.updateMe(patch)
+})

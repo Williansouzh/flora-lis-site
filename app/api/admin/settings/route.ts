@@ -1,18 +1,12 @@
-import { NextResponse } from 'next/server'
 import { settingsRepository } from '@/lib/repositories'
-import { requireAdminSession } from '@/lib/services/auth.service'
 import { ApiError } from '@/lib/api/client'
+import { readJson, withAdminSession } from '@/lib/api/route-helpers'
 import type { HomeSection, StoreTheme } from '@/types/settings'
 import { HOME_SECTION_KEYS } from '@/types/settings'
 
-export async function GET() {
-  const session = await requireAdminSession()
-  if (!session) {
-    return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
-  }
-  const settings = await settingsRepository.getAdmin()
-  return NextResponse.json({ settings })
-}
+export const GET = withAdminSession(async () => ({
+  settings: await settingsRepository.getAdmin(),
+}))
 
 const THEME_KEYS: (keyof StoreTheme)[] = [
   'primaryColor',
@@ -25,17 +19,25 @@ const THEME_KEYS: (keyof StoreTheme)[] = [
   'heroImage',
   'instagramUrl',
   'facebookUrl',
+  'fontPreset',
+  'cornerStyle',
+  'heroStyle',
+  'announcementText',
+  'faviconUrl',
+  'footerHours',
+  'footerAddress',
 ]
 
-/** Mantém apenas campos string conhecidos — a validação profunda é da API. */
+/** Mantém apenas campos string conhecidos — a validação profunda (incluindo
+ * enums como fontPreset/cornerStyle) é do DTO da API. */
 function sanitizeTheme(input: unknown): Partial<StoreTheme> | undefined {
   if (typeof input !== 'object' || input === null) return undefined
   const raw = input as Record<string, unknown>
-  const theme: Partial<StoreTheme> = {}
+  const theme: Record<string, string> = {}
   for (const key of THEME_KEYS) {
     if (typeof raw[key] === 'string') theme[key] = raw[key] as string
   }
-  return Object.keys(theme).length > 0 ? theme : undefined
+  return Object.keys(theme).length > 0 ? (theme as Partial<StoreTheme>) : undefined
 }
 
 function sanitizeHomeSections(input: unknown): HomeSection[] | undefined {
@@ -50,32 +52,26 @@ function sanitizeHomeSections(input: unknown): HomeSection[] | undefined {
   return sections
 }
 
-export async function PUT(request: Request) {
-  const session = await requireAdminSession()
-  if (!session) {
-    return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
-  }
-
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: 'Corpo inválido.' }, { status: 400 })
-  }
-
+export const PUT = withAdminSession(async ({ request }) => {
   const {
     giftCardPrice,
     deliveryFee,
     alertEmails,
     paymentGateway,
     mercadoPagoAccessToken,
+    pixKey,
+    pixReceiverName,
+    pixCity,
     whatsappNumber,
     deliveryTimeCutoffHour,
     theme,
     homeSections,
-  } = body as Record<string, unknown>
+  } = (await readJson(request)) as Record<string, unknown>
 
   const patch: Parameters<typeof settingsRepository.update>[0] = {}
+  if (typeof pixKey === 'string') patch.pixKey = pixKey
+  if (typeof pixReceiverName === 'string') patch.pixReceiverName = pixReceiverName
+  if (typeof pixCity === 'string') patch.pixCity = pixCity
   if (typeof giftCardPrice === 'number' && Number.isInteger(giftCardPrice) && giftCardPrice >= 0) {
     patch.giftCardPrice = giftCardPrice
   }
@@ -96,16 +92,8 @@ export async function PUT(request: Request) {
   if (sanitizedSections) patch.homeSections = sanitizedSections
 
   if (Object.keys(patch).length === 0) {
-    return NextResponse.json({ error: 'Nenhum campo válido para atualizar.' }, { status: 422 })
+    throw new ApiError(422, 'Nenhum campo válido para atualizar.')
   }
 
-  try {
-    const settings = await settingsRepository.update(patch)
-    return NextResponse.json({ settings })
-  } catch (err) {
-    if (err instanceof ApiError) {
-      return NextResponse.json({ error: err.message }, { status: err.status })
-    }
-    throw err
-  }
-}
+  return { settings: await settingsRepository.update(patch) }
+})

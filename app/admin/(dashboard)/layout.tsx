@@ -13,5 +13,9 @@ export default async function AdminLayout({
     redirect('/admin/login')
   }
 
-  return <AdminShell userName={session.name}>{children}</AdminShell>
+  return (
+    <AdminShell userName={session.name} isSuperAdmin={session.role === 'superadmin'}>
+      {children}
+    </AdminShell>
+  )
 }

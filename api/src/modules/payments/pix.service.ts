@@ -1,11 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 
 export interface PixChargeInput {
   /** Valor em centavos. */
   amount: number;
   /** Identificador da cobrança (txid). Alfanumérico, até 25 chars. */
   txid: string;
+  /** Chave Pix DA LOJA — o dinheiro cai na conta dela, não da plataforma. */
+  key: string;
+  /** Nome do recebedor exibido no app do banco. */
+  receiverName: string;
+  /** Cidade do recebedor (exigida pelo padrão BR Code). */
+  city: string;
 }
 
 export interface PixCharge {
@@ -20,17 +25,15 @@ export interface PixCharge {
  * offline, sem depender de PSP. O valor e o txid já vão embutidos no payload,
  * então o cliente copia uma única string e o app bancário preenche tudo.
  *
+ * Multi-tenant: os dados do recebedor são SEMPRE os da loja (vêm das Settings
+ * do tenant). Nunca leia chave Pix de configuração global aqui — isso faria o
+ * pagamento do cliente cair na conta da plataforma.
+ *
  * Referência: Manual de Padrões para Iniciação do PIX (EMV QRCPS-MPM).
  */
 @Injectable()
 export class PixService {
-  constructor(private readonly config: ConfigService) {}
-
-  buildCharge({ amount, txid }: PixChargeInput): PixCharge {
-    const key = this.config.get<string>('pixKey') as string;
-    const receiverName = this.config.get<string>('pixMerchantName') as string;
-    const city = this.config.get<string>('pixMerchantCity') as string;
-
+  buildCharge({ amount, txid, key, receiverName, city }: PixChargeInput): PixCharge {
     const name = sanitize(receiverName, 25);
     const merchantCity = sanitize(city, 15);
     const reference = sanitizeTxid(txid);

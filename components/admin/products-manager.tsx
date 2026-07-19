@@ -38,7 +38,14 @@ interface ExpiringLot {
 
 const PAGE_SIZE = 20
 
-export function ProductsManager({ initial }: { initial: PaginatedProductsResult }) {
+export function ProductsManager({
+  initial,
+  maxImages,
+}: {
+  initial: PaginatedProductsResult
+  /** Teto de fotos por produto do plano da loja. */
+  maxImages: number
+}) {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -283,6 +290,7 @@ export function ProductsManager({ initial }: { initial: PaginatedProductsResult 
           product={editing}
           onSubmit={handleSubmit}
           submitting={submitting}
+          maxImages={maxImages}
         />
       </Modal>
 

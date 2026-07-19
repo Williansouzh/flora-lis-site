@@ -89,6 +89,7 @@ export class ProductsService {
     await this.assertPlanAllowsNewProduct();
     this.assertDiscount(dto.price, dto.discountPrice);
     this.assertUniqueVariantLabels(dto.variants);
+    this.assertImagesWithinPlan(dto.images);
     const slug = dto.slug?.trim() ? dto.slug : slugify(dto.name);
     await this.assertSlugAvailable(slug);
     return this.repo.create({ ...dto, slug, discountPrice: dto.discountPrice ?? null });
@@ -103,6 +104,7 @@ export class ProductsService {
       dto.discountPrice !== undefined ? dto.discountPrice : current.discountPrice;
     this.assertDiscount(price, discountPrice);
     this.assertUniqueVariantLabels(dto.variants);
+    this.assertImagesWithinPlan(dto.images);
 
     const slug = dto.slug?.trim()
       ? dto.slug
@@ -145,6 +147,20 @@ export class ProductsService {
     const existing = await this.repo.findBySlug(slug);
     if (existing) {
       throw new BadRequestException(`Já existe um produto com o slug "${slug}".`);
+    }
+  }
+
+  /** Limite de fotos por produto conforme o plano do SaaS. */
+  private assertImagesWithinPlan(images?: string[]): void {
+    if (!images?.length) return;
+    const tenant = currentTenant();
+    if (!tenant) return; // sem contexto (scripts) não há o que limitar
+    const { maxImagesPerProduct } = this.tenants.limitsFor(tenant.plan);
+    if (images.length > maxImagesPerProduct) {
+      throw new ForbiddenException(
+        `Seu plano permite até ${maxImagesPerProduct} fotos por produto. ` +
+          'Faça upgrade para o plano Profissional para adicionar mais.',
+      );
     }
   }
 

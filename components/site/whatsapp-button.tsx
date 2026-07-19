@@ -1,10 +1,14 @@
 'use client'
 
 import { MessageCircle } from 'lucide-react'
-import { WHATSAPP_NUMBER } from '@/lib/constants'
 
+/**
+ * Botão flutuante do WhatsApp da loja. Sem número configurado nas Settings do
+ * tenant, o botão não aparece — nunca cai num número global, que seria o da
+ * plataforma e não o da floricultura.
+ */
 export function WhatsAppButton({ number }: { number?: string }) {
-  const phone = number?.replace(/\D/g, '') || WHATSAPP_NUMBER.replace(/\D/g, '')
+  const phone = (number ?? '').replace(/\D/g, '')
   if (!phone) return null
 
   return (

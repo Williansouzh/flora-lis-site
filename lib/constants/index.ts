@@ -3,19 +3,14 @@ import { CATEGORY_LABELS, PRODUCT_CATEGORIES } from '@/types/product'
 export { CATEGORY_LABELS, PRODUCT_CATEGORIES } from '@/types/product'
 
 /**
- * Configurações da loja. Lidas de variáveis de ambiente quando disponíveis,
- * com fallback seguro para desenvolvimento. Ver `.env.example`.
+ * Nome exibido apenas como FALLBACK, quando a loja do tenant ainda não foi
+ * resolvida (ex.: erro de rede na API). O nome real vem sempre do tenant.
+ *
+ * NÃO adicione aqui chave Pix nem WhatsApp: no SaaS multi-tenant esses dados
+ * são POR LOJA (Settings do tenant). Uma constante global faria o cliente
+ * pagar/contatar a plataforma em vez da floricultura.
  */
 export const STORE_NAME = 'Flora & Lis'
-
-/** Número do WhatsApp em formato internacional, somente dígitos (ex: 5511999999999). */
-export const WHATSAPP_NUMBER =
-  process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? '5511999999999'
-
-/** Chave Pix exibida no checkout (não processa pagamento real nesta fase). */
-export const PIX_KEY = process.env.NEXT_PUBLIC_PIX_KEY ?? 'contato@floraelis.com.br'
-
-export const PIX_RECEIVER_NAME = 'Flora & Lis Floricultura LTDA'
 
 /**
  * Preço do cartão com mensagem (centavos), só para EXIBIÇÃO no checkout.

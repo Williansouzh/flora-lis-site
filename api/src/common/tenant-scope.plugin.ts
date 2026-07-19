@@ -47,9 +47,22 @@ const QUERY_MIDDLEWARE = [
  * próprio MongoDB (igualdade simples no filtro) — o singleton de Settings por
  * tenant depende disso.
  */
-export function tenantScoped(schema: Schema): Schema {
+export interface TenantScopedOptions {
+  /**
+   * Cria o índice simples `{ tenantId: 1 }` (default). Desligue quando o
+   * schema já declara um índice próprio começando por tenantId (ex.: o único
+   * de Settings) — dois índices sobre a mesma chave geram warning do Mongoose
+   * e desperdiçam escrita.
+   */
+  indexTenantId?: boolean;
+}
+
+export function tenantScoped(
+  schema: Schema,
+  { indexTenantId = true }: TenantScopedOptions = {},
+): Schema {
   schema.add({
-    tenantId: { type: Types.ObjectId, required: true, index: true },
+    tenantId: { type: Types.ObjectId, required: true, index: indexTenantId },
   });
 
   for (const op of QUERY_MIDDLEWARE) {

@@ -1,13 +1,32 @@
-import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { Public } from 'src/common/decorators/public.decorator';
 import type { AuthenticatedUser } from 'src/common/roles';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
+import {
+  ForgotPasswordDto,
+  ResetPasswordDto,
+} from './dto/password-reset.dto';
 import { RegisterCustomerDto } from '../customers/dto/register-customer.dto';
+
+/**
+ * Base URL pública da loja que originou a request — o link de reset precisa
+ * apontar para o MESMO host em que o lojista está (subdomínio ou domínio
+ * próprio), não para um domínio global.
+ */
+function resetBaseUrl(req: Request): string {
+  const host =
+    (req.headers['x-tenant-host'] as string | undefined) ?? req.headers.host ?? '';
+  const clean = host.trim();
+  if (!clean) return '';
+  const isLocal = clean.startsWith('localhost') || clean.startsWith('127.');
+  return `${isLocal ? 'http' : 'https'}://${clean}`;
+}
 
 @ApiTags('auth')
 @Throttle({ default: { limit: 5, ttl: 60_000 } })
@@ -29,6 +48,27 @@ export class AuthController {
   @ApiOperation({ summary: 'Verifica o código OTP do 2FA e retorna o token de sessão.' })
   verifyOtp(@Body() dto: VerifyOtpDto) {
     return this.service.verifyOtp(dto.pendingToken, dto.code);
+  }
+
+  @Post('admin/forgot-password')
+  @Public()
+  @HttpCode(200)
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Envia o link de redefinição de senha do admin.' })
+  async forgotPassword(@Body() dto: ForgotPasswordDto, @Req() req: Request) {
+    await this.service.requestPasswordReset(dto.email, resetBaseUrl(req));
+    // Resposta idêntica com ou sem conta — não revela emails cadastrados.
+    return { ok: true };
+  }
+
+  @Post('admin/reset-password')
+  @Public()
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Conclui a redefinição de senha com o token do email.' })
+  async resetPassword(@Body() dto: ResetPasswordDto) {
+    await this.service.resetPassword(dto.token, dto.password);
+    return { ok: true };
   }
 
   @Post('register')

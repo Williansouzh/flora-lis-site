@@ -30,7 +30,12 @@ export default async function HomePage() {
 
   const render: Record<HomeSectionKey, () => ReactNode> = {
     hero: () => (
-      <Hero title={theme?.heroTitle} subtitle={theme?.heroSubtitle} image={theme?.heroImage} />
+      <Hero
+        title={theme?.heroTitle}
+        subtitle={theme?.heroSubtitle}
+        image={theme?.heroImage}
+        style={theme?.heroStyle}
+      />
     ),
     stories: () => <StoriesCarousel />,
     collections: () => <Collections />,

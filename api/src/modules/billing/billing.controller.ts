@@ -17,6 +17,14 @@ interface MpSubscriptionWebhookBody {
 export class BillingController {
   constructor(private readonly billing: BillingService) {}
 
+  /** Tabela pública de planos — landing de vendas do SaaS. */
+  @Get('plans')
+  @Public()
+  @ApiOperation({ summary: 'Planos e limites da plataforma (público).' })
+  plans() {
+    return this.billing.getPublicPlans();
+  }
+
   @Get('status')
   @Roles('master', 'gerente')
   @ApiBearerAuth()
@@ -32,6 +40,16 @@ export class BillingController {
   @ApiOperation({ summary: 'Inicia a assinatura do plano Profissional.' })
   upgrade(@CurrentUser() user: AuthenticatedUser) {
     return this.billing.createUpgrade(user.email);
+  }
+
+  @Post('cancel')
+  @Roles('master')
+  @ApiBearerAuth()
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Cancela a assinatura e volta ao plano Grátis.' })
+  async cancel() {
+    await this.billing.cancelSubscription();
+    return { ok: true };
   }
 
   /** Webhook de assinaturas do MP da plataforma (preapproval). */

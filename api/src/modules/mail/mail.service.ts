@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
+import { currentTenant } from 'src/common/tenant-context';
 
 @Injectable()
 export class MailService {
@@ -36,8 +37,18 @@ export class MailService {
     return this.enabled;
   }
 
+  /**
+   * Nome da loja que originou o email, lido do contexto de tenant. Sem isso,
+   * clientes de TODAS as lojas receberiam emails assinados "Flora & Lis".
+   * O fallback só ocorre fora de um contexto de tenant (não deve acontecer
+   * nos fluxos atuais — crons e webhooks abrem o contexto explicitamente).
+   */
+  private get storeName(): string {
+    return currentTenant()?.name ?? 'Sua floricultura';
+  }
+
   async sendOtp(to: string, name: string, code: string): Promise<void> {
-    await this.send(to, '🌸 Código de verificação — Flora & Lis', `
+    await this.send(to, `🌸 Código de verificação — ${this.storeName}`, `
       <div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
         <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${name} 👋</h1>
         <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
@@ -70,7 +81,7 @@ export class MailService {
       </tr>`
     ).join('');
 
-    await this.send(to, '✅ Pedido recebido — Flora & Lis', `
+    await this.send(to, `✅ Pedido recebido — ${this.storeName}`, `
       <div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
         <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 4px">Pedido recebido! 🌸</h1>
         <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">Olá, ${customerName}. Recebemos seu pedido e em breve entraremos em contato.</p>
@@ -111,7 +122,7 @@ export class MailService {
     const emoji: Record<string, string> = {
       confirmado: '✅', em_preparo: '🌸', em_entrega: '🚚', entregue: '🎉', cancelado: '❌',
     };
-    await this.send(to, `${emoji[status] ?? '📦'} Pedido ${statusLabel} — Flora & Lis`, `
+    await this.send(to, `${emoji[status] ?? '📦'} Pedido ${statusLabel} — ${this.storeName}`, `
       <div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
         <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">${emoji[status] ?? '📦'} ${statusLabel}</h1>
         <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
@@ -134,7 +145,7 @@ export class MailService {
       </tr>`
     ).join('');
 
-    await this.send(to, '⚠️ Lotes próximos do vencimento — Flora & Lis', `
+    await this.send(to, `⚠️ Lotes próximos do vencimento — ${this.storeName}`, `
       <div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
         <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">⚠️ Alerta de estoque</h1>
         <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">Os seguintes lotes vencem nos próximos 3 dias:</p>
@@ -153,13 +164,51 @@ export class MailService {
     `);
   }
 
+  async sendPasswordReset(to: string, name: string, link: string): Promise<void> {
+    const storeName = this.storeName;
+    await this.send(to, `🔑 Redefinição de senha — ${storeName}`, `
+      <div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
+        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${name} 👋</h1>
+        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
+          Recebemos um pedido para redefinir a senha do painel de <strong>${storeName}</strong>.
+          Clique no botão abaixo para escolher uma nova senha:
+        </p>
+        <div style="text-align:center;margin:0 0 24px">
+          <a href="${link}" style="display:inline-block;background:#7a2e3d;color:#fbf6f2;text-decoration:none;padding:14px 32px;border-radius:999px;font-size:15px">
+            Redefinir minha senha
+          </a>
+        </div>
+        <p style="color:#7a6a5f;font-size:13px;margin:0">
+          O link expira em <strong>30 minutos</strong> e só pode ser usado uma vez.
+          Se você não solicitou, ignore este email — sua senha continua a mesma.
+        </p>
+      </div>
+    `);
+  }
+
   private async send(to: string, subject: string, html: string): Promise<void> {
     if (!this.enabled || !this.transporter) return;
     try {
-      await this.transporter.sendMail({ from: this.from, to, subject, html });
+      await this.transporter.sendMail({ from: this.buildFrom(), to, subject, html });
     } catch (err) {
       this.logger.error(`Falha ao enviar email para ${to}`, err as Error);
     }
+  }
+
+  /**
+   * Remetente com o NOME da loja e o endereço do SMTP da plataforma
+   * ("Jardim Secreto <noreply@plataforma.com.br>"). O endereço não pode ser o
+   * da loja: só temos autorização de envio (SPF/DKIM) para o domínio da
+   * plataforma — remetente forjado cairia em spam.
+   */
+  private buildFrom(): string {
+    const tenant = currentTenant();
+    if (!tenant) return this.from;
+
+    // Extrai o endereço de `SMTP_FROM` ("Nome <email>" ou só "email").
+    const address = this.from.match(/<([^>]+)>/)?.[1] ?? this.from;
+    const name = tenant.name.replace(/["<>\\]/g, '').trim();
+    return name ? `"${name}" <${address}>` : this.from;
   }
 }
 

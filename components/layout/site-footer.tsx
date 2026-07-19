@@ -1,12 +1,17 @@
 import Link from 'next/link'
-import { Clock, Camera, Phone } from 'lucide-react'
+// lucide não distribui mais ícones de marca — ThumbsUp representa o Facebook.
+import { Clock, Camera, MapPin, Phone, ThumbsUp } from 'lucide-react'
 import { STORE_NAME } from '@/lib/constants'
 
 interface SiteFooterProps {
   storeName?: string
   tagline?: string
   instagramUrl?: string
+  facebookUrl?: string
   whatsappNumber?: string
+  /** Horários (texto livre; quebras de linha preservadas). */
+  hours?: string
+  address?: string
 }
 
 /** Formata 5511999999999 → (11) 99999-9999 para exibição. */
@@ -20,10 +25,10 @@ function formatPhone(raw?: string): string | null {
   return `(${ddd}) ${number.slice(0, split)}-${number.slice(split)}`
 }
 
-/** Extrai o @usuário de uma URL de perfil do Instagram. */
-function instagramHandle(url?: string): string | null {
+/** Extrai o @usuário de uma URL de perfil (instagram.com/x ou facebook.com/x). */
+function socialHandle(url: string | undefined, host: string): string | null {
   if (!url) return null
-  const m = /instagram\.com\/([\w.]+)/i.exec(url)
+  const m = new RegExp(`${host}\\.com/([\\w.]+)`, 'i').exec(url)
   return m ? `@${m[1]}` : null
 }
 
@@ -31,11 +36,15 @@ export function SiteFooter({
   storeName = STORE_NAME,
   tagline,
   instagramUrl,
+  facebookUrl,
   whatsappNumber,
+  hours,
+  address,
 }: SiteFooterProps) {
   const year = new Date().getFullYear()
   const phone = formatPhone(whatsappNumber)
-  const handle = instagramHandle(instagramUrl)
+  const instagram = socialHandle(instagramUrl, 'instagram')
+  const facebook = socialHandle(facebookUrl, 'facebook')
 
   return (
     <footer className="mt-24 border-t border-border bg-creme-escuro">
@@ -89,7 +98,13 @@ export function SiteFooter({
                 {phone}
               </li>
             )}
-            {handle && (
+            {address?.trim() && (
+              <li className="flex items-start gap-2">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-dourado" />
+                <span>{address}</span>
+              </li>
+            )}
+            {instagram && (
               <li className="flex items-center gap-2">
                 <Camera className="size-4 text-dourado" />
                 <a
@@ -98,11 +113,24 @@ export function SiteFooter({
                   rel="noopener noreferrer"
                   className="hover:text-vinho"
                 >
-                  {handle}
+                  {instagram}
                 </a>
               </li>
             )}
-            {!phone && !handle && (
+            {facebook && (
+              <li className="flex items-center gap-2">
+                <ThumbsUp className="size-4 text-dourado" />
+                <a
+                  href={facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-vinho"
+                >
+                  {facebook}
+                </a>
+              </li>
+            )}
+            {!phone && !address?.trim() && !instagram && !facebook && (
               <li className="text-texto-suave">Fale conosco pelo WhatsApp.</li>
             )}
           </ul>
@@ -114,11 +142,9 @@ export function SiteFooter({
           </h3>
           <ul className="flex flex-col gap-3 text-sm text-texto-suave">
             <li className="flex items-start gap-2">
-              <Clock className="mt-0.5 size-4 text-dourado" />
-              <span>
-                Seg a Sex: 8h às 19h
-                <br />
-                Sábado: 8h às 14h
+              <Clock className="mt-0.5 size-4 shrink-0 text-dourado" />
+              <span className="whitespace-pre-line">
+                {hours?.trim() || 'Seg a Sex: 8h às 19h\nSábado: 8h às 14h'}
               </span>
             </li>
           </ul>
@@ -127,7 +153,10 @@ export function SiteFooter({
 
       <div className="border-t border-border/70">
         <p className="mx-auto max-w-6xl px-4 py-6 text-center text-xs text-texto-suave md:px-6">
-          © {year} {storeName}. Feito com carinho entre flores.
+          © {year} {storeName}. Feito com carinho entre flores. ·{' '}
+          <Link href="/cadastro" className="underline underline-offset-2 hover:text-vinho">
+            Crie a loja da sua floricultura
+          </Link>
         </p>
       </div>
     </footer>

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createOrderSchema } from '@/lib/validations/checkout'
 import { apiFetch, ApiError } from '@/lib/api/client'
 import { orderRepository } from '@/lib/repositories'
-import { requireAdminSession } from '@/lib/services/auth.service'
+import { withAdminSession } from '@/lib/api/route-helpers'
 import type { Order } from '@/types/order'
 
 /**
@@ -81,17 +81,12 @@ export async function POST(request: Request) {
 }
 
 /** Lista paginada de pedidos (somente admin). */
-export async function GET(request: Request) {
-  const session = await requireAdminSession()
-  if (!session) {
-    return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
-  }
+export const GET = withAdminSession(({ request }) => {
   const { searchParams } = new URL(request.url)
-  const data = await orderRepository.findAllPaginated({
+  return orderRepository.findAllPaginated({
     page: Number(searchParams.get('page') ?? '1'),
     limit: Number(searchParams.get('limit') ?? '20'),
     status: (searchParams.get('status') as Order['status'] | null) ?? undefined,
     search: searchParams.get('search') ?? undefined,
   })
-  return NextResponse.json(data)
-}
+})

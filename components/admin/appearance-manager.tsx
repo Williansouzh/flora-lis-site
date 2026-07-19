@@ -12,8 +12,18 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { cn } from '@/lib/utils'
 import { ImageUploadField } from '@/components/admin/image-upload-field'
 import {
+  CORNER_STYLES,
+  CORNER_STYLE_LABELS,
+  CORNER_STYLE_RADIUS,
+  FONT_PRESETS,
+  FONT_PRESET_LABELS,
+  FONT_PRESET_VARS,
+  HERO_STYLES,
+  HERO_STYLE_LABELS,
   HOME_SECTION_KEYS,
   HOME_SECTION_LABELS,
   type AppSettings,
@@ -32,6 +42,13 @@ const DEFAULT_THEME: StoreTheme = {
   heroImage: '',
   instagramUrl: '',
   facebookUrl: '',
+  fontPreset: 'romantico',
+  cornerStyle: 'romantico',
+  heroStyle: 'padrao',
+  announcementText: '',
+  faviconUrl: '',
+  footerHours: '',
+  footerAddress: '',
 }
 
 function normalizeSections(sections?: HomeSection[]): HomeSection[] {
@@ -181,6 +198,86 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
           </div>
         </section>
 
+        {/* ─── Tipografia e estilo ─── */}
+        <section className="rounded-xl border border-border bg-background p-6 space-y-5">
+          <h2 className="font-heading text-lg text-foreground">Tipografia e estilo</h2>
+          <div>
+            <Label>Par de fontes</Label>
+            <div
+              className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-4"
+              role="radiogroup"
+              aria-label="Par de fontes"
+            >
+              {FONT_PRESETS.map((preset) => {
+                const selected = theme.fontPreset === preset
+                const pair = FONT_PRESET_VARS[preset]
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => patchTheme({ fontPreset: preset })}
+                    className={cn(
+                      'rounded-lg border p-3 text-left transition-colors',
+                      selected
+                        ? 'border-vinho bg-rosa-suave/50'
+                        : 'border-border hover:border-vinho/50',
+                    )}
+                  >
+                    <span
+                      className="block text-2xl text-foreground"
+                      style={{ fontFamily: pair.heading }}
+                    >
+                      Aa
+                    </span>
+                    <span
+                      className="block text-sm font-medium text-foreground"
+                      style={{ fontFamily: pair.body }}
+                    >
+                      {FONT_PRESET_LABELS[preset]}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+          <div>
+            <Label>Cantos</Label>
+            <div
+              className="mt-2 flex flex-wrap gap-2"
+              role="radiogroup"
+              aria-label="Estilo dos cantos"
+            >
+              {CORNER_STYLES.map((style) => {
+                const selected = theme.cornerStyle === style
+                return (
+                  <button
+                    key={style}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => patchTheme({ cornerStyle: style })}
+                    className={cn(
+                      'flex items-center gap-2 border px-4 py-2 text-sm font-medium transition-colors',
+                      selected
+                        ? 'border-vinho bg-rosa-suave/50 text-foreground'
+                        : 'border-border text-texto-suave hover:border-vinho/50',
+                    )}
+                    style={{ borderRadius: CORNER_STYLE_RADIUS[style] }}
+                  >
+                    <span
+                      className="size-4 border-2 border-current"
+                      style={{ borderRadius: CORNER_STYLE_RADIUS[style] }}
+                    />
+                    {CORNER_STYLE_LABELS[style]}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+
         {/* ─── Marca ─── */}
         <section className="rounded-xl border border-border bg-background p-6 space-y-4">
           <h2 className="font-heading text-lg text-foreground">Marca</h2>
@@ -189,6 +286,12 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
             hint="Exibido no topo do site no lugar do nome. PNG com fundo transparente fica melhor."
             value={theme.logoUrl}
             onChange={(url) => patchTheme({ logoUrl: url })}
+          />
+          <ImageUploadField
+            label="Favicon (ícone da aba)"
+            hint="Imagem quadrada, 64×64 px ou maior."
+            value={theme.faviconUrl}
+            onChange={(url) => patchTheme({ faviconUrl: url })}
           />
           <div>
             <Label htmlFor="tagline">Frase da loja</Label>
@@ -203,11 +306,53 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
               maxLength={160}
             />
           </div>
+          <div>
+            <Label htmlFor="announcement">Barra de anúncio</Label>
+            <p className="mb-2 text-xs text-texto-suave">
+              Faixa no topo do site para promoções e avisos. Vazio = oculta.
+            </p>
+            <Input
+              id="announcement"
+              value={theme.announcementText}
+              onChange={(e) => patchTheme({ announcementText: e.target.value })}
+              placeholder="🌸 Frete grátis nas entregas acima de R$ 150!"
+              maxLength={160}
+            />
+          </div>
         </section>
 
         {/* ─── Banner principal ─── */}
         <section className="rounded-xl border border-border bg-background p-6 space-y-4">
           <h2 className="font-heading text-lg text-foreground">Banner principal (hero)</h2>
+          <div>
+            <Label>Estilo do banner</Label>
+            <div
+              className="mt-2 flex flex-col gap-2 sm:flex-row"
+              role="radiogroup"
+              aria-label="Estilo do banner"
+            >
+              {HERO_STYLES.map((style) => {
+                const selected = theme.heroStyle === style
+                return (
+                  <button
+                    key={style}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => patchTheme({ heroStyle: style })}
+                    className={cn(
+                      'flex-1 rounded-lg border p-3 text-left text-sm transition-colors',
+                      selected
+                        ? 'border-vinho bg-rosa-suave/50 text-foreground'
+                        : 'border-border text-texto-suave hover:border-vinho/50',
+                    )}
+                  >
+                    {HERO_STYLE_LABELS[style]}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
           <div>
             <Label htmlFor="hero-title">Título</Label>
             <Input
@@ -236,9 +381,9 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
           />
         </section>
 
-        {/* ─── Redes sociais ─── */}
+        {/* ─── Contato e rodapé ─── */}
         <section className="rounded-xl border border-border bg-background p-6 space-y-4">
-          <h2 className="font-heading text-lg text-foreground">Redes sociais</h2>
+          <h2 className="font-heading text-lg text-foreground">Contato e rodapé</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               <Label htmlFor="instagram-url">Instagram</Label>
@@ -258,6 +403,30 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
                 placeholder="https://facebook.com/sualoja"
               />
             </div>
+          </div>
+          <div>
+            <Label htmlFor="footer-address">Endereço da loja</Label>
+            <Input
+              id="footer-address"
+              value={theme.footerAddress}
+              onChange={(e) => patchTheme({ footerAddress: e.target.value })}
+              placeholder="Rua das Flores, 123 — Centro, São Paulo/SP"
+              maxLength={200}
+            />
+          </div>
+          <div>
+            <Label htmlFor="footer-hours">Horário de funcionamento</Label>
+            <p className="mb-2 text-xs text-texto-suave">
+              Uma linha por período (ex.: &ldquo;Seg a Sex: 8h às 19h&rdquo;).
+            </p>
+            <Textarea
+              id="footer-hours"
+              rows={2}
+              value={theme.footerHours}
+              onChange={(e) => patchTheme({ footerHours: e.target.value })}
+              placeholder={'Seg a Sex: 8h às 19h\nSábado: 8h às 14h'}
+              maxLength={160}
+            />
           </div>
         </section>
 

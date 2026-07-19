@@ -8,9 +8,10 @@
 */
 
 @theme inline {
-  --font-heading: var(--font-cormorant), Georgia, serif;
-  --font-serif: var(--font-cormorant), Georgia, serif;
-  --font-sans: var(--font-lato), system-ui, sans-serif;
+  /* Indireção: o tema por loja troca as fontes sobrescrevendo os *-active. */
+  --font-heading: var(--font-heading-active);
+  --font-serif: var(--font-heading-active);
+  --font-sans: var(--font-sans-active);
   --font-mono: ui-monospace, monospace;
 
   /* Cores de marca (acesso direto quando necessário) */
@@ -58,6 +59,10 @@
 
 :root {
   color-scheme: light;
+
+  /* Fontes ativas (o tema por loja pode apontar para outro par) */
+  --font-heading-active: var(--font-cormorant), Georgia, serif;
+  --font-sans-active: var(--font-lato), system-ui, sans-serif;
 
   /* Cores de marca */
   --creme: #fbf6f2;

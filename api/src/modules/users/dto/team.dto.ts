@@ -1,0 +1,62 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsEmail,
+  IsIn,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
+
+/** Papéis atribuíveis pela loja — superadmin é exclusivo da plataforma. */
+export const TEAM_ROLES = ['master', 'gerente'] as const;
+export type TeamRole = (typeof TEAM_ROLES)[number];
+
+export class CreateTeamUserDto {
+  @ApiProperty({ example: 'João Silva' })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  name: string;
+
+  @ApiProperty({ example: 'joao@floricultura.com.br' })
+  @IsEmail({}, { message: 'Email inválido.' })
+  email: string;
+
+  @ApiProperty({ minLength: 8 })
+  @IsString()
+  @MinLength(8, { message: 'A senha deve ter no mínimo 8 caracteres.' })
+  @MaxLength(72)
+  password: string;
+
+  @ApiProperty({ enum: TEAM_ROLES, default: 'gerente' })
+  @IsIn(TEAM_ROLES)
+  role: TeamRole;
+}
+
+export class UpdateTeamUserDto {
+  @ApiPropertyOptional({ enum: TEAM_ROLES })
+  @IsOptional()
+  @IsIn(TEAM_ROLES)
+  role?: TeamRole;
+
+  @ApiPropertyOptional({ minLength: 8, description: 'Nova senha (opcional).' })
+  @IsOptional()
+  @IsString()
+  @MinLength(8, { message: 'A senha deve ter no mínimo 8 caracteres.' })
+  @MaxLength(72)
+  password?: string;
+}
+
+export class ChangeMyPasswordDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(1, { message: 'Informe a senha atual.' })
+  currentPassword: string;
+
+  @ApiProperty({ minLength: 8 })
+  @IsString()
+  @MinLength(8, { message: 'A nova senha deve ter no mínimo 8 caracteres.' })
+  @MaxLength(72)
+  newPassword: string;
+}

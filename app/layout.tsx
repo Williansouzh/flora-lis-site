@@ -1,8 +1,22 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { Cormorant_Garamond, Lato } from 'next/font/google'
+import {
+  Cormorant_Garamond,
+  Inter,
+  Lato,
+  Lora,
+  Montserrat,
+  Nunito_Sans,
+  Playfair_Display,
+  Source_Sans_3,
+} from 'next/font/google'
 import './globals.css'
 
+/*
+ * Pares de fontes do tema por loja. Todos declarados aqui (o next/font exige
+ * declaração estática), mas o navegador só baixa a fonte do par ATIVO — os
+ * demais viram apenas @font-face não referenciados.
+ */
 const cormorant = Cormorant_Garamond({
   variable: '--font-cormorant',
   subsets: ['latin'],
@@ -17,6 +31,59 @@ const lato = Lato({
   weight: ['300', '400', '700'],
   display: 'swap',
 })
+
+const playfair = Playfair_Display({
+  variable: '--font-playfair',
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+})
+
+const inter = Inter({
+  variable: '--font-inter',
+  subsets: ['latin'],
+  weight: ['300', '400', '700'],
+  display: 'swap',
+})
+
+const montserrat = Montserrat({
+  variable: '--font-montserrat',
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+})
+
+const nunitoSans = Nunito_Sans({
+  variable: '--font-nunito',
+  subsets: ['latin'],
+  weight: ['300', '400', '700'],
+  display: 'swap',
+})
+
+const lora = Lora({
+  variable: '--font-lora',
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+})
+
+const sourceSans = Source_Sans_3({
+  variable: '--font-source-sans',
+  subsets: ['latin'],
+  weight: ['300', '400', '700'],
+  display: 'swap',
+})
+
+const FONT_VARIABLES = [
+  cormorant.variable,
+  lato.variable,
+  playfair.variable,
+  inter.variable,
+  montserrat.variable,
+  nunitoSans.variable,
+  lora.variable,
+  sourceSans.variable,
+].join(' ')
 
 export const metadata: Metadata = {
   title: {
@@ -46,10 +113,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html
-      lang="pt-BR"
-      className={`${cormorant.variable} ${lato.variable} bg-background`}
-    >
+    <html lang="pt-BR" className={`${FONT_VARIABLES} bg-background`}>
       <body className="font-sans antialiased">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}

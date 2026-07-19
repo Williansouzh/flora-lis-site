@@ -6,7 +6,7 @@ import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'node:crypto';
 import { Model, Types } from 'mongoose';
 import { AppModule } from '../app.module';
-import { enterTenant } from '../common/tenant-context';
+import { enterTenant, tenantStoreOf } from '../common/tenant-context';
 import { Tenant, TenantDocument } from '../modules/tenants/schemas/tenant.schema';
 import { Customer, CustomerDocument } from '../modules/customers/schemas/customer.schema';
 import { Event, EventDocument } from '../modules/events/schemas/event.schema';
@@ -389,12 +389,7 @@ async function seed() {
       },
       { upsert: true, new: true, setDefaultsOnInsert: true },
     );
-    enterTenant({
-      tenantId: tenant.id as string,
-      slug: tenant.slug,
-      name: tenant.name,
-      plan: tenant.plan,
-    });
+    enterTenant(tenantStoreOf(tenant));
     logger.log(`Seed no tenant "${tenant.slug}".`);
 
     await productModel.deleteMany({});

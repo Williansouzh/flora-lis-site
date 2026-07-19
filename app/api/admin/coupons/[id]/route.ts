@@ -1,20 +1,16 @@
-import { NextResponse } from 'next/server'
 import { couponRepository } from '@/lib/repositories'
-import { requireAdminSession } from '@/lib/services/auth.service'
+import { readJson, withAdminSession } from '@/lib/api/route-helpers'
+import type { UpdateCouponInput } from '@/lib/repositories/coupon.repository.api'
 
-export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await requireAdminSession()
-  if (!session) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
-  const { id } = await params
-  const body = await request.json()
-  const coupon = await couponRepository.update(id, body)
-  return NextResponse.json({ coupon })
-}
+export const PUT = withAdminSession<{ id: string }>(async ({ request, context }) => {
+  const { id } = await context.params
+  // A validação de shape do cupom é feita pela API NestJS (DTO).
+  const coupon = await couponRepository.update(id, (await readJson(request)) as UpdateCouponInput)
+  return { coupon }
+})
 
-export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await requireAdminSession()
-  if (!session) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
-  const { id } = await params
+export const DELETE = withAdminSession<{ id: string }>(async ({ context }) => {
+  const { id } = await context.params
   await couponRepository.remove(id)
-  return NextResponse.json({ success: true })
-}
+  return { success: true }
+})

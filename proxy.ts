@@ -10,8 +10,8 @@ import { SESSION_COOKIE, verifySession } from '@/lib/services/session'
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  // A página de login é pública.
-  if (pathname === '/admin/login') {
+  // Login e recuperação de senha são públicos.
+  if (pathname === '/admin/login' || pathname === '/admin/recuperar-senha') {
     return NextResponse.next()
   }
 

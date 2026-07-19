@@ -4,13 +4,23 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Check, Copy, MessageCircle } from 'lucide-react'
 import type { Order } from '@/types/order'
-import type { PixInfo } from '@/lib/services/pix.service'
-import { buildWhatsAppUrl } from '@/lib/services/whatsapp.service'
+import { buildWhatsAppUrl, type StoreContact } from '@/lib/services/whatsapp.service'
 import { formatCurrency } from '@/lib/utils/format'
 import { useCartStore } from '@/store/cart-store'
 import { Button } from '@/components/ui/button'
 
-export function OrderConfirmation({ order, pix }: { order: Order; pix: PixInfo }) {
+/**
+ * Confirmação do pedido. Os dados de pagamento são SEMPRE os da loja
+ * (`store`), nunca de constantes globais — em multi-tenant, uma chave Pix
+ * global faria o cliente pagar a plataforma em vez da floricultura.
+ */
+export function OrderConfirmation({
+  order,
+  store,
+}: {
+  order: Order
+  store: StoreContact
+}) {
   const clear = useCartStore((s) => s.clear)
   const [copied, setCopied] = useState<'brcode' | 'key' | null>(null)
 
@@ -19,12 +29,15 @@ export function OrderConfirmation({ order, pix }: { order: Order; pix: PixInfo }
     clear()
   }, [clear])
 
+  const whatsappUrl = buildWhatsAppUrl(order, store)
+  const hasPix = Boolean(order.pixCode || store.pixKey)
+
   function openWhatsApp() {
-    const url = buildWhatsAppUrl(order)
+    if (!whatsappUrl) return
     if (window.self !== window.top) {
-      window.open(url, '_blank', 'noopener,noreferrer')
+      window.open(whatsappUrl, '_blank', 'noopener,noreferrer')
     } else {
-      window.location.href = url
+      window.location.href = whatsappUrl
     }
   }
 
@@ -47,60 +60,86 @@ export function OrderConfirmation({ order, pix }: { order: Order; pix: PixInfo }
         Pedido recebido com carinho!
       </h1>
       <p className="mt-2 text-muted-foreground text-pretty">
-        Pedido <span className="font-medium text-foreground">#{order.id.slice(-6).toUpperCase()}</span>.
-        Para confirmar, faça o Pix abaixo e envie o comprovante pelo WhatsApp.
+        Pedido{' '}
+        <span className="font-medium text-foreground">
+          #{order.id.slice(-6).toUpperCase()}
+        </span>
+        .{' '}
+        {hasPix
+          ? 'Para confirmar, faça o Pix abaixo e envie o comprovante pelo WhatsApp.'
+          : 'A loja vai entrar em contato para combinar o pagamento.'}
       </p>
 
-      <section className="mt-8 rounded-xl border border-border bg-card p-6 text-left">
-        <h2 className="font-serif text-xl text-vinho">Pagamento via Pix</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Favorecido: {pix.receiverName}
-        </p>
-
-        {order.pixCode ? (
-          <div className="mt-4 rounded-lg bg-rosa-claro/60 px-4 py-3">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">
-              Pix copia e cola (valor já incluso)
+      {hasPix && (
+        <section className="mt-8 rounded-xl border border-border bg-card p-6 text-left">
+          <h2 className="font-serif text-xl text-vinho">Pagamento via Pix</h2>
+          {store.pixReceiverName && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              Favorecido: {store.pixReceiverName}
             </p>
-            <p className="mt-1 line-clamp-2 break-all font-mono text-xs text-foreground">
-              {order.pixCode}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="mt-3"
-              onClick={() => copy(order.pixCode as string, 'brcode')}
-            >
-              {copied === 'brcode' ? <Check className="size-4" /> : <Copy className="size-4" />}
-              {copied === 'brcode' ? 'Copiado' : 'Copiar código Pix'}
-            </Button>
-          </div>
-        ) : null}
+          )}
 
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-rosa-claro/60 px-4 py-3">
-          <div className="min-w-0">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Chave Pix</p>
-            <p className="truncate font-mono text-sm text-foreground">{pix.key}</p>
+          {order.pixCode ? (
+            <div className="mt-4 rounded-lg bg-rosa-claro/60 px-4 py-3">
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                Pix copia e cola (valor já incluso)
+              </p>
+              <p className="mt-1 line-clamp-2 break-all font-mono text-xs text-foreground">
+                {order.pixCode}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-3"
+                onClick={() => copy(order.pixCode as string, 'brcode')}
+              >
+                {copied === 'brcode' ? <Check className="size-4" /> : <Copy className="size-4" />}
+                {copied === 'brcode' ? 'Copiado' : 'Copiar código Pix'}
+              </Button>
+            </div>
+          ) : null}
+
+          {store.pixKey && (
+            <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-rosa-claro/60 px-4 py-3">
+              <div className="min-w-0">
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                  Chave Pix
+                </p>
+                <p className="truncate font-mono text-sm text-foreground">{store.pixKey}</p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => copy(store.pixKey as string, 'key')}
+              >
+                {copied === 'key' ? <Check className="size-4" /> : <Copy className="size-4" />}
+                {copied === 'key' ? 'Copiado' : 'Copiar'}
+              </Button>
+            </div>
+          )}
+
+          <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
+            <span className="text-sm text-muted-foreground">Valor total</span>
+            <span className="font-serif text-2xl text-vinho">
+              {formatCurrency(order.total)}
+            </span>
           </div>
-          <Button type="button" variant="outline" size="sm" onClick={() => copy(pix.key, 'key')}>
-            {copied === 'key' ? <Check className="size-4" /> : <Copy className="size-4" />}
-            {copied === 'key' ? 'Copiado' : 'Copiar'}
-          </Button>
-        </div>
-        <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
-          <span className="text-sm text-muted-foreground">Valor total</span>
-          <span className="font-serif text-2xl text-vinho">{formatCurrency(order.total)}</span>
-        </div>
-      </section>
+        </section>
+      )}
 
       <div className="mt-6 flex flex-col gap-3">
-        <Button type="button" size="lg" onClick={openWhatsApp} className="w-full">
-          <MessageCircle className="size-5" />
-          Enviar comprovante pelo WhatsApp
-        </Button>
+        {whatsappUrl && (
+          <Button type="button" size="lg" onClick={openWhatsApp} className="w-full">
+            <MessageCircle className="size-5" />
+            {hasPix ? 'Enviar comprovante pelo WhatsApp' : 'Falar com a loja no WhatsApp'}
+          </Button>
+        )}
         <Button asChild variant="outline" className="w-full">
-          <Link href={`/meu-pedido/${order.id}?token=${encodeURIComponent(order.accessToken ?? '')}`}>
+          <Link
+            href={`/meu-pedido/${order.id}?token=${encodeURIComponent(order.accessToken ?? '')}`}
+          >
             Acompanhar meu pedido
           </Link>
         </Button>

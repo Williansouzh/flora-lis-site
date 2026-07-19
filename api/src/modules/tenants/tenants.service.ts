@@ -4,8 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import { Connection, Model, Types } from 'mongoose';
 import { Tenant, TenantDocument, type TenantPlan } from './schemas/tenant.schema';
 import { PLAN_LIMITS, type PlanLimits } from './plans';
 
@@ -43,6 +43,7 @@ export class TenantsService {
 
   constructor(
     @InjectModel(Tenant.name) private readonly model: Model<TenantDocument>,
+    @InjectConnection() private readonly connection: Connection,
     config: ConfigService,
   ) {
     this.platformDomain = (config.get<string>('platformDomain') ?? '').toLowerCase();
@@ -149,6 +150,45 @@ export class TenantsService {
   async remove(id: string): Promise<void> {
     await this.model.findByIdAndDelete(id).exec();
     this.cache.clear();
+  }
+
+  /**
+   * Contagens por loja (produtos, pedidos, admins) para o painel de
+   * plataforma. Driver nativo de propósito: agrega TODOS os tenants de uma
+   * vez, fora do escopo automático — uso auditável de superadmin.
+   */
+  async countsByTenant(): Promise<
+    Map<string, { products: number; orders: number; admins: number }>
+  > {
+    const counts = new Map<string, { products: number; orders: number; admins: number }>();
+    const ensure = (id: string) => {
+      let entry = counts.get(id);
+      if (!entry) {
+        entry = { products: 0, orders: 0, admins: 0 };
+        counts.set(id, entry);
+      }
+      return entry;
+    };
+
+    const collections = [
+      { name: 'products', key: 'products' as const },
+      { name: 'orders', key: 'orders' as const },
+      { name: 'adminusers', key: 'admins' as const },
+    ];
+    await Promise.all(
+      collections.map(async ({ name, key }) => {
+        const rows = await this.connection
+          .collection(name)
+          .aggregate<{ _id: Types.ObjectId | null; total: number }>([
+            { $group: { _id: '$tenantId', total: { $sum: 1 } } },
+          ])
+          .toArray();
+        for (const row of rows) {
+          if (row._id) ensure(row._id.toString())[key] = row.total;
+        }
+      }),
+    );
+    return counts;
   }
 
   private assertSlugAllowed(slug: string): void {

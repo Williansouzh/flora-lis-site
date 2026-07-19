@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useActionState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { LoaderCircle } from 'lucide-react'
@@ -85,6 +86,13 @@ export function LoginForm() {
       )}
 
       <SubmitButton label="Entrar" />
+
+      <Link
+        href="/admin/recuperar-senha"
+        className="text-center text-sm text-texto-suave underline-offset-2 hover:text-vinho hover:underline"
+      >
+        Esqueci minha senha
+      </Link>
     </form>
   )
 }

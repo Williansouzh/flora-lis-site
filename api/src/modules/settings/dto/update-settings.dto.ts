@@ -16,8 +16,14 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  CORNER_STYLES,
+  FONT_PRESETS,
+  HERO_STYLES,
   HOME_SECTION_KEYS,
   PAYMENT_GATEWAYS,
+  type CornerStyle,
+  type FontPreset,
+  type HeroStyle,
   type HomeSectionKey,
   type PaymentGateway,
 } from '../schemas/settings.schema';
@@ -82,6 +88,45 @@ export class StoreThemeDto {
   @IsString()
   @MaxLength(300)
   facebookUrl?: string;
+
+  @ApiPropertyOptional({ enum: FONT_PRESETS })
+  @IsOptional()
+  @IsIn(FONT_PRESETS)
+  fontPreset?: FontPreset;
+
+  @ApiPropertyOptional({ enum: CORNER_STYLES })
+  @IsOptional()
+  @IsIn(CORNER_STYLES)
+  cornerStyle?: CornerStyle;
+
+  @ApiPropertyOptional({ enum: HERO_STYLES })
+  @IsOptional()
+  @IsIn(HERO_STYLES)
+  heroStyle?: HeroStyle;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  announcementText?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  faviconUrl?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  footerHours?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  footerAddress?: string;
 }
 
 export class HomeSectionDto {
@@ -121,6 +166,24 @@ export class UpdateSettingsDto {
   @IsOptional()
   @IsString()
   mercadoPagoAccessToken?: string;
+
+  @ApiPropertyOptional({ description: 'Chave Pix da loja (CPF/CNPJ, email, telefone ou aleatória).' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(77)
+  pixKey?: string;
+
+  @ApiPropertyOptional({ description: 'Nome do recebedor do Pix.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(25)
+  pixReceiverName?: string;
+
+  @ApiPropertyOptional({ description: 'Cidade do recebedor do Pix.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(15)
+  pixCity?: string;
 
   @ApiPropertyOptional({ description: 'Número WhatsApp da loja (ex: 5511999999999).' })
   @IsOptional()

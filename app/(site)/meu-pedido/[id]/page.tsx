@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { orderRepository } from '@/lib/repositories'
+import { orderRepository, settingsRepository } from '@/lib/repositories'
 import { OrderTracker } from '@/components/site/order-tracker'
 
 export const metadata: Metadata = {
@@ -26,5 +26,8 @@ export default async function OrderTrackingPage({
     notFound()
   }
 
-  return <OrderTracker order={order} />
+  // Número da loja atual (multi-tenant) para o botão de WhatsApp.
+  const settings = await settingsRepository.get().catch(() => null)
+
+  return <OrderTracker order={order} whatsappNumber={settings?.whatsappNumber} />
 }

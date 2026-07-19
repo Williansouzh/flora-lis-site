@@ -1,14 +1,25 @@
-import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { createHash, randomBytes } from 'node:crypto';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcryptjs';
 import type { JwtPayload, Role } from 'src/common/roles';
+import { currentTenant } from 'src/common/tenant-context';
 import { UsersService } from '../users/users.service';
 import { CustomersService } from '../customers/customers.service';
 import { MailService } from '../mail/mail.service';
 import { Otp, OtpDocument } from './schemas/otp.schema';
+import {
+  PasswordReset,
+  PasswordResetDocument,
+} from './schemas/password-reset.schema';
 import { RegisterCustomerDto } from '../customers/dto/register-customer.dto';
 import { LoginDto } from './dto/login.dto';
 
@@ -34,6 +45,8 @@ export class AuthService {
     private readonly config: ConfigService,
     private readonly mail: MailService,
     @InjectModel(Otp.name) private readonly otpModel: Model<OtpDocument>,
+    @InjectModel(PasswordReset.name)
+    private readonly resetModel: Model<PasswordResetDocument>,
   ) {
     const wanted = this.config.get<boolean>('twoFactorEnabled') ?? true;
     // O 2FA é entregue por email. Sem SMTP configurado o OTP nunca chegaria e o
@@ -158,6 +171,57 @@ export class AuthService {
       },
       this.config.get<string>('jwtCustomerExpiresIn') as string,
     );
+  }
+
+  /**
+   * Inicia o "esqueci minha senha": gera token de uso único (30 min), guarda
+   * só o hash e envia o link por email. SEMPRE silencioso quanto à existência
+   * do email — a resposta é idêntica com ou sem conta.
+   */
+  async requestPasswordReset(email: string, resetBaseUrl: string): Promise<void> {
+    const user = await this.users.findByEmail(email);
+    if (!user) return;
+
+    if (!this.mail.isEnabled) {
+      this.logger.warn(
+        `Reset de senha solicitado para ${email}, mas SMTP não está configurado — email não enviado.`,
+      );
+      return;
+    }
+
+    const token = randomBytes(32).toString('hex');
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+
+    await this.resetModel.deleteMany({ adminUserId: user._id });
+    await this.resetModel.create({ adminUserId: user._id, tokenHash, expiresAt });
+
+    const link = `${resetBaseUrl}/admin/recuperar-senha?token=${token}`;
+    // O MailService assina o email com o nome da loja do contexto atual.
+    void this.mail.sendPasswordReset(user.email, user.name, link);
+  }
+
+  /** Conclui o reset: valida o token, marca como usado e troca a senha. */
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+    const reset = await this.resetModel.findOne({
+      tokenHash,
+      used: false,
+      expiresAt: { $gt: new Date() },
+    });
+    // findById do usuário é tenant-escopado: um link emitido na loja A não
+    // redefine senha se usado no host da loja B.
+    const user = reset
+      ? await this.users.findById(reset.adminUserId.toString())
+      : null;
+    if (!reset || !user) {
+      throw new BadRequestException('Link inválido ou expirado. Solicite um novo.');
+    }
+
+    await this.resetModel.updateOne({ _id: reset._id }, { used: true });
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    await this.users.updatePasswordHash(user.id, passwordHash);
+    this.logger.log(`Senha redefinida via email para ${user.email}.`);
   }
 
   private async buildResult(payload: JwtPayload, expiresIn: string): Promise<AuthResult> {

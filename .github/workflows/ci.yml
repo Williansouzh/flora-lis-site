@@ -37,15 +37,21 @@ jobs:
       - name: Instala dependências
         run: pnpm install --frozen-lockfile
 
+      - name: Lint
+        run: pnpm exec eslint "src/**/*.ts"
+
       - name: Build
         run: pnpm build
+
+      - name: Testes unitários
+        run: pnpm test
 
       - name: Testes e2e
         run: pnpm test:e2e
 
-  # ── 1b. Type-check e build do frontend ───────────────────────────────────
+  # ── 1b. Lint, type-check e build do frontend ─────────────────────────────
   web:
-    name: Web — type-check + build
+    name: Web — lint + type-check + build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -62,8 +68,11 @@ jobs:
       - name: Instala dependências
         run: pnpm install --frozen-lockfile
 
+      - name: Lint
+        run: pnpm lint
+
       - name: Type-check
-        run: pnpm exec tsc --noEmit
+        run: pnpm typecheck
 
       - name: Build
         run: pnpm build

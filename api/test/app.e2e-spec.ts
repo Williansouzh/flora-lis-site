@@ -25,6 +25,8 @@ describe('Flora & Lis API (e2e)', () => {
     const { AppModule } = await import('../src/app.module');
     const { Product } = await import('../src/modules/products/schemas/product.schema');
     const { AdminUser } = await import('../src/modules/users/schemas/admin-user.schema');
+    const { Tenant } = await import('../src/modules/tenants/schemas/tenant.schema');
+    const { runWithTenant } = await import('../src/common/tenant-context');
 
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
@@ -43,33 +45,59 @@ describe('Flora & Lis API (e2e)', () => {
     await app.init();
     http = request(app.getHttpServer());
 
+    // Multi-tenant: o seed direto no model exige o contexto do tenant padrão
+    // (criado pelo TenantBootstrapService durante o app.init()). As requests
+    // HTTP não precisam — o middleware resolve o tenant pelo host.
+    const tenantModel = app.get<Model<any>>(getModelToken(Tenant.name));
+    const tenant = await tenantModel.findOne({}).exec();
+    const tenantStore = {
+      tenantId: String(tenant._id),
+      slug: tenant.slug as string,
+      name: tenant.name as string,
+      plan: tenant.plan as string,
+    };
+
     // Seed mínimo: admin + um produto com estoque controlado.
     const adminModel = app.get<Model<any>>(getModelToken(AdminUser.name));
-    await adminModel.create({
-      name: 'Admin',
-      email: 'admin@floraelis.com.br',
-      passwordHash: await bcrypt.hash('flora2026', 10),
-      role: 'master',
-    });
     const productModel = app.get<Model<any>>(getModelToken(Product.name));
-    await productModel.create({
-      slug: 'rosa-teste',
-      name: 'Rosa Teste',
-      shortDescription: 'Uma linda rosa de teste.',
-      description: 'Descrição da rosa de teste para o checkout.',
-      category: 'romance',
-      price: 10000,
-      discountPrice: 8000,
-      images: ['/img.png'],
-      stock: 2,
-      isActive: true,
-      isFeatured: true,
+    await runWithTenant(tenantStore, async () => {
+      await adminModel.create({
+        name: 'Admin',
+        email: 'admin@floraelis.com.br',
+        passwordHash: await bcrypt.hash('flora2026', 10),
+        role: 'master',
+      });
+      await productModel.create({
+        slug: 'rosa-teste',
+        name: 'Rosa Teste',
+        shortDescription: 'Uma linda rosa de teste.',
+        description: 'Descrição da rosa de teste para o checkout.',
+        category: 'romance',
+        price: 10000,
+        discountPrice: 8000,
+        images: ['/img.png'],
+        stock: 2,
+        isActive: true,
+        isFeatured: true,
+      });
     });
 
     const login = await http
       .post('/api/auth/admin/login')
       .send({ email: 'admin@floraelis.com.br', password: 'flora2026' });
     adminToken = login.body.accessToken;
+
+    // Chave Pix DA LOJA: sem ela nenhum BR Code é gerado (o pagamento não pode
+    // cair numa chave global da plataforma).
+    await http
+      .put('/api/settings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        pixKey: 'loja-padrao@example.com',
+        pixReceiverName: 'Loja Padrao',
+        pixCity: 'SAO PAULO',
+      })
+      .expect(200);
   });
 
   afterAll(async () => {
@@ -128,8 +156,10 @@ describe('Flora & Lis API (e2e)', () => {
       expect(res.body.order.status).toBe('pendente');
       expect(res.body.order.accessToken).toBeDefined();
 
-      // PIX "copia e cola" (BR Code) gerado com o valor embutido e CRC válido.
+      // PIX "copia e cola" (BR Code) gerado com o valor embutido e CRC válido,
+      // usando a chave DA LOJA (nunca uma chave global da plataforma).
       expect(res.body.order.pixCode).toContain('br.gov.bcb.pix');
+      expect(res.body.order.pixCode).toContain('loja-padrao@example.com');
       expect(res.body.order.pixCode).toMatch(/6304[0-9A-F]{4}$/);
 
       // Estoque debitado de 2 → 0.
@@ -510,6 +540,218 @@ describe('Flora & Lis API (e2e)', () => {
       expect(res.body.expiring).toHaveProperty('units');
       // Houve ao menos uma venda nos testes anteriores → faturamento > 0.
       expect(res.body.sales.revenue).toBeGreaterThan(0);
+    });
+  });
+
+  /**
+   * Isolamento entre lojas — a garantia existencial do SaaS. Uma segunda loja
+   * (resolvida pelo header `x-tenant-host`, como o BFF do Next faz) não pode
+   * enxergar NEM tocar os dados da loja padrão, e vice-versa.
+   */
+  describe('isolamento multi-tenant', () => {
+    // A loja padrão vive em localhost (sem header). A vizinha é resolvida pelo
+    // subdomínio {slug}.{PLATFORM_DOMAIN} — floraelis.com.br é o default.
+    const NEIGHBOR_HOST = 'loja-vizinha.floraelis.com.br';
+    let neighborToken: string;
+
+    beforeAll(async () => {
+      // Cadastro público cria a loja + admin master no contexto dela.
+      await http
+        .post('/api/tenants/signup')
+        .send({
+          storeName: 'Loja Vizinha',
+          slug: 'loja-vizinha',
+          adminName: 'Dona Vizinha',
+          email: 'vizinha@example.com',
+          password: 'senhaForte123',
+        })
+        .expect(201);
+
+      const login = await http
+        .post('/api/auth/admin/login')
+        .set('x-tenant-host', NEIGHBOR_HOST)
+        .send({ email: 'vizinha@example.com', password: 'senhaForte123' })
+        .expect(200);
+      neighborToken = login.body.accessToken;
+      expect(neighborToken).toBeDefined();
+    });
+
+    it('a loja vizinha nasce sem os produtos da loja padrão', async () => {
+      const res = await http
+        .get('/api/products')
+        .set('x-tenant-host', NEIGHBOR_HOST)
+        .expect(200);
+      const slugs = res.body.products.map((p: { slug: string }) => p.slug);
+      expect(slugs).not.toContain('rosa-teste');
+    });
+
+    it('produto criado na vizinha é invisível para a loja padrão', async () => {
+      await http
+        .post('/api/products')
+        .set('x-tenant-host', NEIGHBOR_HOST)
+        .set('Authorization', `Bearer ${neighborToken}`)
+        .send({
+          name: 'Exclusivo da Vizinha',
+          shortDescription: 'Resumo suficientemente longo.',
+          description: 'Descrição suficientemente longa do produto.',
+          category: 'presentes',
+          price: 7000,
+          images: ['/img.png'],
+          stock: 5,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+
+      // Na loja vizinha: aparece.
+      const neighbor = await http
+        .get('/api/products')
+        .set('x-tenant-host', NEIGHBOR_HOST)
+        .expect(200);
+      expect(
+        neighbor.body.products.some(
+          (p: { name: string }) => p.name === 'Exclusivo da Vizinha',
+        ),
+      ).toBe(true);
+
+      // Na loja padrão (localhost): não existe.
+      const home = await http.get('/api/products').expect(200);
+      expect(
+        home.body.products.some(
+          (p: { name: string }) => p.name === 'Exclusivo da Vizinha',
+        ),
+      ).toBe(false);
+    });
+
+    it('o token da loja padrão NÃO é aceito no host da vizinha', async () => {
+      // Mesmo sendo um admin válido, o tenantId do token não bate com o host.
+      await http
+        .get('/api/metrics')
+        .set('x-tenant-host', NEIGHBOR_HOST)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(401);
+    });
+
+    /**
+     * O pagamento de um pedido da loja vizinha NUNCA pode ser gerado com a
+     * chave Pix de outra loja (nem da plataforma) — seria o dinheiro do
+     * lojista caindo na conta errada.
+     */
+    it('sem chave Pix configurada, a loja não gera código de pagamento', async () => {
+      const created = await http
+        .post('/api/products')
+        .set('x-tenant-host', NEIGHBOR_HOST)
+        .set('Authorization', `Bearer ${neighborToken}`)
+        .send({
+          name: 'Buquê da Vizinha',
+          shortDescription: 'Resumo suficientemente longo.',
+          description: 'Descrição suficientemente longa do produto.',
+          category: 'buques',
+          price: 5000,
+          images: ['/img.png'],
+          stock: 10,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+
+      const order = await http
+        .post('/api/orders')
+        .set('x-tenant-host', NEIGHBOR_HOST)
+        .send({
+          customerName: 'Cliente Vizinho',
+          customerPhone: '(11) 97777-6666',
+          address: {
+            recipientName: 'Quem Recebe',
+            street: 'Rua B',
+            number: '2',
+            neighborhood: 'Centro',
+            city: 'São Paulo',
+            state: 'SP',
+            zipCode: '02000-000',
+          },
+          items: [{ productId: created.body.product.id, quantity: 1 }],
+        })
+        .expect(201);
+
+      // A vizinha ainda não configurou o Pix → sem BR Code (e, crucialmente,
+      // sem a chave da loja padrão embutida).
+      expect(order.body.order.pixCode).toBe('');
+    });
+
+    it('cada loja gera o Pix com a PRÓPRIA chave', async () => {
+      await http
+        .put('/api/settings')
+        .set('x-tenant-host', NEIGHBOR_HOST)
+        .set('Authorization', `Bearer ${neighborToken}`)
+        .send({
+          pixKey: 'vizinha@example.com',
+          pixReceiverName: 'Loja Vizinha',
+          pixCity: 'SAO PAULO',
+        })
+        .expect(200);
+
+      const products = await http
+        .get('/api/products?onlyActive=true')
+        .set('x-tenant-host', NEIGHBOR_HOST)
+        .expect(200);
+      const product = products.body.products.find(
+        (p: { name: string }) => p.name === 'Buquê da Vizinha',
+      );
+
+      const order = await http
+        .post('/api/orders')
+        .set('x-tenant-host', NEIGHBOR_HOST)
+        .send({
+          customerName: 'Cliente Vizinho',
+          customerPhone: '(11) 97777-6666',
+          address: {
+            recipientName: 'Quem Recebe',
+            street: 'Rua B',
+            number: '2',
+            neighborhood: 'Centro',
+            city: 'São Paulo',
+            state: 'SP',
+            zipCode: '02000-000',
+          },
+          items: [{ productId: product.id, quantity: 1 }],
+        })
+        .expect(201);
+
+      expect(order.body.order.pixCode).toContain('vizinha@example.com');
+      // Jamais a chave da outra loja.
+      expect(order.body.order.pixCode).not.toContain('loja-padrao@example.com');
+    });
+
+    it('o mesmo slug pode existir em lojas diferentes', async () => {
+      // "rosa-teste" já existe na loja padrão; a vizinha pode ter o seu.
+      await http
+        .post('/api/products')
+        .set('x-tenant-host', NEIGHBOR_HOST)
+        .set('Authorization', `Bearer ${neighborToken}`)
+        .send({
+          name: 'Rosa da Vizinha',
+          slug: 'rosa-teste',
+          shortDescription: 'Resumo suficientemente longo.',
+          description: 'Descrição suficientemente longa do produto.',
+          category: 'romance',
+          price: 9000,
+          images: ['/img.png'],
+          stock: 1,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+
+      // Cada loja resolve o slug para o SEU produto.
+      const home = await http.get('/api/products/rosa-teste').expect(200);
+      expect(home.body.product.name).toBe('Rosa Teste');
+
+      const neighbor = await http
+        .get('/api/products/rosa-teste')
+        .set('x-tenant-host', NEIGHBOR_HOST)
+        .expect(200);
+      expect(neighbor.body.product.name).toBe('Rosa da Vizinha');
     });
   });
 });

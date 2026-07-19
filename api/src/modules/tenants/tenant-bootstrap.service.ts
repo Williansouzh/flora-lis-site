@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import * as bcrypt from 'bcryptjs';
 import { Connection, Model } from 'mongoose';
 import { Tenant, TenantDocument } from './schemas/tenant.schema';
 
@@ -52,6 +53,7 @@ export class TenantBootstrapService implements OnApplicationBootstrap {
     const defaultTenant = await this.ensureDefaultTenant();
     await this.stampLegacyDocuments(defaultTenant);
     await this.dropLegacyIndexes();
+    await this.ensureSuperadmin(defaultTenant);
   }
 
   private async ensureDefaultTenant(): Promise<TenantDocument> {
@@ -77,6 +79,35 @@ export class TenantBootstrapService implements OnApplicationBootstrap {
       this.logger.log(
         `Migração multi-tenant: ${stamped} documentos legados atribuídos à loja "${tenant.slug}".`,
       );
+    }
+  }
+
+  /**
+   * Cria/atualiza o superadmin da plataforma a partir de SUPERADMIN_EMAIL e
+   * SUPERADMIN_PASSWORD. O usuário vive no tenant padrão, mas o papel
+   * `superadmin` autoriza a gestão de todas as lojas.
+   */
+  private async ensureSuperadmin(tenant: TenantDocument): Promise<void> {
+    const email = this.config.get<string>('superadminEmail')?.toLowerCase().trim();
+    const password = this.config.get<string>('superadminPassword');
+    if (!email || !password) return;
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    const res = await this.connection.collection('adminusers').updateOne(
+      { tenantId: tenant._id, email },
+      {
+        $set: { passwordHash, role: 'superadmin' },
+        $setOnInsert: {
+          name: 'Plataforma',
+          email,
+          tenantId: tenant._id,
+          createdAt: new Date(),
+        },
+      },
+      { upsert: true },
+    );
+    if (res.upsertedCount > 0) {
+      this.logger.log(`Superadmin criado: ${email}`);
     }
   }
 

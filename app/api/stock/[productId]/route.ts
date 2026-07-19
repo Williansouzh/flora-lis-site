@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import { apiFetch, ApiError } from '@/lib/api/client'
-import { requireAdminSession } from '@/lib/services/auth.service'
+import { apiFetch } from '@/lib/api/client'
+import { readJson, withAdminSession } from '@/lib/api/route-helpers'
 
 /**
  * BFF de estoque (admin). Encaminha as operações para a API NestJS com o token
@@ -8,30 +8,14 @@ import { requireAdminSession } from '@/lib/services/auth.service'
  *   GET  → histórico de movimentações do produto
  *   POST → { action: 'restock' | 'adjust' | 'loss', quantity?/delta?, note? }
  */
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ productId: string }> },
-) {
-  const session = await requireAdminSession()
-  if (!session) {
-    return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
-  }
-  const { productId } = await params
-  try {
-    const [movements, lots] = await Promise.all([
-      apiFetch<{ movements: unknown[] }>(`/stock/${productId}/movements`, {
-        auth: 'admin',
-      }),
-      apiFetch<{ lots: unknown[] }>(`/stock/${productId}/lots`, { auth: 'admin' }),
-    ])
-    return NextResponse.json({ ...movements, ...lots })
-  } catch (error) {
-    if (error instanceof ApiError) {
-      return NextResponse.json({ error: error.message }, { status: error.status })
-    }
-    return NextResponse.json({ error: 'Erro ao buscar movimentações.' }, { status: 500 })
-  }
-}
+export const GET = withAdminSession<{ productId: string }>(async ({ context }) => {
+  const { productId } = await context.params
+  const [movements, lots] = await Promise.all([
+    apiFetch<{ movements: unknown[] }>(`/stock/${productId}/movements`, { auth: 'admin' }),
+    apiFetch<{ lots: unknown[] }>(`/stock/${productId}/lots`, { auth: 'admin' }),
+  ])
+  return { ...movements, ...lots }
+})
 
 const ACTION_PATH: Record<string, string> = {
   restock: 'restock',
@@ -39,28 +23,15 @@ const ACTION_PATH: Record<string, string> = {
   loss: 'loss',
 }
 
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ productId: string }> },
-) {
-  const session = await requireAdminSession()
-  if (!session) {
-    return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
-  }
-  const { productId } = await params
-
-  let body: {
+export const POST = withAdminSession<{ productId: string }>(async ({ request, context }) => {
+  const { productId } = await context.params
+  const body = (await readJson(request)) as {
     action?: string
     quantity?: number
     delta?: number
     note?: string
     expiresAt?: string
     cost?: number
-  }
-  try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ error: 'Corpo inválido.' }, { status: 400 })
   }
 
   const path = body.action ? ACTION_PATH[body.action] : undefined
@@ -80,20 +51,10 @@ export async function POST(
           }
         : { quantity: body.quantity, note: body.note }
 
-  try {
-    const data = await apiFetch(`/stock/${productId}/${path}`, {
-      method: 'POST',
-      body: payload,
-      auth: 'admin',
-    })
-    return NextResponse.json(data, { status: 201 })
-  } catch (error) {
-    if (error instanceof ApiError) {
-      return NextResponse.json(
-        { error: error.message, issues: error.issues },
-        { status: error.status },
-      )
-    }
-    return NextResponse.json({ error: 'Erro ao atualizar estoque.' }, { status: 500 })
-  }
-}
+  const data = await apiFetch(`/stock/${productId}/${path}`, {
+    method: 'POST',
+    body: payload,
+    auth: 'admin',
+  })
+  return NextResponse.json(data, { status: 201 })
+})

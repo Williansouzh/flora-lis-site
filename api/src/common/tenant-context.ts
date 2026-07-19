@@ -28,6 +28,32 @@ export class TenantContextMissingError extends Error {
 
 const storage = new AsyncLocalStorage<TenantStore>();
 
+/**
+ * Documento de tenant mínimo (evita acoplar ao schema do Mongoose aqui).
+ * `id` é opcional porque o virtual do Mongoose é tipado assim — num documento
+ * hidratado ele sempre existe em runtime.
+ */
+interface TenantLike {
+  id?: unknown;
+  slug: string;
+  name: string;
+  plan: string;
+}
+
+/**
+ * Monta o `TenantStore` a partir de um documento de tenant. Centraliza o
+ * `id as string` e a ordem dos campos que antes se repetiam em cada
+ * `runWithTenant({ ... })` espalhado por crons, webhooks e signup.
+ */
+export function tenantStoreOf(tenant: TenantLike): TenantStore {
+  return {
+    tenantId: String(tenant.id),
+    slug: tenant.slug,
+    name: tenant.name,
+    plan: tenant.plan,
+  };
+}
+
 export function runWithTenant<T>(store: TenantStore, fn: () => T): T {
   return storage.run(store, fn);
 }

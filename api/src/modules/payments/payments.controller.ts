@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from 'src/common/decorators/public.decorator';
-import { runWithTenant } from 'src/common/tenant-context';
+import { runWithTenant, tenantStoreOf } from 'src/common/tenant-context';
 import { SettingsService } from '../settings/settings.service';
 import { OrdersService } from '../orders/orders.service';
 import { TenantsService } from '../tenants/tenants.service';
@@ -64,15 +64,7 @@ export class PaymentsController {
       return { ok: true };
     }
 
-    await runWithTenant(
-      {
-        tenantId: tenant.id as string,
-        slug: tenant.slug,
-        name: tenant.name,
-        plan: tenant.plan,
-      },
-      () => this.processPayment(paymentId),
-    );
+    await runWithTenant(tenantStoreOf(tenant), () => this.processPayment(paymentId));
 
     return { ok: true };
   }

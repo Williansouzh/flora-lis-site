@@ -7,6 +7,7 @@ import { ApiSettingsRepository } from './settings.repository.api'
 import { ApiCouponRepository } from './coupon.repository.api'
 import { ApiTenantRepository } from './tenant.repository.api'
 import { ApiDeliveryZoneRepository } from './delivery-zone.repository.api'
+import { ApiTeamRepository } from './team.repository.api'
 import type {
   IEventRepository,
   IOrderRepository,
@@ -33,3 +34,4 @@ export const settingsRepository = new ApiSettingsRepository()
 export const couponRepository = new ApiCouponRepository()
 export const tenantRepository = new ApiTenantRepository()
 export const deliveryZoneRepository = new ApiDeliveryZoneRepository()
+export const teamRepository = new ApiTeamRepository()

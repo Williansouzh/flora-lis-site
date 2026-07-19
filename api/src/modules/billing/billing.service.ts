@@ -38,6 +38,15 @@ export class BillingService {
     this.frontendUrl = config.get<string>('frontendUrl') ?? '';
   }
 
+  /** Tabela pública de planos para a landing de vendas. */
+  getPublicPlans() {
+    return {
+      proPlanPrice: this.proPlanPrice,
+      plans: PLAN_LIMITS,
+      labels: PLAN_LABELS,
+    };
+  }
+
   /** Situação do plano da loja atual, para a página "Plano" do painel. */
   async getStatus() {
     const tenant = await this.requireTenant();
@@ -96,6 +105,46 @@ export class BillingService {
 
     await this.tenants.update(tenant.id as string, { mpPreapprovalId: data.id });
     return { checkoutUrl: data.init_point };
+  }
+
+  /**
+   * Cancela a assinatura no MP e rebaixa para o plano Grátis imediatamente.
+   * Lojas promovidas manualmente (sem preapproval) são geridas pela
+   * plataforma — o cancelamento self-service não se aplica.
+   */
+  async cancelSubscription(): Promise<void> {
+    const tenant = await this.requireTenant();
+    if (tenant.plan !== 'pro') {
+      throw new BadRequestException('Esta loja já está no plano Grátis.');
+    }
+    if (!tenant.mpPreapprovalId || !this.platformToken) {
+      throw new BadRequestException(
+        'Seu plano é gerenciado pela plataforma — fale com o suporte para alterá-lo.',
+      );
+    }
+
+    const res = await fetch(`${this.baseUrl}/preapproval/${tenant.mpPreapprovalId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${this.platformToken}`,
+      },
+      body: JSON.stringify({ status: 'cancelled' }),
+    });
+    const data = (await res.json().catch(() => ({}))) as MpPreapproval & {
+      message?: string;
+    };
+
+    // 404/já cancelada no MP: o estado local é a única coisa a corrigir.
+    if (!res.ok && res.status !== 404 && data.status !== 'cancelled') {
+      this.logger.error(`MP cancel preapproval ${tenant.mpPreapprovalId} falhou`, data);
+      throw new BadRequestException(
+        data.message ?? 'Não foi possível cancelar agora. Tente novamente.',
+      );
+    }
+
+    await this.tenants.setPlan(tenant.id as string, 'free', null);
+    this.logger.log(`Loja "${tenant.slug}" cancelou a assinatura Profissional.`);
   }
 
   /**

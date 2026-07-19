@@ -1,13 +1,19 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { orderRepository } from '@/lib/repositories'
-import { getPixInfo } from '@/lib/services/pix.service'
+import {
+  orderRepository,
+  settingsRepository,
+  tenantRepository,
+} from '@/lib/repositories'
+import { STORE_NAME } from '@/lib/constants'
 import { OrderConfirmation } from '@/components/checkout/order-confirmation'
 
 export const metadata: Metadata = {
   title: 'Pedido confirmado',
   robots: { index: false },
 }
+
+export const dynamic = 'force-dynamic'
 
 export default async function CheckoutSuccessPage({
   params,
@@ -27,5 +33,21 @@ export default async function CheckoutSuccessPage({
     notFound()
   }
 
-  return <OrderConfirmation order={order} pix={getPixInfo()} />
+  // Dados de pagamento/contato DA LOJA (multi-tenant).
+  const [settings, store] = await Promise.all([
+    settingsRepository.get().catch(() => null),
+    tenantRepository.current().catch(() => null),
+  ])
+
+  return (
+    <OrderConfirmation
+      order={order}
+      store={{
+        storeName: store?.name ?? STORE_NAME,
+        whatsappNumber: settings?.whatsappNumber,
+        pixKey: settings?.pixKey,
+        pixReceiverName: settings?.pixReceiverName,
+      }}
+    />
+  )
 }

@@ -1,4 +1,8 @@
-import type { StoreTheme } from '@/types/settings'
+import {
+  CORNER_STYLE_RADIUS,
+  FONT_PRESET_VARS,
+  type StoreTheme,
+} from '@/types/settings'
 import { darken, isHexColor, lighten } from '@/lib/utils/color'
 
 /**
@@ -32,6 +36,23 @@ export function StoreThemeStyle({ theme }: { theme?: StoreTheme }) {
       `--accent:${accent}`,
       `--ring:${accent}`,
     )
+  }
+
+  // Tipografia: o par escolhido troca as fontes ativas do design system.
+  if (theme.fontPreset && theme.fontPreset !== 'romantico') {
+    const pair = FONT_PRESET_VARS[theme.fontPreset]
+    if (pair) {
+      vars.push(
+        `--font-heading-active:${pair.heading}, Georgia, serif`,
+        `--font-sans-active:${pair.body}, system-ui, sans-serif`,
+      )
+    }
+  }
+
+  // Cantos: um único token controla botões, cards e inputs.
+  if (theme.cornerStyle && theme.cornerStyle !== 'romantico') {
+    const radius = CORNER_STYLE_RADIUS[theme.cornerStyle]
+    if (radius) vars.push(`--radius:${radius}`)
   }
 
   if (isHexColor(theme.backgroundColor)) {
