@@ -218,6 +218,16 @@ jobs:
             mkdir -p nginx certbot/conf certbot/www
             [ -f nginx/app.conf ] || cp nginx/app.http.conf nginx/app.conf
 
+            # Libera espaço ANTES do pull: remove TODAS as imagens que não
+            # estão em uso por containers rodando (`-a`, não só as órfãs).
+            # Cada deploy traz layers 100% novos (cache-bust por commit), então
+            # sem isso as imagens antigas acumulam até encher o disco — foi a
+            # causa de um deploy morrer com "no space left on device".
+            # As imagens dos containers ATUAIS ficam intactas: se o pull
+            # falhar, o site continua no ar com a versão anterior.
+            docker image prune -af
+            docker builder prune -af || true
+
             # Puxa exatamente as imagens que o compose vai usar (mesmo comportamento do comando manual).
             docker compose -f docker-compose.prod.yml \
               --env-file .env --env-file .image-tags \
@@ -228,5 +238,7 @@ jobs:
               --env-file .env --env-file .image-tags \
               up -d --remove-orphans --force-recreate
 
-            # Remove camadas órfãs para não encher o disco.
-            docker image prune -f
+            # Reclama o espaço das imagens da versão anterior (já fora de uso
+            # após o up). Volumes NUNCA são tocados pelo image prune — os dados
+            # do Mongo ficam intactos.
+            docker image prune -af
