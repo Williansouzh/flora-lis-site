@@ -9,16 +9,29 @@
 x-auth-secret: &auth-secret ${AUTH_SECRET:-flora-lis-docker-dev-secret-0123456789abc}
 
 services:
+  # Replica set de um nó, igual à produção. É o que habilita transação
+  # multi-documento no checkout — e dev precisa rodar o MESMO caminho de
+  # código, senão a transação só é exercitada em produção.
   mongo:
     image: mongo:7
     restart: unless-stopped
+    command: ['--replSet', 'rs0', '--bind_ip_all']
     volumes:
       - mongo-data:/data/db
+    # O healthcheck também inicializa o replica set na primeira subida.
     healthcheck:
-      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping')"]
+      test:
+        [
+          'CMD',
+          'mongosh',
+          '--quiet',
+          '--eval',
+          "try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}).ok }",
+        ]
       interval: 10s
-      timeout: 5s
-      retries: 5
+      timeout: 10s
+      retries: 10
+      start_period: 20s
 
   api:
     build: ./api
