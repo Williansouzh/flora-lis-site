@@ -39,9 +39,23 @@ quebra), mas sem atomicidade real.
 
 ## 2. Backup
 
-Automático: o serviço `backup` sobe junto com a stack e faz `mongodump --oplog`
-a cada `BACKUP_INTERVAL_HOURS` (default 6h) no volume `backups-data`. O serviço
-`backup-sync` copia para o S3 a cada hora.
+Automático: o deploy sobe os serviços de backup num **segundo passo**, depois
+da aplicação. Eles fazem `mongodump --oplog` a cada `BACKUP_INTERVAL_HOURS`
+(default 6h) no volume `backups-data`, e o `backup-sync` copia para o S3 a cada
+hora.
+
+Ficam no profile `backup` de propósito: `compose pull` e `up` abortam por
+inteiro quando UMA imagem não resolve, e uma tag errada num sidecar de backup
+já impediu a subida do site. Fora do `up` padrão, isso não pode se repetir — se
+o backup falhar, o deploy segue e o CI emite um aviso.
+
+```bash
+# Subir/reiniciar manualmente
+docker compose -f docker-compose.prod.yml --profile backup up -d
+
+# Conferir que estão de pé (o `ps` padrão NÃO os mostra)
+docker compose -f docker-compose.prod.yml --profile backup ps
+```
 
 > **Defina `BACKUP_S3_BUCKET` no `.env`.** Sem ele o backup existe apenas nesta
 > instância e desaparece junto com ela — que é exatamente o cenário do qual o

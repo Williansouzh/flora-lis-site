@@ -50,7 +50,7 @@
 #                      site ainda roda em HTTP puro (senão o navegador descarta
 #                      o cookie Secure e o login entra em loop).
 #
-#   — Backup (o serviço `backup` sobe junto com a stack) —
+#   — Backup (profile `backup`; o deploy sobe num segundo passo) —
 #   BACKUP_INTERVAL_HOURS  intervalo entre dumps (default: 6)
 #   BACKUP_KEEP            quantos dumps manter no volume local (default: 28)
 #   BACKUP_S3_BUCKET       bucket para a cópia externa. SEM ELE o backup existe
@@ -225,6 +225,12 @@ services:
   backup:
     image: mongo:7
     restart: unless-stopped
+    # Profile `backup`: sai do `up` padrão e passa a subir num segundo comando,
+    # DEPOIS da aplicação. Não é para tornar o backup opcional — o deploy
+    # continua ligando os dois. É para desacoplar a falha: `compose pull` e
+    # `up` abortam por inteiro quando UMA imagem não resolve, e foi assim que
+    # uma tag errada num sidecar de backup impediu a subida do site.
+    profiles: ['backup']
     depends_on:
       mongo:
         condition: service_healthy
@@ -264,6 +270,7 @@ services:
     # seja, uma imagem auxiliar de backup impedia o deploy da aplicação.
     image: amazon/aws-cli:2.31.0
     restart: unless-stopped
+    profiles: ['backup']
     depends_on:
       - backup
     volumes:
