@@ -9,6 +9,7 @@ import {
   PlatformSteps,
 } from '@/components/platform/platform-sections'
 import { DashboardPreview } from '@/components/platform/dashboard-preview'
+import { PLATFORM_BASE } from '@/lib/platform-host'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,7 +41,7 @@ export default async function PlatformHomePage() {
 
           <div className="flex flex-wrap gap-4">
             <Link
-              href="/cadastro"
+              href={`${PLATFORM_BASE}/cadastro`}
               style={{ '--fill': 'var(--vinho-escuro)' } as React.CSSProperties}
               className="btn-fill group inline-flex items-center gap-3 bg-vinho px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-primary-foreground transition-colors duration-500 ease-editorial"
             >
@@ -51,7 +52,7 @@ export default async function PlatformHomePage() {
               />
             </Link>
             <Link
-              href="/precos"
+              href={`${PLATFORM_BASE}/precos`}
               className="inline-flex items-center px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-texto ring-1 ring-inset ring-border transition-colors duration-500 ease-editorial hover:text-vinho hover:ring-vinho"
             >
               Ver planos

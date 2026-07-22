@@ -101,7 +101,48 @@ script à mão e leia a saída.
 
 ---
 
-## 4. Cobrança: inadimplência e teste gratuito
+## 4. Virada da raiz para o site do SaaS
+
+Por padrão a raiz do domínio continua servindo a **loja** — exatamente como
+antes. O site de vendas fica em `/plataforma`. Nada muda no deploy.
+
+Ligar a virada troca o endereço público da loja que ocupa a raiz: ela passa a
+atender em `{DEFAULT_TENANT_SLUG}.{PLATFORM_DOMAIN}`, e todo caminho antigo
+(`/produtos`, `/eventos`…) devolve 301 para lá.
+
+> **Sem DNS wildcard resolvendo e certificado emitido, a loja sai do ar.**
+> A raiz deixa de servi-la e o subdomínio ainda não responde.
+
+### Ordem correta
+
+```bash
+# 1. Wildcard no DNS: *.SEU_DOMINIO → IP do servidor. Confirme ANTES:
+getent ahostsv4 "flora-lis.$PLATFORM_DOMAIN"   # precisa devolver o IP
+
+# 2. Certificado que cubra o wildcard
+DOMAIN=$PLATFORM_DOMAIN WILDCARD=1 bash nginx/init-letsencrypt.sh
+
+# 3. Só então ligue a flag
+echo 'PLATFORM_ROOT_ENABLED=true' >> .env
+docker compose -f docker-compose.prod.yml up -d web
+```
+
+### Como verificar
+
+```bash
+curl -sI https://$PLATFORM_DOMAIN/            # 200, site do SaaS
+curl -sI https://$PLATFORM_DOMAIN/produtos    # 301 para o subdomínio
+curl -sI https://flora-lis.$PLATFORM_DOMAIN/  # 200, vitrine da loja
+```
+
+### Rollback
+
+`PLATFORM_ROOT_ENABLED=false` no `.env` + restart do `web`. Volta ao estado
+anterior sem deploy de código e sem migração de dados.
+
+---
+
+## 5. Cobrança: inadimplência e teste gratuito
 
 Rodam sozinhos, uma vez por dia às 9h (`BillingDunningService`):
 
@@ -121,7 +162,7 @@ Para conceder ou estender manualmente, use o painel de plataforma
 
 ---
 
-## 5. Auditoria
+## 6. Auditoria
 
 `/admin/auditoria` (só o dono da loja). Registra alterações de chave Pix,
 gateway de pagamento, status de pedido, equipe, plano e domínio. Guarda **que**
@@ -130,7 +171,7 @@ vazar credencial. Retenção de 1 ano por índice TTL.
 
 ---
 
-## 6. Erros em produção
+## 7. Erros em produção
 
 Sentry recebe todo erro 5xx com a tag `tenant` (slug da loja) e `tenant_plan`.
 Filtre por `tenant:nome-da-loja` para separar bug geral de configuração de uma

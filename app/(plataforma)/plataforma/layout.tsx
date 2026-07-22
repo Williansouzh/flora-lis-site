@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { PlatformFooter } from '@/components/platform/platform-footer'
 import { PlatformHeader } from '@/components/platform/platform-header'
+import { PLATFORM_BASE } from '@/lib/platform-host'
 
 /**
  * Site de vendas do SaaS. Layout DELIBERADAMENTE separado do `(site)`:
@@ -33,7 +34,7 @@ export default function PlatformLayout({ children }: { children: ReactNode }) {
       >
         Ir para o conteúdo
       </a>
-      <PlatformHeader />
+      <PlatformHeader base={PLATFORM_BASE} />
       <main id="conteudo" className="flex-1 pt-24">
         {children}
       </main>

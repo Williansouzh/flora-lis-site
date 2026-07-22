@@ -7,7 +7,7 @@ import {
   PackageCheck,
   Truck,
 } from 'lucide-react'
-import { PLATFORM_DOMAIN } from '@/lib/platform-host'
+import { PLATFORM_BASE, PLATFORM_DOMAIN } from '@/lib/platform-host'
 import { PricingCards } from '@/components/site/pricing-cards'
 
 /*
@@ -229,7 +229,7 @@ export function PlatformCta() {
           está no ar com o seu endereço.
         </p>
         <Link
-          href="/cadastro"
+          href={`${PLATFORM_BASE}/cadastro`}
           style={{ '--fill': 'var(--vinho)' } as React.CSSProperties}
           className="btn-fill mt-10 bg-creme px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-tinta transition-colors duration-500 ease-editorial hover:text-creme"
         >
