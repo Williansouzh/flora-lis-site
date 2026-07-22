@@ -28,6 +28,16 @@ export function SettingsManager({ initial }: { initial: AdminAppSettings }) {
   )
   const settings = data?.settings ?? initial
 
+  /*
+   * Catálogo para o seletor do arranjo do dia. Só produtos ATIVOS: destacar
+   * algo fora do ar deixaria a seção invisível no site sem explicação.
+   */
+  const { data: catalog } = useSWR<{ products: { id: string; name: string; stock: number }[] }>(
+    '/api/products?onlyActive=true',
+    fetcher,
+  )
+  const products = catalog?.products
+
   const [priceInput, setPriceInput] = useState(
     (settings.giftCardPrice / 100).toFixed(2),
   )
@@ -43,6 +53,7 @@ export function SettingsManager({ initial }: { initial: AdminAppSettings }) {
   const [pixReceiverName, setPixReceiverName] = useState(settings.pixReceiverName ?? '')
   const [pixCity, setPixCity] = useState(settings.pixCity ?? '')
   const [whatsappNumber, setWhatsappNumber] = useState(settings.whatsappNumber ?? '')
+  const [dailyPick, setDailyPick] = useState(settings.dailyPickProductId ?? '')
   const [deliveryCutoff, setDeliveryCutoff] = useState(
     String(settings.deliveryTimeCutoffHour ?? 16),
   )
@@ -85,6 +96,7 @@ export function SettingsManager({ initial }: { initial: AdminAppSettings }) {
           pixCity,
           whatsappNumber,
           deliveryTimeCutoffHour,
+          dailyPickProductId: dailyPick,
         }),
       })
       if (!res.ok) {
@@ -173,6 +185,36 @@ export function SettingsManager({ initial }: { initial: AdminAppSettings }) {
               onChange={(e) => { setDeliveryCutoff(e.target.value); markChanged() }}
               className="w-24"
             />
+          </div>
+
+          <div>
+            <Label htmlFor="daily-pick">Arranjo do dia</Label>
+            <p className="mb-2 text-xs text-texto-suave">
+              Destacado no topo do site com uma contagem regressiva até a hora
+              de corte acima. Escolha manual: o rótulo promete curadoria, então
+              nada é sorteado automaticamente. Sem produto escolhido, a seção
+              não aparece.
+            </p>
+            <NativeSelect
+              id="daily-pick"
+              value={dailyPick}
+              onChange={(e) => { setDailyPick(e.target.value); markChanged() }}
+              className="max-w-md"
+            >
+              <option value="">Nenhum (ocultar a seção)</option>
+              {(products ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                  {p.stock <= 0 ? ' — esgotado' : ''}
+                </option>
+              ))}
+            </NativeSelect>
+            {dailyPick && !products?.some((p) => p.id === dailyPick) && (
+              <p className="mt-2 text-xs text-destructive">
+                O produto selecionado não está mais ativo — a seção está oculta
+                no site.
+              </p>
+            )}
           </div>
         </section>
 

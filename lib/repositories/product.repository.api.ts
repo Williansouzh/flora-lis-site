@@ -2,18 +2,25 @@ import type { Product, ProductInput } from '@/types/product'
 import { apiFetch, ApiError } from '@/lib/api/client'
 import type {
   AdminProductsQuery,
+  DailyPickResponse,
   IProductRepository,
   PaginatedProductsResult,
   ProductFilter,
 } from './types'
 
-export type { AdminProductsQuery, PaginatedProductsResult } from './types'
+export type { AdminProductsQuery, DailyPickResponse, PaginatedProductsResult } from './types'
+
 
 /**
  * Implementação do ProductRepository sobre a API NestJS. As operações de
  * escrita encaminham o token de admin (cookie httpOnly) como Bearer.
  */
 export class ApiProductRepository implements IProductRepository {
+  /** Arranjo do dia da vitrine (rota pública). */
+  dailyPick(): Promise<DailyPickResponse> {
+    return apiFetch<DailyPickResponse>('/daily-pick')
+  }
+
   async findAll(filter: ProductFilter = {}): Promise<Product[]> {
     const { products } = await apiFetch<{ products: Product[] }>('/products', {
       query: {

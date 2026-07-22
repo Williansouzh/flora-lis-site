@@ -138,6 +138,7 @@ export class SettingsService {
     if (dto.pixCity !== undefined) patch.pixCity = dto.pixCity.trim();
     if (dto.whatsappNumber !== undefined) patch.whatsappNumber = dto.whatsappNumber;
     if (dto.deliveryTimeCutoffHour !== undefined) patch.deliveryTimeCutoffHour = dto.deliveryTimeCutoffHour;
+    if (dto.dailyPickProductId !== undefined) patch.dailyPickProductId = dto.dailyPickProductId.trim();
 
     // Tema: merge por campo (dot notation) — atualizar só a cor primária não
     // apaga o restante da identidade visual.

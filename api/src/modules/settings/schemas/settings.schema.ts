@@ -96,6 +96,7 @@ const StoreThemeSchema = SchemaFactory.createForClass(StoreTheme);
 /** Seções da home que a loja pode ligar/desligar e reordenar. */
 export const HOME_SECTION_KEYS = [
   'hero',
+  'dailyPick',
   'manifesto',
   'collections',
   'stats',
@@ -167,6 +168,17 @@ export class Settings {
   /** Hora limite para aceitar entrega no mesmo dia (0–23). Padrão 16h. */
   @Prop({ min: 0, max: 23, default: 16 })
   deliveryTimeCutoffHour: number;
+
+  /**
+   * Produto em destaque como "arranjo do dia". Vazio = a seção não aparece.
+   *
+   * A escolha é MANUAL de propósito. Rodar um destaque automático faria o site
+   * anunciar "arranjo do dia" para algo que ninguém escolheu — o rótulo promete
+   * curadoria, e entregar sorteio no lugar dela é o mesmo tipo de mentira que
+   * um número de prova social inventado.
+   */
+  @Prop({ default: '' })
+  dailyPickProductId: string;
 
   /** Identidade visual da loja (cores, logo, hero). */
   @Prop({ type: StoreThemeSchema, default: () => ({}) })

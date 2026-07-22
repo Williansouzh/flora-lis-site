@@ -986,4 +986,105 @@ describe('Flora & Lis API (e2e)', () => {
       expect(stats.body.rating.average).toBe(0);
     });
   });
+
+  /*
+   * Arranjo do dia. O que os testes protegem é a HONESTIDADE do prazo: o
+   * relógio precisa apontar para o mesmo horário de corte que decide se dá
+   * tempo de entregar hoje, e a seção precisa sumir quando não há mais nada a
+   * prometer — em vez de reiniciar sozinha.
+   */
+  describe('arranjo do dia', () => {
+    let settingsModel: Model<any>;
+    let produtoId: string;
+    let comTenant: <T>(fn: () => Promise<T>) => Promise<T>;
+
+    /*
+     * Escrita direta no model exige contexto de tenant (o plugin falha alto sem
+     * ele, de propósito). As requests HTTP não precisam — ali o middleware
+     * resolve a loja pelo host.
+     */
+    const setCorte = (hora: number, pick?: string) =>
+      comTenant(async () => {
+        // `.exec()` com await DENTRO do contexto: a Query do Mongoose é
+        // preguiçosa, então devolvê-la para fora faria o middleware rodar já
+        // sem tenant no AsyncLocalStorage.
+        await settingsModel
+          .updateOne(
+            {},
+            {
+              $set: {
+                deliveryTimeCutoffHour: hora,
+                ...(pick !== undefined ? { dailyPickProductId: pick } : {}),
+              },
+            },
+            { upsert: true },
+          )
+          .exec();
+      });
+
+    beforeAll(async () => {
+      settingsModel = app.get<Model<any>>(getModelToken('Settings'));
+      const tenantModel = app.get<Model<any>>(getModelToken('Tenant'));
+      const { runWithTenant } = await import('../src/common/tenant-context');
+      const tenant = await tenantModel.findOne({ slug: 'flora-lis' }).exec();
+      const store = {
+        tenantId: String(tenant._id),
+        slug: tenant.slug as string,
+        name: tenant.name as string,
+        plan: tenant.plan as string,
+      };
+      comTenant = (fn) => runWithTenant(store, fn);
+
+      const res = await http.get('/api/products').expect(200);
+      produtoId = res.body.products[0].id;
+    });
+
+    afterAll(async () => {
+      await setCorte(16, '');
+    });
+
+    it('sem produto escolhido, não há arranjo do dia', async () => {
+      await setCorte(23, '');
+      const res = await http.get('/api/daily-pick').expect(200);
+      expect(res.body.product).toBeNull();
+      expect(res.body.availableUntil).toBeNull();
+    });
+
+    it('com produto e prazo em aberto, devolve o produto e um instante ABSOLUTO', async () => {
+      await setCorte(23, produtoId);
+      const res = await http.get('/api/daily-pick').expect(200);
+
+      expect(res.body.product?.id).toBe(produtoId);
+      // ISO com fuso: o cliente conta até um instante, não até "23h" no
+      // relógio dele.
+      const prazo = new Date(res.body.availableUntil);
+      expect(Number.isNaN(prazo.getTime())).toBe(false);
+      expect(prazo.getTime()).toBeGreaterThan(Date.now());
+    });
+
+    it('passado o horário de corte, a seção some (não reinicia)', async () => {
+      // 0h já passou em qualquer momento do dia depois da meia-noite.
+      await setCorte(0, produtoId);
+      const res = await http.get('/api/daily-pick').expect(200);
+      expect(res.body.product).toBeNull();
+    });
+
+    it('produto inativo não vira arranjo do dia', async () => {
+      await setCorte(23, produtoId);
+      await http
+        .put(`/api/products/${produtoId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ isActive: false })
+        .expect(200);
+
+      const res = await http.get('/api/daily-pick').expect(200);
+      expect(res.body.product).toBeNull();
+
+      await http
+        .put(`/api/products/${produtoId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ isActive: true })
+        .expect(200);
+    });
+  });
 });

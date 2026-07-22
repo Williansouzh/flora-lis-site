@@ -33,6 +33,12 @@ export interface AdminProductsQuery {
   search?: string
 }
 
+/** Arranjo do dia + prazo ABSOLUTO para pedir (null quando não há). */
+export interface DailyPickResponse {
+  product: Product | null
+  availableUntil: string | null
+}
+
 export interface IProductRepository {
   findAll(filter?: ProductFilter): Promise<Product[]>
   findAllPaginated(filter?: ProductFilter): Promise<PaginatedProductsResult>
@@ -43,6 +49,8 @@ export interface IProductRepository {
     query?: AdminProductsQuery,
   ): Promise<PaginatedProductsResult>
   findBySlug(slug: string): Promise<Product | null>
+  /** Arranjo do dia da vitrine + prazo absoluto (rota pública). */
+  dailyPick(): Promise<DailyPickResponse>
   create(input: ProductInput): Promise<Product>
   update(id: string, input: Partial<ProductInput>): Promise<Product | null>
   delete(id: string): Promise<boolean>

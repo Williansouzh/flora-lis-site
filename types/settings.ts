@@ -108,6 +108,7 @@ export interface StoreTheme {
  */
 export const HOME_SECTION_KEYS = [
   'hero',
+  'dailyPick',
   'manifesto',
   'collections',
   'stats',
@@ -122,6 +123,7 @@ export type HomeSectionKey = (typeof HOME_SECTION_KEYS)[number]
 
 export const HOME_SECTION_LABELS: Record<HomeSectionKey, string> = {
   hero: 'Banner principal',
+  dailyPick: 'Arranjo do dia',
   manifesto: 'Frase de marca',
   collections: 'Coleções',
   stats: 'Números da loja',
@@ -176,6 +178,8 @@ export interface AppSettings {
   pixCity?: string
   whatsappNumber?: string
   deliveryTimeCutoffHour?: number
+  /** Produto destacado como "arranjo do dia" (vazio = seção oculta). */
+  dailyPickProductId?: string
   theme?: StoreTheme
   homeSections?: HomeSection[]
 }
