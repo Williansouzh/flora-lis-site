@@ -16,42 +16,64 @@ import { PricingCards } from '@/components/site/pricing-cards'
  * páginas garante que uma delas fique desatualizada.
  */
 
+/*
+ * Cada item responde "e daí?" — o benefício para a floricultura, não a
+ * funcionalidade. "Código copia e cola em todo pedido" descreve o software;
+ * "seu cliente paga em segundos e o dinheiro cai na SUA conta" descreve o que
+ * muda na vida de quem vende flor.
+ */
 const FEATURES = [
   {
     icon: Palette,
-    title: 'Com a sua marca',
+    title: 'A loja é sua, não nossa',
     description:
-      'Cores, logo, banner e seções da home configuráveis — a loja fica com a sua identidade, não com a nossa.',
+      'Suas cores, seu logo, seu endereço. O cliente vê a sua floricultura — em nenhum canto aparece que é uma plataforma.',
   },
   {
     icon: CreditCard,
-    title: 'Receba por Pix',
+    title: 'O dinheiro cai na sua conta',
     description:
-      'Código copia e cola em todo pedido. No plano Profissional, o Mercado Pago confirma o pagamento sozinho.',
+      'O Pix é gerado com a SUA chave. Não passa por nós, não fica retido, não tem repasse em 30 dias.',
   },
   {
     icon: Truck,
-    title: 'Entregas por CEP',
+    title: 'Pare de combinar frete no WhatsApp',
     description:
-      'Zonas de entrega com valor por região e hora de corte para o mesmo dia.',
+      'Cada bairro com o seu valor e a hora limite para entregar hoje. O cliente já vê quanto custa antes de perguntar.',
   },
   {
     icon: PackageCheck,
-    title: 'Estoque com validade',
+    title: 'Enxergue a flor antes de ela murchar',
     description:
-      'Controle por lote com aviso de vencimento — flor parada é prejuízo que você enxerga antes.',
+      'Controle por lote com aviso de vencimento. Flor parada vira prejuízo que você descobre a tempo de promover.',
   },
   {
     icon: CalendarCheck,
-    title: 'Eventos e workshops',
+    title: 'Encha suas oficinas',
     description:
-      'Publique oficinas e datas especiais com inscrição pela própria loja.',
+      'Publique workshops e datas especiais com inscrição pela própria loja, sem planilha e sem lista no caderno.',
   },
   {
     icon: MessageCircle,
-    title: 'WhatsApp integrado',
+    title: 'O pedido chega escrito',
     description:
-      'Botão flutuante e link direto com o resumo do pedido já escrito.',
+      'Botão de WhatsApp com o resumo pronto. Acabou o vaivém de perguntar endereço, cartão e horário.',
+  },
+] as const
+
+/** Três passos do cadastro à primeira venda. */
+const STEPS = [
+  {
+    title: 'Crie sua loja',
+    description: 'Dois minutos, sem cartão de crédito e sem instalar nada.',
+  },
+  {
+    title: 'Monte a vitrine',
+    description: 'Suba as fotos, defina preços e as regiões que você entrega.',
+  },
+  {
+    title: 'Receba pedidos',
+    description: 'Pix na sua conta e o pedido inteiro no seu WhatsApp.',
   },
 ] as const
 
@@ -80,18 +102,62 @@ export function PlatformFeatures() {
       <h2 className="text-center font-heading text-[clamp(1.75rem,4vw,2.75rem)] font-light text-texto text-balance">
         Tudo o que uma floricultura precisa para vender online
       </h2>
-      <div className="mt-14 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3">
-        {FEATURES.map(({ icon: Icon, title, description }) => (
-          <div key={title} className="bg-background p-8">
-            <Icon className="size-5 text-dourado" strokeWidth={1.5} />
-            <h3 className="mt-4 font-heading text-xl font-light text-texto">
+      {/*
+        Espaçamento generoso em vez de divisórias de 1px: a grade de linhas
+        lia como tabela, não como curadoria.
+      */}
+      <div className="mt-16 grid gap-x-12 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+        {FEATURES.map(({ icon: Icon, title, description }, i) => (
+          <div key={title} className="group relative">
+            <span
+              aria-hidden
+              className="absolute -top-2 right-0 font-heading text-5xl italic leading-none text-vinho/10 transition-colors duration-500 ease-editorial group-hover:text-vinho/20"
+            >
+              0{i + 1}
+            </span>
+            <span className="relative inline-flex size-10 items-center justify-center bg-vinho/8 text-vinho transition-colors duration-500 ease-editorial group-hover:bg-vinho/15">
+              <Icon className="size-4" strokeWidth={1.5} />
+            </span>
+            <h3 className="relative mt-5 font-heading text-xl font-light text-texto">
               {title}
             </h3>
-            <p className="mt-2 text-sm leading-[1.8] text-muted-foreground">
+            <p className="relative mt-2 text-sm leading-[1.8] text-muted-foreground">
               {description}
             </p>
           </div>
         ))}
+      </div>
+    </section>
+  )
+}
+
+/** Três passos, do cadastro à primeira venda. */
+export function PlatformSteps() {
+  return (
+    <section className="bg-tinta py-24 text-creme md:py-28">
+      <div className="mx-auto max-w-7xl px-6 md:px-12">
+        <h2 className="text-center font-heading text-[clamp(1.75rem,4vw,2.75rem)] font-light text-creme text-balance">
+          Do cadastro à primeira venda
+        </h2>
+        <ol className="mt-16 grid gap-12 md:grid-cols-3">
+          {STEPS.map((step, i) => (
+            <li key={step.title}>
+              <span
+                aria-hidden
+                className="block h-px w-full bg-gradient-to-r from-dourado/70 to-transparent"
+              />
+              <p aria-hidden className="mt-8 font-heading text-5xl font-light italic text-dourado/60">
+                0{i + 1}
+              </p>
+              <h3 className="mt-4 font-heading text-[1.375rem] font-light text-creme">
+                {step.title}
+              </h3>
+              <p className="mt-3 text-xs leading-[1.8] text-creme/70">
+                {step.description}
+              </p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   )

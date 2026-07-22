@@ -67,7 +67,9 @@ export function PlatformFooter() {
 
       <div className="border-t border-creme/10">
         <p className="mx-auto max-w-7xl px-6 py-8 text-[0.625rem] text-creme/55 md:px-12">
-          © {year} Flora &amp; Lis. Feito para quem vive de flores.
+          {/* Expressão única: com texto JSX ao lado de `&amp;`, o espaço
+              entre {year} e o nome era descartado ("© 2026Flora & Lis"). */}
+          {`© ${year} Flora & Lis. Feito para quem vive de flores.`}
         </p>
       </div>
     </footer>

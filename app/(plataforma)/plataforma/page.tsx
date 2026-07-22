@@ -1,11 +1,14 @@
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
 import { tenantRepository } from '@/lib/repositories'
 import {
   PlatformCta,
+  PlatformFaq,
   PlatformFeatures,
   PlatformPlans,
+  PlatformSteps,
 } from '@/components/platform/platform-sections'
+import { DashboardPreview } from '@/components/platform/dashboard-preview'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,19 +26,19 @@ export default async function PlatformHomePage() {
   return (
     <div className="flex flex-col">
       <section className="border-b border-border bg-secondary">
-        <div className="mx-auto flex max-w-4xl flex-col items-center gap-8 px-6 py-28 text-center md:px-12 md:py-36">
+        <div className="mx-auto grid max-w-7xl items-center gap-16 px-6 py-24 md:px-12 md:py-28 lg:grid-cols-[1.1fr_1fr]">
+          <div className="flex flex-col gap-7">
           <span className="eyebrow text-vinho">Para floriculturas</span>
-          <h1 className="font-heading text-[clamp(2.5rem,6vw,4.5rem)] font-light text-texto text-balance">
+          <h1 className="font-heading text-[clamp(2.5rem,5.5vw,4rem)] font-light text-texto text-balance">
             Sua floricultura online,{' '}
             <em className="italic text-vinho">com a sua cara</em>
           </h1>
-          <p className="max-w-xl text-sm leading-[1.8] text-muted-foreground text-pretty">
-            Catálogo com fotos, pedidos com Pix na sua conta, zonas de entrega e
-            controle de estoque com validade — num painel feito para quem vende
-            flores, não para quem vende software.
+          <p className="max-w-lg text-sm leading-[1.8] text-texto/70 text-pretty">
+            Pare de vender por catálogo no WhatsApp. Sua loja no ar hoje, com o
+            Pix caindo direto na sua conta.
           </p>
 
-          <div className="flex flex-wrap justify-center gap-4">
+          <div className="flex flex-wrap gap-4">
             <Link
               href="/cadastro"
               style={{ '--fill': 'var(--vinho-escuro)' } as React.CSSProperties}
@@ -55,17 +58,33 @@ export default async function PlatformHomePage() {
             </Link>
           </div>
 
-          <p className="text-xs text-pedra">
-            Sem cartão de crédito · loja no ar hoje · cancele quando quiser
-          </p>
+          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-texto-suave">
+            {[
+              'Sem cartão de crédito',
+              'Loja no ar em 2 minutos',
+              'Cancele quando quiser',
+            ].map((item) => (
+              <li key={item} className="flex items-center gap-2">
+                <Check className="size-3 text-musgo" strokeWidth={2} />
+                {item}
+              </li>
+            ))}
+          </ul>
+          </div>
+
+          {/* O produto precisa ser VISTO. Desenhado em CSS a partir do painel
+              real — captura de tela viraria imagem desatualizada. */}
+          <DashboardPreview />
         </div>
       </section>
 
       <PlatformFeatures />
+      <PlatformSteps />
       <PlatformPlans
         proPlanPrice={proPlanPrice}
         freeMaxProducts={freeMaxProducts}
       />
+      <PlatformFaq />
       <PlatformCta />
     </div>
   )

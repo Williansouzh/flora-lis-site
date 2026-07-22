@@ -142,7 +142,7 @@ export function SiteFooter({
       <div className="border-t border-creme/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-8 text-[0.625rem] text-creme/55 md:flex-row md:items-center md:justify-between md:px-12">
           <p>
-            © {year} {storeName}. Feito com carinho entre flores.
+            {`© ${year} ${storeName}. Feito com carinho entre flores.`}
           </p>
           {/*
             Nada de "Crie a loja da sua floricultura" nem "Área administrativa"

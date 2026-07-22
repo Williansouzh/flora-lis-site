@@ -43,12 +43,12 @@ function PlanCard({
   return (
     <div
       className={cn(
-        'flex flex-col rounded-2xl border bg-card p-8',
+        'flex flex-col border bg-card p-8',
         highlighted ? 'border-dourado shadow-lg' : 'border-border',
       )}
     >
       {highlighted && (
-        <span className="mb-4 self-start rounded-full bg-dourado/15 px-3 py-1 text-xs font-medium uppercase tracking-wider text-dourado">
+        <span className="mb-4 self-start bg-dourado/15 px-3 py-1 text-[0.5625rem] font-medium uppercase tracking-[0.2em] text-dourado">
           Mais escolhido
         </span>
       )}
