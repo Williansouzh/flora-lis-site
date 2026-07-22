@@ -2,12 +2,26 @@
 @import 'tw-animate-css';
 
 /*
-  Flora & Lis — Design System
-  Paleta romântica clássica: creme, vinho e dourado.
-  Tokens semânticos mapeados para a identidade visual definida no briefing.
+  Flora & Lis — Design System (editorial)
+  Pergaminho, vinho e dourado sobre tinta quase preta. Tipografia serifada de
+  peso leve, cantos retos, muito respiro.
+
+  SaaS multi-tenant: tudo abaixo são DEFAULTS. `components/site/store-theme-style.tsx`
+  sobrescreve --vinho / --dourado / --creme (e as fontes/raio) com a identidade
+  configurada por cada loja no painel Aparência. Nunca use hex literal nos
+  componentes — sempre os tokens, senão a loja perde o controle do próprio tema.
 */
 
 @theme inline {
+  /* Superfície escura das seções editoriais (hero, processo, CTA, rodapé). */
+  --color-tinta: var(--tinta);
+  --color-tinta-suave: var(--tinta-suave);
+  --color-pedra: var(--pedra);
+  --color-pedra-clara: var(--pedra-clara);
+  --color-musgo: var(--musgo);
+
+  /* Curva de aceleração única do projeto (spec: cubic-bezier(.4,0,.2,1)). */
+  --ease-editorial: var(--easing);
   /* Indireção: o tema por loja troca as fontes sobrescrevendo os *-active. */
   --font-heading: var(--font-heading-active);
   --font-serif: var(--font-heading-active);
@@ -61,43 +75,60 @@
   color-scheme: light;
 
   /* Fontes ativas (o tema por loja pode apontar para outro par) */
-  --font-heading-active: var(--font-cormorant), Georgia, serif;
-  --font-sans-active: var(--font-lato), system-ui, sans-serif;
+  --font-heading-active: var(--font-garamond), Georgia, serif;
+  --font-sans-active: var(--font-inter), system-ui, sans-serif;
+  /*
+    Peso dos títulos. Não é 300 por acidente: serifadas de alto contraste
+    (Cormorant, Playfair) desenham acentos finos demais nesse peso e eles
+    descolam da letra em corpo de display — inaceitável em português. Cada par
+    de fontes declara o seu em `types/settings.ts`.
+  */
+  --font-heading-weight: 400;
+
+  /* Curva única de todas as transições/animações do site. */
+  --easing: cubic-bezier(0.4, 0, 0.2, 1);
 
   /* Cores de marca */
-  --creme: #fbf6f2;
-  --creme-escuro: #f3e9e2;
-  --vinho: #7a2e3d;
-  --vinho-escuro: #5c2230;
-  --dourado: #c9974d;
-  --dourado-claro: #e8d5b5;
+  --creme: #f3ede4;
+  --creme-escuro: #ede5d8;
+  --vinho: #5c1a2a;
+  --vinho-escuro: #4a1522;
+  --dourado: #b8956a;
+  --dourado-claro: #d4b896;
   --rosa: #e8b4c0;
   --rosa-suave: #f5dee3;
-  --texto: #3d2b1f;
-  --texto-suave: #7a6a5f;
+  --texto: #0c0c0c;
+  --texto-suave: #8a8279;
+
+  /* Superfícies escuras e neutros do sistema editorial */
+  --tinta: #0c0c0c;
+  --tinta-suave: #171717;
+  --pedra: #8a8279;
+  --pedra-clara: #b5ada3;
+  --musgo: #2d4a3e;
 
   /* Mapeamento semântico */
-  --background: #fbf6f2;
-  --foreground: #3d2b1f;
+  --background: #f3ede4;
+  --foreground: #0c0c0c;
   --card: #ffffff;
-  --card-foreground: #3d2b1f;
+  --card-foreground: #0c0c0c;
   --popover: #ffffff;
-  --popover-foreground: #3d2b1f;
-  --primary: #7a2e3d;
-  --primary-foreground: #fbf6f2;
-  --secondary: #f3e9e2;
-  --secondary-foreground: #7a2e3d;
-  --muted: #f3e9e2;
-  --muted-foreground: #7a6a5f;
-  --accent: #c9974d;
-  --accent-foreground: #ffffff;
+  --popover-foreground: #0c0c0c;
+  --primary: #5c1a2a;
+  --primary-foreground: #f3ede4;
+  --secondary: #ede5d8;
+  --secondary-foreground: #5c1a2a;
+  --muted: #ede5d8;
+  --muted-foreground: #6f675e;
+  --accent: #b8956a;
+  --accent-foreground: #0c0c0c;
   --destructive: #b3261e;
   --destructive-foreground: #ffffff;
-  --border: #ecddcf;
-  --input: #ecddcf;
-  --ring: #c9974d;
+  --border: #e0d6c7;
+  --input: #e0d6c7;
+  --ring: #5c1a2a;
 
-  --radius: 1rem;
+  --radius: 0.125rem;
 }
 
 @layer base {
@@ -106,15 +137,101 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    font-weight: 300;
+    line-height: 1.8;
   }
   html {
     scroll-behavior: smooth;
   }
+  /* Display serifado leve: o peso nunca passa de 500 neste design system. */
   h1,
   h2,
   h3,
   h4 {
     @apply font-heading;
+    font-weight: var(--font-heading-weight);
+    line-height: 1.15;
+  }
+  /* Foco visível e consistente em tudo que recebe teclado. */
+  :focus-visible {
+    outline: 2px solid var(--vinho);
+    outline-offset: 2px;
+  }
+}
+
+@layer base {
+  /*
+    Cantos retos em fotografia, sempre — inclusive nas lojas que escolheram
+    cantos arredondados. `--radius` governa controles (botões, campos, chips),
+    onde o arredondado comunica "clicável"; foto arredondada é assinatura de
+    template de e-commerce e briga com a direção editorial. Regra estrutural
+    justamente para não depender do tema de cada loja.
+  */
+  img,
+  picture,
+  video {
+    border-radius: 0;
+  }
+}
+
+@layer components {
+  /* Olho-de-seção: 10px, caixa alta, tracking largo. */
+  .eyebrow {
+    font-size: 0.625rem;
+    font-weight: 500;
+    letter-spacing: 0.5em;
+    text-transform: uppercase;
+    line-height: 1.4;
+  }
+
+  /* Link com sublinhado que cresce da esquerda no hover. */
+  .link-underline {
+    position: relative;
+  }
+  .link-underline::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: -0.25rem;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 400ms var(--easing);
+  }
+  .link-underline:hover::after,
+  .link-underline:focus-visible::after,
+  /* Página atual: o sublinhado fica permanente. Sem isto o "você está aqui"
+     dependia só de cor, que é sinal fraco demais numa nav de 11px. */
+  .link-underline[aria-current='page']::after {
+    transform: scaleX(1);
+  }
+
+  .link-underline[aria-current='page']::after {
+    background: var(--dourado);
+  }
+
+  /*
+    Botão cujo preenchimento sobe de baixo no hover. O fundo que sobe é um
+    pseudo-elemento sob o texto (z-index), então nada pisca durante a transição.
+  */
+  .btn-fill {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .btn-fill::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--fill, var(--vinho));
+    transform: translateY(100%);
+    transition: transform 500ms var(--easing);
+  }
+  .btn-fill:hover::before,
+  .btn-fill:focus-visible::before {
+    transform: translateY(0);
   }
 }
 
@@ -142,7 +259,90 @@
 }
 
 .animate-fade-up {
-  animation: flora-fade-up 0.7s ease-out both;
+  animation: flora-fade-up 0.7s var(--easing) both;
+}
+
+/*
+  Entrada escalonada do hero: cada elemento declara seu próprio --delay.
+  Só transform/opacity (composited na GPU, sem reflow).
+*/
+.hero-in {
+  animation: flora-fade-up 1s var(--easing) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+/* Zoom lento e infinito da foto de fundo do hero. */
+@keyframes flora-slow-zoom {
+  from {
+    transform: scale(1.05);
+  }
+  to {
+    transform: scale(1.12);
+  }
+}
+
+.animate-slow-zoom {
+  animation: flora-slow-zoom 20s var(--easing) infinite alternate;
+}
+
+/*
+  Scroll reveal: o estado inicial só é aplicado quando o JS confirma suporte a
+  IntersectionObserver (atributo no <html>). Sem JS, o conteúdo nasce visível em
+  vez de ficar preso em opacity 0 — degradação segura para crawlers e leitores.
+*/
+[data-reveal-ready] [data-reveal] {
+  opacity: 0;
+  transform: translateY(40px);
+  transition:
+    opacity 800ms var(--easing),
+    transform 800ms var(--easing);
+}
+
+[data-reveal][data-visible='true'] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Grão de filme sobre as fotos escuras — textura sem peso de imagem. */
+.grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Vinheta radial: escurece as bordas e segura o contraste do texto central. */
+.vignette::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 0%,
+    rgb(0 0 0 / 0.35) 60%,
+    rgb(0 0 0 / 0.7) 100%
+  );
+}
+
+/* Pulso da linha indicadora de scroll. */
+@keyframes flora-scroll-hint {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+    opacity: 0.3;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.animate-scroll-hint {
+  transform-origin: top;
+  animation: flora-scroll-hint 2s var(--easing) infinite;
 }
 
 /* Borda em gradiente para os avatares de "stories" */

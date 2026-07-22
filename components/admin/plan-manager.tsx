@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Check, Gem, LoaderCircle, X } from 'lucide-react'
+import { AlertTriangle, Check, Gem, LoaderCircle, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { formatCurrency } from '@/lib/utils/format'
@@ -28,12 +28,60 @@ function FeatureValue({ value }: { value: string | boolean }) {
   return <span>{value}</span>
 }
 
+/**
+ * Estado da cobrança em destaque: teste gratuito correndo ou pagamento
+ * falhando. O aviso de inadimplência é o mais importante da página — é a
+ * janela em que o lojista ainda pode agir antes de perder recursos.
+ */
+function BillingBanner({ status }: { status: BillingStatus }) {
+  if (status.pastDueSince) {
+    const dias = status.graceDaysLeft ?? 0
+    return (
+      <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4">
+        <p className="flex items-center gap-2 font-medium text-destructive">
+          <AlertTriangle className="size-4" />
+          Não conseguimos renovar sua assinatura
+        </p>
+        <p className="mt-2 text-sm text-texto-suave">
+          Sua loja continua funcionando normalmente
+          {dias > 0 ? ` por mais ${dias} dia(s)` : ' até hoje'}. Atualize a forma
+          de pagamento para não perder o recebimento automático, o domínio
+          próprio e o catálogo ilimitado.
+        </p>
+      </div>
+    )
+  }
+
+  if (status.inTrial) {
+    const dias = status.trialDaysLeft ?? 0
+    return (
+      <div className="rounded-xl border border-dourado/40 bg-dourado/5 p-4">
+        <p className="flex items-center gap-2 font-medium text-bordo">
+          <Gem className="size-4" />
+          Você está testando o plano Profissional
+        </p>
+        <p className="mt-2 text-sm text-texto-suave">
+          Faltam <strong>{dias} dia(s)</strong> de teste gratuito. Depois disso a
+          loja volta ao plano Grátis automaticamente — sem cobrança e sem perder
+          nenhum dado.
+        </p>
+      </div>
+    )
+  }
+
+  return null
+}
+
 /** Página "Plano": assinatura, upgrade e cancelamento self-service. */
 export function PlanManager({ status }: { status: BillingStatus }) {
   const [loading, setLoading] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const isPro = status.plan === 'pro'
+  // Plano EFETIVO: quem está em teste gratuito ou no período de graça vê a
+  // loja como Profissional, porque os recursos realmente estão liberados.
+  const isPro = status.effectivePlan === 'pro'
+  // Assinatura paga de fato — é o que decide mostrar "cancelar" ou "assinar".
+  const hasPaidPlan = status.plan === 'pro'
 
   async function handleUpgrade() {
     setLoading(true)
@@ -88,6 +136,8 @@ export function PlanManager({ status }: { status: BillingStatus }) {
         </div>
       </header>
 
+      <BillingBanner status={status} />
+
       <section className="overflow-x-auto rounded-xl border border-border bg-background">
         <table className="w-full text-sm">
           <thead>
@@ -117,7 +167,7 @@ export function PlanManager({ status }: { status: BillingStatus }) {
         </table>
       </section>
 
-      {isPro ? (
+      {hasPaidPlan ? (
         <div className="space-y-3">
           <p className="text-sm text-texto-suave">
             Plano Profissional ativo

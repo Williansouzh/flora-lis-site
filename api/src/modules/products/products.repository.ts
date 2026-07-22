@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { FilterQuery, Model } from 'mongoose';
+import { ClientSession, FilterQuery, Model } from 'mongoose';
 import {
   Product,
   ProductCategory,
@@ -103,12 +103,16 @@ export class ProductsRepository {
    * Baixa de estoque ATÔMICA: só debita se ainda houver saldo. Retorna o
    * documento atualizado, ou `null` quando não há estoque suficiente.
    */
-  decrementStock(id: string, quantity: number): Promise<ProductDocument | null> {
+  decrementStock(
+    id: string,
+    quantity: number,
+    session?: ClientSession,
+  ): Promise<ProductDocument | null> {
     return this.model
       .findOneAndUpdate(
         { _id: id, stock: { $gte: quantity } },
         { $inc: { stock: -quantity } },
-        { new: true },
+        { new: true, session },
       )
       .exec();
   }

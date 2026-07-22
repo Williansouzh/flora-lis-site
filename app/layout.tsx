@@ -1,7 +1,7 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import {
-  Cormorant_Garamond,
+  EB_Garamond,
   Inter,
   Lato,
   Lora,
@@ -16,9 +16,21 @@ import './globals.css'
  * Pares de fontes do tema por loja. Todos declarados aqui (o next/font exige
  * declaração estática), mas o navegador só baixa a fonte do par ATIVO — os
  * demais viram apenas @font-face não referenciados.
+ *
+ * O peso 300 é OBRIGATÓRIO em toda fonte de título: o design system aplica
+ * `font-weight: 300` nos headings e, sem a face real, o navegador sintetiza o
+ * peso — a síntese reposiciona diacríticos e quebra acentos ("Buquês" saía com
+ * o circunflexo deslocado).
  */
-const cormorant = Cormorant_Garamond({
-  variable: '--font-cormorant',
+/*
+ * EB Garamond, e não Cormorant Garamond: a Cormorant desenha o circunflexo e a
+ * crase DESTACADOS da letra em corpo de display — "Buquês" e "à mão" saem com
+ * o acento flutuando, o que num site em português lê como fonte quebrada.
+ * A EB Garamond tem o mesmo caráter de Garamond antigo com diacríticos
+ * corretamente ancorados. (Comparação feita lado a lado no navegador.)
+ */
+const ebGaramond = EB_Garamond({
+  variable: '--font-garamond',
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   style: ['normal', 'italic'],
@@ -35,6 +47,7 @@ const lato = Lato({
 const playfair = Playfair_Display({
   variable: '--font-playfair',
   subsets: ['latin'],
+  // Playfair Display não tem 300 — o par "elegante" usa 400 nos títulos.
   weight: ['400', '500', '600', '700'],
   display: 'swap',
 })
@@ -49,7 +62,7 @@ const inter = Inter({
 const montserrat = Montserrat({
   variable: '--font-montserrat',
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['300', '400', '500', '600', '700'],
   display: 'swap',
 })
 
@@ -63,6 +76,7 @@ const nunitoSans = Nunito_Sans({
 const lora = Lora({
   variable: '--font-lora',
   subsets: ['latin'],
+  // Lora não tem 300 — o par "clássico" usa 400 nos títulos.
   weight: ['400', '500', '600', '700'],
   display: 'swap',
 })
@@ -75,7 +89,7 @@ const sourceSans = Source_Sans_3({
 })
 
 const FONT_VARIABLES = [
-  cormorant.variable,
+  ebGaramond.variable,
   lato.variable,
   playfair.variable,
   inter.variable,

@@ -6,6 +6,7 @@ import { Tenant, TenantSchema } from './schemas/tenant.schema';
 import { TenantBootstrapService } from './tenant-bootstrap.service';
 import { TenantsController } from './tenants.controller';
 import { TenantsService } from './tenants.service';
+import { CustomDomainService } from './custom-domain.service';
 
 /**
  * Global: o TenantsService é usado pelo middleware de resolução (toda request)
@@ -22,7 +23,7 @@ import { TenantsService } from './tenants.service';
     ProductsModule,
   ],
   controllers: [TenantsController],
-  providers: [TenantsService, TenantBootstrapService],
-  exports: [TenantsService],
+  providers: [TenantsService, TenantBootstrapService, CustomDomainService],
+  exports: [TenantsService, CustomDomainService],
 })
 export class TenantsModule {}

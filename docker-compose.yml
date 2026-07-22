@@ -30,7 +30,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 4000
-      MONGODB_URI: mongodb://mongo:27017/flora-lis
+      MONGODB_URI: mongodb://mongo:27017/flora-lis?replicaSet=rs0
       AUTH_SECRET: *auth-secret
       CORS_ORIGIN: http://localhost:3000
     ports:
@@ -72,7 +72,7 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      MONGODB_URI: mongodb://mongo:27017/flora-lis
+      MONGODB_URI: mongodb://mongo:27017/flora-lis?replicaSet=rs0
       AUTH_SECRET: *auth-secret
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@floraelis.com.br}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-flora2026}

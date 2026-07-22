@@ -50,6 +50,12 @@
 #                      site ainda roda em HTTP puro (senão o navegador descarta
 #                      o cookie Secure e o login entra em loop).
 #
+#   — Backup (o serviço `backup` sobe junto com a stack) —
+#   BACKUP_INTERVAL_HOURS  intervalo entre dumps (default: 6)
+#   BACKUP_KEEP            quantos dumps manter no volume local (default: 28)
+#   BACKUP_S3_BUCKET       bucket para a cópia externa. SEM ELE o backup existe
+#                          só nesta instância e morre junto com ela.
+#
 #   — Seed do banco (apenas ao usar o perfil `seed`) —
 #   SEED_ADMIN_EMAIL        (default: admin@floraelis.com.br)
 #   SEED_ADMIN_PASSWORD     (default: flora2026)
@@ -57,16 +63,35 @@
 x-auth-secret: &auth-secret ${AUTH_SECRET:?defina AUTH_SECRET no .env}
 
 services:
+  # Replica set de UM nó. Não é sobre alta disponibilidade — é o que habilita
+  # transações multi-documento (o checkout debita estoque, grava o pedido e o
+  # ledger atomicamente) e dá um oplog, sem o qual `mongodump` não tem snapshot
+  # consistente entre coleções.
+  #
+  # Migrar um volume standalone existente é seguro: o mongod sobe com os dados
+  # atuais e o `rs.initiate` abaixo só cria o oplog. Ainda assim, rode
+  # `scripts/backup-mongo.sh` ANTES da primeira subida com esta mudança.
   mongo:
     image: mongo:7
     restart: unless-stopped
+    command: ['--replSet', 'rs0', '--bind_ip_all']
     volumes:
       - mongo-data:/data/db
+    # O healthcheck também inicializa o replica set na primeira vez: evita um
+    # serviço one-shot que precisaria rodar na ordem certa a cada deploy.
     healthcheck:
-      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping')"]
+      test:
+        [
+          'CMD',
+          'mongosh',
+          '--quiet',
+          '--eval',
+          "try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}).ok }",
+        ]
       interval: 10s
-      timeout: 5s
-      retries: 5
+      timeout: 10s
+      retries: 10
+      start_period: 20s
 
   api:
     image: ${API_IMAGE:?API_IMAGE não definido — rode o deploy via CI}
@@ -77,7 +102,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 4000
-      MONGODB_URI: mongodb://mongo:27017/flora-lis
+      MONGODB_URI: mongodb://mongo:27017/flora-lis?replicaSet=rs0
       AUTH_SECRET: *auth-secret
       CORS_ORIGIN: ${CORS_ORIGIN:?defina CORS_ORIGIN no .env}
       FRONTEND_URL: ${FRONTEND_URL:-}
@@ -152,6 +177,9 @@ services:
       - "443:443"
     volumes:
       - ./nginx/app.conf:/etc/nginx/conf.d/default.conf:ro
+      # Server blocks dos domínios próprios verificados, gerados por
+      # scripts/sync-custom-domains.sh no host.
+      - ./nginx/custom-domains:/etc/nginx/custom-domains:ro
       - ./certbot/conf:/etc/letsencrypt:ro
       - ./certbot/www:/var/www/certbot:ro
     # Recarrega a cada 6h para pegar certificados renovados pelo certbot.
@@ -168,6 +196,80 @@ services:
     entrypoint: >
       /bin/sh -c "trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done"
 
+  # ── Backup automático ────────────────────────────────────────────────────
+  # Roda junto com a stack, não num crontab do host: um backup que depende de
+  # alguém lembrar de instalar não é backup. Dump a cada BACKUP_INTERVAL_HOURS
+  # (default 6h) direto no volume; o envio ao S3 é do serviço backup-sync.
+  #
+  # `--oplog` só funciona com replica set — é o que garante um snapshot
+  # consistente entre coleções (um pedido nunca é salvo sem o movimento de
+  # estoque correspondente).
+  #
+  # Restauração: scripts/restore-mongo.sh (LEIA antes de precisar).
+  backup:
+    image: mongo:7
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    volumes:
+      - backups-data:/backups
+    environment:
+      MONGO_URI: mongodb://mongo:27017/?replicaSet=rs0
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-6}
+      BACKUP_KEEP: ${BACKUP_KEEP:-28}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        trap exit TERM
+        while :; do
+          TS=$$(date +%Y%m%d_%H%M%S)
+          echo "[backup] iniciando dump $$TS"
+          if mongodump --uri="$$MONGO_URI" --oplog --gzip \
+               --archive="/backups/flora-lis_$$TS.archive.gz"; then
+            echo "[backup] ok: flora-lis_$$TS.archive.gz"
+          else
+            echo "[backup] FALHOU em $$TS" >&2
+            rm -f "/backups/flora-lis_$$TS.archive.gz"
+          fi
+          # Retenção local: mantém os N dumps mais recentes.
+          ls -t /backups/flora-lis_*.archive.gz 2>/dev/null \
+            | tail -n +$$((BACKUP_KEEP + 1)) | xargs -r rm -f
+          sleep $$((BACKUP_INTERVAL_HOURS * 3600)) & wait $${!}
+        done
+
+  # Cópia externa dos dumps. Sem BACKUP_S3_BUCKET o serviço fica ocioso — o
+  # backup local continua, mas some junto com a instância se ela morrer.
+  backup-sync:
+    image: amazon/aws-cli:2
+    restart: unless-stopped
+    depends_on:
+      - backup
+    volumes:
+      - backups-data:/backups:ro
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${S3_REGION:-us-east-1}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        trap exit TERM
+        if [ -z "$$BACKUP_S3_BUCKET" ]; then
+          echo "[backup-sync] BACKUP_S3_BUCKET não definido — backup fica SÓ nesta instância."
+        fi
+        while :; do
+          if [ -n "$$BACKUP_S3_BUCKET" ]; then
+            aws s3 sync /backups "s3://$$BACKUP_S3_BUCKET/mongo/" \
+              --exclude "*" --include "flora-lis_*.archive.gz" \
+              && echo "[backup-sync] sincronizado em $$(date -Iseconds)"
+          fi
+          sleep 3600 & wait $${!}
+        done
+
   # Serviço one-shot para semear o banco (não sobe com `up` normal).
   seed:
     image: ${API_IMAGE:?API_IMAGE não definido}
@@ -177,7 +279,7 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      MONGODB_URI: mongodb://mongo:27017/flora-lis
+      MONGODB_URI: mongodb://mongo:27017/flora-lis?replicaSet=rs0
       AUTH_SECRET: *auth-secret
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@floraelis.com.br}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-flora2026}
@@ -186,3 +288,4 @@ services:
 volumes:
   mongo-data:
   uploads-data:
+  backups-data:

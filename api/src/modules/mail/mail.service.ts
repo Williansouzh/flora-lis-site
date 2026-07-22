@@ -186,6 +186,80 @@ export class MailService {
     `);
   }
 
+  // ── Cobrança da plataforma (régua de dunning e teste gratuito) ────────────
+  // Estes e-mails falam da ASSINATURA DA LOJA com a plataforma, não de um
+  // pedido — por isso citam a loja em terceira pessoa e sempre levam ao painel.
+
+  /** Cobrança falhou: a loja está no período de graça e pode perder recursos. */
+  async sendPaymentFailed(
+    to: string,
+    p: { name: string; storeName: string; daysLeft: number; billingUrl: string },
+  ): Promise<void> {
+    const prazo =
+      p.daysLeft <= 1 ? 'ainda hoje' : `nos próximos ${p.daysLeft} dias`;
+    await this.send(to, `⚠️ Não conseguimos renovar o plano de ${p.storeName}`, `
+      ${billingShell(`
+        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${p.name}</h1>
+        <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">
+          A cobrança do plano <strong>Profissional</strong> de
+          <strong>${p.storeName}</strong> não foi aprovada. Pode ter sido um
+          cartão vencido ou sem limite — acontece.
+        </p>
+        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
+          Sua loja continua funcionando normalmente. Atualize o pagamento
+          <strong>${prazo}</strong> para não perder o gateway de pagamento, o
+          domínio próprio e o catálogo ilimitado.
+        </p>
+        ${billingButton(p.billingUrl, 'Atualizar pagamento')}
+      `)}
+    `);
+  }
+
+  /** Fim do período de graça: recursos do plano pago foram removidos. */
+  async sendPlanDowngraded(
+    to: string,
+    p: { name: string; storeName: string; billingUrl: string },
+  ): Promise<void> {
+    await this.send(to, `O plano de ${p.storeName} voltou para o Grátis`, `
+      ${billingShell(`
+        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${p.name}</h1>
+        <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">
+          Como não conseguimos renovar a assinatura, <strong>${p.storeName}</strong>
+          voltou ao plano <strong>Grátis</strong>.
+        </p>
+        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
+          Sua loja, seus produtos e seus pedidos continuam no ar — nada foi
+          apagado. O que saiu foram os recursos do Profissional. Reative quando
+          quiser, em um clique.
+        </p>
+        ${billingButton(p.billingUrl, 'Reativar o Profissional')}
+      `)}
+    `);
+  }
+
+  /** Teste gratuito perto do fim. */
+  async sendTrialEnding(
+    to: string,
+    p: { name: string; storeName: string; daysLeft: number; billingUrl: string },
+  ): Promise<void> {
+    const quando = p.daysLeft <= 1 ? 'amanhã' : `em ${p.daysLeft} dias`;
+    await this.send(to, `Seu teste do Profissional termina ${quando}`, `
+      ${billingShell(`
+        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${p.name}</h1>
+        <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">
+          O teste gratuito do plano <strong>Profissional</strong> de
+          <strong>${p.storeName}</strong> termina <strong>${quando}</strong>.
+        </p>
+        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
+          Para continuar com catálogo ilimitado, recebimento por gateway e
+          domínio próprio, assine agora. Se preferir, não faça nada: a loja
+          segue no plano Grátis, sem cobrança e sem perder dados.
+        </p>
+        ${billingButton(p.billingUrl, 'Assinar o Profissional')}
+      `)}
+    `);
+  }
+
   private async send(to: string, subject: string, html: string): Promise<void> {
     if (!this.enabled || !this.transporter) return;
     try {
@@ -214,4 +288,15 @@ export class MailService {
 
 function formatBRL(cents: number): string {
   return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+/** Moldura comum dos e-mails de cobrança da plataforma. */
+function billingShell(inner: string): string {
+  return `<div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;padding:32px;background:#f3ede4;border:1px solid #e0d6c7">${inner}</div>`;
+}
+
+function billingButton(url: string, label: string): string {
+  return `<div style="text-align:center">
+      <a href="${url}" style="display:inline-block;background:#5c1a2a;color:#f3ede4;text-decoration:none;padding:14px 32px;font-size:14px">${label}</a>
+    </div>`;
 }

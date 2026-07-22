@@ -38,19 +38,25 @@ export function StoreThemeStyle({ theme }: { theme?: StoreTheme }) {
     )
   }
 
-  // Tipografia: o par escolhido troca as fontes ativas do design system.
-  if (theme.fontPreset && theme.fontPreset !== 'romantico') {
+  /*
+   * Tipografia e cantos são emitidos para QUALQUER valor escolhido — inclusive
+   * o primeiro da lista. Antes o primeiro valor era tratado como "não
+   * sobrescrever", o que fazia a loja que escolhia "Arredondado" de propósito
+   * herdar silenciosamente o default da plataforma quando esse default mudava.
+   */
+  if (theme.fontPreset) {
     const pair = FONT_PRESET_VARS[theme.fontPreset]
     if (pair) {
       vars.push(
         `--font-heading-active:${pair.heading}, Georgia, serif`,
         `--font-sans-active:${pair.body}, system-ui, sans-serif`,
+        `--font-heading-weight:${pair.headingWeight}`,
       )
     }
   }
 
   // Cantos: um único token controla botões, cards e inputs.
-  if (theme.cornerStyle && theme.cornerStyle !== 'romantico') {
+  if (theme.cornerStyle) {
     const radius = CORNER_STYLE_RADIUS[theme.cornerStyle]
     if (radius) vars.push(`--radius:${radius}`)
   }

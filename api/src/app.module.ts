@@ -27,6 +27,7 @@ import { TenantsModule } from './modules/tenants/tenants.module';
 import { TenantResolverMiddleware } from './modules/tenants/tenant-resolver.middleware';
 import { BillingModule } from './modules/billing/billing.module';
 import { DeliveryZonesModule } from './modules/delivery-zones/delivery-zones.module';
+import { AuditModule } from './modules/audit/audit.module';
 
 @Module({
   imports: [
@@ -56,6 +57,7 @@ import { DeliveryZonesModule } from './modules/delivery-zones/delivery-zones.mod
     ReviewsModule,
     BillingModule,
     DeliveryZonesModule,
+    AuditModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { TransactionRunner } from 'src/common/transaction.runner';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ProductsModule } from '../products/products.module';
 import { StockModule } from '../stock/stock.module';
@@ -28,7 +29,7 @@ import { OrdersRepository } from './orders.repository';
     DeliveryZonesModule,
   ],
   controllers: [OrdersController, PaymentsController],
-  providers: [OrdersService, OrdersRepository, MercadoPagoService],
+  providers: [OrdersService, OrdersRepository, MercadoPagoService, TransactionRunner],
   exports: [OrdersService],
 })
 export class OrdersModule {}

@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge"
 export function EventCard({ event }: { event: Event }) {
   const soldOut = event.capacity - event.registered <= 0
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card">
+    <article className="group flex flex-col overflow-hidden border border-border bg-card">
       <Link href={`/eventos/${event.slug}`} className="relative block aspect-[3/2] overflow-hidden bg-muted">
         <SmartImage
           src={event.image || "/placeholder.svg"}

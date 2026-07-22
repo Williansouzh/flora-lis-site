@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { FilterQuery, Model, Types } from 'mongoose';
+import { ClientSession, FilterQuery, Model, Types } from 'mongoose';
 import { Order, OrderDocument, OrderStatus } from './schemas/order.schema';
 
 /** Escapa caracteres especiais para uso seguro em RegExp. */
@@ -14,8 +14,14 @@ export class OrdersRepository {
     @InjectModel(Order.name) private readonly model: Model<OrderDocument>,
   ) {}
 
-  create(data: Partial<Order>): Promise<OrderDocument> {
-    return this.model.create(data);
+  async create(
+    data: Partial<Order>,
+    session?: ClientSession,
+  ): Promise<OrderDocument> {
+    // `create` com sessão exige a forma de array — a sobrecarga de documento
+    // único do Mongoose ignora o segundo argumento.
+    const [order] = await this.model.create([data], { session });
+    return order;
   }
 
   findAll(): Promise<OrderDocument[]> {

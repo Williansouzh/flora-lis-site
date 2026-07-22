@@ -13,7 +13,7 @@ interface AddToCartButtonProps {
   /** Variação escolhida — obrigatória quando o produto tem variações. */
   selectedVariant?: ProductVariant | null
   className?: string
-  variant?: 'solid' | 'soft'
+  variant?: 'solid' | 'soft' | 'quiet'
   label?: string
 }
 
@@ -22,11 +22,26 @@ export function effectivePrice(product: Product): number {
   return product.discountPrice ?? product.price
 }
 
-const buttonClasses = (variant: 'solid' | 'soft', className?: string) =>
+/*
+ * `rounded-lg` (e não `rounded-full`): o token --radius é o que a loja controla
+ * em Aparência. Pílula fixa ignorava a escolha dela e dava a mesma cara de
+ * e-commerce genérico em todas as lojas.
+ *
+ * `quiet` é a variante dos CARDS de listagem: contorno fino, sem preenchimento.
+ * Num grid, quatro botões sólidos competem com as próprias fotos dos produtos —
+ * a ação continua a um clique, mas para de gritar.
+ */
+const buttonClasses = (
+  variant: 'solid' | 'soft' | 'quiet',
+  className?: string,
+) =>
   cn(
-    'inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+    'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+    variant !== 'quiet' && 'h-11 px-5 text-sm',
     variant === 'solid' && 'bg-vinho text-primary-foreground hover:bg-vinho-escuro',
     variant === 'soft' && 'bg-rosa-suave text-vinho hover:bg-rosa',
+    variant === 'quiet' &&
+      'h-10 border border-border px-4 text-[0.6875rem] uppercase tracking-[0.15em] text-texto hover:border-vinho hover:text-vinho',
     className,
   )
 
@@ -52,7 +67,7 @@ export function AddToCartButton({
         className={buttonClasses(variant, className)}
         aria-label={`Escolher opções de ${product.name}`}
       >
-        <ShoppingBag className="size-4" />
+        {variant !== 'quiet' && <ShoppingBag className="size-4" />}
         Escolher opções
       </Link>
     )
@@ -90,7 +105,7 @@ export function AddToCartButton({
         </>
       ) : (
         <>
-          <ShoppingBag className="size-4" />
+          {variant !== 'quiet' && <ShoppingBag className="size-4" />}
           {soldOut ? 'Esgotado' : label}
         </>
       )}

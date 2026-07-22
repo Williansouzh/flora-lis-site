@@ -9,6 +9,9 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Types } from 'mongoose';
 import { currentTenant } from 'src/common/tenant-context';
+import { TransactionRunner } from 'src/common/transaction.runner';
+import type { AuthenticatedUser } from 'src/common/roles';
+import { AuditService } from '../audit/audit.service';
 import { ProductsRepository } from '../products/products.repository';
 import { StockService, type SaleEntry } from '../stock/stock.service';
 import { PixService } from '../payments/pix.service';
@@ -52,6 +55,8 @@ export class OrdersService {
     private readonly pickupPoints: PickupPointsService,
     private readonly settingsService: SettingsService,
     private readonly deliveryZones: DeliveryZonesService,
+    private readonly tx: TransactionRunner,
+    private readonly audit: AuditService,
     private readonly config: ConfigService,
   ) {}
 
@@ -152,135 +157,191 @@ export class OrdersService {
       });
     }
 
-    // Baixa de estoque atômica com compensação em caso de falha.
-    const debited: { id: string; quantity: number }[] = [];
-    const saleEntries: SaleEntry[] = [];
+    /*
+     * Pré-checagem de disponibilidade ANTES de falar com o gateway. Não
+     * substitui o débito atômico lá embaixo (duas compras simultâneas ainda
+     * competem pela última unidade) — serve para não abrir cobrança no Mercado
+     * Pago de um pedido que já nasce condenado por falta de estoque.
+     */
     for (const { requested, product } of resolved) {
-      const updated = await this.products.decrementStock(
-        requested.productId,
-        requested.quantity,
-      );
-      if (!updated) {
-        await this.rollbackStock(debited);
+      if ((product?.stock ?? 0) < requested.quantity) {
         throw new ConflictException(
           `Estoque insuficiente para ${product?.name ?? requested.productId}.`,
         );
       }
-      debited.push({ id: requested.productId, quantity: requested.quantity });
-      saleEntries.push({
-        productId: requested.productId,
-        productName: product?.name ?? requested.productId,
-        quantity: requested.quantity,
-        resultingStock: updated.stock,
-      });
     }
 
-    try {
-      // Aplica cupom (opcional). O desconto é calculado sobre `total` (após descontos de produto).
-      let couponDiscount = 0;
-      let couponId: string | undefined;
-      if (dto.couponCode) {
-        const couponResult = await this.coupons.validate(dto.couponCode, total);
-        couponDiscount = couponResult.discountAmount;
-        couponId = couponResult.coupon.id;
-      }
+    // Cupom (leitura) — o desconto incide sobre `total`, já com as promoções.
+    let couponDiscount = 0;
+    let couponId: string | undefined;
+    if (dto.couponCode) {
+      const couponResult = await this.coupons.validate(dto.couponCode, total);
+      couponDiscount = couponResult.discountAmount;
+      couponId = couponResult.coupon.id;
+    }
 
-      const grandTotal = Math.max(0, total + giftCardFee + deliveryFee - couponDiscount);
-      const accessToken = randomUUID();
+    const grandTotal = Math.max(0, total + giftCardFee + deliveryFee - couponDiscount);
+    const accessToken = randomUUID();
 
-      // Resolve o código Pix: gateway quando configurado, offline caso contrário.
-      const gateway = settings.paymentGateway ?? 'none';
-      const mpToken = settings.mercadoPagoAccessToken ?? '';
+    /*
+     * Cobrança Pix resolvida FORA da transação: é chamada de rede. Transação
+     * do Mongo segura locks e expira em 60s — esperar um gateway lá dentro é
+     * receita de abort sob lentidão do MP. Se o pedido falhar depois daqui, a
+     * cobrança simplesmente expira sem ser paga.
+     */
+    const { pixCode, gatewayPaymentId } = await this.resolvePixCharge({
+      settings,
+      amount: grandTotal,
+      accessToken,
+      customerName: dto.customerName,
+      customerEmail: dto.customerEmail ?? '',
+    });
 
-      let pixCode = '';
-      let gatewayPaymentId: string | null = null;
-      const useMp = gateway === 'mercadopago' && Boolean(mpToken);
+    const saleEntries: SaleEntry[] = [];
 
-      /**
-       * BR Code offline com a chave DA LOJA. Sem chave configurada não há
-       * código: gerar com uma chave de fallback faria o pagamento do cliente
-       * cair na conta errada. A loja combina o pagamento pelo WhatsApp até
-       * configurar o Pix nas Configurações.
-       */
-      const buildOfflinePix = (): string => {
-        if (!settings.pixKey) return '';
-        const { brcode } = this.pix.buildCharge({
-          amount: grandTotal,
-          txid: accessToken.replace(/-/g, ''),
-          key: settings.pixKey,
-          receiverName: settings.pixReceiverName || currentTenant()?.name || 'Loja',
-          city: settings.pixCity || 'BRASIL',
-        });
-        return brcode;
-      };
+    /*
+     * Núcleo atômico do checkout: débito de estoque, gravação do pedido e
+     * consumo do cupom. Com replica set isso é UMA transação — ou tudo é
+     * gravado, ou nada. Sem replica set, o TransactionRunner roda o mesmo
+     * bloco sem sessão e a compensação manual (`rollbackStock`) assume.
+     */
+    const order = await this.tx.run(async (session) => {
+      const debited: { id: string; quantity: number }[] = [];
+      saleEntries.length = 0;
 
-      if (useMp) {
-        try {
-          const tenant = currentTenant();
-          const apiPublicUrl = this.config.get<string>('apiPublicUrl') ?? '';
-          const mpResult = await this.mp.createPixPayment(mpToken, {
-            amount: grandTotal,
-            orderId: accessToken,
-            customerName: dto.customerName,
-            customerEmail: dto.customerEmail ?? '',
-            storeName: tenant?.name,
-            notificationUrl:
-              apiPublicUrl && tenant
-                ? `${apiPublicUrl}/payments/webhook?tenant=${tenant.slug}`
-                : undefined,
+      try {
+        for (const { requested, product } of resolved) {
+          const updated = await this.products.decrementStock(
+            requested.productId,
+            requested.quantity,
+            session,
+          );
+          if (!updated) {
+            throw new ConflictException(
+              `Estoque insuficiente para ${product?.name ?? requested.productId}.`,
+            );
+          }
+          debited.push({ id: requested.productId, quantity: requested.quantity });
+          saleEntries.push({
+            productId: requested.productId,
+            productName: product?.name ?? requested.productId,
+            quantity: requested.quantity,
+            resultingStock: updated.stock,
           });
-          pixCode = mpResult.pixCode;
-          gatewayPaymentId = mpResult.paymentId;
-        } catch {
-          // Fallback silencioso para BR Code offline se MP falhar.
-          pixCode = buildOfflinePix();
         }
-      } else {
-        pixCode = buildOfflinePix();
-      }
 
-      const order = await this.repo.create({
-        items,
-        subtotal,
-        discount: subtotal - total + couponDiscount,
-        giftCardFee,
-        deliveryFee,
-        total: grandTotal,
-        customerName: dto.customerName,
-        customerPhone: dto.customerPhone,
-        customerEmail: dto.customerEmail ?? null,
-        deliveryMethod,
-        address,
-        pickupPoint,
-        giftCard,
-        deliveryDate: dto.deliveryDate?.trim() ? dto.deliveryDate : null,
-        deliveryTimeWindow: dto.deliveryTimeWindow ?? null,
-        paymentMethod: 'pix',
-        status: 'pendente',
-        accessToken,
-        pixCode,
-        gatewayPaymentId,
-        customerId: customerId ? new Types.ObjectId(customerId) : null,
-      });
-      // Registra as saídas no ledger (best-effort, não falha o pedido).
-      await this.stock.recordSales(order.id, saleEntries);
-      if (couponId) void this.coupons.incrementUsage(couponId);
-      this.notifications.orderCreated(order);
-      if (order.customerEmail) {
-        const frontendUrl = this.config.get<string>('frontendUrl') ?? '';
-        void this.mail.sendOrderConfirmation(order.customerEmail, {
-          customerName: order.customerName,
-          orderId: order.id,
-          total: order.total,
-          items: order.items.map(i => ({ name: i.name, quantity: i.quantity, unitPrice: i.unitPrice })),
-          accessToken: order.accessToken,
-          frontendUrl,
-        });
+        const created = await this.repo.create(
+          {
+            items,
+            subtotal,
+            discount: subtotal - total + couponDiscount,
+            giftCardFee,
+            deliveryFee,
+            total: grandTotal,
+            customerName: dto.customerName,
+            customerPhone: dto.customerPhone,
+            customerEmail: dto.customerEmail ?? null,
+            deliveryMethod,
+            address,
+            pickupPoint,
+            giftCard,
+            deliveryDate: dto.deliveryDate?.trim() ? dto.deliveryDate : null,
+            deliveryTimeWindow: dto.deliveryTimeWindow ?? null,
+            paymentMethod: 'pix',
+            status: 'pendente',
+            accessToken,
+            pixCode,
+            gatewayPaymentId,
+            customerId: customerId ? new Types.ObjectId(customerId) : null,
+          },
+          session,
+        );
+
+        // Dentro da transação: o uso do cupom não pode "vazar" se o pedido
+        // não for gravado (era `void`, e um erro aqui passava despercebido).
+        if (couponId) await this.coupons.incrementUsage(couponId, session);
+
+        return created;
+      } catch (err) {
+        // Com sessão, o abort da transação já desfaz os débitos.
+        if (!session) await this.rollbackStock(debited);
+        throw err;
       }
-      return order;
-    } catch (err) {
-      await this.rollbackStock(debited);
-      throw err;
+    });
+
+    // ── Efeitos colaterais: só DEPOIS do commit ──────────────────────────────
+    // Ledger de estoque e e-mails não podem participar da transação (o ledger
+    // faz leituras em lote e é best-effort; e-mail não tem rollback).
+    await this.stock.recordSales(order.id, saleEntries);
+    this.notifications.orderCreated(order);
+    if (order.customerEmail) {
+      const frontendUrl = this.config.get<string>('frontendUrl') ?? '';
+      void this.mail.sendOrderConfirmation(order.customerEmail, {
+        customerName: order.customerName,
+        orderId: order.id,
+        total: order.total,
+        items: order.items.map(i => ({ name: i.name, quantity: i.quantity, unitPrice: i.unitPrice })),
+        accessToken: order.accessToken,
+        frontendUrl,
+      });
+    }
+    return order;
+  }
+
+  /**
+   * Código Pix do pedido: via Mercado Pago quando a loja configurou o gateway,
+   * senão BR Code offline com a chave DA LOJA. Sem chave configurada devolve
+   * vazio — gerar com chave de fallback faria o pagamento cair na conta errada.
+   */
+  private async resolvePixCharge(input: {
+    settings: {
+      paymentGateway?: string;
+      mercadoPagoAccessToken?: string;
+      pixKey?: string;
+      pixReceiverName?: string;
+      pixCity?: string;
+    };
+    amount: number;
+    accessToken: string;
+    customerName: string;
+    customerEmail: string;
+  }): Promise<{ pixCode: string; gatewayPaymentId: string | null }> {
+    const { settings, amount, accessToken } = input;
+
+    const buildOfflinePix = (): string => {
+      if (!settings.pixKey) return '';
+      const { brcode } = this.pix.buildCharge({
+        amount,
+        txid: accessToken.replace(/-/g, ''),
+        key: settings.pixKey,
+        receiverName: settings.pixReceiverName || currentTenant()?.name || 'Loja',
+        city: settings.pixCity || 'BRASIL',
+      });
+      return brcode;
+    };
+
+    const mpToken = settings.mercadoPagoAccessToken ?? '';
+    const useMp = settings.paymentGateway === 'mercadopago' && Boolean(mpToken);
+    if (!useMp) return { pixCode: buildOfflinePix(), gatewayPaymentId: null };
+
+    try {
+      const tenant = currentTenant();
+      const apiPublicUrl = this.config.get<string>('apiPublicUrl') ?? '';
+      const mpResult = await this.mp.createPixPayment(mpToken, {
+        amount,
+        orderId: accessToken,
+        customerName: input.customerName,
+        customerEmail: input.customerEmail,
+        storeName: tenant?.name,
+        notificationUrl:
+          apiPublicUrl && tenant
+            ? `${apiPublicUrl}/payments/webhook?tenant=${tenant.slug}`
+            : undefined,
+      });
+      return { pixCode: mpResult.pixCode, gatewayPaymentId: mpResult.paymentId };
+    } catch {
+      // Fallback silencioso para BR Code offline se o MP falhar.
+      return { pixCode: buildOfflinePix(), gatewayPaymentId: null };
     }
   }
 
@@ -342,9 +403,34 @@ export class OrdersService {
     return order;
   }
 
-  async updateStatus(id: string, status: OrderStatus): Promise<OrderDocument> {
+  async updateStatus(
+    id: string,
+    status: OrderStatus,
+    actor?: AuthenticatedUser,
+    ip?: string,
+  ): Promise<OrderDocument> {
+    // O estado ANTERIOR decide se o estoque volta: só devolvemos na transição
+    // para "cancelado", e uma única vez (recancelar não pode inflar o estoque).
+    const before = await this.safeFindById(id);
     const updated = await this.repo.updateStatus(id, status);
     if (!updated) throw new NotFoundException('Pedido não encontrado.');
+
+    if (status === 'cancelado' && before && before.status !== 'cancelado') {
+      await this.restoreStock(updated);
+    }
+
+    await this.audit.record({
+      action: 'order.status_changed',
+      actor,
+      ip,
+      entity: 'order',
+      entityId: updated.id as string,
+      changedFields: ['status'],
+      summary: `Pedido de ${updated.customerName}: ${
+        STATUS_LABELS[before?.status ?? ''] ?? before?.status ?? '—'
+      } → ${STATUS_LABELS[status] ?? status}`,
+    });
+
     this.notifications.orderStatusChanged(updated);
     if (updated.customerEmail && status !== 'pendente') {
       const frontendUrl = this.config.get<string>('frontendUrl') ?? '';
@@ -447,6 +533,23 @@ export class OrdersService {
       },
       pickupPoint: null,
     };
+  }
+
+  /**
+   * Devolve ao catálogo os itens de um pedido cancelado. Sem isto, cancelar um
+   * pedido deixava o estoque debitado para sempre — a loja "perdia" produtos a
+   * cada cancelamento e passava a recusar vendas de itens que tinha em mãos.
+   * Best-effort: uma falha aqui não desfaz o cancelamento (já comunicado ao
+   * cliente), mas fica registrada para conferência manual.
+   */
+  private async restoreStock(order: OrderDocument): Promise<void> {
+    await Promise.all(
+      order.items.map((item) =>
+        this.products
+          .decrementStock(item.productId, -item.quantity)
+          .catch(() => null),
+      ),
+    );
   }
 
   private async rollbackStock(

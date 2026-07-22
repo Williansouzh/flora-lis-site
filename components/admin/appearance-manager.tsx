@@ -24,17 +24,17 @@ import {
   FONT_PRESET_VARS,
   HERO_STYLES,
   HERO_STYLE_LABELS,
-  HOME_SECTION_KEYS,
   HOME_SECTION_LABELS,
+  mergeHomeSections,
   type AppSettings,
   type HomeSection,
   type StoreTheme,
 } from '@/types/settings'
 
 const DEFAULT_THEME: StoreTheme = {
-  primaryColor: '#7a2e3d',
-  accentColor: '#c9974d',
-  backgroundColor: '#fbf6f2',
+  primaryColor: '#5c1a2a',
+  accentColor: '#b8956a',
+  backgroundColor: '#f3ede4',
   logoUrl: '',
   tagline: '',
   heroTitle: '',
@@ -43,17 +43,12 @@ const DEFAULT_THEME: StoreTheme = {
   instagramUrl: '',
   facebookUrl: '',
   fontPreset: 'romantico',
-  cornerStyle: 'romantico',
-  heroStyle: 'padrao',
+  cornerStyle: 'reto',
+  heroStyle: 'imersivo',
   announcementText: '',
   faviconUrl: '',
   footerHours: '',
   footerAddress: '',
-}
-
-function normalizeSections(sections?: HomeSection[]): HomeSection[] {
-  if (sections?.length === HOME_SECTION_KEYS.length) return sections
-  return HOME_SECTION_KEYS.map((key) => ({ key, enabled: true }))
 }
 
 interface ColorFieldProps {
@@ -100,7 +95,7 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
     ...initial.theme,
   })
   const [sections, setSections] = useState<HomeSection[]>(
-    normalizeSections(initial.homeSections),
+    mergeHomeSections(initial.homeSections),
   )
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)

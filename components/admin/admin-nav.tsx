@@ -11,6 +11,7 @@ import {
   MapPin,
   Package,
   Palette,
+  ScrollText,
   Settings,
   ShoppingBag,
   Star,
@@ -32,6 +33,7 @@ const LINKS = [
   { href: '/admin/avaliacoes', label: 'Avaliações', icon: Star },
   { href: '/admin/aparencia', label: 'Aparência', icon: Palette },
   { href: '/admin/equipe', label: 'Equipe', icon: Users },
+  { href: '/admin/auditoria', label: 'Auditoria', icon: ScrollText },
   { href: '/admin/configuracoes', label: 'Configurações', icon: Settings },
   { href: '/admin/plano', label: 'Plano', icon: Gem },
 ]

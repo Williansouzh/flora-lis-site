@@ -1,6 +1,6 @@
 import Link from 'next/link'
 // lucide não distribui mais ícones de marca — ThumbsUp representa o Facebook.
-import { Clock, Camera, MapPin, Phone, ThumbsUp } from 'lucide-react'
+import { Camera, ThumbsUp } from 'lucide-react'
 import { STORE_NAME } from '@/lib/constants'
 
 interface SiteFooterProps {
@@ -25,11 +25,31 @@ function formatPhone(raw?: string): string | null {
   return `(${ddd}) ${number.slice(0, split)}-${number.slice(split)}`
 }
 
-/** Extrai o @usuário de uma URL de perfil (instagram.com/x ou facebook.com/x). */
-function socialHandle(url: string | undefined, host: string): string | null {
-  if (!url) return null
-  const m = new RegExp(`${host}\\.com/([\\w.]+)`, 'i').exec(url)
-  return m ? `@${m[1]}` : null
+const NAV_COLUMN = [
+  { href: '/produtos', label: 'Catálogo' },
+  { href: '/eventos', label: 'Eventos' },
+  { href: '/sobre', label: 'Sobre nós' },
+  { href: '/conta', label: 'Meus pedidos' },
+]
+
+/** Link do rodapé: sublinhado dourado que cresce da esquerda no hover. */
+function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="link-underline text-xs font-light text-creme/70 transition-colors duration-300 ease-editorial hover:text-creme"
+    >
+      {children}
+    </Link>
+  )
+}
+
+function ColumnTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <h3 className="mb-6 text-[0.625rem] font-medium uppercase tracking-[0.3em] text-pedra">
+      {children}
+    </h3>
+  )
 }
 
 export function SiteFooter({
@@ -43,121 +63,97 @@ export function SiteFooter({
 }: SiteFooterProps) {
   const year = new Date().getFullYear()
   const phone = formatPhone(whatsappNumber)
-  const instagram = socialHandle(instagramUrl, 'instagram')
-  const facebook = socialHandle(facebookUrl, 'facebook')
 
   return (
-    <footer className="mt-24 border-t border-border bg-creme-escuro">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-4 md:px-6">
-        <div className="md:col-span-1">
-          <span className="font-heading text-2xl font-semibold text-vinho">
+    <footer className="border-t border-creme/10 bg-tinta">
+      <div className="mx-auto grid max-w-7xl gap-12 px-6 pb-10 pt-20 md:grid-cols-2 md:px-12 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+        <div>
+          <p className="font-heading text-[1.375rem] font-light text-creme">
             {storeName}
-          </span>
-          <p className="mt-3 max-w-xs text-sm leading-relaxed text-texto-suave">
+          </p>
+          <p className="mt-1 text-[0.4375rem] font-medium uppercase tracking-[0.5em] text-dourado-claro">
+            Floricultura artesanal
+          </p>
+          <p className="mt-6 max-w-xs text-xs leading-[1.8] text-creme/65">
             {tagline?.trim() ||
               'Flores que falam pelo coração. Buquês, arranjos e presentes feitos à mão, com carinho e dedicação.'}
           </p>
         </div>
 
-        <div>
-          <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-vinho">
-            Navegação
-          </h3>
-          <ul className="flex flex-col gap-2 text-sm text-texto-suave">
-            <li>
-              <Link href="/produtos" className="hover:text-vinho">
-                Catálogo
-              </Link>
-            </li>
-            <li>
-              <Link href="/eventos" className="hover:text-vinho">
-                Eventos
-              </Link>
-            </li>
-            <li>
-              <Link href="/sobre" className="hover:text-vinho">
-                Sobre nós
-              </Link>
-            </li>
-            <li>
-              <Link href="/admin/login" className="hover:text-vinho">
-                Área administrativa
-              </Link>
-            </li>
+        <nav aria-label="Rodapé — navegação">
+          <ColumnTitle>Navegação</ColumnTitle>
+          <ul className="flex flex-col gap-3">
+            {NAV_COLUMN.map((link) => (
+              <li key={link.href}>
+                <FooterLink href={link.href}>{link.label}</FooterLink>
+              </li>
+            ))}
           </ul>
+        </nav>
+
+        <div>
+          <ColumnTitle>Contato</ColumnTitle>
+          <ul className="flex flex-col gap-3 text-xs font-light text-creme/70">
+            {phone && <li>{phone}</li>}
+            {address?.trim() && <li className="leading-[1.8]">{address}</li>}
+            {!phone && !address?.trim() && <li>Fale conosco pelo WhatsApp.</li>}
+          </ul>
+
+          {(instagramUrl || facebookUrl) && (
+            <ul className="mt-6 flex gap-4">
+              {instagramUrl && (
+                <li>
+                  <a
+                    href={instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${storeName} no Instagram`}
+                    className="inline-flex text-creme/50 transition-colors duration-300 ease-editorial hover:text-dourado-claro"
+                  >
+                    <Camera className="size-4" strokeWidth={1.5} />
+                  </a>
+                </li>
+              )}
+              {facebookUrl && (
+                <li>
+                  <a
+                    href={facebookUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${storeName} no Facebook`}
+                    className="inline-flex text-creme/50 transition-colors duration-300 ease-editorial hover:text-dourado-claro"
+                  >
+                    <ThumbsUp className="size-4" strokeWidth={1.5} />
+                  </a>
+                </li>
+              )}
+            </ul>
+          )}
         </div>
 
         <div>
-          <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-vinho">
-            Contato
-          </h3>
-          <ul className="flex flex-col gap-3 text-sm text-texto-suave">
-            {phone && (
-              <li className="flex items-center gap-2">
-                <Phone className="size-4 text-dourado" />
-                {phone}
-              </li>
-            )}
-            {address?.trim() && (
-              <li className="flex items-start gap-2">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-dourado" />
-                <span>{address}</span>
-              </li>
-            )}
-            {instagram && (
-              <li className="flex items-center gap-2">
-                <Camera className="size-4 text-dourado" />
-                <a
-                  href={instagramUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-vinho"
-                >
-                  {instagram}
-                </a>
-              </li>
-            )}
-            {facebook && (
-              <li className="flex items-center gap-2">
-                <ThumbsUp className="size-4 text-dourado" />
-                <a
-                  href={facebookUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-vinho"
-                >
-                  {facebook}
-                </a>
-              </li>
-            )}
-            {!phone && !address?.trim() && !instagram && !facebook && (
-              <li className="text-texto-suave">Fale conosco pelo WhatsApp.</li>
-            )}
-          </ul>
-        </div>
-
-        <div>
-          <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-vinho">
-            Horários
-          </h3>
-          <ul className="flex flex-col gap-3 text-sm text-texto-suave">
-            <li className="flex items-start gap-2">
-              <Clock className="mt-0.5 size-4 shrink-0 text-dourado" />
-              <span className="whitespace-pre-line">
-                {hours?.trim() || 'Seg a Sex: 8h às 19h\nSábado: 8h às 14h'}
-              </span>
-            </li>
-          </ul>
+          <ColumnTitle>Horários</ColumnTitle>
+          <p className="whitespace-pre-line text-xs font-light leading-[1.8] text-creme/70">
+            {hours?.trim() || 'Seg a Sex: 8h às 19h\nSábado: 8h às 14h'}
+          </p>
         </div>
       </div>
 
-      <div className="border-t border-border/70">
-        <p className="mx-auto max-w-6xl px-4 py-6 text-center text-xs text-texto-suave md:px-6">
-          © {year} {storeName}. Feito com carinho entre flores. ·{' '}
-          <Link href="/cadastro" className="underline underline-offset-2 hover:text-vinho">
-            Crie a loja da sua floricultura
-          </Link>
-        </p>
+      <div className="border-t border-creme/10">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-8 text-[0.625rem] text-creme/55 md:flex-row md:items-center md:justify-between md:px-12">
+          <p>
+            © {year} {storeName}. Feito com carinho entre flores.
+          </p>
+          {/*
+            Nada de "Crie a loja da sua floricultura" nem "Área administrativa"
+            aqui. O primeiro anunciava a PLATAFORMA no rodapé de toda loja
+            cliente — o visitante da floricultura descobria que ela é um
+            template, o que derruba a percepção de marca própria. O segundo
+            expunha a porta do painel para qualquer visitante sem ganho nenhum
+            (o lojista chega em /admin direto). A captação do SaaS vive na
+            landing /cadastro, que é o lugar dela.
+          */}
+        </div>
       </div>
     </footer>
   )

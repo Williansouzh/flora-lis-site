@@ -16,13 +16,22 @@ export interface PlanLimits {
 }
 
 /** Visão do próprio tenant no painel admin. */
+export type CustomDomainStatus = 'pending' | 'verified'
+
 export interface TenantMe {
   id: string
   name: string
   slug: string
   customDomain: string | null
+  customDomainStatus: CustomDomainStatus
   status: 'active' | 'suspended'
+  /** Plano CONTRATADO (o que foi pago). */
   plan: TenantPlan
+  /** Plano que VALE AGORA — inclui teste gratuito e período de graça. */
+  effectivePlan: TenantPlan
+  inTrial: boolean
+  trialEndsAt: string | null
+  pastDueSince: string | null
   planLabel: string
   onboardingCompleted: boolean
   limits: PlanLimits
@@ -32,12 +41,30 @@ export interface TenantMe {
 
 export interface BillingStatus {
   plan: TenantPlan
+  effectivePlan: TenantPlan
   planLabel: string
   planActivatedAt: string | null
   limits: PlanLimits
   proPlanPrice: number
   billingEnabled: boolean
   hasActiveSubscription: boolean
+  /** Teste gratuito em andamento. */
+  inTrial: boolean
+  trialEndsAt: string | null
+  /** Dias restantes do teste — calculado no servidor (render puro no cliente). */
+  trialDaysLeft: number | null
+  /** Cobrança falhando: dias restantes até o rebaixamento automático. */
+  pastDueSince: string | null
+  graceDaysLeft: number | null
+}
+
+/** Instruções de DNS para ativar o domínio próprio. */
+export interface DomainInstructions {
+  domain: string | null
+  status?: CustomDomainStatus
+  txt?: { name: string; value: string }
+  cname?: { name: string; value: string }
+  verifiedAt?: string | null
 }
 
 /** Tabela pública de planos (landing de vendas). */
@@ -90,7 +117,6 @@ export class ApiTenantRepository {
 
   updateMe(patch: {
     name?: string
-    customDomain?: string
     onboardingCompleted?: boolean
   }): Promise<TenantMe> {
     return apiFetch<TenantMe>('/tenants/me', {
@@ -98,6 +124,31 @@ export class ApiTenantRepository {
       body: patch,
       auth: 'admin',
     })
+  }
+
+  // ——— Domínio próprio (posse comprovada por DNS) ———
+
+  domainStatus(): Promise<DomainInstructions> {
+    return apiFetch<DomainInstructions>('/tenants/me/domain', { auth: 'admin' })
+  }
+
+  requestDomain(domain: string): Promise<DomainInstructions> {
+    return apiFetch<DomainInstructions>('/tenants/me/domain', {
+      method: 'POST',
+      body: { domain },
+      auth: 'admin',
+    })
+  }
+
+  verifyDomain(): Promise<DomainInstructions> {
+    return apiFetch<DomainInstructions>('/tenants/me/domain/verify', {
+      method: 'POST',
+      auth: 'admin',
+    })
+  }
+
+  async removeDomain(): Promise<void> {
+    await apiFetch('/tenants/me/domain', { method: 'DELETE', auth: 'admin' })
   }
 
   billingStatus(): Promise<BillingStatus> {

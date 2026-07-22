@@ -754,4 +754,162 @@ describe('Flora & Lis API (e2e)', () => {
       expect(neighbor.body.product.name).toBe('Rosa da Vizinha');
     });
   });
+  /*
+   * Ciclo de vida do plano: teste gratuito e régua de inadimplência. O que
+   * importa aqui é o plano EFETIVO — o campo `plan` reflete só o que foi pago,
+   * e todo o resto do sistema (limites, gateway, domínio próprio) consome o
+   * virtual `effectivePlan`.
+   */
+  describe('planos: teste gratuito e inadimplência', () => {
+    let tenantModel: Model<any>;
+    let DUNNING_GRACE_DAYS: number;
+
+    const DAY = 24 * 60 * 60 * 1000;
+    const reload = async (id: any) => tenantModel.findById(id).exec();
+
+    beforeAll(async () => {
+      // O token do model é derivado do NOME da classe — dispensa importar o
+      // schema aqui (ele só é carregado dentro do beforeAll raiz, depois das
+      // envs, porque o ConfigModule valida o ambiente no boot).
+      tenantModel = app.get<Model<any>>(getModelToken('Tenant'));
+      ({ DUNNING_GRACE_DAYS } = await import(
+        '../src/modules/tenants/schemas/tenant.schema'
+      ));
+    });
+
+    async function makeTenant(patch: Record<string, unknown>) {
+      return tenantModel.create({
+        name: 'Loja Plano',
+        slug: `plano-${Math.random().toString(36).slice(2, 10)}`,
+        ...patch,
+      });
+    }
+
+    it('loja nova em teste gratuito vale como pro sem ter plano pago', async () => {
+      const t = await makeTenant({
+        plan: 'free',
+        trialEndsAt: new Date(Date.now() + 10 * DAY),
+      });
+      const fresh = await reload(t._id);
+      expect(fresh.plan).toBe('free');
+      expect(fresh.effectivePlan).toBe('pro');
+      expect(fresh.inTrial).toBe(true);
+    });
+
+    it('teste gratuito vencido volta a valer como grátis', async () => {
+      const t = await makeTenant({
+        plan: 'free',
+        trialEndsAt: new Date(Date.now() - 1 * DAY),
+      });
+      const fresh = await reload(t._id);
+      expect(fresh.effectivePlan).toBe('free');
+      expect(fresh.inTrial).toBe(false);
+    });
+
+    it('cobrança falhou há 2 dias: a loja NÃO é rebaixada durante a graça', async () => {
+      const t = await makeTenant({
+        plan: 'pro',
+        pastDueSince: new Date(Date.now() - 2 * DAY),
+      });
+      const fresh = await reload(t._id);
+      expect(fresh.effectivePlan).toBe('pro');
+    });
+
+    it('passado o período de graça, o plano efetivo cai para grátis', async () => {
+      const t = await makeTenant({
+        plan: 'pro',
+        pastDueSince: new Date(Date.now() - (DUNNING_GRACE_DAYS + 1) * DAY),
+      });
+      const fresh = await reload(t._id);
+      expect(fresh.effectivePlan).toBe('free');
+    });
+
+    it('cadastro de nova loja já nasce com o teste gratuito', async () => {
+      const slug = `trial-${Math.random().toString(36).slice(2, 8)}`;
+      const res = await http
+        .post('/api/tenants/signup')
+        .send({
+          storeName: 'Floricultura do Teste',
+          slug,
+          adminName: 'Dona Flor',
+          email: `dono-${slug}@exemplo.com.br`,
+          password: 'senha-forte-123',
+        })
+        .expect(201);
+
+      expect(res.body.tenant.inTrial).toBe(true);
+      expect(res.body.tenant.effectivePlan).toBe('pro');
+      expect(res.body.tenant.plan).toBe('free');
+    });
+  });
+
+  /*
+   * Domínio próprio. O ponto central: um domínio só passa a rotear tráfego
+   * DEPOIS de comprovada a posse por DNS. Sem isso, bastava digitar o domínio
+   * de terceiros no painel para a plataforma passar a respondê-lo.
+   */
+  describe('domínio próprio (posse por DNS)', () => {
+    let tenantModel: Model<any>;
+    let tenants: any;
+
+    beforeAll(async () => {
+      tenantModel = app.get<Model<any>>(getModelToken('Tenant'));
+      const { TenantsService } = await import(
+        '../src/modules/tenants/tenants.service'
+      );
+      tenants = app.get(TenantsService);
+    });
+
+    it('domínio PENDENTE não resolve loja nenhuma', async () => {
+      await tenantModel.create({
+        name: 'Loja Sem Prova',
+        slug: `pend-${Math.random().toString(36).slice(2, 8)}`,
+        customDomain: 'dominio-nao-verificado.com.br',
+        customDomainStatus: 'pending',
+        customDomainToken: 'flora-verify=abc',
+      });
+
+      const resolved = await tenants.resolveByHost('dominio-nao-verificado.com.br');
+      expect(resolved).toBeNull();
+    });
+
+    it('domínio VERIFICADO resolve a loja dona', async () => {
+      const slug = `verif-${Math.random().toString(36).slice(2, 8)}`;
+      await tenantModel.create({
+        name: 'Loja Verificada',
+        slug,
+        customDomain: 'dominio-verificado.com.br',
+        customDomainStatus: 'verified',
+        customDomainVerifiedAt: new Date(),
+      });
+
+      const resolved = await tenants.resolveByHost('dominio-verificado.com.br');
+      expect(resolved).not.toBeNull();
+      expect(resolved.slug).toBe(slug);
+    });
+
+    it('requisitar domínio da própria plataforma é rejeitado', async () => {
+      const { CustomDomainService } = await import(
+        '../src/modules/tenants/custom-domain.service'
+      );
+      const domains = app.get(CustomDomainService);
+      const tenant = await tenantModel.findOne({ slug: 'flora-lis' }).exec();
+
+      await expect(
+        domains.request(tenant, 'qualquer.floraelis.com.br'),
+      ).rejects.toThrow(/plataforma/i);
+    });
+
+    it('requisitar domínio malformado é rejeitado', async () => {
+      const { CustomDomainService } = await import(
+        '../src/modules/tenants/custom-domain.service'
+      );
+      const domains = app.get(CustomDomainService);
+      const tenant = await tenantModel.findOne({ slug: 'flora-lis' }).exec();
+
+      await expect(domains.request(tenant, 'nao eh dominio')).rejects.toThrow(
+        /inválido/i,
+      );
+    });
+  });
 });

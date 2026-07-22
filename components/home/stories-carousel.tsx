@@ -45,7 +45,11 @@ const STORIES: Story[] = [
   },
 ]
 
-export function StoriesCarousel() {
+/**
+ * `storeName` vem do tenant: o título desta seção citava "Flora & Lis" fixo,
+ * o que fazia TODAS as lojas do SaaS anunciarem a marca de outra floricultura.
+ */
+export function StoriesCarousel({ storeName }: { storeName?: string }) {
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const scroll = (direction: "left" | "right") => {
@@ -62,7 +66,7 @@ export function StoriesCarousel() {
           <SectionHeading
             align="left"
             eyebrow="Histórias que florescem"
-            title="Momentos entregues pela Flora & Lis"
+            title={storeName ? `Momentos entregues pela ${storeName}` : "Momentos que entregamos"}
             description="Cada arranjo carrega uma história. Veja alguns dos momentos que tivemos a honra de tornar mais bonitos."
           />
           <div className="hidden gap-2 md:flex">

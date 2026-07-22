@@ -23,7 +23,7 @@ export function ProductGallery({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative aspect-square overflow-hidden rounded-2xl bg-muted">
+      <div className="relative aspect-square overflow-hidden bg-muted">
         <SmartImage
           src={current}
           alt={name}
@@ -51,7 +51,7 @@ export function ProductGallery({
                 aria-label={`Ver foto ${index + 1} de ${name}`}
                 aria-current={index === active}
                 className={cn(
-                  'relative size-16 overflow-hidden rounded-lg border-2 transition-colors',
+                  'relative size-16 overflow-hidden border-2 transition-colors',
                   index === active
                     ? 'border-vinho'
                     : 'border-transparent hover:border-border',

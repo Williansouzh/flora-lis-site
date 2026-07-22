@@ -55,7 +55,7 @@ export default function SobrePage() {
           </div>
         </div>
 
-        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
+        <div className="relative aspect-[4/3] overflow-hidden bg-muted">
           <SmartImage
             src="/images/sobre.png"
             alt="Florista montando um arranjo no ateliê"
@@ -68,7 +68,7 @@ export default function SobrePage() {
 
       <div className="mt-20 grid gap-6 md:grid-cols-3">
         {values.map((value) => (
-          <div key={value.title} className="rounded-xl border border-border bg-card p-6">
+          <div key={value.title} className="border border-border bg-card p-6">
             <h3 className="font-serif text-xl text-foreground">{value.title}</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {value.description}

@@ -1,0 +1,152 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { tenantStoreOf, runWithTenant } from 'src/common/tenant-context';
+import { MailService } from '../mail/mail.service';
+import { UsersService } from '../users/users.service';
+import { TenantsService } from '../tenants/tenants.service';
+import {
+  DUNNING_GRACE_DAYS,
+  type TenantDocument,
+} from '../tenants/schemas/tenant.schema';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Em quais dias da inadimplência sai aviso (0 = no mesmo dia da falha). */
+const NOTICE_DAYS = [0, 3, 6];
+
+/** Quantos dias antes do fim do teste gratuito sai o aviso. */
+const TRIAL_WARN_DAYS = [3, 1];
+
+/**
+ * Régua de cobrança (dunning) e ciclo de vida do teste gratuito.
+ *
+ * Roda uma vez por dia. Duas responsabilidades:
+ *  1. Inadimplência — avisa nos dias 0/3/6 e, passado o período de graça,
+ *     rebaixa a loja para o plano Grátis.
+ *  2. Teste gratuito — avisa 3 e 1 dia antes do fim e comunica o encerramento.
+ *
+ * Rebaixamento nunca acontece por efeito colateral de webhook: fica aqui, num
+ * único lugar, para que a data de corte seja auditável.
+ */
+@Injectable()
+export class BillingDunningService {
+  private readonly logger = new Logger(BillingDunningService.name);
+  private readonly frontendUrl: string;
+
+  constructor(
+    private readonly tenants: TenantsService,
+    private readonly users: UsersService,
+    private readonly mail: MailService,
+    config: ConfigService,
+  ) {
+    this.frontendUrl = config.get<string>('frontendUrl') ?? '';
+  }
+
+  @Cron(CronExpression.EVERY_DAY_AT_9AM)
+  async run(): Promise<void> {
+    await this.processPastDue();
+    await this.processTrials();
+  }
+
+  /** Avisos e rebaixamento das lojas com cobrança falhando. */
+  private async processPastDue(): Promise<void> {
+    const tenants = await this.tenants.listPastDue();
+    for (const tenant of tenants) {
+      try {
+        const elapsedDays = Math.floor(
+          (Date.now() - (tenant.pastDueSince as Date).getTime()) / DAY_MS,
+        );
+
+        if (elapsedDays >= DUNNING_GRACE_DAYS) {
+          await this.tenants.setPlan(tenant.id as string, 'free', null);
+          await this.notifyAdmins(tenant, (email, name) =>
+            this.mail.sendPlanDowngraded(email, {
+              name,
+              storeName: tenant.name,
+              billingUrl: this.billingUrl(tenant),
+            }),
+          );
+          this.logger.warn(
+            `Loja "${tenant.slug}" rebaixada para Grátis após ${elapsedDays} dias de inadimplência.`,
+          );
+          continue;
+        }
+
+        // Um aviso por marco da régua, sem repetir se o cron rodar duas vezes.
+        const due = NOTICE_DAYS.filter((d) => d <= elapsedDays).length;
+        if (due > tenant.dunningNoticesSent) {
+          await this.notifyAdmins(tenant, (email, name) =>
+            this.mail.sendPaymentFailed(email, {
+              name,
+              storeName: tenant.name,
+              daysLeft: DUNNING_GRACE_DAYS - elapsedDays,
+              billingUrl: this.billingUrl(tenant),
+            }),
+          );
+          await this.tenants.recordDunningNotice(tenant.id as string, due);
+        }
+      } catch (err) {
+        // Uma loja com problema não pode interromper a régua das demais.
+        this.logger.error(
+          `Falha ao processar inadimplência da loja "${tenant.slug}"`,
+          err as Error,
+        );
+      }
+    }
+  }
+
+  /** Avisos de fim de teste e encerramento do trial. */
+  private async processTrials(): Promise<void> {
+    const tenants = await this.tenants.listOnTrial();
+    for (const tenant of tenants) {
+      try {
+        const daysLeft = Math.ceil(
+          ((tenant.trialEndsAt as Date).getTime() - Date.now()) / DAY_MS,
+        );
+        if (!TRIAL_WARN_DAYS.includes(daysLeft)) continue;
+
+        await this.notifyAdmins(tenant, (email, name) =>
+          this.mail.sendTrialEnding(email, {
+            name,
+            storeName: tenant.name,
+            daysLeft,
+            billingUrl: this.billingUrl(tenant),
+          }),
+        );
+      } catch (err) {
+        this.logger.error(
+          `Falha ao avisar fim do teste da loja "${tenant.slug}"`,
+          err as Error,
+        );
+      }
+    }
+  }
+
+  /**
+   * Dispara um e-mail para cada admin da loja. `UsersService` é tenant-escopado,
+   * então a listagem precisa acontecer dentro do contexto da loja — e o
+   * `MailService` usa esse mesmo contexto para assinar com o nome dela.
+   */
+  private async notifyAdmins(
+    tenant: TenantDocument,
+    send: (email: string, name: string) => Promise<unknown> | unknown,
+  ): Promise<void> {
+    await runWithTenant(tenantStoreOf(tenant), async () => {
+      const admins = await this.users.findAllInTenant();
+      await Promise.all(
+        admins
+          .filter((u) => u.role === 'master')
+          .map((u) => Promise.resolve(send(u.email, u.name)).catch(() => null)),
+      );
+    });
+  }
+
+  /** Link direto para a página de plano NO domínio da loja. */
+  private billingUrl(tenant: TenantDocument): string {
+    const base = tenant.customDomain
+      ? `https://${tenant.customDomain}`
+      : this.frontendUrl;
+    return `${base}/admin/plano`;
+  }
+}
