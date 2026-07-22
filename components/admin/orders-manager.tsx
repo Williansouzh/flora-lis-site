@@ -2,8 +2,18 @@
 
 import { useEffect, useState } from 'react'
 import useSWR from 'swr'
-import { Search, SearchX, ShoppingBag } from 'lucide-react'
+import {
+  CalendarClock,
+  ChevronDown,
+  ImageOff,
+  MessageCircle,
+  Search,
+  SearchX,
+  ShoppingBag,
+} from 'lucide-react'
 import { NativeSelect } from '@/components/ui/select'
+import { Button } from '@/components/ui/button'
+import { SmartImage } from '@/components/ui/smart-image'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { AdminPagination } from '@/components/admin/admin-pagination'
@@ -37,12 +47,69 @@ const STATUS_VARIANT: Record<
   cancelado: 'perigo',
 }
 
+/**
+ * Próximo passo natural de cada status. É o que vira o botão PRIMÁRIO do card.
+ *
+ * Antes havia um <select> de status solto ao lado de cada pedido: um clique
+ * torto mudava o estado de um pedido real, sem confirmação e sem desfazer.
+ * Agora o caminho comum é um botão explícito ("Marcar em preparo"), e mudar
+ * para qualquer outro estado exige abrir o pedido.
+ */
+const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
+  pendente: 'confirmado',
+  confirmado: 'em_preparo',
+  em_preparo: 'em_entrega',
+  em_entrega: 'entregue',
+}
+
+const NEXT_LABEL: Partial<Record<OrderStatus, string>> = {
+  pendente: 'Confirmar',
+  confirmado: 'Marcar em preparo',
+  em_preparo: 'Saiu para entrega',
+  em_entrega: 'Marcar entregue',
+}
+
+/**
+ * Data de entrega em dd/mm.
+ *
+ * `deliveryDate` chega como ISO completo do banco, mas o DTO aceita também
+ * "AAAA-MM-DD" do checkout — concatenar hora numa string que já tem hora
+ * produzia Invalid Date. Aqui a string é normalizada antes do parse, e um
+ * valor irreconhecível vira "sem data" em vez de quebrar o card.
+ */
+function formatDeliveryDate(raw?: string | null): string {
+  if (!raw) return 'sem data'
+  // Data pura (sem hora) é lida ao meio-dia para não escorregar de fuso.
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T12:00:00` : raw
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return 'sem data'
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+}
+
+/** Só dígitos, para o link do WhatsApp. */
+const waLink = (phone: string) =>
+  `https://wa.me/${phone.replace(/\D/g, '').replace(/^(?!55)/, '55')}`
+
 export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
   const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'todos'>('todos')
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [expanded, setExpanded] = useState<string | null>(null)
+
+  /*
+   * Fotos dos itens. O pedido guarda um SNAPSHOT (nome e preço na hora da
+   * compra) mas não a imagem, então ela vem do catálogo. Produto excluído
+   * depois da venda simplesmente não tem foto — o nome no snapshot continua
+   * correto, que é o que importa para separar o pedido.
+   */
+  const { data: catalog } = useSWR<{ products: { id: string; images: string[] }[] }>(
+    '/api/products',
+    fetcher,
+  )
+  const productImages = Object.fromEntries(
+    (catalog?.products ?? []).map((p) => [p.id, p.images[0]]),
+  ) as Record<string, string | undefined>
 
   // Debounce da busca — volta para a página 1 a cada novo termo.
   useEffect(() => {
@@ -141,56 +208,113 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
           />
         )
       ) : (
-        <div className="space-y-3">
-          {orders.map((order) => (
-            <div
+        <ul className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+          {orders.map((order) => {
+            const next = NEXT_STATUS[order.status]
+            const aberto = expanded === order.id
+            return (
+            <li
               key={order.id}
-              className="rounded-xl border border-border bg-background"
+              className="flex flex-col border border-border bg-background"
             >
-              <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setExpanded(expanded === order.id ? null : order.id)
-                  }
-                  className="text-left"
-                >
-                  <p className="font-medium text-foreground">
-                    {order.customerName}
-                  </p>
-                  <p className="text-sm text-texto-suave">
-                    {formatDateTime(order.createdAt)} ·{' '}
-                    {plural(order.items.length, 'item', 'itens')}
-                  </p>
-                </button>
-
-                <div className="flex items-center gap-4">
+              <div className="flex flex-col gap-4 p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-foreground">
+                      {order.customerName}
+                    </p>
+                    <p className="text-xs text-texto-suave">
+                      {formatDateTime(order.createdAt)} ·{' '}
+                      {plural(order.items.length, 'item', 'itens')}
+                    </p>
+                  </div>
                   <Badge variant={STATUS_VARIANT[order.status]}>
                     {ORDER_STATUS_LABELS[order.status]}
                   </Badge>
-                  <span className="font-medium text-bordo">
+                </div>
+
+                {/* Miniaturas: o florista separa o pedido olhando o que é, não
+                    lendo uma lista de nomes. */}
+                <ul className="flex flex-wrap gap-2">
+                  {order.items.slice(0, 5).map((item) => {
+                    const img = productImages[item.productId]
+                    return (
+                      <li
+                        key={`${item.productId}:${item.variantLabel ?? ''}`}
+                        title={`${item.quantity}× ${item.name}`}
+                        className="relative size-11 shrink-0 overflow-hidden bg-muted"
+                      >
+                        {img ? (
+                          <SmartImage src={img} alt="" fill sizes="44px" className="object-cover" />
+                        ) : (
+                          <span className="flex h-full items-center justify-center text-texto-suave">
+                            <ImageOff className="size-3.5" strokeWidth={1.5} />
+                          </span>
+                        )}
+                        {item.quantity > 1 && (
+                          <span className="absolute bottom-0 right-0 bg-tinta px-1 text-[0.5625rem] font-medium text-creme">
+                            {item.quantity}
+                          </span>
+                        )}
+                      </li>
+                    )
+                  })}
+                  {order.items.length > 5 && (
+                    <li className="flex size-11 shrink-0 items-center justify-center bg-muted text-[0.625rem] text-texto-suave">
+                      +{order.items.length - 5}
+                    </li>
+                  )}
+                </ul>
+
+                {/* Data e janela de entrega: é o que decide a ordem do dia. */}
+                {(order.deliveryDate || order.deliveryTimeWindow) && (
+                  <p className="flex items-center gap-2 text-xs text-texto-suave">
+                    <CalendarClock className="size-3.5 shrink-0" strokeWidth={1.5} />
+                    {formatDeliveryDate(order.deliveryDate)}
+                    {order.deliveryTimeWindow ? ` · ${order.deliveryTimeWindow}` : ''}
+                    {order.deliveryMethod === 'retirada' ? ' · retirada' : ''}
+                  </p>
+                )}
+
+                <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-4">
+                  <span className="font-heading text-xl text-bordo">
                     {formatCurrency(order.total)}
                   </span>
-                  <NativeSelect
-                    aria-label="Atualizar status"
-                    value={order.status}
-                    onChange={(e) =>
-                      updateStatus(order.id, e.target.value as OrderStatus)
-                    }
-                    className="w-40"
-                  >
-                    {ORDER_STATUSES.map((s) => (
-                      <option key={s} value={s}>
-                        {ORDER_STATUS_LABELS[s]}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={waLink(order.customerPhone)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Falar com ${order.customerName} no WhatsApp`}
+                      title={order.customerPhone}
+                      className="inline-flex size-9 items-center justify-center border border-border text-texto-suave transition-colors hover:border-musgo hover:text-musgo"
+                    >
+                      <MessageCircle className="size-4" strokeWidth={1.5} />
+                    </a>
+                    {next && (
+                      <Button size="sm" onClick={() => updateStatus(order.id, next)}>
+                        {NEXT_LABEL[order.status]}
+                      </Button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setExpanded(aberto ? null : order.id)}
+                      aria-expanded={aberto}
+                      aria-label={aberto ? 'Fechar detalhes' : 'Ver detalhes'}
+                      className="inline-flex size-9 items-center justify-center border border-border text-texto-suave transition-colors hover:border-vinho hover:text-vinho"
+                    >
+                      <ChevronDown
+                        className={`size-4 transition-transform ${aberto ? 'rotate-180' : ''}`}
+                        strokeWidth={1.5}
+                      />
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              {expanded === order.id && (
+              {aberto && (
                 <div className="border-t border-border px-5 py-4 text-sm">
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-4">
                     <div>
                       <p className="mb-1 font-medium text-foreground">Itens</p>
                       <ul className="space-y-1 text-texto-suave">
@@ -241,11 +365,49 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
                       )}
                     </div>
                   </div>
+
+                  {/*
+                    Mudança arbitrária de status fica AQUI, atrás de um clique
+                    para abrir o pedido — e não solta na lista, onde um toque
+                    errado alterava um pedido real sem confirmação.
+                  */}
+                  <div className="mt-4 border-t border-border pt-4">
+                    <label
+                      htmlFor={`status-${order.id}`}
+                      className="mb-1 block text-xs text-texto-suave"
+                    >
+                      Alterar status manualmente
+                    </label>
+                    <NativeSelect
+                      id={`status-${order.id}`}
+                      value={order.status}
+                      onChange={(e) => {
+                        const novo = e.target.value as OrderStatus
+                        if (
+                          novo === 'cancelado' &&
+                          !window.confirm(
+                            `Cancelar o pedido de ${order.customerName}? O estoque dos itens volta para o catálogo.`,
+                          )
+                        ) {
+                          return
+                        }
+                        updateStatus(order.id, novo)
+                      }}
+                      className="w-full sm:w-56"
+                    >
+                      {ORDER_STATUSES.map((s) => (
+                        <option key={s} value={s}>
+                          {ORDER_STATUS_LABELS[s]}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </div>
                 </div>
               )}
-            </div>
-          ))}
-        </div>
+            </li>
+            )
+          })}
+        </ul>
       )}
 
       <AdminPagination page={page} pages={pages} onPageChange={setPage} />
