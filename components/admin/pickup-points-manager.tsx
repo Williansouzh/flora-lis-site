@@ -18,6 +18,7 @@ import {
   type PickupPointFormValues,
 } from '@/lib/validations/pickup-point'
 import type { PickupPoint } from '@/types/pickup-point'
+import { EmptyState } from '@/components/admin/empty-state'
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
@@ -93,9 +94,11 @@ export function PickupPointsManager({ initial }: { initial: PickupPoint[] }) {
       </header>
 
       {points.length === 0 ? (
-        <p className="rounded-xl border border-border bg-background px-5 py-12 text-center text-texto-suave">
-          Nenhum ponto cadastrado. Crie um para habilitar a opção de retirada.
-        </p>
+        <EmptyState
+          icon={MapPin}
+          title="Nenhum ponto de retirada"
+          description="Sem nenhum ponto cadastrado, o checkout oferece apenas entrega. Cadastre um endereço para o cliente poder buscar na loja."
+        />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {points.map((point) => (

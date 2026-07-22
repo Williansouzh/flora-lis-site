@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { AdminPagination } from '@/components/admin/admin-pagination'
 import { formatDate } from '@/lib/utils/format'
 import type { Review } from '@/types/review'
+import { EmptyState } from '@/components/admin/empty-state'
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 const PAGE_SIZE = 20
@@ -77,9 +78,15 @@ function ReviewsTab({
       <p className="text-sm text-texto-suave">{total} avaliação{total !== 1 ? 'ões' : ''}</p>
 
       {reviews.length === 0 ? (
-        <p className="rounded-xl border border-border bg-background px-5 py-8 text-center text-sm text-texto-suave">
-          Nenhuma {label.toLowerCase()} no momento.
-        </p>
+        <EmptyState
+          icon={Star}
+          title={canApprove ? 'Nada para moderar' : 'Nenhuma avaliação aprovada'}
+          description={
+            canApprove
+              ? 'Avaliações novas chegam aqui antes de aparecerem no site. Nenhuma aguardando no momento.'
+              : 'As avaliações que você aprovar aparecem aqui e na página do produto.'
+          }
+        />
       ) : (
         <ul className="space-y-3">
           {reviews.map((r) => (

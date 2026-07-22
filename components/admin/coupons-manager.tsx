@@ -2,13 +2,14 @@
 
 import { useState } from 'react'
 import useSWR from 'swr'
-import { Plus, Trash2, ToggleLeft, ToggleRight } from 'lucide-react'
+import { Plus, Tag, Trash2, ToggleLeft, ToggleRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { AdminPagination } from '@/components/admin/admin-pagination'
 import { formatCurrency, plural } from '@/lib/utils/format'
+import { EmptyState } from '@/components/admin/empty-state'
 import type {
   Coupon,
   CreateCouponInput,
@@ -188,9 +189,20 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
       )}
 
       {coupons.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border py-12 text-center text-texto-suave">
-          Nenhum cupom cadastrado ainda.
-        </p>
+        // Com o formulário aberto o estado vazio some: explicar "está vazio"
+        // logo abaixo do formulário que preenche esse vazio é ruído.
+        !showForm && (
+          <EmptyState
+            icon={Tag}
+            title="Nenhum cupom por enquanto"
+            description="Cupons dão desconto por código no checkout — úteis para datas comemorativas ou para reativar quem comprou uma vez."
+            action={
+              <Button size="sm" onClick={() => setShowForm(true)}>
+                Criar primeiro cupom
+              </Button>
+            }
+          />
+        )
       ) : (
         <ul className="space-y-3">
           {coupons.map((c) => (

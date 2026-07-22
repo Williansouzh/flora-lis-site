@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import useSWR from 'swr'
-import { Search } from 'lucide-react'
+import { Search, SearchX, ShoppingBag } from 'lucide-react'
 import { NativeSelect } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -14,6 +14,7 @@ import {
   ORDER_STATUSES,
   type OrderStatus,
 } from '@/types/order'
+import { EmptyState } from '@/components/admin/empty-state'
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
@@ -121,11 +122,24 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
       </div>
 
       {orders.length === 0 ? (
-        <p className="rounded-xl border border-border bg-background px-5 py-12 text-center text-texto-suave">
-          {total === 0
-            ? 'Nenhum pedido recebido ainda.'
-            : 'Nenhum pedido encontrado para o filtro.'}
-        </p>
+        /*
+         * Dois vazios diferentes: "a loja ainda não vendeu" é um fato sem ação
+         * possível aqui; "o filtro não achou nada" tem uma saída óbvia, e
+         * tratar os dois com a mesma frase deixa o lojista sem saber qual é.
+         */
+        total === 0 ? (
+          <EmptyState
+            icon={ShoppingBag}
+            title="Nenhum pedido ainda"
+            description="Quando alguém comprar na sua loja, o pedido aparece aqui com os itens, o endereço e o status da entrega."
+          />
+        ) : (
+          <EmptyState
+            icon={SearchX}
+            title="Nenhum pedido com esse filtro"
+            description="Tente outro status ou limpe a busca para ver todos os pedidos."
+          />
+        )
       ) : (
         <div className="space-y-3">
           {orders.map((order) => (

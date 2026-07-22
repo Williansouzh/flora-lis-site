@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { formatCurrency } from '@/lib/utils/format'
 import type { DeliveryZone } from '@/lib/repositories/delivery-zone.repository.api'
+import { EmptyState } from '@/components/admin/empty-state'
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
@@ -222,8 +223,13 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
           <tbody>
             {zones.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-texto-suave">
-                  Nenhuma zona cadastrada — todos os pedidos usam a taxa padrão.
+                <td colSpan={5} className="p-0">
+                  <EmptyState
+                    icon={Truck}
+                    title="Nenhuma zona de entrega"
+                    description="Enquanto não houver zonas, todo pedido usa a taxa de entrega padrão das Configurações. Com zonas, cada faixa de CEP tem o seu valor."
+                    className="border-0"
+                  />
                 </td>
               </tr>
             )}
