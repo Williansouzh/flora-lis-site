@@ -451,6 +451,43 @@
   animation: flora-fade-up 0.5s var(--easing) both;
 }
 
+/* ── Visualização rápida ──────────────────────────────────────────────────
+   Entrada e saída do diálogo. O fundo desfoca enquanto o painel sobe: são
+   duas animações separadas porque o backdrop-filter é caro e deve ter curva
+   mais curta que o painel, senão a página inteira parece travar. */
+@keyframes flora-qv-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes flora-qv-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-quickview-backdrop-in {
+  animation: flora-qv-backdrop-in 0.25s var(--easing) both;
+}
+.animate-quickview-backdrop-out {
+  animation: flora-qv-backdrop-in 0.25s var(--easing) reverse both;
+}
+.animate-quickview-in {
+  animation: flora-qv-in 0.4s var(--easing) both;
+}
+.animate-quickview-out {
+  animation: flora-qv-in 0.25s var(--easing) reverse both;
+}
+
 /* Vinheta radial: escurece as bordas e segura o contraste do texto central. */
 .vignette::before {
   content: '';

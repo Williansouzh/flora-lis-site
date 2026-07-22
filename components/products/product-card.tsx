@@ -3,6 +3,7 @@ import type { Product } from '@/types/product'
 import { formatCurrency } from '@/lib/utils/format'
 import { SmartImage } from '@/components/ui/smart-image'
 import { AddToCartButton } from './add-to-cart-button'
+import { QuickView } from './quick-view'
 import { CATEGORY_LABELS } from '@/lib/constants'
 
 export function ProductCard({
@@ -24,33 +25,43 @@ export function ProductCard({
 
   return (
     <article className="group relative flex h-full flex-col bg-background">
-      <Link
-        href={`/produtos/${product.slug}`}
-        className="relative block aspect-[4/5] overflow-hidden bg-secondary"
-        aria-label={`Ver detalhes de ${product.name}`}
-      >
-        <SmartImage
-          src={product.images[0] || '/placeholder.svg'}
-          alt={product.name}
-          fill
-          priority={priority}
-          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw"
-          className="object-cover transition-transform duration-[800ms] ease-editorial group-hover:scale-[1.04]"
-        />
+      {/*
+        O gatilho da visualização rápida é irmão do <Link>, não filho: <button>
+        dentro de <a> é HTML inválido e quebra a navegação por teclado.
+      */}
+      <div className="relative aspect-[4/5] overflow-hidden bg-secondary">
+        <Link
+          href={`/produtos/${product.slug}`}
+          className="absolute inset-0 block"
+          aria-label={`Ver detalhes de ${product.name}`}
+        >
+          <SmartImage
+            src={product.images[0] || '/placeholder.svg'}
+            alt={product.name}
+            fill
+            priority={priority}
+            sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            className="object-cover transition-transform duration-[800ms] ease-editorial group-hover:scale-[1.04]"
+          />
 
-        {showFeaturedBadge && product.isFeatured && !soldOut && (
-          <span className="absolute left-0 top-0 bg-creme px-3 py-1.5 text-[0.5rem] font-medium uppercase tracking-[0.2em] text-vinho">
-            Destaque
-          </span>
-        )}
-        {soldOut && (
-          <span className="absolute inset-0 flex items-center justify-center bg-creme/70">
-            <span className="bg-tinta px-4 py-1.5 text-[0.5rem] font-medium uppercase tracking-[0.2em] text-creme">
-              Esgotado
+          {showFeaturedBadge && product.isFeatured && !soldOut && (
+            <span className="absolute left-0 top-0 bg-creme px-3 py-1.5 text-[0.5rem] font-medium uppercase tracking-[0.2em] text-vinho">
+              Destaque
             </span>
-          </span>
-        )}
-      </Link>
+          )}
+          {soldOut && (
+            <span className="absolute inset-0 flex items-center justify-center bg-creme/70">
+              <span className="bg-tinta px-4 py-1.5 text-[0.5rem] font-medium uppercase tracking-[0.2em] text-creme">
+                Esgotado
+              </span>
+            </span>
+          )}
+        </Link>
+
+        {/* Atalho para o carrinho sem sair da grade. O link acima continua
+            existindo: é dele que vêm URL compartilhável e indexação. */}
+        {!soldOut && <QuickView product={product} />}
+      </div>
 
       <div className="flex flex-1 flex-col gap-2 py-6">
         <span className="text-[0.625rem] uppercase tracking-[0.2em] text-pedra">
