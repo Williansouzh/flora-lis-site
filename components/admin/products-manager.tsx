@@ -30,6 +30,45 @@ const marginPct = (p: Product): number | null => {
   return Math.round(((price - p.cost) / price) * 100)
 }
 
+/**
+ * Faixa de saúde da margem.
+ *
+ * A cor é REDUNDANTE: o número já está escrito ao lado, então quem não
+ * distingue os tons não perde informação — a cor só acelera a varredura de uma
+ * lista longa. O `title` explica a faixa para quem passar o mouse.
+ *
+ * Os cortes (30% e 50%) são referência de varejo de flores, onde a perda por
+ * perecibilidade come a margem nominal. Viraram constantes nomeadas para ficar
+ * óbvio onde ajustar quando a loja tiver número próprio.
+ */
+const MARGIN_LOW = 30
+const MARGIN_HEALTHY = 50
+
+function marginBand(m: number): { className: string; hint: string } {
+  if (m < 0) {
+    return {
+      className: 'text-destructive font-medium',
+      hint: 'Prejuízo: o preço está abaixo do custo.',
+    }
+  }
+  if (m < MARGIN_LOW) {
+    return {
+      className: 'text-vinho',
+      hint: `Margem baixa (abaixo de ${MARGIN_LOW}%).`,
+    }
+  }
+  if (m < MARGIN_HEALTHY) {
+    return {
+      className: 'text-[color-mix(in_srgb,var(--dourado)_60%,black)]',
+      hint: `Margem média (${MARGIN_LOW}–${MARGIN_HEALTHY}%).`,
+    }
+  }
+  return {
+    className: 'text-musgo font-medium',
+    hint: `Margem saudável (${MARGIN_HEALTHY}% ou mais).`,
+  }
+}
+
 interface ExpiringLot {
   id: string
   productName: string
@@ -239,13 +278,17 @@ export function ProductsManager({
                   {(() => {
                     const m = marginPct(product)
                     if (m === null)
-                      return <span className="text-texto-suave">—</span>
+                      return (
+                        <span
+                          className="text-texto-suave"
+                          title="Sem custo cadastrado — informe o custo em Estoque para acompanhar a margem."
+                        >
+                          —
+                        </span>
+                      )
+                    const band = marginBand(m)
                     return (
-                      <span
-                        className={
-                          m < 0 ? 'text-destructive' : 'text-foreground'
-                        }
-                      >
+                      <span className={band.className} title={band.hint}>
                         {m}%
                       </span>
                     )

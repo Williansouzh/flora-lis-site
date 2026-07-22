@@ -21,7 +21,7 @@ const badgeVariants = cva(
         neutral: 'bg-secondary text-secondary-foreground',
         esgotado: 'bg-texto-suave/15 text-texto-suave',
         sucesso: 'bg-musgo/12 text-musgo',
-        alerta: 'bg-dourado/15 text-[color-mix(in_srgb,var(--dourado)_75%,black)]',
+        alerta: 'bg-dourado/15 text-[color-mix(in_srgb,var(--dourado)_55%,black)]',
         perigo: 'bg-destructive/10 text-destructive',
       },
     },
