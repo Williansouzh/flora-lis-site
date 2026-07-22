@@ -68,6 +68,12 @@ jobs:
       - name: Instala dependências
         run: pnpm install --frozen-lockfile
 
+      # Sintaxe do shell embutido nos workflows. Um erro de aspas no script de
+      # deploy só apareceria com o job já rodando no servidor — já quebrou o
+      # deploy duas vezes. `bash -n` custa milissegundos e pega antes.
+      - name: Valida shell dos workflows
+        run: python3 scripts/check-workflow-shell.py
+
       - name: Lint
         run: pnpm lint
 
@@ -227,9 +233,14 @@ jobs:
             # próprios das lojas (o sync-custom-domains.sh grava no mesmo
             # diretório). Pegar o primeiro de lá geraria a config do nginx com
             # o domínio de um cliente.
-            DOMAIN=$(grep -E '^DOMAIN=' .env 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"'"'"'"' ')
+            # `sed` com classe de caracteres em vez de `tr` com aspas: o
+            # domínio pode vir com aspas/espaços no .env, e montar o escape de
+            # aspas simples dentro de YAML é como este passo já quebrou uma vez.
+            # Aqui só sobrevive o que é válido num hostname.
+            clean_host() { sed -E 's#^[^=]*=##; s#^https?://##; s#[^A-Za-z0-9.-]##g'; }
+            DOMAIN=$(grep -E '^DOMAIN=' .env 2>/dev/null | tail -1 | clean_host)
             if [ -z "$DOMAIN" ]; then
-              DOMAIN=$(grep -E '^CORS_ORIGIN=' .env 2>/dev/null | tail -1 | sed -E 's#^CORS_ORIGIN=https?://##' | tr -d '"'"'"'"' /')
+              DOMAIN=$(grep -E '^CORS_ORIGIN=' .env 2>/dev/null | tail -1 | clean_host)
             fi
 
             cp nginx/app.conf nginx/app.conf.bak 2>/dev/null || true
