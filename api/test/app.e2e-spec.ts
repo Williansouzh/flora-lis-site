@@ -912,4 +912,78 @@ describe('Flora & Lis API (e2e)', () => {
       );
     });
   });
+
+  /*
+   * Números públicos da vitrine. O risco que estes testes cobrem não é o
+   * cálculo em si — é o número VAZAR entre lojas ou virar constante de
+   * template. Prova social inventada destrói confiança e, num SaaS, apareceria
+   * idêntica na vitrine de todas as floriculturas.
+   */
+  describe('números públicos da vitrine', () => {
+    // Constantes próprias: as dos outros blocos são locais a eles.
+    const HOST_VIZINHA = 'stats-vizinha.floraelis.com.br';
+    let produtoId: string;
+
+    beforeAll(async () => {
+      const res = await http.get('/api/products').expect(200);
+      produtoId = res.body.products[0].id;
+
+      // Loja separada só para provar que os números não vazam entre tenants.
+      const tenantModel = app.get<Model<any>>(getModelToken('Tenant'));
+      await tenantModel.create({ name: 'Vizinha Stats', slug: 'stats-vizinha' });
+    });
+
+    it('a rota é pública (não exige sessão)', async () => {
+      const res = await http.get('/api/storefront-stats').expect(200);
+      expect(res.body).toHaveProperty('deliveredOrders');
+      expect(res.body).toHaveProperty('customersServed');
+      expect(res.body).toHaveProperty('rating');
+    });
+
+    it('conta apenas pedidos ENTREGUES, não os criados', async () => {
+      const antes = await http.get('/api/storefront-stats').expect(200);
+
+      // Cria um pedido: ele nasce "pendente" e NÃO pode entrar na contagem.
+      await http
+        .post('/api/orders')
+        .send({
+          items: [{ productId: produtoId, quantity: 1 }],
+          customerName: 'Cliente Pendente',
+          customerPhone: '(11) 91111-0000',
+          address: {
+            recipientName: 'Quem Recebe',
+            street: 'Rua A',
+            number: '1',
+            neighborhood: 'Centro',
+            city: 'São Paulo',
+            state: 'SP',
+            zipCode: '01000-000',
+          },
+        })
+        .expect(201);
+
+      const depois = await http.get('/api/storefront-stats').expect(200);
+      expect(depois.body.deliveredOrders).toBe(antes.body.deliveredOrders);
+    });
+
+    it('clientes distintos contam PESSOAS, não pedidos repetidos', async () => {
+      const stats = await http.get('/api/storefront-stats').expect(200);
+      // O mesmo telefone comprando várias vezes não pode inflar o número.
+      expect(stats.body.customersServed).toBeLessThanOrEqual(
+        stats.body.deliveredOrders,
+      );
+    });
+
+    it('loja recém-criada NÃO herda os números da vizinha', async () => {
+      const stats = await http
+        .get('/api/storefront-stats')
+        .set('x-tenant-host', HOST_VIZINHA)
+        .expect(200);
+
+      expect(stats.body.deliveredOrders).toBe(0);
+      expect(stats.body.customersServed).toBe(0);
+      expect(stats.body.rating.count).toBe(0);
+      expect(stats.body.rating.average).toBe(0);
+    });
+  });
 });

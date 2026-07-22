@@ -98,6 +98,7 @@ export const HOME_SECTION_KEYS = [
   'hero',
   'manifesto',
   'collections',
+  'stats',
   'featured',
   'process',
   'stories',

@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import {
   eventRepository,
+  metricsRepository,
   productRepository,
   settingsRepository,
   tenantRepository,
@@ -11,6 +12,7 @@ import { Hero } from '@/components/home/hero'
 import { Manifesto } from '@/components/home/manifesto'
 import { StoriesCarousel } from '@/components/home/stories-carousel'
 import { Collections } from '@/components/home/collections'
+import { Stats } from '@/components/home/stats'
 import { FeaturedProducts } from '@/components/home/featured-products'
 import { Process } from '@/components/home/process'
 import { EventsTeaser } from '@/components/home/events-teaser'
@@ -18,11 +20,13 @@ import { Testimonials } from '@/components/home/testimonials'
 import { HomeCta } from '@/components/home/cta'
 
 export default async function HomePage() {
-  const [featured, allEvents, settings, store] = await Promise.all([
+  const [featured, allEvents, settings, store, stats] = await Promise.all([
     productRepository.findAll({ onlyActive: true, onlyFeatured: true }).catch(() => []),
     eventRepository.findAll(true).catch(() => []),
     settingsRepository.get().catch(() => null),
     tenantRepository.current().catch(() => null),
+    // Números da loja: falha aqui não pode derrubar a home — a seção some.
+    metricsRepository.getStorefrontStats().catch(() => null),
   ])
   const events = allEvents.slice(0, 3)
   const theme = settings?.theme
@@ -44,6 +48,7 @@ export default async function HomePage() {
     ),
     manifesto: () => <Manifesto author={storeName} />,
     collections: () => <Collections />,
+    stats: () => (stats ? <Stats stats={stats} storeName={storeName} /> : null),
     featured: () => <FeaturedProducts products={featured.slice(0, 4)} />,
     process: () => <Process />,
     stories: () => <StoriesCarousel storeName={storeName} />,

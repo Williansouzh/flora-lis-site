@@ -1,6 +1,14 @@
 import type { StockMetrics } from '@/types/metrics'
 import { apiFetch } from '@/lib/api/client'
 
+/** Números públicos da loja exibidos na vitrine (nenhum identifica pessoas). */
+export interface StorefrontStats {
+  deliveredOrders: number
+  customersServed: number
+  activeProducts: number
+  rating: { average: number; count: number }
+}
+
 export interface DailyRevenuePoint {
   date: string
   revenue: number
@@ -12,6 +20,11 @@ export interface DailyRevenuePoint {
  * padrão de repositório do resto do app: a UI não conhece o transporte HTTP.
  */
 export class ApiMetricsRepository {
+  /** Rota PÚBLICA — a vitrine não tem sessão de admin. */
+  getStorefrontStats(): Promise<StorefrontStats> {
+    return apiFetch<StorefrontStats>('/storefront-stats')
+  }
+
   getOverview(days = 30): Promise<StockMetrics> {
     return apiFetch<StockMetrics>('/metrics', {
       auth: 'admin',
