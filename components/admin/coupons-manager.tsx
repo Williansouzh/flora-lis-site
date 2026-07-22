@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { AdminPagination } from '@/components/admin/admin-pagination'
-import { formatCurrency } from '@/lib/utils/format'
+import { formatCurrency, plural } from '@/lib/utils/format'
 import type {
   Coupon,
   CreateCouponInput,
@@ -96,7 +96,9 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-heading text-3xl text-bordo">Cupons de desconto</h1>
-          <p className="text-texto-suave">{total} cupom(ns) cadastrado(s).</p>
+          <p className="text-texto-suave">
+            {plural(total, 'cupom cadastrado', 'cupons cadastrados')}
+          </p>
         </div>
         <Button onClick={() => setShowForm((v) => !v)} size="sm">
           <Plus className="size-4" />
@@ -198,7 +200,7 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
             >
               <div className="flex items-center gap-3">
                 <span className="font-mono font-bold tracking-wider text-bordo">{c.code}</span>
-                <Badge variant={c.isActive ? 'rosa' : 'neutral'}>
+                <Badge variant={c.isActive ? 'sucesso' : 'esgotado'}>
                   {c.isActive ? 'Ativo' : 'Inativo'}
                 </Badge>
                 <span className="text-sm text-texto-suave">

@@ -119,8 +119,8 @@ export function EventsManager({ initial }: { initial: PaginatedEvents }) {
                   {event.registered}/{event.capacity}
                 </td>
                 <td className="px-4 py-3">
-                  <Badge variant={event.isActive ? 'rosa' : 'esgotado'}>
-                    {event.isActive ? 'Ativo' : 'Inativo'}
+                  <Badge variant={event.isActive ? 'sucesso' : 'esgotado'}>
+                  {event.isActive ? 'Ativo' : 'Inativo'}
                   </Badge>
                 </td>
                 <td className="px-4 py-3">

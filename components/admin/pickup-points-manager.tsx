@@ -108,7 +108,7 @@ export function PickupPointsManager({ initial }: { initial: PickupPoint[] }) {
                   <MapPin className="size-4 shrink-0 text-dourado" />
                   <span className="font-medium text-foreground">{point.name}</span>
                 </div>
-                <Badge variant={point.isActive ? 'rosa' : 'esgotado'}>
+                <Badge variant={point.isActive ? 'sucesso' : 'esgotado'}>
                   {point.isActive ? 'Ativo' : 'Inativo'}
                 </Badge>
               </div>

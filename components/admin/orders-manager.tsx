@@ -7,7 +7,7 @@ import { NativeSelect } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { AdminPagination } from '@/components/admin/admin-pagination'
-import { formatCurrency, formatDateTime } from '@/lib/utils/format'
+import { formatCurrency, formatDateTime, plural } from '@/lib/utils/format'
 import type { PaginatedOrders } from '@/lib/repositories/order.repository.api'
 import {
   ORDER_STATUS_LABELS,
@@ -19,13 +19,21 @@ const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
 const PAGE_SIZE = 20
 
-const STATUS_VARIANT: Record<OrderStatus, 'rosa' | 'dourado' | 'vinho' | 'neutral' | 'esgotado'> = {
-  pendente: 'dourado',
+/*
+ * Cor por status, e não por estética. O lojista escaneia esta lista dezenas de
+ * vezes por dia: o que exige AÇÃO dele (pendente, em preparo) puxa atenção; o
+ * que já terminou (entregue) recua; cancelado usa o tom de erro.
+ */
+const STATUS_VARIANT: Record<
+  OrderStatus,
+  'rosa' | 'dourado' | 'vinho' | 'neutral' | 'esgotado' | 'sucesso' | 'alerta' | 'perigo'
+> = {
+  pendente: 'alerta',
   confirmado: 'rosa',
-  em_preparo: 'rosa',
-  em_entrega: 'vinho',
-  entregue: 'neutral',
-  cancelado: 'esgotado',
+  em_preparo: 'vinho',
+  em_entrega: 'dourado',
+  entregue: 'sucesso',
+  cancelado: 'perigo',
 }
 
 export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
@@ -82,7 +90,7 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
         <p className="text-texto-suave">
           {total === 0
             ? 'Nenhum pedido.'
-            : `Mostrando ${rangeStart}–${rangeEnd} de ${total} pedido(s).`}
+            : `Mostrando ${rangeStart}–${rangeEnd} de ${plural(total, 'pedido')}.`}
         </p>
       </header>
 
@@ -137,8 +145,8 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
                     {order.customerName}
                   </p>
                   <p className="text-sm text-texto-suave">
-                    {formatDateTime(order.createdAt)} · {order.items.length}{' '}
-                    item(ns)
+                    {formatDateTime(order.createdAt)} ·{' '}
+                    {plural(order.items.length, 'item', 'itens')}
                   </p>
                 </button>
 
