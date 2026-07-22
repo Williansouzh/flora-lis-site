@@ -28,8 +28,29 @@ const EXTRA_HOSTS = (process.env.PLATFORM_HOSTS ?? '')
   .map((h) => normalizeHost(h))
   .filter(Boolean)
 
-/** Prefixo interno das páginas da plataforma (o visitante nunca o vê na URL). */
+/** Prefixo interno das páginas da plataforma. */
 export const PLATFORM_PREFIX = '/plataforma'
+
+/**
+ * A raiz do domínio serve o site do SaaS?
+ *
+ * DESLIGADO por padrão, e de propósito. Ligar isto muda o endereço público da
+ * loja que hoje ocupa a raiz: ela passa a atender em `{slug}.{dominio}`, e todo
+ * caminho antigo vira 301 para lá. Sem o DNS wildcard resolvendo E com
+ * certificado emitido, isso tira a loja do ar.
+ *
+ * Com a flag desligada nada muda em produção: a raiz continua servindo a loja,
+ * e o site de vendas fica acessível em `/plataforma`. Ligue só depois de
+ * conferir o DNS — ver "Virada da raiz para o SaaS" no RUNBOOK.
+ */
+export const PLATFORM_ROOT_ENABLED = process.env.PLATFORM_ROOT_ENABLED === 'true'
+
+/**
+ * Prefixo a usar nos links INTERNOS do site de vendas. Vazio quando a raiz já
+ * é a plataforma; `/plataforma` enquanto a flag está desligada — senão os
+ * links apontariam para páginas que ainda não existem na raiz.
+ */
+export const PLATFORM_BASE = PLATFORM_ROOT_ENABLED ? '' : PLATFORM_PREFIX
 
 /**
  * Caminhos que NÃO são reescritos nem redirecionados, em nenhum host:

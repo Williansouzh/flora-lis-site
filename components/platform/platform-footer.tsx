@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { PLATFORM_BASE } from '@/lib/platform-host'
 
 /**
  * Rodapé do site de vendas do SaaS.
@@ -53,7 +54,12 @@ export function PlatformFooter() {
               {column.links.map((link) => (
                 <li key={link.href}>
                   <Link
-                    href={link.href}
+                    href={
+                      // /admin não é página da plataforma: nunca leva prefixo.
+                      link.href.startsWith('/admin')
+                        ? link.href
+                        : `${PLATFORM_BASE}${link.href}`
+                    }
                     className="link-underline text-xs font-light text-creme/70 transition-colors duration-300 ease-editorial hover:text-creme"
                   >
                     {link.label}

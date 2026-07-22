@@ -56,6 +56,11 @@
 #   BACKUP_S3_BUCKET       bucket para a cópia externa. SEM ELE o backup existe
 #                          só nesta instância e morre junto com ela.
 #
+#   — Virada da raiz para o site do SaaS —
+#   PLATFORM_ROOT_ENABLED  "true" faz o domínio raiz servir o site de vendas e
+#                          a loja padrão migrar para {slug}.{PLATFORM_DOMAIN}.
+#                          Default false. NÃO ligue sem DNS wildcard + cert.
+#
 #   — Seed do banco (apenas ao usar o perfil `seed`) —
 #   SEED_ADMIN_EMAIL        (default: admin@floraelis.com.br)
 #   SEED_ADMIN_PASSWORD     (default: flora2026)
@@ -148,6 +153,10 @@ services:
       # Hosts extras tratados como plataforma (ex.: staging). Vazio em dev,
       # então localhost continua servindo a vitrine da loja padrão.
       PLATFORM_HOSTS: ${PLATFORM_HOSTS:-}
+      # A raiz do domínio só vira o site do SaaS quando isto for "true".
+      # Ligar exige DNS wildcard resolvendo E certificado emitido — senão a
+      # loja que ocupa a raiz sai do ar. Ver RUNBOOK.
+      PLATFORM_ROOT_ENABLED: ${PLATFORM_ROOT_ENABLED:-false}
       NEXT_PUBLIC_WHATSAPP_NUMBER: ${NEXT_PUBLIC_WHATSAPP_NUMBER:-5511999999999}
       NEXT_PUBLIC_PIX_KEY: ${NEXT_PUBLIC_PIX_KEY:-contato@floraelis.com.br}
       UPLOADS_DIR: /app/uploads

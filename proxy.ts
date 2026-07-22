@@ -3,6 +3,7 @@ import { SESSION_COOKIE, verifySession } from '@/lib/services/session'
 import {
   PLATFORM_DOMAIN,
   PLATFORM_PREFIX,
+  PLATFORM_ROOT_ENABLED,
   isLocalHost,
   isPlatformHost,
   isSharedPath,
@@ -46,7 +47,12 @@ function routeByHost(request: NextRequest, pathname: string): NextResponse | nul
   const isInternal =
     pathname === PLATFORM_PREFIX || pathname.startsWith(`${PLATFORM_PREFIX}/`)
 
-  if (onPlatform) {
+  /*
+   * A virada da raiz é opt-in (PLATFORM_ROOT_ENABLED). Desligada, este bloco
+   * inteiro é pulado e o domínio raiz segue servindo a loja — o site de vendas
+   * continua alcançável em /plataforma.
+   */
+  if (onPlatform && PLATFORM_ROOT_ENABLED) {
     /*
      * O prefixo interno vazou na URL (link colado, histórico). Redireciona
      * para a forma limpa em vez de servir as duas — duas URLs para a mesma
@@ -80,13 +86,13 @@ function routeByHost(request: NextRequest, pathname: string): NextResponse | nul
 
   if (isInternal) {
     /*
-     * Em desenvolvimento (localhost/IP) o caminho interno é servido direto: é
-     * como se trabalha no site de vendas sem fabricar um host. Em host de LOJA
-     * real, manda para a home dela — senão o site do SaaS ficaria acessível em
-     * `qualquer-loja.dominio/plataforma`, o mesmo vazamento de white-label que
-     * evitamos ao limpar o rodapé.
+     * Serve o caminho interno onde ele faz sentido: no host da PLATAFORMA (é
+     * onde o site de vendas mora enquanto a flag está desligada) e em
+     * desenvolvimento. Em host de LOJA real, manda para a home dela — senão o
+     * site do SaaS ficaria acessível em `qualquer-loja.dominio/plataforma`, o
+     * mesmo vazamento de white-label que evitamos ao limpar o rodapé.
      */
-    if (isLocalHost(host)) return null
+    if (onPlatform || isLocalHost(host)) return null
 
     const url = request.nextUrl.clone()
     url.pathname = '/'

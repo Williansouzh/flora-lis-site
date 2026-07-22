@@ -14,13 +14,18 @@ const LINKS = [
   { href: '/cadastro', label: 'Criar loja' },
 ]
 
-export function PlatformHeader() {
+/**
+ * `base` vem do servidor porque `PLATFORM_ROOT_ENABLED` não é uma env pública.
+ * Vazio quando a raiz já é a plataforma; "/plataforma" enquanto a virada não
+ * foi ligada — senão os links levariam a 404 na raiz.
+ */
+export function PlatformHeader({ base = '' }: { base?: string }) {
   const pathname = usePathname()
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-border/60 bg-creme/92 py-4 backdrop-blur-[20px]">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 md:px-12">
-        <Link href="/" className="flex flex-col gap-1 leading-none">
+        <Link href={base || '/'} className="flex flex-col gap-1 leading-none">
           <span className="font-heading text-[1.375rem] font-light tracking-tight text-vinho">
             Flora &amp; Lis
           </span>
@@ -37,7 +42,7 @@ export function PlatformHeader() {
             return (
               <Link
                 key={link.href}
-                href={link.href}
+                href={`${base}${link.href}`}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'link-underline hidden text-[0.6875rem] uppercase tracking-[0.15em] text-texto transition-colors duration-300 ease-editorial hover:text-vinho sm:inline-flex',
