@@ -16,6 +16,11 @@ RUN pnpm build
 FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+# Versão em execução. Antes o GIT_SHA existia só no build (um `echo` para
+# /dev/null quebrar cache) e morria ali — não havia como responder "qual commit
+# está no ar?" sem abrir o servidor.
+ARG GIT_SHA=dev
+ENV GIT_SHA=${GIT_SHA}
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # Só dependências de produção (sem mongodb-memory-server, etc.).

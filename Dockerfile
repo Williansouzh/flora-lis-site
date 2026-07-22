@@ -19,6 +19,9 @@ RUN pnpm build
 FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+# Versão em execução — ver comentário equivalente em api/Dockerfile.
+ARG GIT_SHA=dev
+ENV GIT_SHA=${GIT_SHA}
 # Executa sem root.
 RUN addgroup -g 1001 -S nodejs && adduser -S nextjs -u 1001
 

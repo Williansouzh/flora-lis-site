@@ -18,6 +18,9 @@ export class HealthController {
     return {
       status: dbConnected ? 'ok' : 'degraded',
       db: dbConnected ? 'up' : 'down',
+      // Commit que gerou esta imagem. É o que permite conferir se o deploy
+      // realmente aplicou a versão esperada, sem entrar no servidor.
+      version: process.env.GIT_SHA ?? 'dev',
       uptime: process.uptime(),
       timestamp: new Date().toISOString(),
     };

@@ -212,11 +212,35 @@ jobs:
             printf 'API_IMAGE=%s:%s\nWEB_IMAGE=%s:%s\n' \
               "${API_IMAGE}" "${SHA}" "${WEB_IMAGE}" "${SHA}" > .image-tags
 
-            # Garante estrutura do nginx. Na 1ª vez (sem cert ainda) usa a
-            # config HTTP-only; depois do init-letsencrypt.sh o app.conf já é a
-            # versão HTTPS e NÃO é sobrescrito aqui.
-            mkdir -p nginx certbot/conf certbot/www
-            [ -f nginx/app.conf ] || cp nginx/app.http.conf nginx/app.conf
+            # Regenera o app.conf a cada deploy, preservando o modo em uso.
+            #
+            # Antes era `[ -f nginx/app.conf ] || cp ...`: uma vez que o
+            # init-letsencrypt.sh gerava a versão HTTPS, o arquivo NUNCA mais
+            # era atualizado. Mudanças em app.http.conf/app.https.conf.template
+            # ficavam no repositório sem nunca chegar à produção — foi assim
+            # que a proteção de X-Forwarded-Host e o include dos domínios
+            # próprios deixaram de ser aplicados.
+            mkdir -p nginx nginx/custom-domains certbot/conf certbot/www
+
+            # Domínio da PLATAFORMA vem do .env — nunca de listar
+            # certbot/conf/live, que também contém os certificados dos domínios
+            # próprios das lojas (o sync-custom-domains.sh grava no mesmo
+            # diretório). Pegar o primeiro de lá geraria a config do nginx com
+            # o domínio de um cliente.
+            DOMAIN=$(grep -E '^DOMAIN=' .env 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"'"'"'"' ')
+            if [ -z "$DOMAIN" ]; then
+              DOMAIN=$(grep -E '^CORS_ORIGIN=' .env 2>/dev/null | tail -1 | sed -E 's#^CORS_ORIGIN=https?://##' | tr -d '"'"'"'"' /')
+            fi
+
+            cp nginx/app.conf nginx/app.conf.bak 2>/dev/null || true
+
+            if [ -n "$DOMAIN" ] && [ -s "certbot/conf/live/$DOMAIN/fullchain.pem" ]; then
+              echo "nginx: modo HTTPS ($DOMAIN)"
+              sed "s/__DOMAIN__/$DOMAIN/g" nginx/app.https.conf.template > nginx/app.conf
+            else
+              echo "nginx: modo HTTP (sem certificado para '$DOMAIN')"
+              cp nginx/app.http.conf nginx/app.conf
+            fi
 
             # Libera espaço ANTES do pull: remove TODAS as imagens que não
             # estão em uso por containers rodando (`-a`, não só as órfãs).
@@ -237,6 +261,20 @@ jobs:
             docker compose -f docker-compose.prod.yml \
               --env-file .env --env-file .image-tags \
               up -d --remove-orphans --force-recreate
+
+            # Rede de segurança do nginx: o app.conf deixou de ser imutável,
+            # então uma config inválida agora é capaz de derrubar o site.
+            # Se o nginx não aceitar a nova, volta a anterior e recarrega.
+            if ! docker compose -f docker-compose.prod.yml \
+              --env-file .env --env-file .image-tags \
+              exec -T nginx nginx -t; then
+              echo "::error::nginx rejeitou a config gerada — revertendo para a anterior."
+              [ -f nginx/app.conf.bak ] && cp nginx/app.conf.bak nginx/app.conf
+              docker compose -f docker-compose.prod.yml \
+                --env-file .env --env-file .image-tags \
+                up -d --force-recreate nginx
+              exit 1
+            fi
 
             # Serviços de backup: sobem DEPOIS da aplicação e num comando que
             # não aborta o deploy. `compose pull`/`up` falham por inteiro
