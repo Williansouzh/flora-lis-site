@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import useSWR from 'swr'
-import { Boxes, CalendarClock, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Boxes, CalendarClock, ImageOff, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { SmartImage } from '@/components/ui/smart-image'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -10,7 +11,7 @@ import { Modal } from '@/components/ui/modal'
 import { ProductForm } from '@/components/admin/product-form'
 import { StockManager } from '@/components/admin/stock-manager'
 import { AdminPagination } from '@/components/admin/admin-pagination'
-import { formatCurrency } from '@/lib/utils/format'
+import { formatCurrency, plural } from '@/lib/utils/format'
 import { CATEGORY_LABELS, type Product } from '@/types/product'
 import type { PaginatedProductsResult } from '@/lib/repositories/product.repository.api'
 import type { ProductFormValues } from '@/lib/validations/product'
@@ -139,7 +140,7 @@ export function ProductsManager({
         <div>
           <h1 className="font-heading text-3xl text-bordo">Produtos</h1>
           <p className="text-texto-suave">
-            {total} produto(s) cadastrado(s).
+            {plural(total, 'produto cadastrado', 'produtos cadastrados')}
           </p>
         </div>
         <Button onClick={openCreate}>
@@ -163,7 +164,7 @@ export function ProductsManager({
         <div className="flex items-center gap-2 rounded-lg border border-dourado/40 bg-dourado/10 px-4 py-3 text-sm text-bordo">
           <Boxes className="size-4 shrink-0" />
           <span>
-            {lowStockCount} produto(s) com <strong>estoque baixo</strong> — revise a reposição.
+            {plural(lowStockCount, 'produto')} com <strong>estoque baixo</strong> — revise a reposição.
           </span>
         </div>
       )}
@@ -172,7 +173,7 @@ export function ProductsManager({
         <div className="flex items-center gap-2 rounded-lg border border-vinho/30 bg-vinho/5 px-4 py-3 text-sm text-bordo">
           <CalendarClock className="size-4 shrink-0" />
           <span>
-            {expiringUnits} unidade(s) em {expiringLots.length} lote(s){' '}
+            {plural(expiringUnits, 'unidade')} em {plural(expiringLots.length, 'lote')}{' '}
             <strong>vencem nos próximos 7 dias</strong>
             {' — '}
             {expiringLots
@@ -200,8 +201,33 @@ export function ProductsManager({
           <tbody className="divide-y divide-border">
             {products.map((product) => (
               <tr key={product.id}>
-                <td className="px-4 py-3 font-medium text-foreground">
-                  {product.name}
+                {/*
+                  Miniatura junto do nome: com dezenas de itens de nomes
+                  parecidos ("Buquê Aurora" vs "Buquê Aurora Coral"), a foto é
+                  o que identifica de relance — e é como o lojista pensa no
+                  próprio catálogo.
+                */}
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <span className="relative block size-10 shrink-0 overflow-hidden bg-muted">
+                      {product.images[0] ? (
+                        <SmartImage
+                          src={product.images[0]}
+                          alt=""
+                          fill
+                          sizes="40px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-full items-center justify-center text-texto-suave">
+                          <ImageOff className="size-3.5" strokeWidth={1.5} />
+                        </span>
+                      )}
+                    </span>
+                    <span className="font-medium text-foreground">
+                      {product.name}
+                    </span>
+                  </div>
                 </td>
                 <td className="px-4 py-3 text-texto-suave">
                   {CATEGORY_LABELS[product.category]}
