@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { ClientSession, Model } from 'mongoose';
 import { Coupon, CouponDocument } from './schemas/coupon.schema';
 import { CreateCouponDto, UpdateCouponDto } from './dto/create-coupon.dto';
 
@@ -119,7 +119,9 @@ export class CouponsService {
   }
 
   /** Incrementa o contador de uso atomicamente. */
-  incrementUsage(id: string): Promise<void> {
-    return this.model.updateOne({ _id: id }, { $inc: { usedCount: 1 } }).then(() => void 0);
+  incrementUsage(id: string, session?: ClientSession): Promise<void> {
+    return this.model
+      .updateOne({ _id: id }, { $inc: { usedCount: 1 } }, { session })
+      .then(() => void 0);
   }
 }

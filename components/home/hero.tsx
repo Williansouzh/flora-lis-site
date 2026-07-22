@@ -1,93 +1,183 @@
-import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { SmartImage } from "@/components/ui/smart-image"
-import type { HeroStyle } from "@/types/settings"
+import Link from 'next/link'
+import { ArrowRight } from 'lucide-react'
+import { SmartImage } from '@/components/ui/smart-image'
+import { ScrollReveal } from '@/components/ui/scroll-reveal'
+import { Magnetic } from '@/components/ui/magnetic'
+import type { HeroStyle } from '@/types/settings'
 
 interface HeroProps {
   title?: string
   subtitle?: string
   image?: string
   style?: HeroStyle
+  /** Nome da loja — usado no alt da foto e no olho-de-seção. */
+  storeName?: string
+  /** Frase curta do painel Aparência ("Floricultura artesanal · Desde 2019"). */
+  eyebrow?: string
 }
 
-const DEFAULT_TITLE = "Flores que traduzem o que as palavras não alcançam"
+const DEFAULT_TITLE = 'Flores que traduzem o que as palavras não alcançam'
 const DEFAULT_SUBTITLE =
-  "Buquês, arranjos e presentes criados à mão. Entregamos emoção com entrega no mesmo dia em toda a cidade."
+  'Buquês, arranjos e presentes criados à mão. Entregamos emoção com entrega no mesmo dia em toda a cidade.'
 
-function HeroActions() {
-  return (
-    <div className="flex flex-wrap gap-3">
-      <Button asChild size="lg">
-        <Link href="/produtos">Ver coleção</Link>
-      </Button>
-      <Button asChild size="lg" variant="outline">
-        <Link href="/eventos">Eventos &amp; workshops</Link>
-      </Button>
-    </div>
-  )
+/**
+ * Divide o título para grifar as últimas palavras em itálico dourado. Fica no
+ * servidor de propósito: o destaque é tipográfico, não precisa de JS.
+ */
+function splitTitle(title: string): { head: string; tail: string } {
+  const words = title.trim().split(/\s+/)
+  if (words.length < 4) return { head: title, tail: '' }
+  return {
+    head: words.slice(0, -2).join(' '),
+    tail: words.slice(-2).join(' '),
+  }
 }
 
-export function Hero({ title, subtitle, image, style = "padrao" }: HeroProps) {
+export function Hero({
+  title,
+  subtitle,
+  image,
+  style = 'padrao',
+  storeName,
+  eyebrow,
+}: HeroProps) {
   const heading = title?.trim() || DEFAULT_TITLE
   const description = subtitle?.trim() || DEFAULT_SUBTITLE
-  const heroImage = image?.trim() || "/images/hero.png"
+  const heroImage = image?.trim() || '/images/hero.png'
+  const label = eyebrow?.trim() || 'Floricultura artesanal'
+  const alt = storeName ? `Arranjos florais da ${storeName}` : 'Arranjos florais da loja'
+  const { head, tail } = splitTitle(heading)
 
-  if (style === "imersivo") {
+  // Variante clara "padrão": foto ao lado do texto, sem sobreposição.
+  if (style === 'padrao') {
     return (
-      <section className="relative flex min-h-[70vh] items-center overflow-hidden">
-        <SmartImage
-          src={heroImage}
-          alt="Arranjos florais da loja"
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover"
-        />
-        {/* Gradiente para manter o contraste do texto sobre qualquer foto. */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/35 to-transparent" />
-        <div className="relative mx-auto w-full max-w-6xl px-4 py-20 md:px-6">
-          <div className="flex max-w-xl flex-col gap-6">
-            <span className="text-xs font-medium uppercase tracking-[0.2em] text-white/85">
-              Floricultura artesanal
-            </span>
-            <h1 className="font-serif text-4xl leading-tight text-white text-balance md:text-6xl">
-              {heading}
+      <section className="border-b border-border bg-secondary">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 py-24 md:grid-cols-2 md:px-12 md:py-32">
+          <div className="flex flex-col gap-8">
+            <span className="eyebrow text-vinho">{label}</span>
+            <h1 className="font-heading text-[clamp(2.5rem,6vw,4.5rem)] font-light text-texto text-balance">
+              {head} {tail && <em className="italic text-vinho">{tail}</em>}
             </h1>
-            <p className="text-pretty leading-relaxed text-white/85">{description}</p>
-            <HeroActions />
+            <p className="max-w-md text-sm leading-[1.8] text-muted-foreground text-pretty">
+              {description}
+            </p>
+            <HeroCta variant="dark" />
           </div>
+
+          <ScrollReveal
+            variant="clip"
+            className="relative aspect-[4/5] overflow-hidden md:aspect-[3/4]"
+          >
+            <SmartImage
+              src={heroImage}
+              alt={alt}
+              fill
+              priority
+              sizes="(max-width: 768px) 100vw, 50vw"
+              className="parallax-media object-cover"
+            />
+          </ScrollReveal>
         </div>
       </section>
     )
   }
 
+  // Variante "imersivo": foto em tela cheia sob a barra transparente.
   return (
-    <section className="relative overflow-hidden bg-secondary">
-      <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 md:grid-cols-2 md:gap-12 md:py-20">
-        <div className="flex flex-col gap-6">
-          <span className="text-xs font-medium uppercase tracking-[0.2em] text-primary">
-            Floricultura artesanal
+    <section className="vignette relative -mt-24 flex min-h-dvh items-center overflow-hidden bg-tinta">
+      <div className="grain absolute inset-0">
+        <SmartImage
+          src={heroImage}
+          alt={alt}
+          fill
+          priority
+          sizes="100vw"
+          className="animate-slow-zoom object-cover opacity-35 [filter:saturate(0.7)_contrast(1.1)]"
+        />
+      </div>
+
+      <div className="relative mx-auto w-full max-w-7xl px-6 pt-24 text-center md:px-12">
+        <div className="mx-auto flex max-w-3xl flex-col items-center gap-8">
+          <span
+            className="hero-in eyebrow text-dourado-claro"
+            style={{ '--delay': '300ms' } as React.CSSProperties}
+          >
+            {label}
           </span>
-          <h1 className="font-serif text-4xl leading-tight text-foreground text-balance md:text-6xl">
-            {heading}
+
+          <h1
+            className="hero-in font-heading text-[clamp(2.75rem,7vw,5.5rem)] font-light text-creme text-balance"
+            style={{ '--delay': '600ms' } as React.CSSProperties}
+          >
+            {head}{' '}
+            {tail && <em className="italic text-dourado-claro">{tail}</em>}
           </h1>
-          <p className="max-w-md text-pretty leading-relaxed text-muted-foreground">
+
+          <p
+            className="hero-in max-w-[30rem] text-sm leading-[1.8] text-creme/75 text-pretty"
+            style={{ '--delay': '900ms' } as React.CSSProperties}
+          >
             {description}
           </p>
-          <HeroActions />
-        </div>
 
-        <div className="relative aspect-[4/5] overflow-hidden rounded-xl shadow-lg md:aspect-[3/4]">
-          <SmartImage
-            src={heroImage}
-            alt="Arranjos florais da loja"
-            fill
-            priority
-            sizes="(max-width: 768px) 100vw, 50vw"
-            className="object-cover"
-          />
+          <div
+            className="hero-in"
+            style={{ '--delay': '1200ms' } as React.CSSProperties}
+          >
+            <HeroCta variant="light" />
+          </div>
         </div>
       </div>
+
+      {/* Indicador de rolagem: linha fina que pulsa no rodapé do hero. */}
+      <div
+        aria-hidden
+        className="hero-in absolute inset-x-0 bottom-10 flex justify-center"
+        style={{ '--delay': '2000ms' } as React.CSSProperties}
+      >
+        <span className="animate-scroll-hint block h-12 w-px bg-creme/60" />
+      </div>
     </section>
+  )
+}
+
+/**
+ * Par de chamadas do hero. `light` = sobre foto escura (botão pergaminho),
+ * `dark` = sobre fundo claro (botão vinho). Em ambos o preenchimento do hover
+ * sobe de baixo via `.btn-fill`.
+ */
+function HeroCta({ variant }: { variant: 'light' | 'dark' }) {
+  const light = variant === 'light'
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <Magnetic>
+      <Link
+        href="/produtos"
+        style={{ '--fill': 'var(--vinho)' } as React.CSSProperties}
+        className={
+          light
+            ? 'btn-fill group inline-flex items-center gap-3 bg-creme px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-tinta transition-colors duration-500 ease-editorial hover:text-creme'
+            : 'btn-fill group inline-flex items-center gap-3 bg-vinho px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-creme transition-colors duration-500 ease-editorial'
+        }
+      >
+        Explorar coleção
+        <ArrowRight
+          className="size-3.5 transition-transform duration-300 ease-editorial group-hover:translate-x-1"
+          strokeWidth={1.5}
+        />
+      </Link>
+      </Magnetic>
+
+      <Link
+        href="/eventos"
+        className={
+          light
+            ? 'inline-flex items-center px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-creme/80 ring-1 ring-inset ring-creme/35 transition-colors duration-500 ease-editorial hover:text-dourado-claro hover:ring-dourado-claro'
+            : 'inline-flex items-center px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-texto ring-1 ring-inset ring-border transition-colors duration-500 ease-editorial hover:text-vinho hover:ring-vinho'
+        }
+      >
+        Eventos &amp; workshops
+      </Link>
+    </div>
   )
 }

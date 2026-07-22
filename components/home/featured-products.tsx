@@ -1,26 +1,47 @@
-import Link from "next/link"
-import type { Product } from "@/types/product"
-import { SectionHeading } from "@/components/shared/section-heading"
-import { ProductGrid } from "@/components/products/product-grid"
-import { Button } from "@/components/ui/button"
+import Link from 'next/link'
+import { ArrowRight } from 'lucide-react'
+import type { Product } from '@/types/product'
+import { ProductCard } from '@/components/products/product-card'
+import { ScrollReveal } from '@/components/ui/scroll-reveal'
 
 export function FeaturedProducts({ products }: { products: Product[] }) {
+  if (products.length === 0) return null
+
   return (
-    <section className="bg-background py-12 md:py-20">
-      <div className="mx-auto max-w-6xl px-4">
-        <SectionHeading
-          eyebrow="Selecionados a dedo"
-          title="Favoritos da estação"
-          description="Os arranjos mais amados por nossos clientes, prontos para entrega no mesmo dia."
-        />
-        <div className="mt-8">
-          <ProductGrid products={products} />
-        </div>
-        <div className="mt-8 flex justify-center">
-          <Button asChild size="lg" variant="outline">
-            <Link href="/produtos">Ver todos os produtos</Link>
-          </Button>
-        </div>
+    <section className="bg-background py-28 md:py-36">
+      <div className="mx-auto max-w-7xl px-6 md:px-12">
+        <ScrollReveal className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <div className="flex flex-col gap-5">
+            <span className="eyebrow text-vinho">Nossa loja</span>
+            <h2 className="font-heading text-[clamp(2rem,4.5vw,3.25rem)] font-light text-texto text-balance">
+              Buquês <em className="italic text-vinho">selecionados</em>
+            </h2>
+            <p className="max-w-md text-sm leading-[1.8] text-muted-foreground text-pretty">
+              Montados à mão no dia da entrega, com flores escolhidas na manhã do
+              pedido.
+            </p>
+          </div>
+
+          <Link
+            href="/produtos"
+            className="link-underline inline-flex shrink-0 items-center gap-2 self-start text-[0.6875rem] uppercase tracking-[0.15em] text-texto transition-colors duration-300 ease-editorial hover:text-vinho md:self-auto"
+          >
+            Ver todos
+            <ArrowRight className="size-3.5" strokeWidth={1.5} />
+          </Link>
+        </ScrollReveal>
+
+        <ul className="mt-16 grid gap-x-8 gap-y-14 md:grid-cols-2 lg:grid-cols-4">
+          {products.map((product, index) => (
+            <ScrollReveal as="li" key={product.id} delay={index * 100}>
+              <ProductCard
+                product={product}
+                priority={index < 2}
+                showFeaturedBadge={false}
+              />
+            </ScrollReveal>
+          ))}
+        </ul>
       </div>
     </section>
   )

@@ -7,7 +7,9 @@ import {
   StockMovementSchema,
 } from '../stock/schemas/stock-movement.schema';
 import { StockLot, StockLotSchema } from '../stock/schemas/stock-lot.schema';
+import { Review, ReviewSchema } from '../reviews/schemas/review.schema';
 import { MetricsController } from './metrics.controller';
+import { StorefrontStatsController } from './storefront-stats.controller';
 import { MetricsService } from './metrics.service';
 
 /**
@@ -21,9 +23,10 @@ import { MetricsService } from './metrics.service';
       { name: Product.name, schema: ProductSchema },
       { name: StockMovement.name, schema: StockMovementSchema },
       { name: StockLot.name, schema: StockLotSchema },
+      { name: Review.name, schema: ReviewSchema },
     ]),
   ],
-  controllers: [MetricsController],
+  controllers: [MetricsController, StorefrontStatsController],
   providers: [MetricsService],
 })
 export class MetricsModule {}

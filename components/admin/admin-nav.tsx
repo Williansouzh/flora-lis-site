@@ -11,6 +11,7 @@ import {
   MapPin,
   Package,
   Palette,
+  ScrollText,
   Settings,
   ShoppingBag,
   Star,
@@ -21,26 +22,61 @@ import {
 import { cn } from '@/lib/utils'
 import { logoutAction } from '@/app/admin/actions'
 
-const LINKS = [
-  { href: '/admin/dashboard', label: 'Visão geral', icon: LayoutDashboard },
-  { href: '/admin/produtos', label: 'Produtos', icon: Package },
-  { href: '/admin/eventos', label: 'Eventos', icon: CalendarDays },
-  { href: '/admin/pedidos', label: 'Pedidos', icon: ShoppingBag },
-  { href: '/admin/retirada', label: 'Pontos de retirada', icon: MapPin },
-  { href: '/admin/entregas', label: 'Zonas de entrega', icon: Truck },
-  { href: '/admin/cupons', label: 'Cupons', icon: Tag },
-  { href: '/admin/avaliacoes', label: 'Avaliações', icon: Star },
-  { href: '/admin/aparencia', label: 'Aparência', icon: Palette },
-  { href: '/admin/equipe', label: 'Equipe', icon: Users },
-  { href: '/admin/configuracoes', label: 'Configurações', icon: Settings },
-  { href: '/admin/plano', label: 'Plano', icon: Gem },
-]
+/**
+ * Navegação agrupada por FREQUÊNCIA DE USO, não por tema.
+ *
+ * "Dia a dia" é o que o lojista abre toda manhã e fica no topo. "Sua loja" é
+ * configuração que se mexe às vezes. "Conta" é o que se toca uma vez por mês.
+ * Treze itens numa lista plana obrigam a varrer tudo para achar "Pedidos" —
+ * que é justamente o mais usado.
+ */
+const GROUPS = [
+  {
+    title: 'Dia a dia',
+    links: [
+      { href: '/admin/dashboard', label: 'Visão geral', icon: LayoutDashboard },
+      { href: '/admin/pedidos', label: 'Pedidos', icon: ShoppingBag },
+      { href: '/admin/produtos', label: 'Produtos', icon: Package },
+      { href: '/admin/avaliacoes', label: 'Avaliações', icon: Star },
+    ],
+  },
+  {
+    title: 'Sua loja',
+    links: [
+      { href: '/admin/aparencia', label: 'Aparência', icon: Palette },
+      { href: '/admin/eventos', label: 'Eventos', icon: CalendarDays },
+      { href: '/admin/cupons', label: 'Cupons', icon: Tag },
+      { href: '/admin/entregas', label: 'Zonas de entrega', icon: Truck },
+      { href: '/admin/retirada', label: 'Pontos de retirada', icon: MapPin },
+    ],
+  },
+  {
+    title: 'Conta',
+    links: [
+      { href: '/admin/configuracoes', label: 'Configurações', icon: Settings },
+      { href: '/admin/equipe', label: 'Equipe', icon: Users },
+      { href: '/admin/auditoria', label: 'Auditoria', icon: ScrollText },
+      { href: '/admin/plano', label: 'Plano', icon: Gem },
+    ],
+  },
+] as const
 
 /** Gestão do SaaS — visível apenas para o superadmin da plataforma. */
-const PLATFORM_LINK = {
-  href: '/admin/plataforma',
-  label: 'Plataforma',
-  icon: Building2,
+const PLATFORM_GROUP = {
+  title: 'Plataforma',
+  links: [
+    { href: '/admin/plataforma', label: 'Lojas', icon: Building2 },
+  ],
+} as const
+
+/** Iniciais para o avatar (até duas letras). */
+function initials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('')
 }
 
 export function AdminNav({
@@ -51,44 +87,81 @@ export function AdminNav({
   isSuperAdmin?: boolean
 }) {
   const pathname = usePathname()
-  const links = isSuperAdmin ? [...LINKS, PLATFORM_LINK] : LINKS
+  const groups = isSuperAdmin ? [...GROUPS, PLATFORM_GROUP] : GROUPS
 
   return (
-    <nav className="flex h-full flex-col gap-1" aria-label="Navegação do painel">
-      <div className="mb-6 px-3">
+    <nav
+      className="flex h-full flex-col overflow-y-auto"
+      aria-label="Navegação do painel"
+    >
+      <div className="mb-8 px-3">
         <p className="font-heading text-xl text-bordo">Flora &amp; Lis</p>
-        <p className="text-sm text-texto-suave">Painel administrativo</p>
+        <p className="text-xs text-texto-suave">Painel administrativo</p>
       </div>
 
-      {links.map(({ href, label, icon: Icon }) => {
-        const active = pathname === href || pathname.startsWith(`${href}/`)
-        return (
-          <Link
-            key={href}
-            href={href}
-            className={cn(
-              'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-              active
-                ? 'bg-rosa-suave text-bordo'
-                : 'text-texto-suave hover:bg-creme hover:text-foreground',
-            )}
-          >
-            <Icon className="size-4" />
-            {label}
-          </Link>
-        )
-      })}
+      <div className="flex flex-col gap-7">
+        {groups.map((group) => (
+          <div key={group.title}>
+            <h2 className="mb-2 px-3 text-[0.5625rem] font-medium uppercase tracking-[0.25em] text-texto-suave/70">
+              {group.title}
+            </h2>
+            <ul className="flex flex-col gap-0.5">
+              {group.links.map(({ href, label, icon: Icon }) => {
+                const active = pathname === href || pathname.startsWith(`${href}/`)
+                return (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      aria-current={active ? 'page' : undefined}
+                      /*
+                       * Item ativo com barra à esquerda além da cor: quem tem
+                       * dificuldade de distinguir tons não fica sem referência
+                       * de "onde estou".
+                       */
+                      className={cn(
+                        'flex items-center gap-3 border-l-2 py-2 pl-3 pr-3 text-sm transition-colors',
+                        active
+                          ? 'border-vinho bg-vinho/6 font-medium text-bordo'
+                          : 'border-transparent text-texto-suave hover:bg-creme hover:text-foreground',
+                      )}
+                    >
+                      <Icon
+                        className={cn('size-4', active ? 'text-vinho' : 'text-texto-suave')}
+                        strokeWidth={1.5}
+                      />
+                      {label}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
 
       <div className="mt-auto border-t border-border pt-4">
-        <p className="px-3 pb-2 text-xs text-texto-suave">
-          Conectada como <span className="font-medium">{userName}</span>
-        </p>
+        <div className="flex items-center gap-3 px-3 pb-3">
+          <span
+            aria-hidden
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-vinho/10 text-[0.625rem] font-medium text-vinho"
+          >
+            {initials(userName)}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-medium text-foreground">
+              {userName}
+            </span>
+            <span className="block text-[0.625rem] text-texto-suave">
+              Conectada
+            </span>
+          </span>
+        </div>
         <form action={logoutAction}>
           <button
             type="submit"
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-texto-suave transition-colors hover:bg-creme hover:text-foreground"
+            className="flex w-full items-center gap-3 border-l-2 border-transparent py-2 pl-3 pr-3 text-sm text-texto-suave transition-colors hover:bg-creme hover:text-foreground"
           >
-            <LogOut className="size-4" />
+            <LogOut className="size-4" strokeWidth={1.5} />
             Sair
           </button>
         </form>

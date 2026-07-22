@@ -5,12 +5,24 @@ import { ConfigService } from '@nestjs/config';
 import { currentTenant } from 'src/common/tenant-context';
 import { TenantsService } from '../tenants/tenants.service';
 import {
-  HOME_SECTION_KEYS,
   Settings,
   SettingsDocument,
   type PaymentGateway,
 } from './schemas/settings.schema';
+import type { AuthenticatedUser } from 'src/common/roles';
+import { AuditService } from '../audit/audit.service';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
+
+/** Campos que nunca saem em resposta pública nem no retorno do PUT. */
+export const PRIVATE_SETTINGS_FIELDS = [
+  'mercadoPagoAccessToken',
+  'alertEmails',
+] as const;
+
+export type PublicSettings = Omit<
+  SettingsDocument,
+  (typeof PRIVATE_SETTINGS_FIELDS)[number]
+>;
 
 @Injectable()
 export class SettingsService {
@@ -20,6 +32,7 @@ export class SettingsService {
     @InjectModel(Settings.name) private readonly model: Model<SettingsDocument>,
     private readonly config: ConfigService,
     private readonly tenants: TenantsService,
+    private readonly audit: AuditService,
   ) {
     this.defaultGiftCardPrice = this.config.get<number>('giftCardPrice') ?? 590;
   }
@@ -47,12 +60,17 @@ export class SettingsService {
     }
   }
 
-  /** Versão pública das configurações — exclui dados sensíveis (token MP). */
-  async getPublicSettings(): Promise<Omit<SettingsDocument, 'mercadoPagoAccessToken'> & { mercadoPagoAccessToken?: never }> {
+  /**
+   * Versão pública das configurações. `pixKey`/`pixReceiverName` SÃO públicos
+   * de propósito — a página de sucesso mostra a chave para o cliente pagar.
+   * Já `mercadoPagoAccessToken` (credencial) e `alertEmails` (emails internos
+   * dos admins da loja, alvo de spam/phishing) nunca saem daqui.
+   */
+  async getPublicSettings(): Promise<PublicSettings> {
     const s = await this.getSettings();
     const obj = s.toJSON() as Record<string, unknown>;
-    delete obj['mercadoPagoAccessToken'];
-    return obj as ReturnType<typeof this.getPublicSettings> extends Promise<infer T> ? T : never;
+    for (const field of PRIVATE_SETTINGS_FIELDS) delete obj[field];
+    return obj as PublicSettings;
   }
 
   async getGiftCardPrice(): Promise<number> {
@@ -93,7 +111,11 @@ export class SettingsService {
     return settings.deliveryTimeCutoffHour ?? 16;
   }
 
-  async update(dto: UpdateSettingsDto): Promise<SettingsDocument> {
+  async update(
+    dto: UpdateSettingsDto,
+    actor?: AuthenticatedUser,
+    ip?: string,
+  ): Promise<SettingsDocument> {
     // Gateway de pagamento é recurso do plano Profissional.
     if (dto.paymentGateway && dto.paymentGateway !== 'none') {
       const tenant = currentTenant();
@@ -116,6 +138,7 @@ export class SettingsService {
     if (dto.pixCity !== undefined) patch.pixCity = dto.pixCity.trim();
     if (dto.whatsappNumber !== undefined) patch.whatsappNumber = dto.whatsappNumber;
     if (dto.deliveryTimeCutoffHour !== undefined) patch.deliveryTimeCutoffHour = dto.deliveryTimeCutoffHour;
+    if (dto.dailyPickProductId !== undefined) patch.dailyPickProductId = dto.dailyPickProductId.trim();
 
     // Tema: merge por campo (dot notation) — atualizar só a cor primária não
     // apaga o restante da identidade visual.
@@ -130,19 +153,55 @@ export class SettingsService {
       patch.homeSections = dto.homeSections;
     }
 
-    return this.model.findOneAndUpdate(
+    const updated = await this.model.findOneAndUpdate(
       {},
       { $set: patch },
       { upsert: true, new: true },
     );
+
+    /*
+     * Auditoria. Chave Pix e token do gateway ganham ação PRÓPRIA: são os dois
+     * campos que redirecionam dinheiro, e é a primeira pergunta quando algo dá
+     * errado ("quem trocou a chave?"). Registramos QUE mudou, nunca o valor —
+     * o log não pode virar um segundo lugar de onde vazar credencial.
+     */
+    const changed = Object.keys(patch);
+    const touchedPix = changed.some((k) => k.startsWith('pix'));
+    const touchedGateway = changed.some(
+      (k) => k === 'paymentGateway' || k === 'mercadoPagoAccessToken',
+    );
+
+    await this.audit.record({
+      action: touchedPix
+        ? 'settings.pix_changed'
+        : touchedGateway
+          ? 'settings.gateway_changed'
+          : 'settings.updated',
+      actor,
+      ip,
+      entity: 'settings',
+      changedFields: changed,
+      summary: touchedPix
+        ? 'Dados de recebimento via Pix alterados'
+        : touchedGateway
+          ? 'Gateway de pagamento alterado'
+          : `Configurações alteradas (${changed.length} campo(s))`,
+    });
+
+    return updated;
   }
 
-  /** A lista deve conter TODAS as seções, sem repetição — só muda ordem/visibilidade. */
+  /**
+   * A lista define ordem e visibilidade; nenhuma seção pode repetir. Um
+   * subconjunto é aceito de propósito: quando a plataforma lança uma seção
+   * nova, o painel de uma aba aberta antes ainda envia a lista antiga — exigir
+   * a lista completa transformaria cada lançamento num erro de validação para
+   * o lojista. O que falta é completado na leitura (`mergeHomeSections`).
+   */
   private assertValidHomeSections(keys: string[]): void {
-    const unique = new Set(keys);
-    if (unique.size !== keys.length || unique.size !== HOME_SECTION_KEYS.length) {
+    if (new Set(keys).size !== keys.length) {
       throw new BadRequestException(
-        'homeSections deve conter todas as seções exatamente uma vez.',
+        'homeSections não pode repetir a mesma seção.',
       );
     }
   }

@@ -1,6 +1,8 @@
-import { Body, Controller, Get, Put } from '@nestjs/common';
+import { Body, Controller, Get, Ip, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { Public } from 'src/common/decorators/public.decorator';
+import type { AuthenticatedUser } from 'src/common/roles';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { ADMIN_ROLES } from 'src/common/roles';
 import { SettingsService } from './settings.service';
@@ -34,8 +36,12 @@ export class SettingsController {
   @Roles(...ADMIN_ROLES)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Atualiza as configurações da loja (admin).' })
-  async updateSettings(@Body() dto: UpdateSettingsDto) {
-    const settings = await this.service.update(dto);
+  async updateSettings(
+    @Body() dto: UpdateSettingsDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Ip() ip: string,
+  ) {
+    const settings = await this.service.update(dto, user, ip);
     const obj = settings.toJSON() as Record<string, unknown>;
     delete obj['mercadoPagoAccessToken'];
     return { settings: obj };

@@ -84,6 +84,18 @@ export class TenantsService {
     return this.model.findById(id).exec();
   }
 
+  /** Dono atual de um domínio, verificado ou pendente (checagem de conflito). */
+  async findByCustomDomain(domain: string): Promise<TenantDocument | null> {
+    return this.model.findOne({ customDomain: domain }).exec();
+  }
+
+  /** Domínios prontos para emissão de certificado (script de TLS). */
+  listVerifiedCustomDomains(): Promise<TenantDocument[]> {
+    return this.model
+      .find({ customDomainStatus: 'verified', customDomain: { $ne: null }, status: 'active' })
+      .exec();
+  }
+
   async findByPreapprovalId(preapprovalId: string): Promise<TenantDocument | null> {
     return this.model.findOne({ mpPreapprovalId: preapprovalId }).exec();
   }
@@ -119,7 +131,19 @@ export class TenantsService {
     patch: Partial<
       Pick<
         Tenant,
-        'name' | 'customDomain' | 'status' | 'plan' | 'planActivatedAt' | 'mpPreapprovalId' | 'onboardingCompleted'
+        | 'name'
+        | 'customDomain'
+        | 'status'
+        | 'plan'
+        | 'planActivatedAt'
+        | 'mpPreapprovalId'
+        | 'onboardingCompleted'
+        | 'trialEndsAt'
+        | 'pastDueSince'
+        | 'dunningNoticesSent'
+        | 'customDomainStatus'
+        | 'customDomainToken'
+        | 'customDomainVerifiedAt'
       >
     >,
   ): Promise<TenantDocument> {
@@ -139,7 +163,45 @@ export class TenantsService {
       plan,
       mpPreapprovalId,
       planActivatedAt: plan === 'pro' ? new Date() : null,
+      // Trocar de plano encerra qualquer inadimplência anterior: virar pro é
+      // regularização; virar free é o desfecho dela.
+      pastDueSince: null,
+      dunningNoticesSent: 0,
     });
+  }
+
+  /** Inicia o período de graça: a cobrança falhou, a loja ainda não caiu. */
+  async markPastDue(id: string): Promise<void> {
+    await this.update(id, { pastDueSince: new Date(), dunningNoticesSent: 0 });
+  }
+
+  /** Pagamento voltou a passar dentro da graça. */
+  async clearPastDue(id: string): Promise<void> {
+    await this.update(id, { pastDueSince: null, dunningNoticesSent: 0 });
+  }
+
+  /** Registra que mais um aviso de cobrança foi enviado. */
+  async recordDunningNotice(id: string, count: number): Promise<void> {
+    await this.update(id, { dunningNoticesSent: count });
+  }
+
+  /** Concede o teste gratuito do plano Profissional (usado no cadastro). */
+  async startTrial(id: string, days: number): Promise<void> {
+    const endsAt = new Date();
+    endsAt.setDate(endsAt.getDate() + days);
+    await this.update(id, { trialEndsAt: endsAt });
+  }
+
+  /** Lojas inadimplentes — o cron de dunning itera sobre elas. */
+  listPastDue(): Promise<TenantDocument[]> {
+    return this.model.find({ pastDueSince: { $ne: null }, plan: 'pro' }).exec();
+  }
+
+  /** Lojas com teste gratuito ainda não vencido (para avisar do fim). */
+  listOnTrial(): Promise<TenantDocument[]> {
+    return this.model
+      .find({ plan: { $ne: 'pro' }, trialEndsAt: { $gt: new Date() } })
+      .exec();
   }
 
   limitsFor(plan: string): PlanLimits {
@@ -206,9 +268,16 @@ export class TenantsService {
     return this.cached(`slug:${slug}`, () => this.findBySlug(slug));
   }
 
+  /**
+   * Só domínio VERIFICADO resolve tráfego. Sem o filtro de status, bastaria um
+   * lojista digitar o domínio de terceiros no painel para a plataforma passar a
+   * respondê-lo — a verificação por DNS existe justamente para isso.
+   */
   private async findByCustomDomainCached(host: string): Promise<TenantDocument | null> {
     return this.cached(`domain:${host}`, () =>
-      this.model.findOne({ customDomain: host }).exec(),
+      this.model
+        .findOne({ customDomain: host, customDomainStatus: 'verified' })
+        .exec(),
     );
   }
 

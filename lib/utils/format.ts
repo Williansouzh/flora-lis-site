@@ -67,3 +67,19 @@ export function slugify(text: string): string {
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
 }
+
+/**
+ * Pluraliza sem o "(s)". "3 pedido(s)" é linguagem de formulário de banco —
+ * numa tela que o lojista abre 30 vezes por dia, lê como software inacabado.
+ *
+ *   plural(1, 'pedido')            → "1 pedido"
+ *   plural(3, 'pedido')            → "3 pedidos"
+ *   plural(2, 'cupom', 'cupons')   → "2 cupons"
+ */
+export function plural(
+  count: number,
+  singular: string,
+  pluralForm = `${singular}s`,
+): string {
+  return `${count} ${count === 1 ? singular : pluralForm}`
+}

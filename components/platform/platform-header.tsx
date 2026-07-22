@@ -1,0 +1,63 @@
+'use client'
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { cn } from '@/lib/utils'
+
+/**
+ * Cabeçalho do site de vendas. Os href são as URLs PÚBLICAS (`/precos`), não
+ * os caminhos internos (`/plataforma/precos`) — o proxy reescreve a partir da
+ * raiz, e linkar o caminho interno vazaria o prefixo na barra do navegador.
+ */
+const LINKS = [
+  { href: '/precos', label: 'Preços' },
+  { href: '/cadastro', label: 'Criar loja' },
+]
+
+export function PlatformHeader() {
+  const pathname = usePathname()
+
+  return (
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-border/60 bg-creme/92 py-4 backdrop-blur-[20px]">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 md:px-12">
+        <Link href="/" className="flex flex-col gap-1 leading-none">
+          <span className="font-heading text-[1.375rem] font-light tracking-tight text-vinho">
+            Flora &amp; Lis
+          </span>
+          <span className="text-[0.4375rem] font-medium uppercase tracking-[0.5em] text-pedra">
+            Plataforma para floriculturas
+          </span>
+        </Link>
+
+        <nav className="flex items-center gap-8" aria-label="Principal">
+          {LINKS.map((link) => {
+            // O pathname aqui é o INTERNO (/plataforma/precos), porque o
+            // usePathname enxerga o destino do rewrite.
+            const active = pathname.endsWith(link.href)
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'link-underline hidden text-[0.6875rem] uppercase tracking-[0.15em] text-texto transition-colors duration-300 ease-editorial hover:text-vinho sm:inline-flex',
+                  active && 'text-vinho',
+                )}
+              >
+                {link.label}
+              </Link>
+            )
+          })}
+
+          <Link
+            href="/admin/login"
+            style={{ '--fill': 'var(--vinho-escuro)' } as React.CSSProperties}
+            className="btn-fill bg-vinho px-6 py-3 text-[0.6875rem] uppercase tracking-[0.15em] text-primary-foreground transition-colors duration-500 ease-editorial"
+          >
+            Entrar
+          </Link>
+        </nav>
+      </div>
+    </header>
+  )
+}

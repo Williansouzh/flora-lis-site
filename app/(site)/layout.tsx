@@ -6,6 +6,7 @@ import { CartDrawer } from '@/components/cart/cart-drawer'
 import { WhatsAppButton } from '@/components/site/whatsapp-button'
 import { CookieConsent } from '@/components/site/cookie-consent'
 import { StoreThemeStyle } from '@/components/site/store-theme-style'
+import { RouteTransition } from '@/components/layout/route-transition'
 import { settingsRepository, tenantRepository } from '@/lib/repositories'
 import { STORE_NAME } from '@/lib/constants'
 
@@ -40,13 +41,44 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   return (
     <div className="flex min-h-dvh flex-col">
       <StoreThemeStyle theme={theme} />
+      {/* Salta a navegação: primeiro alvo do Tab, visível só quando focado. */}
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-vinho focus:px-5 focus:py-3 focus:text-[0.6875rem] focus:uppercase focus:tracking-[0.15em] focus:text-creme"
+      >
+        Ir para o conteúdo
+      </a>
       {announcement && (
         <p className="bg-vinho px-4 py-2 text-center text-sm text-primary-foreground">
           {announcement}
         </p>
       )}
-      <SiteHeader storeName={storeName} logoUrl={theme?.logoUrl} />
-      <main className="flex-1">{children}</main>
+      <SiteHeader
+        storeName={storeName}
+        logoUrl={theme?.logoUrl}
+        tagline={theme?.tagline}
+        overDarkHero={theme?.heroStyle === 'imersivo'}
+      />
+      {/*
+        O cabeçalho é fixo, então o conteúdo precisa começar abaixo dele. O hero
+        imersivo desfaz esse respiro com `-mt-24` e passa POR BAIXO da barra
+        transparente — por isso o padding vive aqui, e não em cada página.
+      */}
+      {/*
+        Indicador de progresso: linha de 1px na borda direita. Decorativo
+        (aria-hidden) e sem JS — a barra é preenchida por scroll-driven
+        animation nativa; onde não há suporte, some.
+      */}
+      <div
+        aria-hidden
+        className="scroll-progress pointer-events-none fixed right-6 top-1/2 z-30 hidden h-24 w-px -translate-y-1/2 bg-texto/10 lg:block"
+      >
+        <span className="scroll-progress__fill block h-full w-full bg-vinho" />
+      </div>
+
+      <main id="conteudo" className="flex-1 pt-24">
+        <RouteTransition>{children}</RouteTransition>
+      </main>
       <SiteFooter
         storeName={storeName}
         tagline={theme?.tagline}

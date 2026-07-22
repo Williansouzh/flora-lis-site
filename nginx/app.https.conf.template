@@ -62,6 +62,15 @@ server {
         proxy_set_header X-Real-IP          $remote_addr;
         proxy_set_header X-Forwarded-For    $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto  $scheme;
+        # Sobrescreve o que o cliente enviar: o BFF do Next repassa este header
+        # como `x-tenant-host` e a API resolve a LOJA por ele. Aceitar o valor
+        # do visitante deixaria qualquer um pedir dados de outra floricultura.
+        proxy_set_header X-Forwarded-Host   $host;
         proxy_read_timeout 60s;
     }
 }
+
+# Domínios próprios das lojas: um server block por domínio verificado, gerado
+# por scripts/sync-custom-domains.sh (certificado individual do Let's Encrypt).
+# O glob não falha quando o diretório está vazio.
+include /etc/nginx/custom-domains/*.conf;

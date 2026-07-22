@@ -8,6 +8,7 @@ import {
   StockMovementDocument,
 } from '../stock/schemas/stock-movement.schema';
 import { StockLot, StockLotDocument } from '../stock/schemas/stock-lot.schema';
+import { Review, ReviewDocument } from '../reviews/schemas/review.schema';
 
 export interface StockMetrics {
   period: { days: number; since: string };
@@ -32,6 +33,23 @@ export interface StockMetrics {
 }
 
 /**
+ * Números públicos da vitrine. Todos DERIVADOS do banco da própria loja — nada
+ * aqui é constante de template. Prova social inventada é o tipo de coisa que
+ * destrói a confiança quando um cliente percebe, e num SaaS o número falso
+ * apareceria idêntico na vitrine de todas as floriculturas.
+ */
+export interface StorefrontStats {
+  /** Pedidos efetivamente ENTREGUES (não "criados"). */
+  deliveredOrders: number;
+  /** Clientes distintos que já receberam um pedido. */
+  customersServed: number;
+  /** Produtos ativos no catálogo. */
+  activeProducts: number;
+  /** Média e volume das avaliações APROVADAS. */
+  rating: { average: number; count: number };
+}
+
+/**
  * KPIs de estoque/vendas derivados via aggregation pipelines (cálculo no banco,
  * não na aplicação). As consultas são independentes e rodam em paralelo.
  */
@@ -43,7 +61,49 @@ export class MetricsService {
     @InjectModel(StockMovement.name)
     private readonly movements: Model<StockMovementDocument>,
     @InjectModel(StockLot.name) private readonly lots: Model<StockLotDocument>,
+    @InjectModel(Review.name) private readonly reviews: Model<ReviewDocument>,
   ) {}
+
+  /**
+   * Números da vitrine, escopados no tenant pelo plugin do Mongoose.
+   *
+   * Três consultas, não cinco: pedidos entregues e clientes distintos saem do
+   * MESMO pipeline. É leitura de página pública, então o custo por render
+   * importa.
+   */
+  async storefrontStats(): Promise<StorefrontStats> {
+    const [orders, activeProducts, rating] = await Promise.all([
+      this.orders.aggregate<{ delivered: number; customers: number }>([
+        { $match: { status: 'entregue' } },
+        // Agrupa por telefone para contar PESSOAS, não pedidos: o cliente
+        // recorrente é a mesma pessoa, e somar pedidos infla "clientes
+        // atendidos" — seria o mesmo tipo de mentira que estamos evitando.
+        { $group: { _id: '$customerPhone', pedidos: { $sum: 1 } } },
+        {
+          $group: {
+            _id: null,
+            delivered: { $sum: '$pedidos' },
+            customers: { $sum: 1 },
+          },
+        },
+      ]),
+      this.products.countDocuments({ isActive: true }),
+      this.reviews.aggregate<{ average: number; count: number }>([
+        { $match: { isApproved: true } },
+        { $group: { _id: null, average: { $avg: '$rating' }, count: { $sum: 1 } } },
+      ]),
+    ]);
+
+    return {
+      deliveredOrders: orders[0]?.delivered ?? 0,
+      customersServed: orders[0]?.customers ?? 0,
+      activeProducts,
+      rating: {
+        average: rating[0] ? Math.round(rating[0].average * 10) / 10 : 0,
+        count: rating[0]?.count ?? 0,
+      },
+    };
+  }
 
   async overview(days: number): Promise<StockMetrics> {
     const since = new Date();

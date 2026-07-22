@@ -1,9 +1,11 @@
 import {
   Body,
   Controller,
+  Delete,
   ForbiddenException,
   Get,
   HttpCode,
+  Ip,
   NotFoundException,
   Param,
   Patch,
@@ -12,20 +14,25 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import * as bcrypt from 'bcryptjs';
+import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
+import type { AuthenticatedUser } from 'src/common/roles';
+import { AuditService } from '../audit/audit.service';
 import { currentTenant, runWithTenant, tenantStoreOf } from 'src/common/tenant-context';
 import { UsersService } from '../users/users.service';
 import { ProductsRepository } from '../products/products.repository';
 import { SignupTenantDto } from './dto/signup-tenant.dto';
 import {
+  RequestDomainDto,
   ResetUserPasswordDto,
   UpdateMyTenantDto,
   UpdateTenantDto,
 } from './dto/update-tenant.dto';
 import { PLAN_LABELS } from './plans';
-import type { TenantDocument } from './schemas/tenant.schema';
+import { TRIAL_DAYS, type TenantDocument } from './schemas/tenant.schema';
 import { TenantsService } from './tenants.service';
+import { CustomDomainService } from './custom-domain.service';
 
 @ApiTags('tenants')
 @Controller('tenants')
@@ -34,6 +41,8 @@ export class TenantsController {
     private readonly tenants: TenantsService,
     private readonly users: UsersService,
     private readonly products: ProductsRepository,
+    private readonly domains: CustomDomainService,
+    private readonly audit: AuditService,
   ) {}
 
   /** Cria uma nova loja + admin master. Endpoint público da plataforma. */
@@ -63,7 +72,17 @@ export class TenantsController {
       throw err;
     }
 
-    return { tenant: this.toSafeTenant(tenant) };
+    /*
+     * Teste gratuito do Profissional. Concedido DEPOIS de o admin existir: se
+     * a criação do usuário falhar, o tenant é removido e o trial não chega a
+     * ser contado. `plan` continua 'free' — quem enxerga o trial é o virtual
+     * `effectivePlan`, então nada no billing precisa saber deste caso.
+     */
+    await this.tenants.startTrial(tenant.id as string, TRIAL_DAYS);
+    const withTrial =
+      (await this.tenants.findById(tenant.id as string)) ?? tenant;
+
+    return { tenant: this.toSafeTenant(withTrial) };
   }
 
   /** Dados públicos da loja atual — o storefront exibe nome/status. */
@@ -86,8 +105,8 @@ export class TenantsController {
     const tenant = await this.requireCurrentTenant();
     return {
       ...this.toSafeTenant(tenant),
-      planLabel: PLAN_LABELS[tenant.plan],
-      limits: this.tenants.limitsFor(tenant.plan),
+      planLabel: PLAN_LABELS[tenant.effectivePlan],
+      limits: this.tenants.limitsFor(tenant.effectivePlan),
       // Consumo atual — o painel mostra "18 de 25 produtos" e sugere upgrade
       // ANTES de o lojista esbarrar no limite.
       usage: { products: await this.products.countAll() },
@@ -102,18 +121,8 @@ export class TenantsController {
   async updateMe(@Body() dto: UpdateMyTenantDto) {
     const tenant = await this.requireCurrentTenant();
 
-    if (dto.customDomain !== undefined && dto.customDomain !== '') {
-      const limits = this.tenants.limitsFor(tenant.plan);
-      if (!limits.allowCustomDomain) {
-        throw new ForbiddenException('Domínio próprio é exclusivo do plano Profissional.');
-      }
-    }
-
     const updated = await this.tenants.update(tenant.id as string, {
       ...(dto.name !== undefined ? { name: dto.name } : {}),
-      ...(dto.customDomain !== undefined
-        ? { customDomain: dto.customDomain === '' ? null : dto.customDomain }
-        : {}),
       ...(dto.onboardingCompleted !== undefined
         ? { onboardingCompleted: dto.onboardingCompleted }
         : {}),
@@ -121,7 +130,115 @@ export class TenantsController {
     return this.toSafeTenant(updated);
   }
 
+  // ——— Domínio próprio (posse comprovada por DNS antes de rotear) ———
+
+  /** Instruções de DNS do domínio atual (ou vazio se não há domínio). */
+  @Get('me/domain')
+  @Roles('master')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Estado e instruções de DNS do domínio próprio.' })
+  async domainStatus() {
+    const tenant = await this.requireCurrentTenant();
+    if (!tenant.customDomain) return { domain: null };
+    return this.domains.instructionsFor(tenant);
+  }
+
+  /** Reivindica um domínio: devolve o TXT a publicar. Ainda NÃO roteia. */
+  @Post('me/domain')
+  @Roles('master')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Solicita um domínio próprio e retorna o DNS a configurar.' })
+  async requestDomain(
+    @Body() dto: RequestDomainDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Ip() ip: string,
+  ) {
+    const tenant = await this.requireCurrentTenant();
+    this.assertCustomDomainAllowed(tenant);
+    const result = await this.domains.request(tenant, dto.domain);
+    await this.audit.record({
+      action: 'domain.changed',
+      actor: user,
+      ip,
+      entity: 'tenant',
+      entityId: tenant.id as string,
+      summary: `Domínio próprio solicitado: ${result.domain}`,
+      changedFields: ['customDomain'],
+    });
+    return result;
+  }
+
+  /** Consulta o DNS e conclui a verificação de posse. */
+  @Post('me/domain/verify')
+  @Roles('master')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Verifica o registro TXT e ativa o domínio próprio.' })
+  async verifyDomain(@CurrentUser() user: AuthenticatedUser, @Ip() ip: string) {
+    const tenant = await this.requireCurrentTenant();
+    this.assertCustomDomainAllowed(tenant);
+    const result = await this.domains.verify(tenant);
+    await this.audit.record({
+      action: 'domain.changed',
+      actor: user,
+      ip,
+      entity: 'tenant',
+      entityId: tenant.id as string,
+      summary: `Domínio próprio verificado: ${result.domain}`,
+      changedFields: ['customDomainStatus'],
+    });
+    return result;
+  }
+
+  @Delete('me/domain')
+  @Roles('master')
+  @HttpCode(204)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Remove o domínio próprio da loja.' })
+  async removeDomain(@CurrentUser() user: AuthenticatedUser, @Ip() ip: string) {
+    const tenant = await this.requireCurrentTenant();
+    await this.domains.remove(tenant);
+    await this.audit.record({
+      action: 'domain.changed',
+      actor: user,
+      ip,
+      entity: 'tenant',
+      entityId: tenant.id as string,
+      summary: 'Domínio próprio removido',
+      changedFields: ['customDomain'],
+    });
+  }
+
+  private assertCustomDomainAllowed(tenant: TenantDocument): void {
+    if (!this.tenants.limitsFor(tenant.effectivePlan).allowCustomDomain) {
+      throw new ForbiddenException(
+        'Domínio próprio é exclusivo do plano Profissional.',
+      );
+    }
+  }
+
   // ——— Rotas de plataforma (superadmin) ———
+
+  /**
+   * Domínios próprios verificados. Consumido por `scripts/sync-custom-domains.sh`
+   * para emitir certificado e publicar o server block do nginx de cada um.
+   */
+  @Get('custom-domains')
+  @Roles('superadmin')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Domínios próprios verificados (emissor de TLS).' })
+  async listCustomDomains() {
+    const tenants = await this.tenants.listVerifiedCustomDomains();
+    return {
+      domains: tenants.map((t) => ({
+        domain: t.customDomain,
+        slug: t.slug,
+        verifiedAt: t.customDomainVerifiedAt,
+      })),
+    };
+  }
 
   @Get()
   @Roles('superadmin')
@@ -147,8 +264,25 @@ export class TenantsController {
       ...(dto.name !== undefined ? { name: dto.name } : {}),
       ...(dto.status !== undefined ? { status: dto.status } : {}),
       ...(dto.plan !== undefined ? { plan: dto.plan } : {}),
+      /*
+       * O superadmin configura domínio manualmente como ação de suporte, então
+       * o valor já entra VERIFICADO — a plataforma está atestando a posse no
+       * lugar do DNS. Deixar 'pending' aqui faria o domínio simplesmente não
+       * rotear, sem nenhum sinal de por quê.
+       */
       ...(dto.customDomain !== undefined
-        ? { customDomain: dto.customDomain === '' ? null : dto.customDomain }
+        ? dto.customDomain === ''
+          ? {
+              customDomain: null,
+              customDomainStatus: 'pending' as const,
+              customDomainToken: null,
+              customDomainVerifiedAt: null,
+            }
+          : {
+              customDomain: dto.customDomain,
+              customDomainStatus: 'verified' as const,
+              customDomainVerifiedAt: new Date(),
+            }
         : {}),
     });
     return updated.toJSON();
@@ -194,8 +328,15 @@ export class TenantsController {
       name: tenant.name,
       slug: tenant.slug,
       customDomain: tenant.customDomain,
+      customDomainStatus: tenant.customDomainStatus,
       status: tenant.status,
+      // `plan` = o que foi contratado; `effectivePlan` = o que vale agora
+      // (inclui teste gratuito e período de graça da inadimplência).
       plan: tenant.plan,
+      effectivePlan: tenant.effectivePlan,
+      inTrial: tenant.inTrial,
+      trialEndsAt: tenant.trialEndsAt,
+      pastDueSince: tenant.pastDueSince,
       onboardingCompleted: tenant.onboardingCompleted,
     };
   }

@@ -7,9 +7,25 @@ import { Badge } from '@/components/ui/badge'
 import { AdminPagination } from '@/components/admin/admin-pagination'
 import { formatDate } from '@/lib/utils/format'
 import type { Review } from '@/types/review'
+import { EmptyState } from '@/components/admin/empty-state'
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 const PAGE_SIZE = 20
+
+/**
+ * Traduz `productId` para o nome do produto.
+ *
+ * A tela mostrava "Produto ID: 6a3e8bec34c3..." — um identificador de banco
+ * que não diz nada para quem modera a avaliação e ainda expõe detalhe interno.
+ * O schema de Review guarda só o id, então o nome vem do catálogo aqui.
+ */
+function useProductNames(): Record<string, string> {
+  const { data } = useSWR<{ products: { id: string; name: string }[] }>(
+    '/api/products',
+    fetcher,
+  )
+  return Object.fromEntries((data?.products ?? []).map((p) => [p.id, p.name]))
+}
 
 interface PaginatedReviews { reviews: Review[]; total: number; pages: number }
 
@@ -44,6 +60,7 @@ function ReviewsTab({
   const reviews = data?.reviews ?? []
   const pages = data?.pages ?? 1
   const total = data?.total ?? 0
+  const productNames = useProductNames()
 
   async function approve(id: string) {
     await fetch(`/api/reviews/${id}`, { method: 'PATCH' })
@@ -61,9 +78,15 @@ function ReviewsTab({
       <p className="text-sm text-texto-suave">{total} avaliação{total !== 1 ? 'ões' : ''}</p>
 
       {reviews.length === 0 ? (
-        <p className="rounded-xl border border-border bg-background px-5 py-8 text-center text-sm text-texto-suave">
-          Nenhuma {label.toLowerCase()} no momento.
-        </p>
+        <EmptyState
+          icon={Star}
+          title={canApprove ? 'Nada para moderar' : 'Nenhuma avaliação aprovada'}
+          description={
+            canApprove
+              ? 'Avaliações novas chegam aqui antes de aparecerem no site. Nenhuma aguardando no momento.'
+              : 'As avaliações que você aprovar aparecem aqui e na página do produto.'
+          }
+        />
       ) : (
         <ul className="space-y-3">
           {reviews.map((r) => (
@@ -83,7 +106,9 @@ function ReviewsTab({
                 {r.text && (
                   <p className="mt-1 text-sm text-foreground line-clamp-3">{r.text}</p>
                 )}
-                <p className="mt-1 text-xs text-texto-suave">Produto ID: {r.productId}</p>
+                <p className="mt-1 text-xs text-texto-suave">
+                  {productNames[r.productId] ?? 'Produto removido'}
+                </p>
               </div>
               <div className="flex shrink-0 gap-2">
                 {canApprove && (

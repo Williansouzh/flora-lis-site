@@ -10,7 +10,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { metricsRepository, orderRepository, tenantRepository } from '@/lib/repositories'
-import { formatCurrency } from '@/lib/utils/format'
+import { formatCurrency, plural } from '@/lib/utils/format'
 import { ORDER_STATUS_LABELS, type OrderStatus } from '@/types/order'
 import type { StockMetrics } from '@/types/metrics'
 import { RevenueChart } from '@/components/admin/revenue-chart'
@@ -43,7 +43,7 @@ export default async function DashboardPage() {
       label: 'Faturamento (30d)',
       value: formatCurrency(sales.revenue),
       icon: TrendingUp,
-      hint: `${sales.orders} pedido(s)`,
+      hint: plural(sales.orders, 'pedido'),
     },
     {
       label: 'Lucro estimado (30d)',
@@ -61,7 +61,7 @@ export default async function DashboardPage() {
       label: 'A vencer (7d)',
       value: `${expiring.units} un.`,
       icon: CalendarClock,
-      hint: `${expiring.lots} lote(s)`,
+      hint: plural(expiring.lots, 'lote'),
     },
   ]
 
@@ -80,7 +80,7 @@ export default async function DashboardPage() {
     },
     {
       label: 'Ruptura',
-      value: `${inventory.outOfStock} esgotado(s)`,
+      value: plural(inventory.outOfStock, 'esgotado'),
       icon: AlertTriangle,
       hint: `${inventory.lowStock} com estoque baixo`,
     },

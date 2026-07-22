@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { currentTenant } from 'src/common/tenant-context';
 import { TenantsService } from '../tenants/tenants.service';
 import { PLAN_LABELS, PLAN_LIMITS } from '../tenants/plans';
+import { DUNNING_GRACE_DAYS } from '../tenants/schemas/tenant.schema';
 
 interface MpPreapproval {
   id: string;
@@ -51,13 +52,37 @@ export class BillingService {
   async getStatus() {
     const tenant = await this.requireTenant();
     return {
+      // `plan` é o contratado; `effectivePlan` é o que vale agora. A página
+      // Plano precisa dos dois para dizer "Grátis, testando o Profissional".
       plan: tenant.plan,
-      planLabel: PLAN_LABELS[tenant.plan],
+      effectivePlan: tenant.effectivePlan,
+      planLabel: PLAN_LABELS[tenant.effectivePlan],
       planActivatedAt: tenant.planActivatedAt,
-      limits: PLAN_LIMITS[tenant.plan],
+      limits: PLAN_LIMITS[tenant.effectivePlan],
       proPlanPrice: this.proPlanPrice,
       billingEnabled: Boolean(this.platformToken),
       hasActiveSubscription: Boolean(tenant.mpPreapprovalId),
+      // Teste gratuito. Os dias restantes são calculados AQUI e não no cliente:
+      // `Date.now()` durante o render é impuro e produz UI instável.
+      inTrial: tenant.inTrial,
+      trialEndsAt: tenant.trialEndsAt,
+      trialDaysLeft: tenant.trialEndsAt
+        ? Math.max(
+            0,
+            Math.ceil((tenant.trialEndsAt.getTime() - Date.now()) / 86_400_000),
+          )
+        : null,
+      // Inadimplência: dias restantes até o rebaixamento automático.
+      pastDueSince: tenant.pastDueSince,
+      graceDaysLeft: tenant.pastDueSince
+        ? Math.max(
+            0,
+            DUNNING_GRACE_DAYS -
+              Math.floor(
+                (Date.now() - tenant.pastDueSince.getTime()) / 86_400_000,
+              ),
+          )
+        : null,
     };
   }
 
@@ -69,6 +94,8 @@ export class BillingService {
       );
     }
     const tenant = await this.requireTenant();
+    // Compara com `plan` (o contratado), não com `effectivePlan`: quem está no
+    // teste gratuito PRECISA conseguir assinar — é o objetivo do trial.
     if (tenant.plan === 'pro') {
       throw new BadRequestException('Esta loja já está no plano Profissional.');
     }
@@ -171,15 +198,34 @@ export class BillingService {
       return;
     }
 
-    if (data.status === 'authorized' && tenant.plan !== 'pro') {
-      await this.tenants.setPlan(tenant.id as string, 'pro', preapprovalId);
-      this.logger.log(`Loja "${tenant.slug}" ativou o plano Profissional.`);
-    } else if (
+    if (data.status === 'authorized') {
+      if (tenant.plan !== 'pro') {
+        await this.tenants.setPlan(tenant.id as string, 'pro', preapprovalId);
+        this.logger.log(`Loja "${tenant.slug}" ativou o plano Profissional.`);
+      } else if (tenant.pastDueSince) {
+        // Pagamento voltou a passar dentro da graça — encerra a inadimplência.
+        await this.tenants.clearPastDue(tenant.id as string);
+        this.logger.log(`Loja "${tenant.slug}" regularizou a assinatura.`);
+      }
+      return;
+    }
+
+    /*
+     * Cobrança falhou. NÃO rebaixamos aqui: a loja entra em inadimplência e
+     * mantém os recursos do pro pelo período de graça, recebendo avisos. Um
+     * cartão vencido não pode derrubar o gateway de pagamento da floricultura
+     * no meio do Dia das Mães — isso é churn involuntário, não uma decisão do
+     * cliente. Quem rebaixa de fato é o `BillingDunningService` no vencimento.
+     */
+    if (
       (data.status === 'cancelled' || data.status === 'paused') &&
-      tenant.plan === 'pro'
+      tenant.plan === 'pro' &&
+      !tenant.pastDueSince
     ) {
-      await this.tenants.setPlan(tenant.id as string, 'free', null);
-      this.logger.warn(`Loja "${tenant.slug}" voltou ao plano Grátis (assinatura ${data.status}).`);
+      await this.tenants.markPastDue(tenant.id as string);
+      this.logger.warn(
+        `Loja "${tenant.slug}": assinatura ${data.status} — início do período de graça.`,
+      );
     }
   }
 

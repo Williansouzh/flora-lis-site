@@ -15,13 +15,21 @@ export const metadata: Metadata = {
   robots: { index: false },
 }
 
-const STATUS_VARIANT: Record<OrderStatus, 'rosa' | 'dourado' | 'vinho' | 'neutral' | 'esgotado'> = {
-  pendente: 'dourado',
+/*
+ * Cor por status, e não por estética. O lojista escaneia esta lista dezenas de
+ * vezes por dia: o que exige AÇÃO dele (pendente, em preparo) puxa atenção; o
+ * que já terminou (entregue) recua; cancelado usa o tom de erro.
+ */
+const STATUS_VARIANT: Record<
+  OrderStatus,
+  'rosa' | 'dourado' | 'vinho' | 'neutral' | 'esgotado' | 'sucesso' | 'alerta' | 'perigo'
+> = {
+  pendente: 'alerta',
   confirmado: 'rosa',
-  em_preparo: 'rosa',
-  em_entrega: 'vinho',
-  entregue: 'neutral',
-  cancelado: 'esgotado',
+  em_preparo: 'vinho',
+  em_entrega: 'dourado',
+  entregue: 'sucesso',
+  cancelado: 'perigo',
 }
 
 async function getMyOrders(): Promise<Order[]> {

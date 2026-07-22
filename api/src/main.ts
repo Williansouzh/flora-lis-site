@@ -37,19 +37,34 @@ async function bootstrap() {
     }),
   );
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Flora & Lis — API')
-    .setDescription('API da floricultura: produtos, eventos, pedidos e auth.')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('api/docs', app, document);
+  /*
+   * Swagger fica FORA do ar em produção por padrão: a página lista todas as
+   * rotas administrativas e os shapes dos DTOs, um mapa pronto para quem
+   * procura superfície de ataque. Defina SWAGGER_ENABLED=true para publicá-la
+   * conscientemente (ex.: ambiente de homologação fechado).
+   */
+  const swaggerEnabled =
+    process.env.SWAGGER_ENABLED === 'true' ||
+    (process.env.NODE_ENV !== 'production' &&
+      process.env.SWAGGER_ENABLED !== 'false');
+
+  if (swaggerEnabled) {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('Flora & Lis — API')
+      .setDescription('API da floricultura: produtos, eventos, pedidos e auth.')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   const port = config.get<number>('port') ?? 4000;
   await app.listen(port);
   Logger.log(`API no ar em http://localhost:${port}/api`, 'Bootstrap');
-  Logger.log(`Swagger em http://localhost:${port}/api/docs`, 'Bootstrap');
+  if (swaggerEnabled) {
+    Logger.log(`Swagger em http://localhost:${port}/api/docs`, 'Bootstrap');
+  }
 }
 
 void bootstrap();

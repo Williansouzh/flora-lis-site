@@ -38,19 +38,29 @@ interface TenantLike {
   slug: string;
   name: string;
   plan: string;
+  /**
+   * Plano já resolvido pelo schema (trial e período de graça aplicados). É um
+   * virtual do Mongoose, então só existe em documentos hidratados.
+   */
+  effectivePlan?: string;
 }
 
 /**
  * Monta o `TenantStore` a partir de um documento de tenant. Centraliza o
  * `id as string` e a ordem dos campos que antes se repetiam em cada
  * `runWithTenant({ ... })` espalhado por crons, webhooks e signup.
+ *
+ * `plan` recebe o plano EFETIVO: quem consome o contexto (limites de produto,
+ * gateway de pagamento, domínio próprio) deve enxergar o que a loja pode usar
+ * agora — incluindo o teste gratuito e o período de graça da inadimplência —
+ * e não o último plano cobrado.
  */
 export function tenantStoreOf(tenant: TenantLike): TenantStore {
   return {
     tenantId: String(tenant.id),
     slug: tenant.slug,
     name: tenant.name,
-    plan: tenant.plan,
+    plan: tenant.effectivePlan ?? tenant.plan,
   };
 }
 

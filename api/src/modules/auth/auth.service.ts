@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 import {
   BadRequestException,
   Injectable,
@@ -11,7 +11,6 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcryptjs';
 import type { JwtPayload, Role } from 'src/common/roles';
-import { currentTenant } from 'src/common/tenant-context';
 import { UsersService } from '../users/users.service';
 import { CustomersService } from '../customers/customers.service';
 import { MailService } from '../mail/mail.service';
@@ -81,8 +80,10 @@ export class AuthService {
       );
     }
 
-    // Gera OTP de 6 dígitos, salva com TTL de 10 min.
-    const code = String(Math.floor(100000 + Math.random() * 900000));
+    // OTP de 6 dígitos com TTL de 10 min. `randomInt` (CSPRNG) e não
+    // `Math.random()`: o segundo é previsível a partir de saídas observadas —
+    // num 2FA isso permitiria adivinhar o código de outro admin.
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
     await this.otpModel.deleteMany({ adminUserId: new Types.ObjectId(user.id) });
     await this.otpModel.create({ adminUserId: new Types.ObjectId(user.id), code, expiresAt, used: false });

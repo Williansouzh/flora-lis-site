@@ -6,7 +6,9 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import * as Sentry from '@sentry/node';
 import { Request, Response } from 'express';
+import { currentTenant } from '../tenant-context';
 
 /**
  * Filtro global de exceções. Padroniza o corpo de erro em
@@ -49,6 +51,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (status >= 500) {
       this.logger.error(`${request.method} ${request.url} → ${status}`);
+      this.reportToSentry(exception, request);
     }
 
     response.status(status).json({
@@ -56,6 +59,36 @@ export class AllExceptionsFilter implements ExceptionFilter {
       error: message,
       message,
       ...(issues ? { issues } : {}),
+    });
+  }
+
+  /**
+   * Envia o erro ao Sentry MARCADO com a loja de origem.
+   *
+   * Sem a tag, "erro 500 no checkout" com 50 lojas no ar é intriável: não dá
+   * para saber se é um bug geral ou a configuração de uma loja só. Com ela, o
+   * Sentry agrupa e filtra por `tenant`, e dá para responder ao lojista certo.
+   */
+  private reportToSentry(exception: unknown, request: Request): void {
+    if (!process.env.SENTRY_DSN) return;
+
+    const tenant = currentTenant();
+    Sentry.withScope((scope) => {
+      if (tenant) {
+        scope.setTag('tenant', tenant.slug);
+        scope.setTag('tenant_plan', tenant.plan);
+        scope.setContext('tenant', {
+          id: tenant.tenantId,
+          slug: tenant.slug,
+          name: tenant.name,
+          plan: tenant.plan,
+        });
+      } else {
+        // Request de plataforma (signup, superadmin) ou host não resolvido.
+        scope.setTag('tenant', 'none');
+      }
+      scope.setTag('route', `${request.method} ${request.route?.path ?? request.url}`);
+      Sentry.captureException(exception);
     });
   }
 }

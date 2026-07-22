@@ -1,42 +1,52 @@
-import { Quote } from "lucide-react"
-import { SectionHeading } from "@/components/shared/section-heading"
+import { Star } from 'lucide-react'
+import { ScrollReveal } from '@/components/ui/scroll-reveal'
 
-const TESTIMONIALS = [
-  {
-    quote: "As flores chegaram impecáveis e minha mãe se emocionou. A Flora & Lis virou a floricultura oficial da família.",
-    author: "Mariana Costa",
-    role: "Cliente desde 2021",
-  },
-  {
-    quote: "Encomendei um arranjo de última hora e mesmo assim entregaram no mesmo dia. Atendimento humano e atencioso.",
-    author: "Rafael Mendes",
-    role: "Pedido corporativo",
-  },
-  {
-    quote: "O workshop de outono foi uma delícia. Saí com um arranjo lindo e várias ideias novas. Recomendo demais!",
-    author: "Beatriz Almeida",
-    role: "Participante de workshop",
-  },
-]
+/**
+ * Depoimento único, em destaque. Um depoimento bem posto convence mais que
+ * três em grade — e a home já é longa.
+ *
+ * O texto ainda é do template. Quando as avaliações moderadas virarem fonte
+ * desta seção (`/admin/avaliacoes`), basta passar `quote`/`author` por prop.
+ */
+interface TestimonialsProps {
+  quote?: string
+  author?: string
+  location?: string
+}
 
-export function Testimonials() {
+const DEFAULT_QUOTE =
+  'Encomendei um arranjo de última hora, num sábado, e mesmo assim entregaram no mesmo dia. Minha mãe se emocionou — e as flores duraram duas semanas.'
+
+export function Testimonials({
+  quote,
+  author = 'Mariana Costa',
+  location = 'Cliente desde 2021',
+}: TestimonialsProps) {
   return (
-    <section className="bg-background py-12 md:py-20">
-      <div className="mx-auto max-w-6xl px-4">
-        <SectionHeading eyebrow="Quem recebe, sente" title="O que dizem nossos clientes" />
-        <div className="mt-8 grid gap-6 md:grid-cols-3">
-          {TESTIMONIALS.map((t) => (
-            <blockquote key={t.author} className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6">
-              <Quote className="h-8 w-8 text-primary/40" aria-hidden />
-              <p className="flex-1 text-pretty leading-relaxed text-foreground">{t.quote}</p>
-              <footer>
-                <p className="font-medium text-foreground">{t.author}</p>
-                <p className="text-sm text-muted-foreground">{t.role}</p>
-              </footer>
-            </blockquote>
+    <section className="bg-creme-escuro py-32 md:py-40">
+      <ScrollReveal className="mx-auto flex max-w-3xl flex-col items-center px-6 text-center md:px-12">
+        <p className="flex gap-1.5" aria-label="Avaliação: 5 de 5 estrelas">
+          {Array.from({ length: 5 }, (_, i) => (
+            <Star
+              key={i}
+              aria-hidden
+              className="size-3.5 fill-dourado text-dourado"
+              strokeWidth={1.5}
+            />
           ))}
-        </div>
-      </div>
+        </p>
+
+        <blockquote className="mt-10 font-heading text-[clamp(1.375rem,3vw,2rem)] font-light italic leading-[1.45] text-texto text-balance">
+          {quote?.trim() || DEFAULT_QUOTE}
+        </blockquote>
+
+        <footer className="mt-10 text-[0.6875rem] font-medium uppercase tracking-[0.15em] text-texto">
+          {author}
+          {location && (
+            <span className="font-normal text-pedra"> · {location}</span>
+          )}
+        </footer>
+      </ScrollReveal>
     </section>
   )
 }

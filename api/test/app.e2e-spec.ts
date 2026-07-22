@@ -754,4 +754,337 @@ describe('Flora & Lis API (e2e)', () => {
       expect(neighbor.body.product.name).toBe('Rosa da Vizinha');
     });
   });
+  /*
+   * Ciclo de vida do plano: teste gratuito e régua de inadimplência. O que
+   * importa aqui é o plano EFETIVO — o campo `plan` reflete só o que foi pago,
+   * e todo o resto do sistema (limites, gateway, domínio próprio) consome o
+   * virtual `effectivePlan`.
+   */
+  describe('planos: teste gratuito e inadimplência', () => {
+    let tenantModel: Model<any>;
+    let DUNNING_GRACE_DAYS: number;
+
+    const DAY = 24 * 60 * 60 * 1000;
+    const reload = async (id: any) => tenantModel.findById(id).exec();
+
+    beforeAll(async () => {
+      // O token do model é derivado do NOME da classe — dispensa importar o
+      // schema aqui (ele só é carregado dentro do beforeAll raiz, depois das
+      // envs, porque o ConfigModule valida o ambiente no boot).
+      tenantModel = app.get<Model<any>>(getModelToken('Tenant'));
+      ({ DUNNING_GRACE_DAYS } = await import(
+        '../src/modules/tenants/schemas/tenant.schema'
+      ));
+    });
+
+    async function makeTenant(patch: Record<string, unknown>) {
+      return tenantModel.create({
+        name: 'Loja Plano',
+        slug: `plano-${Math.random().toString(36).slice(2, 10)}`,
+        ...patch,
+      });
+    }
+
+    it('loja nova em teste gratuito vale como pro sem ter plano pago', async () => {
+      const t = await makeTenant({
+        plan: 'free',
+        trialEndsAt: new Date(Date.now() + 10 * DAY),
+      });
+      const fresh = await reload(t._id);
+      expect(fresh.plan).toBe('free');
+      expect(fresh.effectivePlan).toBe('pro');
+      expect(fresh.inTrial).toBe(true);
+    });
+
+    it('teste gratuito vencido volta a valer como grátis', async () => {
+      const t = await makeTenant({
+        plan: 'free',
+        trialEndsAt: new Date(Date.now() - 1 * DAY),
+      });
+      const fresh = await reload(t._id);
+      expect(fresh.effectivePlan).toBe('free');
+      expect(fresh.inTrial).toBe(false);
+    });
+
+    it('cobrança falhou há 2 dias: a loja NÃO é rebaixada durante a graça', async () => {
+      const t = await makeTenant({
+        plan: 'pro',
+        pastDueSince: new Date(Date.now() - 2 * DAY),
+      });
+      const fresh = await reload(t._id);
+      expect(fresh.effectivePlan).toBe('pro');
+    });
+
+    it('passado o período de graça, o plano efetivo cai para grátis', async () => {
+      const t = await makeTenant({
+        plan: 'pro',
+        pastDueSince: new Date(Date.now() - (DUNNING_GRACE_DAYS + 1) * DAY),
+      });
+      const fresh = await reload(t._id);
+      expect(fresh.effectivePlan).toBe('free');
+    });
+
+    it('cadastro de nova loja já nasce com o teste gratuito', async () => {
+      const slug = `trial-${Math.random().toString(36).slice(2, 8)}`;
+      const res = await http
+        .post('/api/tenants/signup')
+        .send({
+          storeName: 'Floricultura do Teste',
+          slug,
+          adminName: 'Dona Flor',
+          email: `dono-${slug}@exemplo.com.br`,
+          password: 'senha-forte-123',
+        })
+        .expect(201);
+
+      expect(res.body.tenant.inTrial).toBe(true);
+      expect(res.body.tenant.effectivePlan).toBe('pro');
+      expect(res.body.tenant.plan).toBe('free');
+    });
+  });
+
+  /*
+   * Domínio próprio. O ponto central: um domínio só passa a rotear tráfego
+   * DEPOIS de comprovada a posse por DNS. Sem isso, bastava digitar o domínio
+   * de terceiros no painel para a plataforma passar a respondê-lo.
+   */
+  describe('domínio próprio (posse por DNS)', () => {
+    let tenantModel: Model<any>;
+    let tenants: any;
+
+    beforeAll(async () => {
+      tenantModel = app.get<Model<any>>(getModelToken('Tenant'));
+      const { TenantsService } = await import(
+        '../src/modules/tenants/tenants.service'
+      );
+      tenants = app.get(TenantsService);
+    });
+
+    it('domínio PENDENTE não resolve loja nenhuma', async () => {
+      await tenantModel.create({
+        name: 'Loja Sem Prova',
+        slug: `pend-${Math.random().toString(36).slice(2, 8)}`,
+        customDomain: 'dominio-nao-verificado.com.br',
+        customDomainStatus: 'pending',
+        customDomainToken: 'flora-verify=abc',
+      });
+
+      const resolved = await tenants.resolveByHost('dominio-nao-verificado.com.br');
+      expect(resolved).toBeNull();
+    });
+
+    it('domínio VERIFICADO resolve a loja dona', async () => {
+      const slug = `verif-${Math.random().toString(36).slice(2, 8)}`;
+      await tenantModel.create({
+        name: 'Loja Verificada',
+        slug,
+        customDomain: 'dominio-verificado.com.br',
+        customDomainStatus: 'verified',
+        customDomainVerifiedAt: new Date(),
+      });
+
+      const resolved = await tenants.resolveByHost('dominio-verificado.com.br');
+      expect(resolved).not.toBeNull();
+      expect(resolved.slug).toBe(slug);
+    });
+
+    it('requisitar domínio da própria plataforma é rejeitado', async () => {
+      const { CustomDomainService } = await import(
+        '../src/modules/tenants/custom-domain.service'
+      );
+      const domains = app.get(CustomDomainService);
+      const tenant = await tenantModel.findOne({ slug: 'flora-lis' }).exec();
+
+      await expect(
+        domains.request(tenant, 'qualquer.floraelis.com.br'),
+      ).rejects.toThrow(/plataforma/i);
+    });
+
+    it('requisitar domínio malformado é rejeitado', async () => {
+      const { CustomDomainService } = await import(
+        '../src/modules/tenants/custom-domain.service'
+      );
+      const domains = app.get(CustomDomainService);
+      const tenant = await tenantModel.findOne({ slug: 'flora-lis' }).exec();
+
+      await expect(domains.request(tenant, 'nao eh dominio')).rejects.toThrow(
+        /inválido/i,
+      );
+    });
+  });
+
+  /*
+   * Números públicos da vitrine. O risco que estes testes cobrem não é o
+   * cálculo em si — é o número VAZAR entre lojas ou virar constante de
+   * template. Prova social inventada destrói confiança e, num SaaS, apareceria
+   * idêntica na vitrine de todas as floriculturas.
+   */
+  describe('números públicos da vitrine', () => {
+    // Constantes próprias: as dos outros blocos são locais a eles.
+    const HOST_VIZINHA = 'stats-vizinha.floraelis.com.br';
+    let produtoId: string;
+
+    beforeAll(async () => {
+      const res = await http.get('/api/products').expect(200);
+      produtoId = res.body.products[0].id;
+
+      // Loja separada só para provar que os números não vazam entre tenants.
+      const tenantModel = app.get<Model<any>>(getModelToken('Tenant'));
+      await tenantModel.create({ name: 'Vizinha Stats', slug: 'stats-vizinha' });
+    });
+
+    it('a rota é pública (não exige sessão)', async () => {
+      const res = await http.get('/api/storefront-stats').expect(200);
+      expect(res.body).toHaveProperty('deliveredOrders');
+      expect(res.body).toHaveProperty('customersServed');
+      expect(res.body).toHaveProperty('rating');
+    });
+
+    it('conta apenas pedidos ENTREGUES, não os criados', async () => {
+      const antes = await http.get('/api/storefront-stats').expect(200);
+
+      // Cria um pedido: ele nasce "pendente" e NÃO pode entrar na contagem.
+      await http
+        .post('/api/orders')
+        .send({
+          items: [{ productId: produtoId, quantity: 1 }],
+          customerName: 'Cliente Pendente',
+          customerPhone: '(11) 91111-0000',
+          address: {
+            recipientName: 'Quem Recebe',
+            street: 'Rua A',
+            number: '1',
+            neighborhood: 'Centro',
+            city: 'São Paulo',
+            state: 'SP',
+            zipCode: '01000-000',
+          },
+        })
+        .expect(201);
+
+      const depois = await http.get('/api/storefront-stats').expect(200);
+      expect(depois.body.deliveredOrders).toBe(antes.body.deliveredOrders);
+    });
+
+    it('clientes distintos contam PESSOAS, não pedidos repetidos', async () => {
+      const stats = await http.get('/api/storefront-stats').expect(200);
+      // O mesmo telefone comprando várias vezes não pode inflar o número.
+      expect(stats.body.customersServed).toBeLessThanOrEqual(
+        stats.body.deliveredOrders,
+      );
+    });
+
+    it('loja recém-criada NÃO herda os números da vizinha', async () => {
+      const stats = await http
+        .get('/api/storefront-stats')
+        .set('x-tenant-host', HOST_VIZINHA)
+        .expect(200);
+
+      expect(stats.body.deliveredOrders).toBe(0);
+      expect(stats.body.customersServed).toBe(0);
+      expect(stats.body.rating.count).toBe(0);
+      expect(stats.body.rating.average).toBe(0);
+    });
+  });
+
+  /*
+   * Arranjo do dia. O que os testes protegem é a HONESTIDADE do prazo: o
+   * relógio precisa apontar para o mesmo horário de corte que decide se dá
+   * tempo de entregar hoje, e a seção precisa sumir quando não há mais nada a
+   * prometer — em vez de reiniciar sozinha.
+   */
+  describe('arranjo do dia', () => {
+    let settingsModel: Model<any>;
+    let produtoId: string;
+    let comTenant: <T>(fn: () => Promise<T>) => Promise<T>;
+
+    /*
+     * Escrita direta no model exige contexto de tenant (o plugin falha alto sem
+     * ele, de propósito). As requests HTTP não precisam — ali o middleware
+     * resolve a loja pelo host.
+     */
+    const setCorte = (hora: number, pick?: string) =>
+      comTenant(async () => {
+        // `.exec()` com await DENTRO do contexto: a Query do Mongoose é
+        // preguiçosa, então devolvê-la para fora faria o middleware rodar já
+        // sem tenant no AsyncLocalStorage.
+        await settingsModel
+          .updateOne(
+            {},
+            {
+              $set: {
+                deliveryTimeCutoffHour: hora,
+                ...(pick !== undefined ? { dailyPickProductId: pick } : {}),
+              },
+            },
+            { upsert: true },
+          )
+          .exec();
+      });
+
+    beforeAll(async () => {
+      settingsModel = app.get<Model<any>>(getModelToken('Settings'));
+      const tenantModel = app.get<Model<any>>(getModelToken('Tenant'));
+      const { runWithTenant } = await import('../src/common/tenant-context');
+      const tenant = await tenantModel.findOne({ slug: 'flora-lis' }).exec();
+      const store = {
+        tenantId: String(tenant._id),
+        slug: tenant.slug as string,
+        name: tenant.name as string,
+        plan: tenant.plan as string,
+      };
+      comTenant = (fn) => runWithTenant(store, fn);
+
+      const res = await http.get('/api/products').expect(200);
+      produtoId = res.body.products[0].id;
+    });
+
+    afterAll(async () => {
+      await setCorte(16, '');
+    });
+
+    it('sem produto escolhido, não há arranjo do dia', async () => {
+      await setCorte(23, '');
+      const res = await http.get('/api/daily-pick').expect(200);
+      expect(res.body.product).toBeNull();
+      expect(res.body.availableUntil).toBeNull();
+    });
+
+    it('com produto e prazo em aberto, devolve o produto e um instante ABSOLUTO', async () => {
+      await setCorte(23, produtoId);
+      const res = await http.get('/api/daily-pick').expect(200);
+
+      expect(res.body.product?.id).toBe(produtoId);
+      // ISO com fuso: o cliente conta até um instante, não até "23h" no
+      // relógio dele.
+      const prazo = new Date(res.body.availableUntil);
+      expect(Number.isNaN(prazo.getTime())).toBe(false);
+      expect(prazo.getTime()).toBeGreaterThan(Date.now());
+    });
+
+    it('passado o horário de corte, a seção some (não reinicia)', async () => {
+      // 0h já passou em qualquer momento do dia depois da meia-noite.
+      await setCorte(0, produtoId);
+      const res = await http.get('/api/daily-pick').expect(200);
+      expect(res.body.product).toBeNull();
+    });
+
+    it('produto inativo não vira arranjo do dia', async () => {
+      await setCorte(23, produtoId);
+      await http
+        .put(`/api/products/${produtoId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ isActive: false })
+        .expect(200);
+
+      const res = await http.get('/api/daily-pick').expect(200);
+      expect(res.body.product).toBeNull();
+
+      await http
+        .put(`/api/products/${produtoId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ isActive: true })
+        .expect(200);
+    });
+  });
 });

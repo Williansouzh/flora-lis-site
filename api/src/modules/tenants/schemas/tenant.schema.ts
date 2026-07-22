@@ -8,7 +8,22 @@ export type TenantPlan = (typeof TENANT_PLANS)[number];
 export const TENANT_STATUSES = ['active', 'suspended'] as const;
 export type TenantStatus = (typeof TENANT_STATUSES)[number];
 
-export type TenantDocument = HydratedDocument<Tenant>;
+/** Estado da verificação de posse do domínio próprio. */
+export const DOMAIN_STATUSES = ['pending', 'verified'] as const;
+export type CustomDomainStatus = (typeof DOMAIN_STATUSES)[number];
+
+/** Subdomínio do registro TXT usado para provar posse. */
+export const DOMAIN_VERIFY_PREFIX = '_flora-verify';
+
+/** Virtuais resolvidos (ver `effectivePlan` / `inTrial` no fim do arquivo). */
+export interface TenantVirtuals {
+  /** Plano que vale AGORA, já considerando trial e período de graça. */
+  readonly effectivePlan: TenantPlan;
+  /** `true` durante o teste gratuito (loja que ainda não pagou). */
+  readonly inTrial: boolean;
+}
+
+export type TenantDocument = HydratedDocument<Tenant> & TenantVirtuals;
 
 /**
  * Uma loja (floricultura) do SaaS. É a ÚNICA coleção de negócio sem escopo de
@@ -24,9 +39,28 @@ export class Tenant {
   @Prop({ required: true, unique: true, lowercase: true, trim: true, index: true })
   slug: string;
 
-  /** Domínio próprio (ex.: "www.minhaflora.com.br"). Exclusivo do plano pro. */
+  /**
+   * Domínio próprio (ex.: "www.minhaflora.com.br"). Exclusivo do plano pro.
+   * SÓ passa a rotear tráfego depois de `customDomainStatus === 'verified'` —
+   * sem prova de posse, qualquer lojista poderia reivindicar o domínio de
+   * outra pessoa e sequestrar a resolução de host da plataforma.
+   */
   @Prop({ type: String, default: null, lowercase: true, trim: true })
   customDomain: string | null;
+
+  @Prop({ enum: DOMAIN_STATUSES, default: 'pending', index: true })
+  customDomainStatus: CustomDomainStatus;
+
+  /**
+   * Valor que o lojista publica num registro TXT `_flora-verify.<domínio>`
+   * para provar que controla o DNS. Aleatório por loja e por domínio.
+   */
+  @Prop({ type: String, default: null })
+  customDomainToken: string | null;
+
+  /** Quando a posse foi confirmada (usado pelo emissor de certificado). */
+  @Prop({ type: Date, default: null })
+  customDomainVerifiedAt: Date | null;
 
   @Prop({ enum: TENANT_STATUSES, default: 'active', index: true })
   status: TenantStatus;
@@ -42,6 +76,27 @@ export class Tenant {
   @Prop({ type: String, default: null })
   mpPreapprovalId: string | null;
 
+  /**
+   * Fim do teste gratuito do plano Profissional. Enquanto está no futuro, a
+   * loja tem os limites do pro sem `plan` ser 'pro' — o campo `plan` continua
+   * refletindo apenas o que foi PAGO, o que mantém o billing simples de
+   * auditar. Quem resolve os dois é o virtual `effectivePlan`.
+   */
+  @Prop({ type: Date, default: null })
+  trialEndsAt: Date | null;
+
+  /**
+   * Quando a cobrança começou a falhar (assinatura `paused`/`cancelled` pelo
+   * gateway). Dispara o período de graça: a loja mantém os recursos do pro por
+   * DUNNING_GRACE_DAYS enquanto recebe os avisos. null = em dia.
+   */
+  @Prop({ type: Date, default: null })
+  pastDueSince: Date | null;
+
+  /** Quantos avisos de cobrança já saíram nesta inadimplência (0–3). */
+  @Prop({ type: Number, default: 0 })
+  dunningNoticesSent: number;
+
   /** Marcado ao concluir o wizard de configuração inicial do painel. */
   @Prop({ default: false })
   onboardingCompleted: boolean;
@@ -49,7 +104,49 @@ export class Tenant {
   createdAt: Date;
 }
 
+/** Dias de teste gratuito do plano Profissional concedidos no cadastro. */
+export const TRIAL_DAYS = 14;
+
+/**
+ * Dias que a loja continua com os recursos do pro depois de a cobrança falhar.
+ * Rebaixar na hora é o que transforma um cartão vencido em churn involuntário —
+ * a loja descobre no pior momento possível que perdeu o gateway de pagamento.
+ */
+export const DUNNING_GRACE_DAYS = 7;
+
 export const TenantSchema = SchemaFactory.createForClass(Tenant);
+
+/**
+ * Plano que VALE AGORA, considerando teste gratuito e período de graça.
+ *
+ * Todo o resto do sistema (limites de plano, guards, `currentTenant().plan`)
+ * consome isto e não o campo `plan` cru — assim trial e dunning funcionam sem
+ * espalhar `if (trial)` por products, settings e billing.
+ */
+TenantSchema.virtual('effectivePlan').get(function (this: Tenant): TenantPlan {
+  const now = Date.now();
+
+  // Assinatura paga: continua valendo durante a graça da inadimplência.
+  if (this.plan === 'pro') {
+    if (!this.pastDueSince) return 'pro';
+    const graceEnd =
+      this.pastDueSince.getTime() + DUNNING_GRACE_DAYS * 24 * 60 * 60 * 1000;
+    return now <= graceEnd ? 'pro' : 'free';
+  }
+
+  // Teste gratuito ainda válido.
+  if (this.trialEndsAt && this.trialEndsAt.getTime() > now) return 'pro';
+
+  return 'free';
+});
+
+/** `true` enquanto a loja está no teste gratuito (nunca pagou ainda). */
+TenantSchema.virtual('inTrial').get(function (this: Tenant): boolean {
+  return (
+    this.plan !== 'pro' &&
+    Boolean(this.trialEndsAt && this.trialEndsAt.getTime() > Date.now())
+  );
+});
 
 // Único quando presente. `partialFilterExpression` (e não `sparse`): o campo
 // tem default null, e índice sparse INDEXA null — dois tenants sem domínio

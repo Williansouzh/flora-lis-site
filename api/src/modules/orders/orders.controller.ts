@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Ip,
   Param,
   Patch,
   Post,
@@ -109,8 +110,10 @@ export class OrdersController {
   async updateStatus(
     @Param('id') id: string,
     @Body() dto: UpdateOrderStatusDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Ip() ip: string,
   ) {
-    const order = await this.service.updateStatus(id, dto.status);
+    const order = await this.service.updateStatus(id, dto.status, user, ip);
     return { order };
   }
 

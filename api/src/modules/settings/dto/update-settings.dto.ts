@@ -197,6 +197,12 @@ export class UpdateSettingsDto {
   @Max(23)
   deliveryTimeCutoffHour?: number;
 
+  @ApiPropertyOptional({ description: 'Produto do "arranjo do dia" (vazio remove).' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  dailyPickProductId?: string;
+
   @ApiPropertyOptional({ type: StoreThemeDto, description: 'Identidade visual da loja.' })
   @IsOptional()
   @ValidateNested()

@@ -22,20 +22,20 @@ export type HeroStyle = (typeof HERO_STYLES)[number];
 
 /**
  * Identidade visual da loja. Cores em hex — o storefront as injeta como CSS
- * variables sobre o design system. Defaults = paleta original Flora & Lis.
+ * variables sobre o design system. Defaults = paleta editorial da plataforma.
  */
 @Schema({ _id: false })
 export class StoreTheme {
   /** Cor principal (botões, títulos). Default: vinho. */
-  @Prop({ default: '#7a2e3d' })
+  @Prop({ default: '#5c1a2a' })
   primaryColor: string;
 
   /** Cor de destaque (detalhes, hover). Default: dourado. */
-  @Prop({ default: '#c9974d' })
+  @Prop({ default: '#b8956a' })
   accentColor: string;
 
-  /** Cor de fundo do site. Default: creme. */
-  @Prop({ default: '#fbf6f2' })
+  /** Cor de fundo do site. Default: pergaminho. */
+  @Prop({ default: '#f3ede4' })
   backgroundColor: string;
 
   /** URL do logo (upload). Vazio = usa o nome da loja em texto. */
@@ -67,12 +67,12 @@ export class StoreTheme {
   @Prop({ enum: FONT_PRESETS, default: 'romantico' })
   fontPreset: FontPreset;
 
-  /** Cantos: arredondado (romântico), suave ou reto. */
-  @Prop({ enum: CORNER_STYLES, default: 'romantico' })
+  /** Cantos: arredondado, suave ou reto. Padrão editorial = reto. */
+  @Prop({ enum: CORNER_STYLES, default: 'reto' })
   cornerStyle: CornerStyle;
 
-  /** Layout do banner principal da home. */
-  @Prop({ enum: HERO_STYLES, default: 'padrao' })
+  /** Layout do banner principal da home. Padrão editorial = imersivo. */
+  @Prop({ enum: HERO_STYLES, default: 'imersivo' })
   heroStyle: HeroStyle;
 
   /** Barra de anúncio no topo do site (vazio = oculta). */
@@ -96,11 +96,16 @@ const StoreThemeSchema = SchemaFactory.createForClass(StoreTheme);
 /** Seções da home que a loja pode ligar/desligar e reordenar. */
 export const HOME_SECTION_KEYS = [
   'hero',
+  'dailyPick',
+  'manifesto',
   'collections',
+  'stats',
   'featured',
+  'process',
   'stories',
   'events',
   'testimonials',
+  'cta',
 ] as const;
 export type HomeSectionKey = (typeof HOME_SECTION_KEYS)[number];
 
@@ -163,6 +168,17 @@ export class Settings {
   /** Hora limite para aceitar entrega no mesmo dia (0–23). Padrão 16h. */
   @Prop({ min: 0, max: 23, default: 16 })
   deliveryTimeCutoffHour: number;
+
+  /**
+   * Produto em destaque como "arranjo do dia". Vazio = a seção não aparece.
+   *
+   * A escolha é MANUAL de propósito. Rodar um destaque automático faria o site
+   * anunciar "arranjo do dia" para algo que ninguém escolheu — o rótulo promete
+   * curadoria, e entregar sorteio no lugar dela é o mesmo tipo de mentira que
+   * um número de prova social inventado.
+   */
+  @Prop({ default: '' })
+  dailyPickProductId: string;
 
   /** Identidade visual da loja (cores, logo, hero). */
   @Prop({ type: StoreThemeSchema, default: () => ({}) })

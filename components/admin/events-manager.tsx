@@ -2,13 +2,14 @@
 
 import { useState } from 'react'
 import useSWR from 'swr'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { ImageOff, Pencil, Plus, Trash2 } from 'lucide-react'
+import { SmartImage } from '@/components/ui/smart-image'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Modal } from '@/components/ui/modal'
 import { EventForm } from '@/components/admin/event-form'
 import { AdminPagination } from '@/components/admin/admin-pagination'
-import { formatCurrency, formatDate } from '@/lib/utils/format'
+import { formatCurrency, formatDate, plural } from '@/lib/utils/format'
 import type { FloriEvent } from '@/types/event'
 import type { PaginatedEvents } from '@/lib/repositories/event.repository.api'
 import type { EventFormValues } from '@/lib/validations/event'
@@ -82,7 +83,7 @@ export function EventsManager({ initial }: { initial: PaginatedEvents }) {
         <div>
           <h1 className="font-heading text-3xl text-bordo">Eventos</h1>
           <p className="text-texto-suave">
-            {total} evento(s) cadastrado(s).
+            {plural(total, 'evento cadastrado', 'eventos cadastrados')}
           </p>
         </div>
         <Button onClick={openCreate}>
@@ -106,8 +107,27 @@ export function EventsManager({ initial }: { initial: PaginatedEvents }) {
           <tbody className="divide-y divide-border">
             {events.map((event) => (
               <tr key={event.id}>
-                <td className="px-4 py-3 font-medium text-foreground">
-                  {event.title}
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <span className="relative block size-10 shrink-0 overflow-hidden bg-muted">
+                      {event.image ? (
+                        <SmartImage
+                          src={event.image}
+                          alt=""
+                          fill
+                          sizes="40px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-full items-center justify-center text-texto-suave">
+                          <ImageOff className="size-3.5" strokeWidth={1.5} />
+                        </span>
+                      )}
+                    </span>
+                    <span className="font-medium text-foreground">
+                      {event.title}
+                    </span>
+                  </div>
                 </td>
                 <td className="px-4 py-3 text-texto-suave">
                   {formatDate(event.date)}
@@ -119,8 +139,8 @@ export function EventsManager({ initial }: { initial: PaginatedEvents }) {
                   {event.registered}/{event.capacity}
                 </td>
                 <td className="px-4 py-3">
-                  <Badge variant={event.isActive ? 'rosa' : 'esgotado'}>
-                    {event.isActive ? 'Ativo' : 'Inativo'}
+                  <Badge variant={event.isActive ? 'sucesso' : 'esgotado'}>
+                  {event.isActive ? 'Ativo' : 'Inativo'}
                   </Badge>
                 </td>
                 <td className="px-4 py-3">

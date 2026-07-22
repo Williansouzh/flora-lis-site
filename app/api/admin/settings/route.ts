@@ -64,6 +64,7 @@ export const PUT = withAdminSession(async ({ request }) => {
     pixCity,
     whatsappNumber,
     deliveryTimeCutoffHour,
+    dailyPickProductId,
     theme,
     homeSections,
   } = (await readJson(request)) as Record<string, unknown>
@@ -84,6 +85,11 @@ export const PUT = withAdminSession(async ({ request }) => {
   if (typeof whatsappNumber === 'string') patch.whatsappNumber = whatsappNumber
   if (typeof deliveryTimeCutoffHour === 'number' && deliveryTimeCutoffHour >= 0 && deliveryTimeCutoffHour <= 23) {
     patch.deliveryTimeCutoffHour = deliveryTimeCutoffHour
+  }
+
+  // String vazia é válida: é como o lojista REMOVE o arranjo do dia.
+  if (typeof dailyPickProductId === 'string') {
+    patch.dailyPickProductId = dailyPickProductId
   }
 
   const sanitizedTheme = sanitizeTheme(theme)

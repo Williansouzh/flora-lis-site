@@ -1,5 +1,6 @@
 'use client'
 
+import { plural } from '@/lib/utils/format'
 import { useState } from 'react'
 import useSWR from 'swr'
 import {
@@ -256,7 +257,7 @@ function TenantRow({
                 )}
               </Button>
               <span className="ml-auto text-xs text-texto-suave">
-                {tenant.stats.admins} usuário(s) ·{' '}
+                {plural(tenant.stats.admins, 'usuário')} ·{' '}
                 {tenant.onboardingCompleted ? 'onboarding concluído' : 'em onboarding'}
               </span>
             </div>

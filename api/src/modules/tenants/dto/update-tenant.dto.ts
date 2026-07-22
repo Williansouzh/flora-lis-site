@@ -40,6 +40,19 @@ export class UpdateTenantDto {
   customDomain?: string;
 }
 
+/**
+ * Pedido de domínio próprio. A validação forte (formato, domínio da própria
+ * plataforma, sufixos reservados) fica no `CustomDomainService`, junto com a
+ * verificação de posse — aqui só o básico de tamanho.
+ */
+export class RequestDomainDto {
+  @ApiProperty({ example: 'www.minhaflora.com.br' })
+  @IsString()
+  @MinLength(4)
+  @MaxLength(120)
+  domain: string;
+}
+
 /** Redefinição de senha de um admin de loja pelo superadmin. */
 export class ResetUserPasswordDto {
   @ApiProperty({ minLength: 8 })
@@ -57,12 +70,6 @@ export class UpdateMyTenantDto {
   @MinLength(2)
   @MaxLength(80)
   name?: string;
-
-  @ApiPropertyOptional({ description: 'Domínio próprio (plano pro).' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(120)
-  customDomain?: string;
 
   @ApiPropertyOptional({ description: 'Concluir o wizard de onboarding.' })
   @IsOptional()
