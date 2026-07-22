@@ -156,6 +156,35 @@ anterior sem deploy de código e sem migração de dados.
 
 ---
 
+## Site fora do ar com ERR_CONNECTION_REFUSED em https
+
+Sintoma: `http://` responde, `https://` recusa conexão. Quase sempre significa
+que o `nginx/app.conf` do servidor virou a versão HTTP-only, que só escuta na
+porta 80.
+
+Recuperação imediata (o deploy grava um backup antes de sobrescrever):
+
+```bash
+cd /opt/flora-lis
+cp nginx/app.conf.bak nginx/app.conf
+docker compose -f docker-compose.prod.yml --env-file .env --env-file .image-tags \
+  up -d --force-recreate nginx
+```
+
+Depois confira por que caiu para HTTP:
+
+```bash
+grep -E '^(DOMAIN|CORS_ORIGIN)=' .env    # DOMAIN precisa bater com o cert
+ls certbot/conf/live/                     # nome do diretório do certificado
+```
+
+O deploy só usa o template HTTPS quando existe `certbot/conf/live/$DOMAIN`. Se
+`DOMAIN` estiver vazio ou diferente do nome do diretório, ele não encontra o
+certificado. Desde a correção, esse caso **não rebaixa mais** um nginx que já
+serve 443 — ele mantém a config vigente e falha o job com erro explícito.
+
+---
+
 ## 5. Cobrança: inadimplência e teste gratuito
 
 Rodam sozinhos, uma vez por dia às 9h (`BillingDunningService`):

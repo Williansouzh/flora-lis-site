@@ -251,12 +251,26 @@ jobs:
 
             cp nginx/app.conf nginx/app.conf.bak 2>/dev/null || true
 
-            if [ -n "$DOMAIN" ] && [ -s "certbot/conf/live/$DOMAIN/fullchain.pem" ]; then
+            # Detecta o certificado pela EXISTÊNCIA do diretório, não lendo o
+            # arquivo: em certbot, live/<dom>/fullchain.pem é symlink para
+            # archive/, que é 0700 root — um teste `-s` como usuário de deploy
+            # dá falso negativo mesmo com o certificado presente.
+            if [ -n "$DOMAIN" ] && [ -d "certbot/conf/live/$DOMAIN" ]; then
               echo "nginx: modo HTTPS ($DOMAIN)"
               sed "s/__DOMAIN__/$DOMAIN/g" nginx/app.https.conf.template > nginx/app.conf
             else
-              echo "nginx: modo HTTP (sem certificado para '$DOMAIN')"
-              cp nginx/app.http.conf nginx/app.conf
+              # NUNCA rebaixar HTTPS→HTTP automaticamente. O app.http.conf só
+              # escuta na 80: sobrescrever um conf que serve 443 derruba o site
+              # com ERR_CONNECTION_REFUSED, e o `nginx -t` não pega porque a
+              # config resultante é VÁLIDA — só está errada. Foi assim que este
+              # passo tirou a produção do ar.
+              if [ -f nginx/app.conf ] && grep -q 'listen 443' nginx/app.conf; then
+                echo "::error::Certificado de '$DOMAIN' não encontrado, mas o nginx atual serve HTTPS. Mantendo a config vigente para não derrubar o site. Confira DOMAIN no .env e certbot/conf/live/."
+                cp nginx/app.conf.bak nginx/app.conf 2>/dev/null || true
+              else
+                echo "nginx: modo HTTP (sem certificado para '$DOMAIN')"
+                cp nginx/app.http.conf nginx/app.conf
+              fi
             fi
 
             # Libera espaço ANTES do pull: remove TODAS as imagens que não
