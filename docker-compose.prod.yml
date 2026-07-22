@@ -258,7 +258,11 @@ services:
   # Cópia externa dos dumps. Sem BACKUP_S3_BUCKET o serviço fica ocioso — o
   # backup local continua, mas some junto com a instância se ela morrer.
   backup-sync:
-    image: amazon/aws-cli:2
+    # Tag EXATA: `amazon/aws-cli:2` não existe no Docker Hub (só `latest` e
+    # versões completas). Usar a tag inexistente derrubava o `compose pull`
+    # inteiro e, com `set -e` no deploy, o `up -d` nem chegava a rodar — ou
+    # seja, uma imagem auxiliar de backup impedia o deploy da aplicação.
+    image: amazon/aws-cli:2.31.0
     restart: unless-stopped
     depends_on:
       - backup
