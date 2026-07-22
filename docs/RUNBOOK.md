@@ -185,7 +185,31 @@ vazar credencial. Retenção de 1 ano por índice TTL.
 
 ---
 
-## 7. Erros em produção
+## 7. Checagens de pré-voo do deploy
+
+Dois scripts rodam no CI (job `web`) antes de qualquer merge. Ambos nasceram de
+falhas reais: o script de deploy só executa no servidor, então erro ali aparece
+com o deploy já em andamento.
+
+| Script | Pega |
+|---|---|
+| `scripts/check-workflow-shell.py` | Erro de sintaxe no shell dos workflows (`bash -n`), incluindo o `script:` do ssh-action |
+| `scripts/check-compose-images.py` | Tag de imagem que não existe no registry |
+
+Rodar à mão:
+
+```bash
+python3 scripts/check-workflow-shell.py
+python3 scripts/check-compose-images.py
+```
+
+O de imagens ignora o que o próprio pipeline constrói (`build:` ou `${VAR}`) e
+só reprova quando o registry diz que a tag não existe — falha de rede vira
+aviso, para o check não ser abandonado por instabilidade alheia.
+
+---
+
+## 8. Erros em produção
 
 Sentry recebe todo erro 5xx com a tag `tenant` (slug da loja) e `tenant_plan`.
 Filtre por `tenant:nome-da-loja` para separar bug geral de configuração de uma

@@ -74,6 +74,12 @@ jobs:
       - name: Valida shell dos workflows
         run: python3 scripts/check-workflow-shell.py
 
+      # Tags fixas do compose. `docker compose pull` aborta por inteiro quando
+      # UMA imagem não resolve, e o deploy roda com `set -e` — foi assim que uma
+      # tag inexistente de um sidecar de backup impediu a subida do site.
+      - name: Valida imagens dos composes
+        run: python3 scripts/check-compose-images.py
+
       - name: Lint
         run: pnpm lint
 
