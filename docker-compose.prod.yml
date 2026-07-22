@@ -141,6 +141,13 @@ services:
       NODE_ENV: production
       API_URL: http://api:4000/api
       AUTH_SECRET: *auth-secret
+      # Roteamento por host no proxy do Next: distingue o site da plataforma
+      # (domínio raiz) das vitrines das lojas (subdomínio/domínio próprio).
+      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-floraelis.com.br}
+      DEFAULT_TENANT_SLUG: ${DEFAULT_TENANT_SLUG:-flora-lis}
+      # Hosts extras tratados como plataforma (ex.: staging). Vazio em dev,
+      # então localhost continua servindo a vitrine da loja padrão.
+      PLATFORM_HOSTS: ${PLATFORM_HOSTS:-}
       NEXT_PUBLIC_WHATSAPP_NUMBER: ${NEXT_PUBLIC_WHATSAPP_NUMBER:-5511999999999}
       NEXT_PUBLIC_PIX_KEY: ${NEXT_PUBLIC_PIX_KEY:-contato@floraelis.com.br}
       UPLOADS_DIR: /app/uploads

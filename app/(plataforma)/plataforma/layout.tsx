@@ -1,0 +1,43 @@
+import type { Metadata } from 'next'
+import type { ReactNode } from 'react'
+import { PlatformFooter } from '@/components/platform/platform-footer'
+import { PlatformHeader } from '@/components/platform/platform-header'
+
+/**
+ * Site de vendas do SaaS. Layout DELIBERADAMENTE separado do `(site)`:
+ *
+ * - não injeta `StoreThemeStyle` — aqui a marca é da plataforma, não de uma
+ *   floricultura, e herdar as cores de um cliente seria absurdo;
+ * - não tem carrinho, WhatsApp da loja nem faixa de anúncio;
+ * - não consulta o tenant, então continua de pé mesmo que a API de lojas
+ *   esteja fora.
+ *
+ * As páginas vivem sob `/plataforma`, mas o visitante nunca vê esse prefixo: o
+ * `proxy.ts` reescreve a partir da raiz do domínio da plataforma.
+ */
+export const metadata: Metadata = {
+  title: {
+    default: 'Flora & Lis — a plataforma para floriculturas',
+    template: '%s · Flora & Lis',
+  },
+  description:
+    'Monte a loja virtual da sua floricultura: catálogo, pedidos com Pix, entrega por CEP e painel completo. Grátis para começar.',
+}
+
+export default function PlatformLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-vinho focus:px-5 focus:py-3 focus:text-[0.6875rem] focus:uppercase focus:tracking-[0.15em] focus:text-creme"
+      >
+        Ir para o conteúdo
+      </a>
+      <PlatformHeader />
+      <main id="conteudo" className="flex-1 pt-24">
+        {children}
+      </main>
+      <PlatformFooter />
+    </div>
+  )
+}

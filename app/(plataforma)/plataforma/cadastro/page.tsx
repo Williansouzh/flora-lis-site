@@ -1,0 +1,63 @@
+import type { Metadata } from 'next'
+import { tenantRepository } from '@/lib/repositories'
+import { PLATFORM_DOMAIN } from '@/lib/platform-host'
+import { StoreSignupForm } from '@/components/site/store-signup-form'
+import { PlatformFaq } from '@/components/platform/platform-sections'
+
+export const metadata: Metadata = {
+  title: 'Crie sua floricultura online',
+  description:
+    'Monte a loja virtual da sua floricultura em minutos: catálogo, pedidos com Pix, entregas por CEP e painel completo. Grátis para começar.',
+}
+
+export const dynamic = 'force-dynamic'
+
+/**
+ * Página de conversão: hero curto e o formulário. As features e a tabela de
+ * planos ficam na home e em /precos — repeti-las aqui só afastaria o
+ * formulário de quem já decidiu criar a loja.
+ */
+export default async function SignupPage() {
+  const plans = await tenantRepository.publicPlans().catch(() => null)
+  const proPlanPrice = plans?.proPlanPrice ?? 9900
+  const freeMaxProducts = plans?.plans.free.maxProducts ?? 25
+
+  return (
+    <div className="flex flex-col">
+      <section className="mx-auto grid w-full max-w-5xl gap-12 px-6 py-20 md:grid-cols-2 md:px-12 md:py-24">
+        <div className="flex flex-col justify-center gap-5">
+          <span className="eyebrow text-vinho">Criar loja</span>
+          <h1 className="font-heading text-[clamp(2rem,4.5vw,3rem)] font-light leading-tight text-texto text-balance">
+            Sua loja no ar em dois minutos
+          </h1>
+          <p className="max-w-md text-sm leading-[1.8] text-muted-foreground">
+            Depois é só personalizar as cores, cadastrar os produtos e começar a
+            receber pedidos.
+          </p>
+          <ol className="mt-2 flex flex-col gap-3 text-sm text-muted-foreground">
+            {[
+              'Escolha o plano e o endereço da loja',
+              'Personalize cores, logo e entregas no painel',
+              'Compartilhe o link e receba pedidos',
+            ].map((step, i) => (
+              <li key={step} className="flex gap-4">
+                <span className="font-heading text-lg italic text-dourado">
+                  0{i + 1}
+                </span>
+                {step}
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <StoreSignupForm
+          platformDomain={PLATFORM_DOMAIN}
+          proPlanPrice={proPlanPrice}
+          freeMaxProducts={freeMaxProducts}
+        />
+      </section>
+
+      <PlatformFaq />
+    </div>
+  )
+}
