@@ -38,7 +38,7 @@ export function Collections() {
     <section className="bg-background">
       <div className="grid gap-px bg-border md:grid-cols-3">
         {COLLECTIONS.map((collection, index) => (
-          <ScrollReveal key={collection.label} delay={index * 120}>
+          <ScrollReveal key={collection.label} delay={index * 120} variant="clip">
             <Link
               href={collection.href}
               className="group relative flex aspect-[3/4] flex-col justify-end overflow-hidden bg-tinta"

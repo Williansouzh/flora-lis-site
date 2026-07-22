@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { SmartImage } from '@/components/ui/smart-image'
+import { ScrollReveal } from '@/components/ui/scroll-reveal'
+import { Magnetic } from '@/components/ui/magnetic'
 import type { HeroStyle } from '@/types/settings'
 
 interface HeroProps {
@@ -62,16 +64,19 @@ export function Hero({
             <HeroCta variant="dark" />
           </div>
 
-          <div className="relative aspect-[4/5] overflow-hidden md:aspect-[3/4]">
+          <ScrollReveal
+            variant="clip"
+            className="relative aspect-[4/5] overflow-hidden md:aspect-[3/4]"
+          >
             <SmartImage
               src={heroImage}
               alt={alt}
               fill
               priority
               sizes="(max-width: 768px) 100vw, 50vw"
-              className="object-cover"
+              className="parallax-media object-cover"
             />
-          </div>
+          </ScrollReveal>
         </div>
       </section>
     )
@@ -145,6 +150,7 @@ function HeroCta({ variant }: { variant: 'light' | 'dark' }) {
   const light = variant === 'light'
   return (
     <div className="flex flex-wrap items-center gap-4">
+      <Magnetic>
       <Link
         href="/produtos"
         style={{ '--fill': 'var(--vinho)' } as React.CSSProperties}
@@ -160,6 +166,7 @@ function HeroCta({ variant }: { variant: 'light' | 'dark' }) {
           strokeWidth={1.5}
         />
       </Link>
+      </Magnetic>
 
       <Link
         href="/eventos"

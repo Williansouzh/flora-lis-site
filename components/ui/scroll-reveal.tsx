@@ -22,6 +22,12 @@ interface ScrollRevealProps {
   delay?: number
   /** Tag renderizada (default `div`); use `li`/`article` conforme o contexto. */
   as?: ElementType
+  /**
+   * `fade` (padrão) sobe o conteúdo com opacidade; `clip` revela por cortina
+   * (clip-path de baixo para cima) — usado em fotografia, onde o fade some com
+   * a imagem e a cortina mantém o peso visual do bloco.
+   */
+  variant?: 'fade' | 'clip'
 }
 
 let readyMarked = false
@@ -31,6 +37,7 @@ export function ScrollReveal({
   className,
   delay = 0,
   as: Tag = 'div',
+  variant = 'fade',
 }: ScrollRevealProps) {
   const ref = useRef<HTMLElement>(null)
   const [visible, setVisible] = useState(false)
@@ -71,7 +78,7 @@ export function ScrollReveal({
   return (
     <Tag
       ref={ref}
-      data-reveal=""
+      data-reveal={variant === 'clip' ? 'clip' : ''}
       data-visible={visible ? 'true' : undefined}
       style={delay ? { transitionDelay: `${delay}ms` } : undefined}
       className={cn(className)}

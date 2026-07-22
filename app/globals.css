@@ -244,6 +244,30 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  /*
+    A regra acima zera a DURAÇÃO, o que não resolve animações ligadas ao
+    scroll: sem timeline de tempo elas simplesmente saltariam para o quadro
+    final (parallax travado deslocado, barra de progresso sempre cheia).
+    Aqui elas são desligadas de fato.
+  */
+  .parallax-media,
+  .scroll-progress__fill,
+  .grain::after {
+    animation: none !important;
+  }
+  .parallax-media {
+    height: 100% !important;
+    top: 0 !important;
+    transform: none !important;
+  }
+  .scroll-progress__fill {
+    scale: 1 1 !important;
+  }
+  /* Conteúdo revelado por cortina precisa nascer visível. */
+  [data-reveal='clip'] > * {
+    clip-path: none !important;
+  }
 }
 
 /* Animações sutis de entrada (respeitam prefers-reduced-motion acima) */
@@ -303,14 +327,128 @@
   transform: none;
 }
 
-/* Grão de filme sobre as fotos escuras — textura sem peso de imagem. */
+/*
+  Grão de filme sobre as fotos escuras — textura sem peso de imagem.
+  O ::after é maior que o container (inset -50%) para que o deslocamento da
+  animação nunca revele a borda.
+*/
 .grain::after {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: -50%;
   pointer-events: none;
   opacity: 0.04;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  /*
+    Grão vivo, como filme de 16mm. `steps(1)` faz o salto ser seco a cada
+    keyframe em vez de interpolar — é o que lê como granulação e não como
+    textura deslizando.
+
+    Deliberadamente NÃO é um canvas repintando ImageData a 12fps: aquilo é
+    trabalho de CPU contínuo em tela cheia e some com a bateria do celular.
+    Aqui é uma única textura movida no compositor, custo ~zero.
+  */
+  animation: flora-grain 0.7s steps(1) infinite;
+}
+
+@keyframes flora-grain {
+  0% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-6%, 4%);
+  }
+  40% {
+    transform: translate(5%, -5%);
+  }
+  60% {
+    transform: translate(-4%, -6%);
+  }
+  80% {
+    transform: translate(6%, 5%);
+  }
+}
+
+/*
+  ── Efeitos ligados ao scroll ──────────────────────────────────────────────
+  Feitos com scroll-driven animations nativas: o navegador roda no compositor,
+  sem um único listener de scroll em JS. Onde não há suporte (Safari/Firefox
+  estáveis hoje), o `@supports` simplesmente não aplica nada e o layout fica
+  estático — degradação correta para efeito decorativo.
+*/
+@supports (animation-timeline: view()) {
+  /*
+    Parallax de 15%: a mídia percorre -7.5% → +7.5% enquanto cruza a viewport.
+    Exige que o elemento seja ~15% maior que o container, senão a borda aparece.
+  */
+  .parallax-media {
+    height: 118%;
+    top: -9%;
+    animation: flora-parallax linear both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+    will-change: transform;
+  }
+}
+
+@keyframes flora-parallax {
+  from {
+    transform: translateY(-7.5%);
+  }
+  to {
+    transform: translateY(7.5%);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .scroll-progress__fill {
+    transform-origin: top;
+    animation: flora-progress linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+@keyframes flora-progress {
+  from {
+    scale: 1 0;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+
+/*
+  Revelação por cortina: a imagem sobe de baixo com clip-path em vez de só
+  aparecer. Variante do ScrollReveal — o mesmo IntersectionObserver alterna o
+  atributo, o CSS faz o resto.
+
+  ATENÇÃO ao alvo do recorte: o clip-path vai no FILHO, nunca no elemento
+  observado. `clip-path: inset(100%)` zera a área visível, e o
+  IntersectionObserver calcula interseção sobre a área recortada — observar um
+  elemento assim faz o callback nunca disparar e a cortina nunca subir. O
+  elemento fica invisível para sempre. (A variante `fade` não sofre disso
+  porque `opacity` não altera a geometria.)
+*/
+[data-reveal-ready] [data-reveal='clip'] {
+  opacity: 1;
+  transform: none;
+}
+
+[data-reveal-ready] [data-reveal='clip'] > * {
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 1s cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+[data-reveal='clip'][data-visible='true'] > * {
+  clip-path: inset(0 0 0 0);
+}
+
+/*
+  Transição entre páginas: o conteúdo novo entra com fade-up. O React remonta
+  este nó a cada rota (key = pathname), então a animação dispara sozinha.
+*/
+.route-transition {
+  animation: flora-fade-up 0.5s var(--easing) both;
 }
 
 /* Vinheta radial: escurece as bordas e segura o contraste do texto central. */

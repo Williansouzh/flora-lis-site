@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
+import { Magnetic } from '@/components/ui/magnetic'
 
 /**
  * Fechamento da home. Fundo tinta com um halo radial vinho atrás do texto —
@@ -25,13 +26,15 @@ export function HomeCta({ storeName }: { storeName?: string }) {
         </p>
 
         <div className="mt-12 flex w-full flex-col items-center gap-4 sm:w-auto sm:flex-row">
-          <Link
-            href="/produtos"
-            style={{ '--fill': 'var(--vinho)' } as React.CSSProperties}
-            className="btn-fill w-full bg-creme px-10 py-4 text-center text-[0.6875rem] uppercase tracking-[0.15em] text-tinta transition-colors duration-500 ease-editorial hover:text-creme sm:w-auto"
-          >
-            Escolher um buquê
-          </Link>
+          <Magnetic className="w-full sm:w-auto">
+            <Link
+              href="/produtos"
+              style={{ '--fill': 'var(--vinho)' } as React.CSSProperties}
+              className="btn-fill block w-full bg-creme px-10 py-4 text-center text-[0.6875rem] uppercase tracking-[0.15em] text-tinta transition-colors duration-500 ease-editorial hover:text-creme sm:w-auto"
+            >
+              Escolher um buquê
+            </Link>
+          </Magnetic>
           <Link
             href="/sobre"
             className="w-full px-10 py-4 text-center text-[0.6875rem] uppercase tracking-[0.15em] text-creme/80 ring-1 ring-inset ring-creme/35 transition-colors duration-500 ease-editorial hover:text-dourado-claro hover:ring-dourado-claro sm:w-auto"

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { SectionHeading } from '@/components/shared/section-heading'
 import { Button } from '@/components/ui/button'
 import { SmartImage } from '@/components/ui/smart-image'
+import { ScrollReveal } from '@/components/ui/scroll-reveal'
 
 export const metadata: Metadata = {
   title: 'Sobre',
@@ -55,15 +56,18 @@ export default function SobrePage() {
           </div>
         </div>
 
-        <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+        <ScrollReveal
+          variant="clip"
+          className="relative aspect-[4/3] overflow-hidden bg-muted"
+        >
           <SmartImage
             src="/images/sobre.png"
             alt="Florista montando um arranjo no ateliê"
             fill
             sizes="(max-width: 768px) 100vw, 50vw"
-            className="object-cover"
+            className="parallax-media object-cover"
           />
-        </div>
+        </ScrollReveal>
       </div>
 
       <div className="mt-20 grid gap-6 md:grid-cols-3">

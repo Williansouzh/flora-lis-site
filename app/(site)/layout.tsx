@@ -6,6 +6,7 @@ import { CartDrawer } from '@/components/cart/cart-drawer'
 import { WhatsAppButton } from '@/components/site/whatsapp-button'
 import { CookieConsent } from '@/components/site/cookie-consent'
 import { StoreThemeStyle } from '@/components/site/store-theme-style'
+import { RouteTransition } from '@/components/layout/route-transition'
 import { settingsRepository, tenantRepository } from '@/lib/repositories'
 import { STORE_NAME } from '@/lib/constants'
 
@@ -63,8 +64,20 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         imersivo desfaz esse respiro com `-mt-24` e passa POR BAIXO da barra
         transparente — por isso o padding vive aqui, e não em cada página.
       */}
+      {/*
+        Indicador de progresso: linha de 1px na borda direita. Decorativo
+        (aria-hidden) e sem JS — a barra é preenchida por scroll-driven
+        animation nativa; onde não há suporte, some.
+      */}
+      <div
+        aria-hidden
+        className="scroll-progress pointer-events-none fixed right-6 top-1/2 z-30 hidden h-24 w-px -translate-y-1/2 bg-texto/10 lg:block"
+      >
+        <span className="scroll-progress__fill block h-full w-full bg-vinho" />
+      </div>
+
       <main id="conteudo" className="flex-1 pt-24">
-        {children}
+        <RouteTransition>{children}</RouteTransition>
       </main>
       <SiteFooter
         storeName={storeName}
