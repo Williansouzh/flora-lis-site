@@ -1,4 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Min } from 'class-validator';
 import { ORDER_STATUSES, type OrderStatus } from '../schemas/order.schema';
 
@@ -25,4 +26,18 @@ export class QueryOrdersDto {
   @IsOptional()
   @IsString()
   search?: string;
+
+  @ApiPropertyOptional({ description: 'Valor mínimo do pedido em centavos.' })
+  @IsOptional()
+  @Transform(({ value }) => (value == null ? value : Number(value)))
+  @IsInt()
+  @Min(0)
+  minTotal?: number;
+
+  @ApiPropertyOptional({ description: 'Valor máximo do pedido em centavos.' })
+  @IsOptional()
+  @Transform(({ value }) => (value == null ? value : Number(value)))
+  @IsInt()
+  @Min(0)
+  maxTotal?: number;
 }

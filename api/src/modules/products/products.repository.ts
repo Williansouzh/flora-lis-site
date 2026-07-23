@@ -10,6 +10,9 @@ import {
 export interface ProductFilter {
   category?: ProductCategory;
   search?: string;
+  /** Faixa de preço em centavos (sobre o preço EFETIVO, já com desconto). */
+  minPrice?: number;
+  maxPrice?: number;
   onlyActive?: boolean;
   onlyFeatured?: boolean;
 }
@@ -38,11 +41,7 @@ export class ProductsRepository {
     filter: ProductFilter = {},
     includeCost = false,
   ): Promise<ProductDocument[]> {
-    const query: FilterQuery<ProductDocument> = {};
-    if (filter.onlyActive) query.isActive = true;
-    if (filter.onlyFeatured) query.isFeatured = true;
-    if (filter.category) query.category = filter.category;
-    if (filter.search) query.$text = { $search: filter.search };
+    const query = buildProductQuery(filter);
     const q = this.model.find(query).sort({ createdAt: -1 });
     if (!includeCost) q.select('-cost');
     return q.exec();
@@ -54,11 +53,7 @@ export class ProductsRepository {
     limit = 12,
     includeCost = false,
   ): Promise<PaginatedResult<ProductDocument>> {
-    const query: FilterQuery<ProductDocument> = {};
-    if (filter.onlyActive) query.isActive = true;
-    if (filter.onlyFeatured) query.isFeatured = true;
-    if (filter.category) query.category = filter.category;
-    if (filter.search) query.$text = { $search: filter.search };
+    const query = buildProductQuery(filter);
 
     const [items, total] = await Promise.all([
       this.model
@@ -150,4 +145,31 @@ export class ProductsRepository {
   countAll(): Promise<number> {
     return this.model.countDocuments({}).exec();
   }
+}
+
+/**
+ * Monta o filtro Mongo compartilhado pela listagem pública e a de gestão.
+ *
+ * Preço: o campo do documento é `price`, mas o cliente compara o preço que VÊ,
+ * que é o efetivo (`discountPrice ?? price`). `$expr` com `$ifNull` filtra pelo
+ * efetivo sem precisar materializar o campo — um produto em promoção entra na
+ * faixa pelo preço promocional, não pelo cheio.
+ */
+function buildProductQuery(filter: ProductFilter): FilterQuery<ProductDocument> {
+  const query: FilterQuery<ProductDocument> = {};
+  if (filter.onlyActive) query.isActive = true;
+  if (filter.onlyFeatured) query.isFeatured = true;
+  if (filter.category) query.category = filter.category;
+  if (filter.search) query.$text = { $search: filter.search };
+
+  const { minPrice, maxPrice } = filter;
+  if (minPrice != null || maxPrice != null) {
+    const effective = { $ifNull: ['$discountPrice', '$price'] };
+    const bounds: Record<string, unknown>[] = [];
+    if (minPrice != null) bounds.push({ $gte: [effective, minPrice] });
+    if (maxPrice != null) bounds.push({ $lte: [effective, maxPrice] });
+    query.$expr = bounds.length === 1 ? bounds[0] : { $and: bounds };
+  }
+
+  return query;
 }

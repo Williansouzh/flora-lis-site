@@ -46,4 +46,18 @@ export class QueryProductDto {
   @IsInt()
   @Min(1)
   limit?: number;
+
+  @ApiPropertyOptional({ description: 'Preço mínimo em centavos.' })
+  @IsOptional()
+  @Transform(({ value }) => (value == null ? value : Number(value)))
+  @IsInt()
+  @Min(0)
+  minPrice?: number;
+
+  @ApiPropertyOptional({ description: 'Preço máximo em centavos.' })
+  @IsOptional()
+  @Transform(({ value }) => (value == null ? value : Number(value)))
+  @IsInt()
+  @Min(0)
+  maxPrice?: number;
 }

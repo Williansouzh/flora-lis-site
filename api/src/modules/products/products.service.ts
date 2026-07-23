@@ -26,6 +26,8 @@ export class ProductsService {
       search: query.search,
       onlyActive: query.onlyActive === 'true',
       onlyFeatured: query.onlyFeatured === 'true',
+      minPrice: query.minPrice,
+      maxPrice: query.maxPrice,
     };
     return this.repo.findAll(filter);
   }
@@ -42,6 +44,8 @@ export class ProductsService {
       search: query.search,
       onlyActive: query.onlyActive === 'true',
       onlyFeatured: query.onlyFeatured === 'true',
+      minPrice: query.minPrice,
+      maxPrice: query.maxPrice,
     };
     const page = query.page ?? 1;
     const limit = query.limit ?? 12;

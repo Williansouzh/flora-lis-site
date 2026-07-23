@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
-import { useCallback } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { CATEGORY_LABELS, PRODUCT_CATEGORIES } from '@/lib/constants'
@@ -28,6 +28,27 @@ export function ProductFilters() {
     },
     [router, pathname, searchParams],
   )
+
+  // Preço em estado local com debounce: sem isso a página recarregaria a cada
+  // dígito digitado no campo de valor.
+  const [minPrice, setMinPrice] = useState(searchParams.get('min') ?? '')
+  const [maxPrice, setMaxPrice] = useState(searchParams.get('max') ?? '')
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const params = new URLSearchParams(searchParams.toString())
+      const apply = (key: string, val: string) =>
+        val.trim() ? params.set(key, val.trim()) : params.delete(key)
+      apply('min', minPrice)
+      apply('max', maxPrice)
+      // Só navega se algo de fato mudou — evita empurrar a mesma URL no
+      // histórico quando o efeito roda por outro motivo.
+      const next = params.toString()
+      if (next !== searchParams.toString()) router.push(`${pathname}?${next}`)
+    }, 500)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [minPrice, maxPrice])
 
   return (
     <div className="flex flex-col gap-4">
@@ -58,7 +79,74 @@ export function ProductFilters() {
           />
         ))}
       </div>
+
+      <fieldset className="flex flex-wrap items-end gap-3">
+        <legend className="mb-2 w-full text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          Faixa de preço
+        </legend>
+        <PriceInput
+          label="Mínimo"
+          value={minPrice}
+          onChange={setMinPrice}
+          placeholder="0"
+        />
+        <span className="pb-2 text-muted-foreground">—</span>
+        <PriceInput
+          label="Máximo"
+          value={maxPrice}
+          onChange={setMaxPrice}
+          placeholder="500"
+        />
+        {(minPrice || maxPrice) && (
+          <button
+            type="button"
+            onClick={() => {
+              setMinPrice('')
+              setMaxPrice('')
+            }}
+            className="pb-2 text-xs text-muted-foreground underline underline-offset-2 hover:text-vinho"
+          >
+            Limpar
+          </button>
+        )}
+      </fieldset>
     </div>
+  )
+}
+
+/** Campo de valor em reais (inteiros). O `min` do backend é em centavos. */
+function PriceInput({
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: string
+  value: string
+  onChange: (v: string) => void
+  placeholder: string
+}) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground">
+        {label}
+      </span>
+      <span className="relative">
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+          R$
+        </span>
+        <input
+          type="number"
+          min={0}
+          inputMode="numeric"
+          value={value}
+          placeholder={placeholder}
+          aria-label={`Preço ${label.toLowerCase()}`}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-11 w-28 rounded-lg border border-input bg-card pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+      </span>
+    </label>
   )
 }
 

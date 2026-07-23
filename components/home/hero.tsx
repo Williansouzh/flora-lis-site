@@ -149,7 +149,21 @@ export function Hero({
 function HeroCta({ variant }: { variant: 'light' | 'dark' }) {
   const light = variant === 'light'
   return (
-    <div className="flex flex-wrap items-center gap-4">
+    /*
+     * No hero imersivo (`light`) o conteúdo é centralizado. No mobile os dois
+     * botões não cabem lado a lado e quebravam para duas linhas SEM
+     * justify-center — cada um alinhava à esquerda, e como têm larguras
+     * diferentes, ficavam desencontrados. Aqui empilham centralizados no
+     * mobile e voltam a ser linha centralizada no `sm`. O hero padrão (`dark`)
+     * é um bloco à esquerda, então mantém o alinhamento à esquerda.
+     */
+    <div
+      className={
+        light
+          ? 'flex flex-col items-center gap-4 sm:flex-row sm:flex-wrap sm:justify-center'
+          : 'flex flex-wrap items-center gap-4'
+      }
+    >
       <Magnetic>
       <Link
         href="/produtos"

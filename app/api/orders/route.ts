@@ -80,6 +80,13 @@ export async function POST(request: Request) {
   }
 }
 
+/** Número da query string, ou undefined se ausente/inválido. */
+function numParam(raw: string | null): number | undefined {
+  if (raw == null || raw === '') return undefined
+  const n = Number(raw)
+  return Number.isFinite(n) && n >= 0 ? n : undefined
+}
+
 /** Lista paginada de pedidos (somente admin). */
 export const GET = withAdminSession(({ request }) => {
   const { searchParams } = new URL(request.url)
@@ -88,5 +95,7 @@ export const GET = withAdminSession(({ request }) => {
     limit: Number(searchParams.get('limit') ?? '20'),
     status: (searchParams.get('status') as Order['status'] | null) ?? undefined,
     search: searchParams.get('search') ?? undefined,
+    minTotal: numParam(searchParams.get('minTotal')),
+    maxTotal: numParam(searchParams.get('maxTotal')),
   })
 })

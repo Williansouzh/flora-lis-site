@@ -22,6 +22,8 @@ export class ApiOrderRepository implements IOrderRepository {
         status:
           query.status && query.status !== 'todos' ? query.status : undefined,
         search: query.search?.trim() || undefined,
+        minTotal: query.minTotal,
+        maxTotal: query.maxTotal,
       },
     })
   }

@@ -1087,4 +1087,43 @@ describe('Flora & Lis API (e2e)', () => {
         .expect(200);
     });
   });
+  /*
+   * Filtro de faixa de preço na listagem pública. A regra que dá para errar: o
+   * corte é pelo preço EFETIVO. A "Rosa Teste" custa 10000 mas está em promoção
+   * a 8000 — precisa entrar num filtro `maxPrice=9000` (pelo promocional) e sair
+   * de um `minPrice=9000` (não pelo preço cheio).
+   */
+  describe('filtro de preço no catálogo', () => {
+    it('inclui o produto pelo preço promocional, não pelo cheio', async () => {
+      const res = await http
+        .get('/api/products?onlyActive=true&maxPrice=9000')
+        .expect(200);
+      const slugs = res.body.products.map((p: { slug: string }) => p.slug);
+      expect(slugs).toContain('rosa-teste');
+    });
+
+    it('exclui o produto quando o piso passa do preço efetivo', async () => {
+      const res = await http
+        .get('/api/products?onlyActive=true&minPrice=9000')
+        .expect(200);
+      const slugs = res.body.products.map((p: { slug: string }) => p.slug);
+      expect(slugs).not.toContain('rosa-teste');
+    });
+
+    it('faixa min–max delimita dos dois lados', async () => {
+      const dentro = await http
+        .get('/api/products?onlyActive=true&minPrice=7000&maxPrice=9000')
+        .expect(200);
+      expect(dentro.body.products.map((p: { slug: string }) => p.slug)).toContain(
+        'rosa-teste',
+      );
+
+      const fora = await http
+        .get('/api/products?onlyActive=true&minPrice=100&maxPrice=500')
+        .expect(200);
+      expect(fora.body.products.map((p: { slug: string }) => p.slug)).not.toContain(
+        'rosa-teste',
+      );
+    });
+  });
 });

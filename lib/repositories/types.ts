@@ -13,6 +13,9 @@ import type { Order, OrderStatus } from '@/types/order'
 export interface ProductFilter {
   category?: ProductCategory
   search?: string
+  /** Faixa de preço em centavos (preço efetivo, com desconto). */
+  minPrice?: number
+  maxPrice?: number
   onlyActive?: boolean
   onlyFeatured?: boolean
   page?: number
@@ -96,6 +99,9 @@ export interface OrdersQuery {
   limit?: number
   status?: OrderStatus | 'todos'
   search?: string
+  /** Faixa de valor total do pedido, em centavos. */
+  minTotal?: number
+  maxTotal?: number
 }
 
 export interface IOrderRepository {

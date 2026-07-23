@@ -28,18 +28,28 @@ export class OrdersRepository {
     return this.model.find().sort({ createdAt: -1 }).exec();
   }
 
-  /** Página de pedidos com filtro opcional por status e busca por cliente. */
+  /** Filtros da listagem admin de pedidos. */
   async findAllPaginated(
-    page = 1,
-    limit = 20,
-    status?: OrderStatus,
-    search?: string,
+    filter: {
+      page?: number;
+      limit?: number;
+      status?: OrderStatus;
+      search?: string;
+      minTotal?: number;
+      maxTotal?: number;
+    },
   ): Promise<{ items: OrderDocument[]; total: number }> {
+    const { page = 1, limit = 20, status, search, minTotal, maxTotal } = filter;
     const query: FilterQuery<OrderDocument> = {};
     if (status) query.status = status;
     if (search?.trim()) {
       const rx = new RegExp(escapeRegex(search.trim()), 'i');
       query.$or = [{ customerName: rx }, { customerPhone: rx }];
+    }
+    if (minTotal != null || maxTotal != null) {
+      query.total = {};
+      if (minTotal != null) query.total.$gte = minTotal;
+      if (maxTotal != null) query.total.$lte = maxTotal;
     }
 
     const [items, total] = await Promise.all([

@@ -20,18 +20,27 @@ function isCategory(value?: string): value is ProductCategory {
   return !!value && (PRODUCT_CATEGORIES as readonly string[]).includes(value)
 }
 
+/** "150" (reais, da URL) → 15000 (centavos). Vazio/inválido → undefined. */
+function toCents(reais?: string): number | undefined {
+  if (!reais) return undefined
+  const n = Number(reais)
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : undefined
+}
+
 export default async function ProdutosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ categoria?: string; busca?: string; pagina?: string }>
+  searchParams: Promise<{ categoria?: string; busca?: string; pagina?: string; min?: string; max?: string }>
 }) {
-  const { categoria, busca, pagina } = await searchParams
+  const { categoria, busca, pagina, min, max } = await searchParams
   const page = Math.max(1, Number(pagina) || 1)
 
   const { products, total, pages } = await productRepository.findAllPaginated({
     onlyActive: true,
     category: isCategory(categoria) ? categoria : undefined,
     search: busca,
+    minPrice: toCents(min),
+    maxPrice: toCents(max),
     page,
     limit: PAGE_SIZE,
   }).catch(() => ({ products: [], total: 0, pages: 0 }))
@@ -39,6 +48,8 @@ export default async function ProdutosPage({
   const rawSearchParams: Record<string, string> = {}
   if (categoria) rawSearchParams.categoria = categoria
   if (busca) rawSearchParams.busca = busca
+  if (min) rawSearchParams.min = min
+  if (max) rawSearchParams.max = max
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-16">

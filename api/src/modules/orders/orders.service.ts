@@ -350,24 +350,23 @@ export class OrdersService {
   }
 
   /** Listagem paginada para o painel admin. */
-  async findAllPaginated(
-    page = 1,
-    limit = 20,
-    status?: OrderStatus,
-    search?: string,
-  ): Promise<{
+  async findAllPaginated(filter: {
+    page?: number;
+    limit?: number;
+    status?: OrderStatus;
+    search?: string;
+    minTotal?: number;
+    maxTotal?: number;
+  }): Promise<{
     orders: OrderDocument[];
     total: number;
     page: number;
     limit: number;
     pages: number;
   }> {
-    const { items, total } = await this.repo.findAllPaginated(
-      page,
-      limit,
-      status,
-      search,
-    );
+    const page = filter.page ?? 1;
+    const limit = filter.limit ?? 20;
+    const { items, total } = await this.repo.findAllPaginated({ ...filter, page, limit });
     return { orders: items, total, page, limit, pages: Math.ceil(total / limit) };
   }
 

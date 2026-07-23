@@ -6,11 +6,14 @@ import {
   CalendarClock,
   ChevronDown,
   ImageOff,
+  LayoutGrid,
+  List as ListIcon,
   MessageCircle,
   Search,
   SearchX,
   ShoppingBag,
 } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { NativeSelect } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { SmartImage } from '@/components/ui/smart-image'
@@ -90,12 +93,34 @@ function formatDeliveryDate(raw?: string | null): string {
 const waLink = (phone: string) =>
   `https://wa.me/${phone.replace(/\D/g, '').replace(/^(?!55)/, '55')}`
 
+/** Modo de exibição da lista de pedidos, lembrado entre visitas. */
+type ViewMode = 'card' | 'lista'
+const VIEW_KEY = 'flora:orders-view'
+
 export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
   const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'todos'>('todos')
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [minReais, setMinReais] = useState('')
+  const [maxReais, setMaxReais] = useState('')
+  const [priceRange, setPriceRange] = useState<{ min?: number; max?: number }>({})
   const [expanded, setExpanded] = useState<string | null>(null)
+
+  /*
+   * Modo card/lista. Preferência do lojista, então persiste em localStorage.
+   * Nasce em 'card' no servidor e no primeiro render para casar a hidratação;
+   * o valor salvo é lido logo depois, num efeito.
+   */
+  const [view, setView] = useState<ViewMode>('card')
+  useEffect(() => {
+    const saved = localStorage.getItem(VIEW_KEY)
+    if (saved === 'lista' || saved === 'card') setView(saved)
+  }, [])
+  const changeView = (mode: ViewMode) => {
+    setView(mode)
+    localStorage.setItem(VIEW_KEY, mode)
+  }
 
   /*
    * Fotos dos itens. O pedido guarda um SNAPSHOT (nome e preço na hora da
@@ -120,9 +145,24 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
     return () => clearTimeout(t)
   }, [search])
 
+  // Debounce da faixa de preço (reais no campo → centavos na query).
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const toCents = (v: string) => {
+        const n = Number(v)
+        return v.trim() && Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : undefined
+      }
+      setPriceRange({ min: toCents(minReais), max: toCents(maxReais) })
+      setPage(1)
+    }, 500)
+    return () => clearTimeout(t)
+  }, [minReais, maxReais])
+
   const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) })
   if (statusFilter !== 'todos') params.set('status', statusFilter)
   if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim())
+  if (priceRange.min != null) params.set('minTotal', String(priceRange.min))
+  if (priceRange.max != null) params.set('maxTotal', String(priceRange.max))
   const key = `/api/orders?${params.toString()}`
 
   const { data, mutate } = useSWR<PaginatedOrders>(key, fetcher, {
@@ -173,11 +213,12 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
             className="pl-9"
           />
         </div>
+
         <NativeSelect
           aria-label="Filtrar por status"
           value={statusFilter}
           onChange={(e) => changeStatus(e.target.value as OrderStatus | 'todos')}
-          className="w-48"
+          className="w-44"
         >
           <option value="todos">Todos os status</option>
           {ORDER_STATUSES.map((s) => (
@@ -186,6 +227,63 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
             </option>
           ))}
         </NativeSelect>
+
+        {/* Faixa de valor total do pedido (reais). */}
+        <div className="flex items-center gap-2">
+          <Input
+            aria-label="Valor mínimo"
+            inputMode="numeric"
+            placeholder="R$ mín"
+            value={minReais}
+            onChange={(e) => setMinReais(e.target.value)}
+            className="w-24"
+          />
+          <span className="text-texto-suave">–</span>
+          <Input
+            aria-label="Valor máximo"
+            inputMode="numeric"
+            placeholder="R$ máx"
+            value={maxReais}
+            onChange={(e) => setMaxReais(e.target.value)}
+            className="w-24"
+          />
+        </div>
+
+        {/* Toggle card/lista. Agrupado como um só controle segmentado. */}
+        <div
+          className="ml-auto inline-flex overflow-hidden rounded-lg border border-border"
+          role="group"
+          aria-label="Modo de exibição"
+        >
+          <button
+            type="button"
+            onClick={() => changeView('card')}
+            aria-pressed={view === 'card'}
+            title="Ver como cards"
+            className={cn(
+              'flex size-9 items-center justify-center transition-colors',
+              view === 'card'
+                ? 'bg-vinho text-primary-foreground'
+                : 'text-texto-suave hover:bg-creme',
+            )}
+          >
+            <LayoutGrid className="size-4" strokeWidth={1.5} />
+          </button>
+          <button
+            type="button"
+            onClick={() => changeView('lista')}
+            aria-pressed={view === 'lista'}
+            title="Ver como lista"
+            className={cn(
+              'flex size-9 items-center justify-center border-l border-border transition-colors',
+              view === 'lista'
+                ? 'bg-vinho text-primary-foreground'
+                : 'text-texto-suave hover:bg-creme',
+            )}
+          >
+            <ListIcon className="size-4" strokeWidth={1.5} />
+          </button>
+        </div>
       </div>
 
       {orders.length === 0 ? (
@@ -208,209 +306,380 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
           />
         )
       ) : (
-        <ul className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-          {orders.map((order) => {
-            const next = NEXT_STATUS[order.status]
-            const aberto = expanded === order.id
-            return (
-            <li
+        <ul
+          className={cn(
+            view === 'card'
+              ? 'grid gap-4 lg:grid-cols-2 2xl:grid-cols-3'
+              : 'flex flex-col divide-y divide-border border border-border',
+          )}
+        >
+          {orders.map((order) => (
+            <OrderItem
               key={order.id}
-              className="flex flex-col border border-border bg-background"
-            >
-              <div className="flex flex-col gap-4 p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-foreground">
-                      {order.customerName}
-                    </p>
-                    <p className="text-xs text-texto-suave">
-                      {formatDateTime(order.createdAt)} ·{' '}
-                      {plural(order.items.length, 'item', 'itens')}
-                    </p>
-                  </div>
-                  <Badge variant={STATUS_VARIANT[order.status]}>
-                    {ORDER_STATUS_LABELS[order.status]}
-                  </Badge>
-                </div>
-
-                {/* Miniaturas: o florista separa o pedido olhando o que é, não
-                    lendo uma lista de nomes. */}
-                <ul className="flex flex-wrap gap-2">
-                  {order.items.slice(0, 5).map((item) => {
-                    const img = productImages[item.productId]
-                    return (
-                      <li
-                        key={`${item.productId}:${item.variantLabel ?? ''}`}
-                        title={`${item.quantity}× ${item.name}`}
-                        className="relative size-11 shrink-0 overflow-hidden bg-muted"
-                      >
-                        {img ? (
-                          <SmartImage src={img} alt="" fill sizes="44px" className="object-cover" />
-                        ) : (
-                          <span className="flex h-full items-center justify-center text-texto-suave">
-                            <ImageOff className="size-3.5" strokeWidth={1.5} />
-                          </span>
-                        )}
-                        {item.quantity > 1 && (
-                          <span className="absolute bottom-0 right-0 bg-tinta px-1 text-[0.5625rem] font-medium text-creme">
-                            {item.quantity}
-                          </span>
-                        )}
-                      </li>
-                    )
-                  })}
-                  {order.items.length > 5 && (
-                    <li className="flex size-11 shrink-0 items-center justify-center bg-muted text-[0.625rem] text-texto-suave">
-                      +{order.items.length - 5}
-                    </li>
-                  )}
-                </ul>
-
-                {/* Data e janela de entrega: é o que decide a ordem do dia. */}
-                {(order.deliveryDate || order.deliveryTimeWindow) && (
-                  <p className="flex items-center gap-2 text-xs text-texto-suave">
-                    <CalendarClock className="size-3.5 shrink-0" strokeWidth={1.5} />
-                    {formatDeliveryDate(order.deliveryDate)}
-                    {order.deliveryTimeWindow ? ` · ${order.deliveryTimeWindow}` : ''}
-                    {order.deliveryMethod === 'retirada' ? ' · retirada' : ''}
-                  </p>
-                )}
-
-                <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-4">
-                  <span className="font-heading text-xl text-bordo">
-                    {formatCurrency(order.total)}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <a
-                      href={waLink(order.customerPhone)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Falar com ${order.customerName} no WhatsApp`}
-                      title={order.customerPhone}
-                      className="inline-flex size-9 items-center justify-center border border-border text-texto-suave transition-colors hover:border-musgo hover:text-musgo"
-                    >
-                      <MessageCircle className="size-4" strokeWidth={1.5} />
-                    </a>
-                    {next && (
-                      <Button size="sm" onClick={() => updateStatus(order.id, next)}>
-                        {NEXT_LABEL[order.status]}
-                      </Button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setExpanded(aberto ? null : order.id)}
-                      aria-expanded={aberto}
-                      aria-label={aberto ? 'Fechar detalhes' : 'Ver detalhes'}
-                      className="inline-flex size-9 items-center justify-center border border-border text-texto-suave transition-colors hover:border-vinho hover:text-vinho"
-                    >
-                      <ChevronDown
-                        className={`size-4 transition-transform ${aberto ? 'rotate-180' : ''}`}
-                        strokeWidth={1.5}
-                      />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {aberto && (
-                <div className="border-t border-border px-5 py-4 text-sm">
-                  <div className="grid gap-4">
-                    <div>
-                      <p className="mb-1 font-medium text-foreground">Itens</p>
-                      <ul className="space-y-1 text-texto-suave">
-                        {order.items.map((item) => (
-                          <li key={`${item.productId}:${item.variantLabel ?? ''}`}>
-                            {item.quantity}× {item.name}
-                            {item.variantLabel ? ` (${item.variantLabel})` : ''} —{' '}
-                            {formatCurrency(item.unitPrice * item.quantity)}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div>
-                      <p className="mb-1 font-medium text-foreground">
-                        {order.deliveryMethod === 'retirada' ? 'Retirada' : 'Entrega'}
-                      </p>
-                      {order.deliveryMethod === 'retirada' && order.pickupPoint ? (
-                        <address className="not-italic text-texto-suave">
-                          {order.pickupPoint.name}
-                          <br />
-                          {order.pickupPoint.address}
-                          <br />
-                          Tel: {order.customerPhone}
-                        </address>
-                      ) : order.address ? (
-                        <address className="not-italic text-texto-suave">
-                          {order.address.recipientName}
-                          <br />
-                          {order.address.street}, {order.address.number}
-                          {order.address.complement
-                            ? ` — ${order.address.complement}`
-                            : ''}
-                          <br />
-                          {order.address.neighborhood} · {order.address.city}/
-                          {order.address.state}
-                          <br />
-                          CEP {order.address.zipCode}
-                          <br />
-                          Tel: {order.customerPhone}
-                        </address>
-                      ) : null}
-                      {order.giftCard?.message && (
-                        <p className="mt-2 rounded-md bg-creme/60 px-2 py-1.5 text-xs text-texto-suave">
-                          🎁 Cartão: “{order.giftCard.message}”
-                          {order.giftCard.to ? ` — para ${order.giftCard.to}` : ''}
-                          {order.giftCard.from ? `, de ${order.giftCard.from}` : ''}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/*
-                    Mudança arbitrária de status fica AQUI, atrás de um clique
-                    para abrir o pedido — e não solta na lista, onde um toque
-                    errado alterava um pedido real sem confirmação.
-                  */}
-                  <div className="mt-4 border-t border-border pt-4">
-                    <label
-                      htmlFor={`status-${order.id}`}
-                      className="mb-1 block text-xs text-texto-suave"
-                    >
-                      Alterar status manualmente
-                    </label>
-                    <NativeSelect
-                      id={`status-${order.id}`}
-                      value={order.status}
-                      onChange={(e) => {
-                        const novo = e.target.value as OrderStatus
-                        if (
-                          novo === 'cancelado' &&
-                          !window.confirm(
-                            `Cancelar o pedido de ${order.customerName}? O estoque dos itens volta para o catálogo.`,
-                          )
-                        ) {
-                          return
-                        }
-                        updateStatus(order.id, novo)
-                      }}
-                      className="w-full sm:w-56"
-                    >
-                      {ORDER_STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {ORDER_STATUS_LABELS[s]}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  </div>
-                </div>
-              )}
-            </li>
-            )
-          })}
+              order={order}
+              view={view}
+              expanded={expanded === order.id}
+              onToggle={() =>
+                setExpanded(expanded === order.id ? null : order.id)
+              }
+              onUpdateStatus={updateStatus}
+              productImages={productImages}
+            />
+          ))}
         </ul>
       )}
 
       <AdminPagination page={page} pages={pages} onPageChange={setPage} />
     </div>
+  )
+}
+
+/**
+ * Um pedido, em card ou linha. O RESUMO muda entre os dois modos; o grupo de
+ * ações (WhatsApp, próximo status, expandir) e o detalhe expandido são
+ * idênticos e ficam uma vez só — duplicar ~190 linhas por modo seria um
+ * passivo de manutenção.
+ */
+function OrderItem({
+  order,
+  view,
+  expanded,
+  onToggle,
+  onUpdateStatus,
+  productImages,
+}: {
+  order: PaginatedOrders['orders'][number]
+  view: ViewMode
+  expanded: boolean
+  onToggle: () => void
+  onUpdateStatus: (id: string, status: OrderStatus) => void
+  productImages: Record<string, string | undefined>
+}) {
+  const next = NEXT_STATUS[order.status]
+  const aberto = expanded
+  const capa = productImages[order.items[0]?.productId]
+
+  const actions = (
+    <div className="flex items-center gap-2">
+            <a
+              href={waLink(order.customerPhone)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Falar com ${order.customerName} no WhatsApp`}
+              title={order.customerPhone}
+              className="inline-flex size-9 items-center justify-center border border-border text-texto-suave transition-colors hover:border-musgo hover:text-musgo"
+            >
+              <MessageCircle className="size-4" strokeWidth={1.5} />
+            </a>
+            {next && (
+              <Button size="sm" onClick={() => onUpdateStatus(order.id, next)}>
+                {NEXT_LABEL[order.status]}
+              </Button>
+            )}
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-expanded={aberto}
+              aria-label={aberto ? 'Fechar detalhes' : 'Ver detalhes'}
+              className="inline-flex size-9 items-center justify-center border border-border text-texto-suave transition-colors hover:border-vinho hover:text-vinho"
+            >
+              <ChevronDown
+                className={`size-4 transition-transform ${aberto ? 'rotate-180' : ''}`}
+                strokeWidth={1.5}
+              />
+            </button>
+          </div>
+  )
+
+  if (view === 'lista') {
+    return (
+      <li className="flex flex-col bg-background">
+        <div className="flex flex-wrap items-center gap-4 px-4 py-3">
+          <span className="relative size-10 shrink-0 overflow-hidden bg-muted">
+            {capa ? (
+              <SmartImage src={capa} alt="" fill sizes="40px" className="object-cover" />
+            ) : (
+              <span className="flex h-full items-center justify-center text-texto-suave">
+                <ImageOff className="size-3.5" strokeWidth={1.5} />
+              </span>
+            )}
+          </span>
+
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-medium text-foreground">{order.customerName}</p>
+            <p className="text-xs text-texto-suave">
+              {formatDateTime(order.createdAt)} ·{' '}
+              {plural(order.items.length, 'item', 'itens')}
+              {order.deliveryDate
+                ? ` \u00b7 entrega ${formatDeliveryDate(order.deliveryDate)}`
+                : ''}
+            </p>
+          </div>
+
+          <Badge variant={STATUS_VARIANT[order.status]}>
+            {ORDER_STATUS_LABELS[order.status]}
+          </Badge>
+          <span className="w-24 text-right font-medium text-bordo">
+            {formatCurrency(order.total)}
+          </span>
+
+          {actions}
+        </div>
+
+      {expanded && (
+        <div className="border-t border-border px-5 py-4 text-sm">
+          <div className="grid gap-4">
+            <div>
+              <p className="mb-1 font-medium text-foreground">Itens</p>
+              <ul className="space-y-1 text-texto-suave">
+                {order.items.map((item) => (
+                  <li key={`${item.productId}:${item.variantLabel ?? ''}`}>
+                    {item.quantity}× {item.name}
+                    {item.variantLabel ? ` (${item.variantLabel})` : ''} —{' '}
+                    {formatCurrency(item.unitPrice * item.quantity)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <p className="mb-1 font-medium text-foreground">
+                {order.deliveryMethod === 'retirada' ? 'Retirada' : 'Entrega'}
+              </p>
+              {order.deliveryMethod === 'retirada' && order.pickupPoint ? (
+                <address className="not-italic text-texto-suave">
+                  {order.pickupPoint.name}
+                  <br />
+                  {order.pickupPoint.address}
+                  <br />
+                  Tel: {order.customerPhone}
+                </address>
+              ) : order.address ? (
+                <address className="not-italic text-texto-suave">
+                  {order.address.recipientName}
+                  <br />
+                  {order.address.street}, {order.address.number}
+                  {order.address.complement
+                    ? ` — ${order.address.complement}`
+                    : ''}
+                  <br />
+                  {order.address.neighborhood} · {order.address.city}/
+                  {order.address.state}
+                  <br />
+                  CEP {order.address.zipCode}
+                  <br />
+                  Tel: {order.customerPhone}
+                </address>
+              ) : null}
+              {order.giftCard?.message && (
+                <p className="mt-2 rounded-md bg-creme/60 px-2 py-1.5 text-xs text-texto-suave">
+                  🎁 Cartão: “{order.giftCard.message}”
+                  {order.giftCard.to ? ` — para ${order.giftCard.to}` : ''}
+                  {order.giftCard.from ? `, de ${order.giftCard.from}` : ''}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/*
+            Mudança arbitrária de status fica AQUI, atrás de um clique
+            para abrir o pedido — e não solta na lista, onde um toque
+            errado alterava um pedido real sem confirmação.
+          */}
+          <div className="mt-4 border-t border-border pt-4">
+            <label
+              htmlFor={`status-${order.id}`}
+              className="mb-1 block text-xs text-texto-suave"
+            >
+              Alterar status manualmente
+            </label>
+            <NativeSelect
+              id={`status-${order.id}`}
+              value={order.status}
+              onChange={(e) => {
+                const novo = e.target.value as OrderStatus
+                if (
+                  novo === 'cancelado' &&
+                  !window.confirm(
+                    `Cancelar o pedido de ${order.customerName}? O estoque dos itens volta para o catálogo.`,
+                  )
+                ) {
+                  return
+                }
+                onUpdateStatus(order.id, novo)
+              }}
+              className="w-full sm:w-56"
+            >
+              {ORDER_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {ORDER_STATUS_LABELS[s]}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+        </div>
+      )}
+      </li>
+    )
+  }
+
+  return (
+    <li className="flex flex-col border border-border bg-background">
+      <div className="flex flex-col gap-4 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate font-medium text-foreground">
+              {order.customerName}
+            </p>
+            <p className="text-xs text-texto-suave">
+              {formatDateTime(order.createdAt)} ·{' '}
+              {plural(order.items.length, 'item', 'itens')}
+            </p>
+          </div>
+          <Badge variant={STATUS_VARIANT[order.status]}>
+            {ORDER_STATUS_LABELS[order.status]}
+          </Badge>
+        </div>
+
+        <ul className="flex flex-wrap gap-2">
+          {order.items.slice(0, 5).map((item) => {
+            const img = productImages[item.productId]
+            return (
+              <li
+                key={`${item.productId}:${item.variantLabel ?? ''}`}
+                title={`${item.quantity}\u00d7 ${item.name}`}
+                className="relative size-11 shrink-0 overflow-hidden bg-muted"
+              >
+                {img ? (
+                  <SmartImage src={img} alt="" fill sizes="44px" className="object-cover" />
+                ) : (
+                  <span className="flex h-full items-center justify-center text-texto-suave">
+                    <ImageOff className="size-3.5" strokeWidth={1.5} />
+                  </span>
+                )}
+                {item.quantity > 1 && (
+                  <span className="absolute bottom-0 right-0 bg-tinta px-1 text-[0.5625rem] font-medium text-creme">
+                    {item.quantity}
+                  </span>
+                )}
+              </li>
+            )
+          })}
+          {order.items.length > 5 && (
+            <li className="flex size-11 shrink-0 items-center justify-center bg-muted text-[0.625rem] text-texto-suave">
+              +{order.items.length - 5}
+            </li>
+          )}
+        </ul>
+
+        {(order.deliveryDate || order.deliveryTimeWindow) && (
+          <p className="flex items-center gap-2 text-xs text-texto-suave">
+            <CalendarClock className="size-3.5 shrink-0" strokeWidth={1.5} />
+            {formatDeliveryDate(order.deliveryDate)}
+            {order.deliveryTimeWindow ? ` \u00b7 ${order.deliveryTimeWindow}` : ''}
+            {order.deliveryMethod === 'retirada' ? ' \u00b7 retirada' : ''}
+          </p>
+        )}
+
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-4">
+          <span className="font-heading text-xl text-bordo">
+            {formatCurrency(order.total)}
+          </span>
+          {actions}
+        </div>
+      </div>
+
+      {expanded && (
+        <div className="border-t border-border px-5 py-4 text-sm">
+          <div className="grid gap-4">
+            <div>
+              <p className="mb-1 font-medium text-foreground">Itens</p>
+              <ul className="space-y-1 text-texto-suave">
+                {order.items.map((item) => (
+                  <li key={`${item.productId}:${item.variantLabel ?? ''}`}>
+                    {item.quantity}× {item.name}
+                    {item.variantLabel ? ` (${item.variantLabel})` : ''} —{' '}
+                    {formatCurrency(item.unitPrice * item.quantity)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <p className="mb-1 font-medium text-foreground">
+                {order.deliveryMethod === 'retirada' ? 'Retirada' : 'Entrega'}
+              </p>
+              {order.deliveryMethod === 'retirada' && order.pickupPoint ? (
+                <address className="not-italic text-texto-suave">
+                  {order.pickupPoint.name}
+                  <br />
+                  {order.pickupPoint.address}
+                  <br />
+                  Tel: {order.customerPhone}
+                </address>
+              ) : order.address ? (
+                <address className="not-italic text-texto-suave">
+                  {order.address.recipientName}
+                  <br />
+                  {order.address.street}, {order.address.number}
+                  {order.address.complement
+                    ? ` — ${order.address.complement}`
+                    : ''}
+                  <br />
+                  {order.address.neighborhood} · {order.address.city}/
+                  {order.address.state}
+                  <br />
+                  CEP {order.address.zipCode}
+                  <br />
+                  Tel: {order.customerPhone}
+                </address>
+              ) : null}
+              {order.giftCard?.message && (
+                <p className="mt-2 rounded-md bg-creme/60 px-2 py-1.5 text-xs text-texto-suave">
+                  🎁 Cartão: “{order.giftCard.message}”
+                  {order.giftCard.to ? ` — para ${order.giftCard.to}` : ''}
+                  {order.giftCard.from ? `, de ${order.giftCard.from}` : ''}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/*
+            Mudança arbitrária de status fica AQUI, atrás de um clique
+            para abrir o pedido — e não solta na lista, onde um toque
+            errado alterava um pedido real sem confirmação.
+          */}
+          <div className="mt-4 border-t border-border pt-4">
+            <label
+              htmlFor={`status-${order.id}`}
+              className="mb-1 block text-xs text-texto-suave"
+            >
+              Alterar status manualmente
+            </label>
+            <NativeSelect
+              id={`status-${order.id}`}
+              value={order.status}
+              onChange={(e) => {
+                const novo = e.target.value as OrderStatus
+                if (
+                  novo === 'cancelado' &&
+                  !window.confirm(
+                    `Cancelar o pedido de ${order.customerName}? O estoque dos itens volta para o catálogo.`,
+                  )
+                ) {
+                  return
+                }
+                onUpdateStatus(order.id, novo)
+              }}
+              className="w-full sm:w-56"
+            >
+              {ORDER_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {ORDER_STATUS_LABELS[s]}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+        </div>
+      )}
+    </li>
   )
 }

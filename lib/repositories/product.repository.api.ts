@@ -40,6 +40,8 @@ export class ApiProductRepository implements IProductRepository {
         onlyFeatured: filter.onlyFeatured,
         category: filter.category,
         search: filter.search,
+        minPrice: filter.minPrice,
+        maxPrice: filter.maxPrice,
         page: filter.page,
         limit: filter.limit,
       },

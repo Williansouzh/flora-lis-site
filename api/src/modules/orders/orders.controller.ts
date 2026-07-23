@@ -58,12 +58,14 @@ export class OrdersController {
   })
   async findAll(@Query() query: QueryOrdersDto) {
     if (query.page !== undefined) {
-      return this.service.findAllPaginated(
-        query.page,
-        query.limit ?? 20,
-        query.status,
-        query.search,
-      );
+      return this.service.findAllPaginated({
+        page: query.page,
+        limit: query.limit ?? 20,
+        status: query.status,
+        search: query.search,
+        minTotal: query.minTotal,
+        maxTotal: query.maxTotal,
+      });
     }
     const orders = await this.service.findAll();
     return { orders };
