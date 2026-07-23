@@ -533,3 +533,92 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   CHECKOUT — refinamento premium ESCOPADO (`.checkout-page`)
+   ──────────────────────────────────────────────────────────────────────────
+   Tudo aqui vale só no checkout: os controles do admin usam a altura compacta
+   padrão do design system. Cores saem sempre dos tokens da loja (nada de hex
+   fixo) — o visual premium acompanha o tema de cada floricultura.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* Fundo com degradê sutil — tira o aspecto "plano" sem sair da paleta. */
+.checkout-page {
+  background:
+    linear-gradient(180deg, var(--creme) 0%, var(--creme-escuro) 100%)
+    fixed;
+}
+
+/* Campos mais generosos (52px) e foco com anel suave, só aqui. `font-size:16px`
+   no mobile evita o zoom automático do iOS ao focar o campo. */
+.checkout-page :is(input, select, textarea):not([type='checkbox']):not([type='radio']) {
+  min-height: 3.25rem;
+  font-size: 16px;
+  border-color: var(--border);
+  transition:
+    border-color 200ms var(--easing),
+    box-shadow 200ms var(--easing);
+}
+.checkout-page textarea {
+  min-height: 6rem;
+}
+.checkout-page :is(input, select, textarea):focus-visible {
+  border-color: var(--vinho);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--vinho) 12%, transparent);
+  outline: none;
+}
+@media (min-width: 640px) {
+  .checkout-page :is(input, select, textarea):not([type='checkbox']):not([type='radio']) {
+    font-size: 14px;
+  }
+}
+
+/* Labels editoriais: caixa alta, tracking, tom secundário. */
+.checkout-page label[for] {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+/* Preços com dígitos de largura fixa — alinham na coluna do resumo. */
+.checkout-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Card do resumo/upsell: sombra quente e sutil derivada do vinho. */
+.checkout-card {
+  box-shadow: 0 4px 24px color-mix(in srgb, var(--vinho) 6%, transparent);
+}
+
+/* Entrada escalonada das seções (respeita prefers-reduced-motion global). */
+.checkout-stagger > * {
+  animation: flora-fade-up 0.5s var(--easing) both;
+}
+.checkout-stagger > *:nth-child(2) { animation-delay: 50ms; }
+.checkout-stagger > *:nth-child(3) { animation-delay: 100ms; }
+.checkout-stagger > *:nth-child(4) { animation-delay: 150ms; }
+.checkout-stagger > *:nth-child(5) { animation-delay: 200ms; }
+.checkout-stagger > *:nth-child(6) { animation-delay: 250ms; }
+
+/* Linha decorativa 1px em gradiente sob o header da página. */
+.checkout-rule {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--vinho) 30%, transparent),
+    transparent
+  );
+}
+
+/* Micro-animação do check ao marcar o cartão. */
+@keyframes flora-check-pop {
+  0% { transform: scale(0.7); }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+.checkout-page input[type='checkbox']:checked {
+  animation: flora-check-pop 200ms var(--easing);
+}

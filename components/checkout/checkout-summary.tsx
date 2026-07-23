@@ -1,9 +1,12 @@
 'use client'
 
+import { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { SmartImage } from '@/components/ui/smart-image'
 import { selectSubtotal, useCartStore } from '@/store/cart-store'
 import { useCheckoutUiStore } from '@/store/checkout-ui-store'
 import { formatCurrency } from '@/lib/utils/format'
+import { cn } from '@/lib/utils'
 
 export function CheckoutSummary() {
   const items = useCartStore((s) => s.items)
@@ -16,60 +19,106 @@ export function CheckoutSummary() {
   const subtotal = useCartStore(selectSubtotal)
   const giftCardFee = giftCardEnabled ? giftCardPrice : 0
   const total = Math.max(0, subtotal + giftCardFee + deliveryFee - couponDiscount)
+  const itemCount = items.reduce((n, i) => n + i.quantity, 0)
+
+  /*
+   * No mobile o resumo abre recolhido para não empurrar o formulário para
+   * baixo da dobra — o total continua sempre visível no cabeçalho. No desktop
+   * (lg) o conteúdo é sempre exibido e o botão de accordion fica inerte.
+   */
+  const [open, setOpen] = useState(false)
 
   return (
-    <aside className="rounded-xl border border-border bg-card p-6">
-      <h2 className="font-serif text-xl text-vinho">Resumo do pedido</h2>
-      <ul className="mt-4 flex flex-col gap-4">
-        {items.map((item) => (
-          <li key={item.productId} className="flex items-center gap-3">
-            <div className="relative size-14 shrink-0 overflow-hidden rounded-md bg-rosa-claro">
-              <SmartImage src={item.image} alt={item.name} fill className="object-cover" sizes="56px" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground">{item.name}</p>
-              <p className="text-xs text-muted-foreground">
-                {item.quantity} × {formatCurrency(item.unitPrice)}
-              </p>
-            </div>
-            <span className="text-sm font-medium text-foreground">
-              {formatCurrency(item.unitPrice * item.quantity)}
-            </span>
-          </li>
-        ))}
-        {items.length === 0 && (
-          <li className="text-sm text-muted-foreground">Seu carrinho está vazio.</li>
-        )}
-      </ul>
+    <aside className="checkout-card overflow-hidden rounded-xl border border-border bg-card">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 p-6 text-left lg:pointer-events-none"
+      >
+        <h2 className="font-serif text-xl font-light text-vinho">
+          Resumo do pedido
+        </h2>
+        <span className="flex items-center gap-3 lg:hidden">
+          <span className="checkout-tabular font-medium text-vinho">
+            {formatCurrency(total)}
+          </span>
+          <ChevronDown
+            className={cn('size-4 text-texto-suave transition-transform', open && 'rotate-180')}
+            strokeWidth={1.5}
+          />
+        </span>
+      </button>
 
-      <dl className="mt-6 flex flex-col gap-2 border-t border-border pt-4 text-sm">
-        <div className="flex justify-between text-muted-foreground">
-          <dt>Subtotal</dt>
-          <dd>{formatCurrency(subtotal)}</dd>
-        </div>
-        {giftCardFee > 0 && (
-          <div className="flex justify-between text-muted-foreground">
-            <dt>Cartão com mensagem</dt>
-            <dd>{formatCurrency(giftCardFee)}</dd>
+      <div className={cn('px-6 pb-6', !open && 'hidden lg:block')}>
+        <ul className="flex flex-col divide-y divide-[color:var(--creme-escuro)]">
+          {items.map((item) => (
+            <li key={item.productId} className="flex items-center gap-3 py-3 first:pt-0">
+              {/* Foto reta (regra do design system); o wrapper não arredonda. */}
+              <div className="relative size-14 shrink-0 overflow-hidden bg-secondary">
+                <SmartImage
+                  src={item.image}
+                  alt={item.name}
+                  fill
+                  className="object-cover"
+                  sizes="56px"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-foreground">{item.name}</p>
+                <p className="checkout-tabular text-xs text-muted-foreground">
+                  {item.quantity} × {formatCurrency(item.unitPrice)}
+                </p>
+              </div>
+              <span className="checkout-tabular text-sm font-medium text-foreground">
+                {formatCurrency(item.unitPrice * item.quantity)}
+              </span>
+            </li>
+          ))}
+          {items.length === 0 && (
+            <li className="py-3 text-sm text-muted-foreground">Seu carrinho está vazio.</li>
+          )}
+        </ul>
+
+        <dl className="mt-5 flex flex-col gap-2 border-t border-border pt-4 text-sm">
+          <Row label="Subtotal" value={formatCurrency(subtotal)} muted />
+          {giftCardFee > 0 && (
+            <Row label="Cartão com mensagem" value={formatCurrency(giftCardFee)} muted />
+          )}
+          {deliveryFee > 0 && (
+            <Row label="Taxa de entrega" value={formatCurrency(deliveryFee)} muted />
+          )}
+          {couponDiscount > 0 && (
+            <div className="flex justify-between text-dourado">
+              <dt>Cupom {couponCode ? `(${couponCode})` : ''}</dt>
+              <dd className="checkout-tabular">- {formatCurrency(couponDiscount)}</dd>
+            </div>
+          )}
+          {/* Total: divisória mais pronunciada + destaque em vinho. */}
+          <div className="mt-1 flex items-baseline justify-between border-t-2 border-border pt-3">
+            <dt className="font-serif text-lg font-light text-foreground">
+              Total
+              {itemCount > 0 && (
+                <span className="ml-2 text-xs font-normal text-texto-suave">
+                  {itemCount} {itemCount === 1 ? 'item' : 'itens'}
+                </span>
+              )}
+            </dt>
+            <dd className="checkout-tabular text-xl font-semibold text-vinho">
+              {formatCurrency(total)}
+            </dd>
           </div>
-        )}
-        {deliveryFee > 0 && (
-          <div className="flex justify-between text-muted-foreground">
-            <dt>Taxa de entrega</dt>
-            <dd>{formatCurrency(deliveryFee)}</dd>
-          </div>
-        )}
-        {couponDiscount > 0 && (
-          <div className="flex justify-between text-dourado">
-            <dt>Cupom {couponCode ? `(${couponCode})` : ''}</dt>
-            <dd>- {formatCurrency(couponDiscount)}</dd>
-          </div>
-        )}
-        <div className="flex justify-between border-t border-border pt-2 text-base font-semibold text-foreground">
-          <dt>Total</dt>
-          <dd>{formatCurrency(total)}</dd>
-        </div>
-      </dl>
+        </dl>
+      </div>
     </aside>
+  )
+}
+
+function Row({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
+  return (
+    <div className={cn('flex justify-between', muted && 'text-muted-foreground')}>
+      <dt>{label}</dt>
+      <dd className="checkout-tabular">{value}</dd>
+    </div>
   )
 }

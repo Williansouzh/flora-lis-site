@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { LoaderCircle, MapPin, Search, Store, Tag, X } from 'lucide-react'
+import { HelpCircle, LoaderCircle, MapPin, Search, Store, Tag, X } from 'lucide-react'
 import { checkoutSchema, type CheckoutFormValues } from '@/lib/validations/checkout'
 import { useCartStore, selectSubtotal } from '@/store/cart-store'
 import { useCheckoutUiStore } from '@/store/checkout-ui-store'
@@ -214,7 +214,7 @@ export function CheckoutForm({
   const TIME_WINDOWS = Object.entries(DELIVERY_TIME_WINDOW_LABELS) as [DeliveryTimeWindow, string][]
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-8" noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} className="checkout-stagger flex flex-col gap-8" noValidate>
       <fieldset className="flex flex-col gap-4">
         <legend className="font-serif text-xl text-vinho">Seus dados</legend>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -230,7 +230,26 @@ export function CheckoutForm({
           </div>
         </div>
         <div className="flex flex-col gap-1.5 sm:max-w-sm">
-          <Label htmlFor="customerEmail">E-mail (opcional) — para receber confirmação do pedido</Label>
+          <span className="flex items-center gap-1.5">
+            <Label htmlFor="customerEmail">E-mail (opcional)</Label>
+            {/* Tooltip nativo: por que pedir o e-mail. `group` para revelar no
+                hover/foco sem JS. */}
+            <span className="group relative inline-flex">
+              <HelpCircle
+                className="size-3.5 cursor-help text-texto-suave"
+                strokeWidth={1.5}
+                tabIndex={0}
+                aria-label="Para que serve o e-mail"
+              />
+              <span
+                role="tooltip"
+                className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 w-56 -translate-x-1/2 rounded-lg bg-tinta px-3 py-2 text-xs normal-case tracking-normal text-creme opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+              >
+                Enviamos a confirmação e o acompanhamento do pedido por e-mail.
+                Sem e-mail, você acompanha pelo WhatsApp.
+              </span>
+            </span>
+          </span>
           <Input id="customerEmail" type="email" placeholder="seu@email.com" {...register('customerEmail')} aria-invalid={!!errors.customerEmail} />
           <FieldError message={errors.customerEmail?.message} />
         </div>
@@ -265,9 +284,14 @@ export function CheckoutForm({
                 <MapPin className="size-4" /> Entrega no endereço
               </span>
               <span className="mt-0.5 block text-sm text-muted-foreground">
-                {(zoneQuote?.fee ?? initialDeliveryFee) > 0
-                  ? `Taxa de entrega: ${formatCurrency(zoneQuote?.fee ?? initialDeliveryFee)}`
-                  : 'Frete grátis.'}
+                {(zoneQuote?.fee ?? initialDeliveryFee) > 0 ? (
+                  <>Taxa de entrega: {formatCurrency(zoneQuote?.fee ?? initialDeliveryFee)}</>
+                ) : (
+                  // Badge de frete grátis — verde do token `musgo`, não hex fixo.
+                  <span className="inline-flex items-center gap-1 rounded-md bg-musgo/12 px-2 py-0.5 text-xs font-medium text-musgo">
+                    Frete grátis
+                  </span>
+                )}
               </span>
             </span>
           </label>
@@ -462,11 +486,39 @@ export function CheckoutForm({
         </p>
       )}
 
-      <Button type="submit" size="lg" disabled={isSubmitting} className="w-full sm:w-auto">
-        {isSubmitting && <LoaderCircle className="size-4 animate-spin" />}
-        Revisar e gerar Pix
-      </Button>
+      {/*
+        Botão principal. Usa `.btn-fill` (o preenchimento sobe de baixo no
+        hover) — a mesma interação do resto do site, respeitando o tema da
+        loja, em vez de um gradiente próprio. 56px de altura, peso maior.
+        No desktop fica no fluxo; no mobile, uma cópia FIXA no rodapé o mantém
+        sempre ao alcance (`safe-area-inset-bottom` respeita o notch/gesto).
+      */}
+      <div className="hidden lg:block">
+        <SubmitButton loading={isSubmitting} />
+      </div>
+
+      <div
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 p-4 backdrop-blur-sm lg:hidden"
+        style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
+      >
+        <SubmitButton loading={isSubmitting} />
+      </div>
     </form>
+  )
+}
+
+/** Chamada de finalização, reusada no fluxo (desktop) e no rodapé fixo (mobile). */
+function SubmitButton({ loading }: { loading: boolean }) {
+  return (
+    <button
+      type="submit"
+      disabled={loading}
+      style={{ '--fill': 'var(--vinho-escuro)' } as React.CSSProperties}
+      className="btn-fill flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-vinho px-8 text-base font-semibold tracking-[0.02em] text-primary-foreground transition-colors duration-500 ease-editorial disabled:opacity-60"
+    >
+      {loading && <LoaderCircle className="size-4 animate-spin" />}
+      Revisar e gerar Pix
+    </button>
   )
 }
 

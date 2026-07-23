@@ -19,27 +19,39 @@ export default async function CheckoutPage() {
   ])
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
-      <header className="mb-8">
-        <h1 className="font-serif text-3xl text-vinho sm:text-4xl text-balance">
-          Finalizar pedido
-        </h1>
-        <p className="mt-2 text-muted-foreground">
-          Escolha entrega ou retirada. O pagamento é feito via Pix e a
-          confirmação acontece pelo WhatsApp.
-        </p>
-      </header>
+    // `checkout-page`: escopo do refinamento premium (globals.css). O padding
+    // inferior extra no mobile abre espaço para o botão fixo no rodapé.
+    <div className="checkout-page min-h-dvh">
+      <div className="mx-auto max-w-6xl px-4 py-12 pb-28 sm:py-14 lg:pb-14">
+        <header className="mb-4">
+          <h1 className="font-serif text-3xl font-light text-vinho text-balance sm:text-4xl">
+            Finalizar pedido
+          </h1>
+          <p className="mt-2 text-muted-foreground">
+            Escolha entrega ou retirada. O pagamento é feito via Pix e a
+            confirmação acontece pelo WhatsApp.
+          </p>
+        </header>
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_22rem]">
-        <CheckoutForm
-          pickupPoints={pickupPoints}
-          giftCardPrice={settings.giftCardPrice}
-          deliveryFee={settings.deliveryFee ?? 0}
-          deliveryTimeCutoffHour={settings.deliveryTimeCutoffHour ?? 16}
-        />
-        <div className="flex flex-col gap-6 lg:order-last">
-          <CheckoutSummary />
-          <CheckoutUpsell products={suggestions} />
+        {/* Linha decorativa em gradiente — detalhe de acabamento. */}
+        <div className="checkout-rule mb-10" aria-hidden />
+
+        <div className="grid gap-10 lg:grid-cols-[1fr_22rem]">
+          <div className="flex flex-col">
+            <CheckoutForm
+              pickupPoints={pickupPoints}
+              giftCardPrice={settings.giftCardPrice}
+              deliveryFee={settings.deliveryFee ?? 0}
+              deliveryTimeCutoffHour={settings.deliveryTimeCutoffHour ?? 16}
+            />
+          </div>
+
+          {/* Resumo: sticky no desktop; no mobile vai para o topo (order-first)
+              como accordion recolhível (ver CheckoutSummary). */}
+          <div className="flex flex-col gap-6 max-lg:order-first lg:sticky lg:top-24 lg:self-start">
+            <CheckoutSummary />
+            <CheckoutUpsell products={suggestions} />
+          </div>
         </div>
       </div>
     </div>

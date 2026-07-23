@@ -27,8 +27,10 @@ export function CheckoutUpsell({ products }: { products: Product[] }) {
   if (suggestions.length === 0) return null
 
   return (
-    <section className="rounded-xl border border-border bg-card p-6">
-      <h2 className="font-serif text-xl text-vinho">Adicione um toque especial</h2>
+    // Borda tracejada + fundo creme: destaca a seção como um "extra" sem
+    // competir com o card sólido do resumo acima.
+    <section className="rounded-xl border border-dashed border-border bg-creme/60 p-6">
+      <h2 className="font-serif text-xl font-light text-vinho">Adicione um toque especial</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Complementos que combinam com o seu pedido.
       </p>
@@ -67,18 +69,18 @@ function SuggestionRow({
 
   return (
     <li className="flex items-center gap-3">
-      <div className="relative size-14 shrink-0 overflow-hidden rounded-md bg-rosa-claro">
+      <div className="relative size-14 shrink-0 overflow-hidden bg-secondary">
         <SmartImage src={product.images[0] ?? ''} alt={product.name} fill className="object-cover" sizes="56px" />
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-foreground">{product.name}</p>
-        <p className="text-xs text-muted-foreground">{formatCurrency(price)}</p>
+        <p className="checkout-tabular text-xs font-medium text-vinho">{formatCurrency(price)}</p>
       </div>
       <button
         type="button"
         onClick={handleAdd}
         aria-label={`Adicionar ${product.name} ao carrinho`}
-        className="inline-flex items-center gap-1 rounded-full border border-vinho px-3 py-1.5 text-xs font-medium text-vinho transition-colors hover:bg-vinho hover:text-primary-foreground"
+        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-vinho px-3 py-2 text-xs font-medium text-vinho transition-colors hover:bg-vinho hover:text-primary-foreground"
       >
         {added ? <Check className="size-3.5" /> : <Plus className="size-3.5" />}
         {added ? 'Adicionado' : 'Adicionar'}
