@@ -111,6 +111,21 @@ services:
       AUTH_SECRET: *auth-secret
       CORS_ORIGIN: ${CORS_ORIGIN:?defina CORS_ORIGIN no .env}
       FRONTEND_URL: ${FRONTEND_URL:-}
+      # ── Multi-tenant (SaaS) ──────────────────────────────────────────
+      # SEM PLATFORM_DOMAIN a API não reconhece o host da loja e TODA query
+      # tenant-escopada falha (TenantContextMissingError) — foi o que derrubou
+      # o login. Cai para DOMAIN, que já existe no .env.
+      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-${DOMAIN:-floraelis.com.br}}
+      DEFAULT_TENANT_SLUG: ${DEFAULT_TENANT_SLUG:-flora-lis}
+      DEFAULT_TENANT_NAME: ${DEFAULT_TENANT_NAME:-Flora & Lis}
+      # URL pública da API para a notification_url dos webhooks do Mercado Pago.
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-${CORS_ORIGIN:-}}
+      # Assinatura do SaaS (opcional — vazio desativa o billing self-service).
+      PLATFORM_MP_ACCESS_TOKEN: ${PLATFORM_MP_ACCESS_TOKEN:-}
+      PRO_PLAN_PRICE: ${PRO_PLAN_PRICE:-9900}
+      # Superadmin da plataforma (criado no boot só se ambos definidos).
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-}
       # E-mail
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
@@ -148,7 +163,8 @@ services:
       AUTH_SECRET: *auth-secret
       # Roteamento por host no proxy do Next: distingue o site da plataforma
       # (domínio raiz) das vitrines das lojas (subdomínio/domínio próprio).
-      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-floraelis.com.br}
+      # Cai para DOMAIN (mesmo default da API) para os dois nunca divergirem.
+      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-${DOMAIN:-floraelis.com.br}}
       DEFAULT_TENANT_SLUG: ${DEFAULT_TENANT_SLUG:-flora-lis}
       # Hosts extras tratados como plataforma (ex.: staging). Vazio em dev,
       # então localhost continua servindo a vitrine da loja padrão.
