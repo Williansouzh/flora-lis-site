@@ -56,13 +56,16 @@ Atualizado em 2026-07-23.
 
 ## Evidência automatizada
 
-- API unit: 15 testes passando.
-- API e2e: 79 testes passando.
+- API unit: 20 testes passando.
+- API e2e: 82 testes passando.
+- Browser E2E/a11y: 4 cenários passando.
 - Inclui concorrência de cancelamento, cupom, idempotência e reconciliação de
   webhook, deduplicação da inbox, reembolso integral, retry manual e recuperação
   automática após falha transitória, persistência da outbox e retomada por
   etapa sem ledger duplicado, teto de paginação e exportação CSV incremental.
 - Web type-check, lint e build passando.
+- Playwright cobre checkout real, login administrativo e WCAG A/AA em cinco
+  superfícies, incluindo viewport móvel.
 - API lint e build passando.
 - Validação de shell do workflow e imagens do Compose passando.
 

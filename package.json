@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:e2e:web": "playwright test",
+    "test:e2e:web:ui": "playwright test --ui",
+    "test:e2e:stack": "node scripts/start-e2e-stack.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1077.0",
@@ -34,6 +37,8 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.5",
+    "@axe-core/playwright": "^4.12.1",
+    "@playwright/test": "^1.61.1",
     "@tailwindcss/postcss": "^4.2.0",
     "@types/bcryptjs": "^3.0.0",
     "@types/node": "^24",
@@ -42,6 +47,7 @@
     "eslint": "^9.39.4",
     "eslint-config-next": "16.2.11",
     "postcss": "^8.5.22",
+    "mongodb-memory-server": "^11.2.0",
     "shadcn": "^4.14.0",
     "tailwindcss": "^4.2.0",
     "typescript": "5.7.3"

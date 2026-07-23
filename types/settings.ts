@@ -184,7 +184,9 @@ export interface AppSettings {
   homeSections?: HomeSection[]
 }
 
-/** Inclui o Access Token do MP — somente para uso admin no servidor. */
+/** Indica a credencial configurada sem transportar o segredo ao navegador. */
 export interface AdminAppSettings extends AppSettings {
+  mercadoPagoAccessTokenConfigured?: boolean
+  /** Somente em payload de escrita; nunca é devolvido pela API. */
   mercadoPagoAccessToken?: string
 }

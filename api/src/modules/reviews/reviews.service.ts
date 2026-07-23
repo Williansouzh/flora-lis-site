@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { ApiEntity, toApiEntity } from 'src/common/schema.helpers';
 import { Review, ReviewDocument } from './schemas/review.schema';
 import { CreateReviewDto } from './dto/create-review.dto';
 
@@ -25,44 +26,47 @@ export class ReviewsService {
     productId: string,
     page = 1,
     limit = 20,
-  ): Promise<{ items: ReviewDocument[]; total: number }> {
+  ): Promise<{ items: ApiEntity<Review>[]; total: number }> {
     const query = { productId, isApproved: true };
-    const [items, total] = await Promise.all([
+    const [documents, total] = await Promise.all([
       this.model
         .find(query)
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
+        .lean()
         .exec(),
       this.model.countDocuments(query),
     ]);
-    return { items, total };
+    return { items: documents.map(toApiEntity), total };
   }
 
-  async findAllPending(page = 1, limit = 20): Promise<{ items: ReviewDocument[]; total: number }> {
-    const [items, total] = await Promise.all([
+  async findAllPending(page = 1, limit = 20): Promise<{ items: ApiEntity<Review>[]; total: number }> {
+    const [documents, total] = await Promise.all([
       this.model
         .find({ isApproved: false })
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
+        .lean()
         .exec(),
       this.model.countDocuments({ isApproved: false }),
     ]);
-    return { items, total };
+    return { items: documents.map(toApiEntity), total };
   }
 
-  async findAllApproved(page = 1, limit = 20): Promise<{ items: ReviewDocument[]; total: number }> {
-    const [items, total] = await Promise.all([
+  async findAllApproved(page = 1, limit = 20): Promise<{ items: ApiEntity<Review>[]; total: number }> {
+    const [documents, total] = await Promise.all([
       this.model
         .find({ isApproved: true })
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
+        .lean()
         .exec(),
       this.model.countDocuments({ isApproved: true }),
     ]);
-    return { items, total };
+    return { items: documents.map(toApiEntity), total };
   }
 
   async approve(id: string): Promise<ReviewDocument> {

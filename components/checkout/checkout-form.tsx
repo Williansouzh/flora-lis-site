@@ -62,6 +62,9 @@ export function CheckoutForm({
     formState: { errors, isSubmitting },
   } = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
+    // Endereço e cartão são campos condicionais. Valores vazios de controles
+    // já desmontados não podem continuar participando da validação.
+    shouldUnregister: true,
     defaultValues: {
       deliveryMethod: 'entrega',
       address: { state: 'SP' },
@@ -266,12 +269,19 @@ export function CheckoutForm({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="deliveryTimeWindow">Horário de entrega</Label>
-            <NativeSelect id="deliveryTimeWindow" {...register('deliveryTimeWindow')}>
+            <NativeSelect
+              id="deliveryTimeWindow"
+              aria-invalid={!!errors.deliveryTimeWindow}
+              {...register('deliveryTimeWindow', {
+                setValueAs: (value) => (value === '' ? null : value),
+              })}
+            >
               <option value="">Qualquer horário</option>
               {TIME_WINDOWS.map(([val, label]) => (
                 <option key={val} value={val}>{label}</option>
               ))}
             </NativeSelect>
+            <FieldError message={errors.deliveryTimeWindow?.message} />
           </div>
         </div>
       </fieldset>

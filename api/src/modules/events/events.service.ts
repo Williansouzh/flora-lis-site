@@ -5,12 +5,16 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Types } from 'mongoose';
+import { ApiEntity } from 'src/common/schema.helpers';
 import { slugify } from 'src/common/slugify';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
 import { RegisterDto } from './dto/register.dto';
-import { EventDocument } from './schemas/event.schema';
-import { RegistrationDocument } from './schemas/registration.schema';
+import { Event, EventDocument } from './schemas/event.schema';
+import {
+  Registration,
+  RegistrationDocument,
+} from './schemas/registration.schema';
 import { EventsRepository } from './events.repository';
 
 @Injectable()
@@ -27,7 +31,7 @@ export class EventsService {
     limit = 20,
     onlyActive = false,
   ): Promise<{
-    events: EventDocument[];
+    events: ApiEntity<Event>[];
     total: number;
     page: number;
     limit: number;
@@ -116,7 +120,7 @@ export class EventsService {
     page = 1,
     limit = 20,
   ): Promise<{
-    registrations: RegistrationDocument[];
+    registrations: ApiEntity<Registration>[];
     total: number;
     page: number;
     limit: number;

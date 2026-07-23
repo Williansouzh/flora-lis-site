@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { ShoppingBag, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/utils/format'
@@ -18,16 +18,49 @@ export function CartDrawer() {
   const items = useCartStore((s) => s.items)
   const subtotal = useCartStore(selectSubtotal)
   const totalItems = useCartStore(selectTotalItems)
+  const drawerRef = useRef<HTMLElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
 
-  // Bloqueia o scroll do body e fecha com ESC quando aberto.
+  // Bloqueia o fundo, prende o foco e o devolve ao gatilho ao fechar.
   useEffect(() => {
     if (!isOpen) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeCart()
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null
+    const focusable =
+      'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    const focusFirst = requestAnimationFrame(() => {
+      drawerRef.current?.querySelector<HTMLElement>(focusable)?.focus()
+    })
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        closeCart()
+        return
+      }
+      if (event.key !== 'Tab') return
+
+      const items =
+        drawerRef.current?.querySelectorAll<HTMLElement>(focusable)
+      if (!items?.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
     document.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
     return () => {
+      cancelAnimationFrame(focusFirst)
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
+      previousFocusRef.current?.focus({ preventScroll: true })
     }
   }, [isOpen, closeCart])
 
@@ -43,9 +76,12 @@ export function CartDrawer() {
       />
 
       <aside
+        ref={drawerRef}
         role="dialog"
         aria-modal="true"
         aria-label="Carrinho de compras"
+        aria-hidden={!isOpen}
+        inert={!isOpen}
         className={cn(
           'fixed right-0 top-0 z-50 flex h-dvh w-full max-w-md flex-col bg-creme shadow-2xl transition-transform duration-300',
           isOpen ? 'translate-x-0' : 'translate-x-full',

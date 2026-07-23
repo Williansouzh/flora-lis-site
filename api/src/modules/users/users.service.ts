@@ -23,6 +23,23 @@ export class UsersService {
     return this.model.findById(id).exec();
   }
 
+  /** Busca explícita usada pelo JWT, sem depender do host da request. */
+  findForSession(
+    id: string,
+    tenantId: string | undefined,
+  ): Promise<AdminUserDocument | null> {
+    if (!Types.ObjectId.isValid(id) || !tenantId || !Types.ObjectId.isValid(tenantId)) {
+      return Promise.resolve(null);
+    }
+    return this.model
+      .findOne({
+        _id: new Types.ObjectId(id),
+        tenantId: new Types.ObjectId(tenantId),
+      })
+      .setOptions({ skipTenantScope: true })
+      .exec();
+  }
+
   create(data: {
     name: string;
     email: string;
@@ -50,12 +67,32 @@ export class UsersService {
 
   updatePasswordHash(id: string, passwordHash: string): Promise<AdminUserDocument | null> {
     return this.model
-      .findByIdAndUpdate(id, { passwordHash }, { new: true })
+      .findByIdAndUpdate(
+        id,
+        {
+          $set: { passwordHash },
+          $inc: { sessionVersion: 1 },
+        },
+        { new: true },
+      )
       .exec();
   }
 
   updateRole(id: string, role: AdminRole): Promise<AdminUserDocument | null> {
-    return this.model.findByIdAndUpdate(id, { role }, { new: true }).exec();
+    return this.model
+      .findByIdAndUpdate(
+        id,
+        { $set: { role }, $inc: { sessionVersion: 1 } },
+        { new: true },
+      )
+      .exec();
+  }
+
+  async revokeSessions(id: string): Promise<boolean> {
+    const result = await this.model
+      .updateOne({ _id: new Types.ObjectId(id) }, { $inc: { sessionVersion: 1 } })
+      .exec();
+    return result.matchedCount > 0;
   }
 
   async delete(id: string): Promise<boolean> {
@@ -87,7 +124,10 @@ export class UsersService {
     const res = await this.model
       .updateOne(
         { _id: new Types.ObjectId(userId), tenantId: new Types.ObjectId(tenantId) },
-        { $set: { passwordHash } },
+        {
+          $set: { passwordHash },
+          $inc: { sessionVersion: 1 },
+        },
       )
       .setOptions({ skipTenantScope: true })
       .exec();

@@ -27,6 +27,10 @@ export class AdminUser {
   @Prop({ required: true, enum: ADMIN_ROLE_VALUES, default: 'gerente' })
   role: AdminRole;
 
+  /** Incrementar invalida imediatamente todos os JWTs administrativos antigos. */
+  @Prop({ required: true, min: 0, default: 0 })
+  sessionVersion: number;
+
   /** Adicionado pelo plugin `tenantScoped` — declarado para tipagem. */
   tenantId: Types.ObjectId;
 }

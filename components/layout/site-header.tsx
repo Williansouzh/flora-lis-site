@@ -103,7 +103,7 @@ export function SiteHeader({
             <span
               className={cn(
                 'text-[0.4375rem] font-medium uppercase tracking-[0.5em] transition-colors duration-500 ease-editorial',
-                solid ? 'text-pedra' : 'text-dourado-claro',
+                solid ? 'text-texto-suave' : 'text-dourado-claro',
               )}
             >
               {tagline?.trim() || 'Floricultura artesanal'}

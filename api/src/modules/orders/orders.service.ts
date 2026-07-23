@@ -17,6 +17,7 @@ import {
 } from 'src/common/tenant-context';
 import { TransactionRunner } from 'src/common/transaction.runner';
 import type { AuthenticatedUser } from 'src/common/roles';
+import type { ApiEntity } from 'src/common/schema.helpers';
 import { AuditService } from '../audit/audit.service';
 import { ProductsRepository } from '../products/products.repository';
 import { StockService, type SaleEntry } from '../stock/stock.service';
@@ -30,6 +31,7 @@ import { OutboxRepository } from '../outbox/outbox.repository';
 import { CreateOrderDto } from './dto/create-order.dto';
 import {
   GiftCard,
+  Order,
   OrderDocument,
   OrderItem,
   OrderStatus,
@@ -121,7 +123,8 @@ export class OrdersService {
     // Configurações da loja lidas UMA vez (antes: 4 leituras separadas por
     // pedido — taxa do cartão, gateway e token). O frete pode fazer 1 leitura
     // extra encapsulada no DeliveryZonesService quando cai no fallback.
-    const settings = await this.settingsService.getSettings();
+    const { settings, mercadoPagoAccessToken } =
+      await this.settingsService.getCheckoutSettings();
 
     // Cartão (opcional) — taxa vem das configurações do BD, nunca do cliente.
     const giftCard: GiftCard | null = dto.giftCard
@@ -334,7 +337,13 @@ export class OrdersService {
      * pedido pelo accessToken; não existe mais cobrança órfã sem agregado.
      */
     const { pixCode, gatewayPaymentId } = await this.resolvePixCharge({
-      settings,
+      settings: {
+        paymentGateway: settings.paymentGateway,
+        mercadoPagoAccessToken,
+        pixKey: settings.pixKey,
+        pixReceiverName: settings.pixReceiverName,
+        pixCity: settings.pixCity,
+      },
       amount: grandTotal,
       accessToken,
       customerName: dto.customerName,
@@ -427,7 +436,7 @@ export class OrdersService {
     minTotal?: number;
     maxTotal?: number;
   }): Promise<{
-    orders: OrderDocument[];
+    orders: ApiEntity<Order>[];
     total: number;
     page: number;
     limit: number;
@@ -448,7 +457,7 @@ export class OrdersService {
     page = 1,
     limit = 20,
   ): Promise<{
-    orders: OrderDocument[];
+    orders: ApiEntity<Order>[];
     total: number;
     page: number;
     limit: number;

@@ -48,7 +48,8 @@ export function SettingsManager({ initial }: { initial: AdminAppSettings }) {
   const [paymentGateway, setPaymentGateway] = useState<'none' | 'mercadopago'>(
     (settings.paymentGateway as 'none' | 'mercadopago') ?? 'none',
   )
-  const [mpToken, setMpToken] = useState(settings.mercadoPagoAccessToken ?? '')
+  const [mpToken, setMpToken] = useState('')
+  const [removeMpToken, setRemoveMpToken] = useState(false)
   const [pixKey, setPixKey] = useState(settings.pixKey ?? '')
   const [pixReceiverName, setPixReceiverName] = useState(settings.pixReceiverName ?? '')
   const [pixCity, setPixCity] = useState(settings.pixCity ?? '')
@@ -90,7 +91,11 @@ export function SettingsManager({ initial }: { initial: AdminAppSettings }) {
           deliveryFee,
           alertEmails,
           paymentGateway,
-          mercadoPagoAccessToken: mpToken,
+          ...(mpToken.trim()
+            ? { mercadoPagoAccessToken: mpToken.trim() }
+            : removeMpToken
+              ? { mercadoPagoAccessToken: '' }
+              : {}),
           pixKey,
           pixReceiverName,
           pixCity,
@@ -104,6 +109,8 @@ export function SettingsManager({ initial }: { initial: AdminAppSettings }) {
         throw new Error(body.error ?? 'Erro ao salvar configuração.')
       }
       await mutate()
+      setMpToken('')
+      setRemoveMpToken(false)
       setSuccess(true)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro inesperado.')
@@ -337,12 +344,43 @@ export function SettingsManager({ initial }: { initial: AdminAppSettings }) {
                 Acesse: Mercado Pago → Desenvolvedores → Credenciais → Access Token de Produção.{' '}
                 Configure o webhook: <code className="rounded bg-creme px-1">https://SEU_DOMINIO/api/payments/webhook</code>
               </p>
+              {settings.mercadoPagoAccessTokenConfigured && !removeMpToken && (
+                <p className="text-xs font-medium text-foreground">
+                  Token armazenado com criptografia. Digite outro apenas para substituí-lo.
+                </p>
+              )}
               <Input
                 type="password"
-                placeholder="APP_USR-..."
+                placeholder={
+                  settings.mercadoPagoAccessTokenConfigured && !removeMpToken
+                    ? 'Token salvo — digite para substituir'
+                    : 'APP_USR-...'
+                }
                 value={mpToken}
-                onChange={(e) => { setMpToken(e.target.value); markChanged() }}
+                onChange={(e) => {
+                  setMpToken(e.target.value)
+                  setRemoveMpToken(false)
+                  markChanged()
+                }}
               />
+              {settings.mercadoPagoAccessTokenConfigured && (
+                <button
+                  type="button"
+                  className="text-xs font-medium text-destructive underline underline-offset-4"
+                  onClick={() => {
+                    setMpToken('')
+                    setRemoveMpToken((current) => !current)
+                    markChanged()
+                  }}
+                >
+                  {removeMpToken ? 'Manter token salvo' : 'Remover token salvo'}
+                </button>
+              )}
+              {removeMpToken && (
+                <p className="text-xs text-destructive">
+                  O token será removido ao salvar.
+                </p>
+              )}
             </div>
           )}
         </section>

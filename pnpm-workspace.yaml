@@ -18,6 +18,9 @@ minimumReleaseAge: 0
 # em runtime; unrs-resolver é o resolver nativo do ESLint.
 allowBuilds:
   '@sentry/cli': true
+  # O binário do Mongo é baixado sob demanda pelo runner E2E com versão fixa;
+  # não execute downloads durante todo `pnpm install`.
+  mongodb-memory-server: false
   msw: false
   sharp: false
   unrs-resolver: true

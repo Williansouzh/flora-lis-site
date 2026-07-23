@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model, Types } from 'mongoose';
 import { SAFETY_LIST_LIMIT } from 'src/common/collection-limits';
+import { ApiEntity, toApiEntity } from 'src/common/schema.helpers';
 import { Event, EventDocument } from './schemas/event.schema';
 import {
   Registration,
@@ -30,20 +31,21 @@ export class EventsRepository {
     page = 1,
     limit = 20,
     onlyActive = false,
-  ): Promise<{ items: EventDocument[]; total: number }> {
+  ): Promise<{ items: ApiEntity<Event>[]; total: number }> {
     const query: FilterQuery<EventDocument> = onlyActive
       ? { isActive: true }
       : {};
-    const [items, total] = await Promise.all([
+    const [documents, total] = await Promise.all([
       this.eventModel
         .find(query)
         .sort({ date: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
+        .lean()
         .exec(),
       this.eventModel.countDocuments(query),
     ]);
-    return { items, total };
+    return { items: documents.map(toApiEntity), total };
   }
 
   findById(id: string): Promise<EventDocument | null> {
@@ -105,17 +107,18 @@ export class EventsRepository {
     eventId: string,
     page = 1,
     limit = 20,
-  ): Promise<{ items: RegistrationDocument[]; total: number }> {
+  ): Promise<{ items: ApiEntity<Registration>[]; total: number }> {
     const query = { eventId: new Types.ObjectId(eventId) };
-    const [items, total] = await Promise.all([
+    const [documents, total] = await Promise.all([
       this.registrationModel
         .find(query)
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
+        .lean()
         .exec(),
       this.registrationModel.countDocuments(query),
     ]);
-    return { items, total };
+    return { items: documents.map(toApiEntity), total };
   }
 }

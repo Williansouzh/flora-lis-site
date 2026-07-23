@@ -102,7 +102,7 @@ export function AdminNav({
       <div className="flex flex-col gap-7">
         {groups.map((group) => (
           <div key={group.title}>
-            <h2 className="mb-2 px-3 text-[0.5625rem] font-medium uppercase tracking-[0.25em] text-texto-suave/70">
+            <h2 className="mb-2 px-3 text-[0.5625rem] font-medium uppercase tracking-[0.25em] text-texto-suave">
               {group.title}
             </h2>
             <ul className="flex flex-col gap-0.5">

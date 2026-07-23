@@ -14,6 +14,12 @@ export const envValidationSchema = Joi.object({
   AUTH_SECRET: Joi.string().min(32).required().messages({
     'string.min': 'AUTH_SECRET deve ter no mínimo 32 caracteres.',
   }),
+  SETTINGS_ENCRYPTION_KEY: Joi.when('NODE_ENV', {
+    is: 'production',
+    then: Joi.string().base64().required(),
+    otherwise: Joi.string().base64().allow('').optional(),
+  }),
+  SETTINGS_ENCRYPTION_PREVIOUS_KEYS: Joi.string().allow('').optional(),
   JWT_ADMIN_EXPIRES_IN: Joi.string().default('8h'),
   JWT_CUSTOMER_EXPIRES_IN: Joi.string().default('7d'),
   CORS_ORIGIN: Joi.string().default('http://localhost:3000'),

@@ -2323,4 +2323,89 @@ describe('Flora & Lis API (e2e)', () => {
       emailSpy.mockRestore();
     });
   });
+
+  describe('credenciais e revogação de sessão', () => {
+    it('cifra o token do gateway, não o devolve e migra plaintext legado', async () => {
+      const secret = 'APP_USR-e2e-secret-that-must-not-leak';
+      await http
+        .put('/api/settings')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ mercadoPagoAccessToken: secret })
+        .expect(200);
+
+      const adminSettings = await http
+        .get('/api/settings/admin')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(adminSettings.body.settings.mercadoPagoAccessToken).toBeUndefined();
+      expect(
+        adminSettings.body.settings.mercadoPagoAccessTokenConfigured,
+      ).toBe(true);
+
+      const settingsModel = app.get<Model<any>>(getModelToken('Settings'));
+      const { SettingsService } = await import(
+        '../src/modules/settings/settings.service'
+      );
+      const { runWithTenant } = await import('../src/common/tenant-context');
+      const raw: any = await runWithTenant(defaultTenantStore, () =>
+        settingsModel.findOne({}).lean().exec(),
+      );
+      expect(raw).not.toBeNull();
+      expect(raw.mercadoPagoAccessToken).toMatch(/^enc:v1:/);
+      expect(raw.mercadoPagoAccessToken).not.toContain(secret);
+      await expect(
+        runWithTenant(defaultTenantStore, () =>
+          app.get(SettingsService).getMercadoPagoAccessToken(),
+        ),
+      ).resolves.toBe(secret);
+
+      await runWithTenant(defaultTenantStore, () =>
+        settingsModel
+          .updateOne(
+            {},
+            { $set: { mercadoPagoAccessToken: 'APP_USR-legacy-plaintext' } },
+          )
+          .exec(),
+      );
+      await expect(
+        runWithTenant(defaultTenantStore, () =>
+          app.get(SettingsService).getMercadoPagoAccessToken(),
+        ),
+      ).resolves.toBe('APP_USR-legacy-plaintext');
+      const migrated: any = await runWithTenant(defaultTenantStore, () =>
+        settingsModel.findOne({}).lean().exec(),
+      );
+      expect(migrated).not.toBeNull();
+      expect(migrated.mercadoPagoAccessToken).toMatch(/^enc:v1:/);
+      expect(migrated.mercadoPagoAccessToken).not.toContain('legacy-plaintext');
+    });
+
+    it('trocar a senha invalida imediatamente o JWT anterior', async () => {
+      await http
+        .patch('/api/users/me/password')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          currentPassword: 'flora2026',
+          newPassword: 'flora2026-revogada',
+        })
+        .expect(200);
+
+      await http
+        .get('/api/metrics')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(401);
+    });
+
+    it('revogação explícita invalida todas as sessões do superadmin', async () => {
+      await http
+        .post('/api/auth/admin/revoke-sessions')
+        .set('Authorization', `Bearer ${superAdminToken}`)
+        .expect(200);
+
+      await http
+        .get('/api/operations/metrics')
+        .set('Authorization', `Bearer ${superAdminToken}`)
+        .expect(401);
+    });
+  });
 });

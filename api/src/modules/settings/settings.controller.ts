@@ -22,13 +22,15 @@ export class SettingsController {
     return { settings };
   }
 
-  /** Configurações completas, incluindo token sensível — somente admin. */
+  /** Configurações administrativas; informa se há token sem expor o segredo. */
   @Get('admin')
   @Roles(...ADMIN_ROLES)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Retorna todas as configurações (admin, inclui token MP).' })
+  @ApiOperation({
+    summary: 'Retorna configurações administrativas sem expor o token MP.',
+  })
   async getAdminSettings() {
-    const settings = await this.service.getSettings();
+    const settings = await this.service.getAdminSettings();
     return { settings };
   }
 

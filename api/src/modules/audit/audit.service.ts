@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import type { AuthenticatedUser } from 'src/common/roles';
+import { ApiEntity, toApiEntity } from 'src/common/schema.helpers';
 import {
   AuditAction,
   AuditLog,
@@ -61,17 +62,22 @@ export class AuditService {
     page = 1,
     limit = 50,
     action?: AuditAction,
-  ): Promise<{ items: AuditLogDocument[]; total: number; pages: number }> {
+  ): Promise<{ items: ApiEntity<AuditLog>[]; total: number; pages: number }> {
     const filter = action ? { action } : {};
-    const [items, total] = await Promise.all([
+    const [documents, total] = await Promise.all([
       this.model
         .find(filter)
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
+        .lean()
         .exec(),
       this.model.countDocuments(filter),
     ]);
-    return { items, total, pages: Math.ceil(total / limit) };
+    return {
+      items: documents.map(toApiEntity),
+      total,
+      pages: Math.ceil(total / limit),
+    };
   }
 }

@@ -265,7 +265,7 @@ export class TenantsController {
     );
     return {
       tenants: items.map((tenant) => ({
-        ...(tenant.toJSON() as Record<string, unknown>),
+        ...tenant,
         stats: counts.get(tenant.id as string) ?? {
           products: 0,
           orders: 0,

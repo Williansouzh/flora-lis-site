@@ -136,7 +136,58 @@ exceções, mas não substitui esses monitores nem o armazenamento temporal.
 
 ---
 
-## 4. Domínio próprio de uma loja
+## 4. Criptografia de credenciais e revogação de sessões
+
+Antes do primeiro deploy deste recurso, gere e grave no `.env` do servidor:
+
+```bash
+openssl rand -base64 32
+# SETTINGS_ENCRYPTION_KEY=<resultado>
+```
+
+Essa chave não pode ser derivada do `AUTH_SECRET`, commitada nem perdida. Sem
+ela a API de produção não sobe; sem a chave usada pelo ciphertext, um backup do
+Mongo não contém informação suficiente para recuperar o token do gateway.
+
+Plaintexts antigos são migrados na leitura, mas a migração completa deve ser
+executada explicitamente antes de considerar a implantação concluída:
+
+```bash
+docker compose -f docker-compose.prod.yml \
+  --env-file .env --env-file .image-tags \
+  exec -T api node dist/database/rotate-settings-secrets.js
+```
+
+Rotação sem downtime:
+
+1. Mova a chave vigente para `SETTINGS_ENCRYPTION_PREVIOUS_KEYS`.
+2. Gere uma nova `SETTINGS_ENCRYPTION_KEY` e recrie a API.
+3. Execute `rotate-settings-secrets.js`; falha aborta sem apagar valores.
+4. Confirme no Mongo que não resta valor fora de `enc:v1:` e só então remova a
+   chave anterior e recrie a API novamente.
+
+```javascript
+db.settings.countDocuments({
+  mercadoPagoAccessToken: {
+    $nin: ["", null],
+    $not: /^enc:v1:/
+  }
+})
+// deve retornar 0
+```
+
+O envelope usa AES-256-GCM e é vinculado ao tenant. Isso protege dumps, snapshots
+e acesso isolado ao banco; não protege contra comprometimento simultâneo do
+host e das variáveis de ambiente.
+
+Sessões administrativas são comparadas ao `sessionVersion` do usuário em toda
+request da API. Trocar/resetar senha, mudar papel, remover usuário ou sair do
+painel revoga JWTs anteriores. Para revogar todas as sessões sem trocar senha:
+`POST /api/auth/admin/revoke-sessions` com o próprio Bearer token.
+
+---
+
+## 5. Domínio próprio de uma loja
 
 O lojista faz sozinho em **Configurações → Domínio próprio**: informa o
 endereço, publica os dois registros de DNS e clica em verificar. O domínio só
@@ -161,7 +212,7 @@ script à mão e leia a saída.
 
 ---
 
-## 5. Virada da raiz para o site do SaaS
+## 6. Virada da raiz para o site do SaaS
 
 Por padrão a raiz do domínio continua servindo a **loja** — exatamente como
 antes. O site de vendas fica em `/plataforma`. Nada muda no deploy.
@@ -231,7 +282,7 @@ serve 443 — ele mantém a config vigente e falha o job com erro explícito.
 
 ---
 
-## 6. Cobrança: inadimplência e teste gratuito
+## 7. Cobrança: inadimplência e teste gratuito
 
 Rodam sozinhos, uma vez por dia às 9h (`BillingDunningService`):
 
@@ -251,7 +302,7 @@ Para conceder ou estender manualmente, use o painel de plataforma
 
 ---
 
-## 7. Auditoria
+## 8. Auditoria
 
 `/admin/auditoria` (só o dono da loja). Registra alterações de chave Pix,
 gateway de pagamento, status de pedido, equipe, plano e domínio. Guarda **que**
@@ -260,7 +311,7 @@ vazar credencial. Retenção de 1 ano por índice TTL.
 
 ---
 
-## 8. Checagens de pré-voo do deploy
+## 9. Checagens de pré-voo do deploy
 
 Dois scripts rodam no CI (job `web`) antes de qualquer merge. Ambos nasceram de
 falhas reais: o script de deploy só executa no servidor, então erro ali aparece
@@ -284,7 +335,7 @@ aviso, para o check não ser abandonado por instabilidade alheia.
 
 ---
 
-## 9. Erros em produção
+## 10. Erros em produção
 
 Sentry recebe todo erro 5xx com a tag `tenant` (slug da loja) e `tenant_plan`.
 Filtre por `tenant:nome-da-loja` para separar bug geral de configuração de uma
@@ -293,7 +344,7 @@ loja específica. Requests de plataforma (signup, superadmin) vêm com
 
 ---
 
-## 10. Webhooks e reconciliação de pagamentos
+## 11. Webhooks e reconciliação de pagamentos
 
 Toda notificação do Mercado Pago é gravada em `paymentwebhookevents` antes da
 consulta ao gateway. Um worker tenta processá-la imediatamente; em falha, usa
@@ -388,7 +439,7 @@ parcial continua fora do fluxo automático e exige tratamento operacional.
 
 ---
 
-## 11. Outbox de pedidos
+## 12. Outbox de pedidos
 
 Checkout e mudança de status escrevem um registro em `outboxevents` dentro da
 mesma transação do pedido. O worker roda a cada dez segundos, tenant por tenant,
@@ -445,7 +496,7 @@ SMTP/canais sem chave idempotente.
 
 ---
 
-## 12. Paginação e exportação de pedidos
+## 13. Paginação e exportação de pedidos
 
 As coleções de maior volume usam página 1 e 20 itens por padrão. O limite
 máximo aceito é 100; valores maiores retornam HTTP 400. Esse teto vale para
@@ -481,7 +532,7 @@ não aumente indefinidamente o timeout do processo web.
 
 ---
 
-## 13. Paginação da plataforma e domínios
+## 14. Paginação da plataforma e domínios
 
 `GET /api/tenants` é exclusivo do superadmin e retorna 20 lojas por padrão,
 com máximo de 100. `summary` contém os totais globais de lojas, lojas no plano
@@ -509,3 +560,44 @@ bash -n scripts/sync-custom-domains.sh
 SUPERADMIN_TOKEN="..." PLATFORM_API="http://localhost:4000/api" \
   ./scripts/sync-custom-domains.sh
 ```
+
+---
+
+## 15. Regressão de navegador e acessibilidade
+
+A suíte de browser não usa o Mongo nem as portas do Compose. Ela cria um
+replica set descartável, compila/inicia a API em `4100`, semeia os dados e sobe
+o Next em `3100` com Webpack/polling. O encerramento remove os processos e o
+banco temporário.
+
+```bash
+# Uma vez por máquina:
+pnpm install --frozen-lockfile
+pnpm --dir api install --frozen-lockfile
+pnpm exec playwright install chromium
+
+# Fluxos críticos + axe WCAG A/AA:
+pnpm test:e2e:web
+```
+
+Para depuração interativa, mantenha a pilha em um terminal e reutilize-a no
+outro. `E2E_REUSE_SERVER=1` deve ser usado apenas quando essa pilha isolada já
+estiver pronta:
+
+```bash
+# Terminal 1
+pnpm test:e2e:stack
+
+# Terminal 2
+E2E_REUSE_SERVER=1 pnpm exec playwright test
+E2E_REUSE_SERVER=1 pnpm test:e2e:web:ui
+```
+
+Falhas gravam `playwright-report/` e `test-results/` com trace, screenshot e
+vídeo. No GitHub Actions esses diretórios são publicados como
+`playwright-diagnostics`. O gate cobre:
+
+- home, aviso de cookies, catálogo e login com axe;
+- checkout móvel com axe;
+- catálogo → carrinho → retirada → pedido confirmado;
+- rota administrativa protegida → login → dashboard com axe.

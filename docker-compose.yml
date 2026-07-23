@@ -7,6 +7,7 @@
 # defina-o no ambiente; aqui há um default só para desenvolvimento local.
 
 x-auth-secret: &auth-secret ${AUTH_SECRET:-flora-lis-docker-dev-secret-0123456789abc}
+x-settings-encryption-key: &settings-encryption-key ${SETTINGS_ENCRYPTION_KEY:-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
 
 services:
   # Replica set de um nó, igual à produção. É o que habilita transação
@@ -45,6 +46,7 @@ services:
       PORT: 4000
       MONGODB_URI: mongodb://mongo:27017/flora-lis?replicaSet=rs0
       AUTH_SECRET: *auth-secret
+      SETTINGS_ENCRYPTION_KEY: *settings-encryption-key
       CORS_ORIGIN: http://localhost:3000
     ports:
       - '4000:4000'
@@ -66,6 +68,7 @@ services:
       # O front fala com a API pela rede interna do compose (BFF no servidor).
       API_URL: http://api:4000/api
       AUTH_SECRET: *auth-secret
+      SETTINGS_ENCRYPTION_KEY: *settings-encryption-key
       # Roteamento por host no proxy do Next: distingue o site da plataforma
       # (domínio raiz) das vitrines das lojas (subdomínio/domínio próprio).
       PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-floraelis.com.br}

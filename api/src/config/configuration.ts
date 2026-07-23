@@ -7,6 +7,8 @@ export interface AppConfig {
   port: number;
   mongoUri: string;
   authSecret: string;
+  settingsEncryptionKey: string | undefined;
+  settingsEncryptionPreviousKeys: string;
   jwtAdminExpiresIn: string;
   jwtCustomerExpiresIn: string;
   corsOrigin: string;
@@ -47,6 +49,9 @@ export default (): AppConfig => ({
   port: parseInt(process.env.PORT ?? '4000', 10),
   mongoUri: process.env.MONGODB_URI as string,
   authSecret: process.env.AUTH_SECRET as string,
+  settingsEncryptionKey: process.env.SETTINGS_ENCRYPTION_KEY,
+  settingsEncryptionPreviousKeys:
+    process.env.SETTINGS_ENCRYPTION_PREVIOUS_KEYS ?? '',
   jwtAdminExpiresIn: process.env.JWT_ADMIN_EXPIRES_IN ?? '8h',
   jwtCustomerExpiresIn: process.env.JWT_CUSTOMER_EXPIRES_IN ?? '7d',
   corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:3000',

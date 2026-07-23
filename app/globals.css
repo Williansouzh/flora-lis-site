@@ -98,7 +98,11 @@
   --rosa: #e8b4c0;
   --rosa-suave: #f5dee3;
   --texto: #0c0c0c;
-  --texto-suave: #8a8279;
+  /*
+    Texto secundário ainda precisa atingir 4.5:1 sobre creme, creme escuro e
+    branco. O tom anterior (#8a8279) funcionava apenas como cor decorativa.
+  */
+  --texto-suave: #6b635a;
 
   /* Superfícies escuras e neutros do sistema editorial */
   --tinta: #0c0c0c;
@@ -119,7 +123,7 @@
   --secondary: #ede5d8;
   --secondary-foreground: #5c1a2a;
   --muted: #ede5d8;
-  --muted-foreground: #6f675e;
+  --muted-foreground: #6b635a;
   --accent: #b8956a;
   --accent-foreground: #0c0c0c;
   --destructive: #b3261e;

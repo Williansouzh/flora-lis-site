@@ -1,8 +1,18 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { ConfigService } from '@nestjs/config';
-import { currentTenant } from 'src/common/tenant-context';
+import { currentTenant, requireTenantId } from 'src/common/tenant-context';
+import {
+  SecretDecryptionError,
+  SecretEncryptionService,
+} from 'src/common/security/secret-encryption.service';
 import { TenantsService } from '../tenants/tenants.service';
 import {
   Settings,
@@ -26,6 +36,7 @@ export type PublicSettings = Omit<
 
 @Injectable()
 export class SettingsService {
+  private readonly logger = new Logger(SettingsService.name);
   private readonly defaultGiftCardPrice: number;
 
   constructor(
@@ -33,6 +44,7 @@ export class SettingsService {
     private readonly config: ConfigService,
     private readonly tenants: TenantsService,
     private readonly audit: AuditService,
+    private readonly encryption: SecretEncryptionService,
   ) {
     this.defaultGiftCardPrice = this.config.get<number>('giftCardPrice') ?? 590;
   }
@@ -73,6 +85,18 @@ export class SettingsService {
     return obj as PublicSettings;
   }
 
+  /** Shape administrativo: indica presença da credencial sem jamais devolvê-la. */
+  async getAdminSettings(): Promise<Record<string, unknown>> {
+    const settings = await this.getSettings();
+    const obj = settings.toJSON() as Record<string, unknown>;
+    const configured = Boolean(settings.mercadoPagoAccessToken);
+    delete obj['mercadoPagoAccessToken'];
+    return {
+      ...obj,
+      mercadoPagoAccessTokenConfigured: configured,
+    };
+  }
+
   async getGiftCardPrice(): Promise<number> {
     const settings = await this.getSettings();
     return settings.giftCardPrice;
@@ -98,7 +122,25 @@ export class SettingsService {
 
   async getMercadoPagoAccessToken(): Promise<string> {
     const settings = await this.getSettings();
-    return settings.mercadoPagoAccessToken ?? '';
+    return this.decryptMercadoPagoToken(settings);
+  }
+
+  /**
+   * Leitura única usada pelo checkout. O documento permanece com ciphertext;
+   * somente o token separado existe em memória pelo tempo da chamada externa.
+   */
+  async getCheckoutSettings(): Promise<{
+    settings: SettingsDocument;
+    mercadoPagoAccessToken: string;
+  }> {
+    const settings = await this.getSettings();
+    return {
+      settings,
+      mercadoPagoAccessToken:
+        settings.paymentGateway === 'mercadopago'
+          ? await this.decryptMercadoPagoToken(settings)
+          : '',
+    };
   }
 
   async getWhatsappNumber(): Promise<string> {
@@ -132,7 +174,12 @@ export class SettingsService {
     if (dto.deliveryFee !== undefined) patch.deliveryFee = dto.deliveryFee;
     if (dto.alertEmails !== undefined) patch.alertEmails = dto.alertEmails;
     if (dto.paymentGateway !== undefined) patch.paymentGateway = dto.paymentGateway;
-    if (dto.mercadoPagoAccessToken !== undefined) patch.mercadoPagoAccessToken = dto.mercadoPagoAccessToken;
+    if (dto.mercadoPagoAccessToken !== undefined) {
+      const token = dto.mercadoPagoAccessToken.trim();
+      patch.mercadoPagoAccessToken = token
+        ? this.encryption.encrypt(token, this.gatewaySecretContext())
+        : '';
+    }
     if (dto.pixKey !== undefined) patch.pixKey = dto.pixKey.trim();
     if (dto.pixReceiverName !== undefined) patch.pixReceiverName = dto.pixReceiverName.trim();
     if (dto.pixCity !== undefined) patch.pixCity = dto.pixCity.trim();
@@ -189,6 +236,55 @@ export class SettingsService {
     });
 
     return updated;
+  }
+
+  private async decryptMercadoPagoToken(
+    settings: SettingsDocument,
+  ): Promise<string> {
+    const stored = settings.mercadoPagoAccessToken ?? '';
+    if (!stored) return '';
+
+    try {
+      const decrypted = this.encryption.decrypt(
+        stored,
+        this.gatewaySecretContext(),
+      );
+
+      // Compatibilidade sem janela de downtime: plaintext legado e valores
+      // cifrados com a chave anterior são recifrados na primeira utilização.
+      if (!decrypted.encrypted || !decrypted.usesCurrentKey) {
+        const encrypted = this.encryption.encrypt(
+          decrypted.plaintext,
+          this.gatewaySecretContext(),
+        );
+        await this.model
+          .updateOne(
+            { _id: settings._id, mercadoPagoAccessToken: stored },
+            { $set: { mercadoPagoAccessToken: encrypted } },
+          )
+          .exec();
+      }
+
+      return decrypted.plaintext;
+    } catch (error) {
+      if (error instanceof SecretDecryptionError) {
+        this.logger.error(
+          `Credencial do Mercado Pago ilegível no tenant ${requireTenantId(
+            'settings.decrypt',
+          )}.`,
+        );
+        throw new ServiceUnavailableException(
+          'Credencial de pagamento indisponível. Revise a configuração da loja.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  private gatewaySecretContext(): string {
+    return `settings.mercadoPagoAccessToken:${requireTenantId(
+      'settings.encryption',
+    )}`;
   }
 
   /**

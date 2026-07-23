@@ -5,6 +5,8 @@ import type { Request } from 'express';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { Public } from 'src/common/decorators/public.decorator';
 import type { AuthenticatedUser } from 'src/common/roles';
+import { ADMIN_ROLES } from 'src/common/roles';
+import { Roles } from 'src/common/decorators/roles.decorator';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
@@ -68,6 +70,16 @@ export class AuthController {
   @ApiOperation({ summary: 'Conclui a redefinição de senha com o token do email.' })
   async resetPassword(@Body() dto: ResetPasswordDto) {
     await this.service.resetPassword(dto.token, dto.password);
+    return { ok: true };
+  }
+
+  @Post('admin/revoke-sessions')
+  @Roles(...ADMIN_ROLES)
+  @ApiBearerAuth()
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Revoga todas as sessões administrativas do usuário.' })
+  async revokeSessions(@CurrentUser() user: AuthenticatedUser) {
+    await this.service.revokeAdminSessions(user.sub);
     return { ok: true };
   }
 

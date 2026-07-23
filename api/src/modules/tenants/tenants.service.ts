@@ -6,6 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
+import { ApiEntity, toApiEntity } from 'src/common/schema.helpers';
 import { Tenant, TenantDocument, type TenantPlan } from './schemas/tenant.schema';
 import { PLAN_LIMITS, type PlanLimits } from './plans';
 
@@ -93,23 +94,24 @@ export class TenantsService {
   async listVerifiedCustomDomainsPaginated(
     page = 1,
     limit = 20,
-  ): Promise<{ items: TenantDocument[]; total: number }> {
+  ): Promise<{ items: ApiEntity<Tenant>[]; total: number }> {
     const filter = {
       customDomainStatus: 'verified' as const,
       customDomain: { $ne: null },
       status: 'active' as const,
     };
-    const [items, total] = await Promise.all([
+    const [documents, total] = await Promise.all([
       this.model
         .find(filter)
         .select('slug customDomain customDomainVerifiedAt')
         .sort({ customDomain: 1, _id: 1 })
         .skip((page - 1) * limit)
         .limit(limit)
+        .lean()
         .exec(),
       this.model.countDocuments(filter),
     ]);
-    return { items, total };
+    return { items: documents.map(toApiEntity), total };
   }
 
   async findByPreapprovalId(preapprovalId: string): Promise<TenantDocument | null> {
@@ -119,8 +121,8 @@ export class TenantsService {
   async listAllPaginated(
     page = 1,
     limit = 20,
-  ): Promise<{ items: TenantDocument[]; total: number }> {
-    const [items, total] = await Promise.all([
+  ): Promise<{ items: ApiEntity<Tenant>[]; total: number }> {
+    const [documents, total] = await Promise.all([
       this.model
         .find()
         .select(
@@ -138,10 +140,11 @@ export class TenantsService {
         .sort({ createdAt: -1, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
+        .lean()
         .exec(),
       this.model.countDocuments(),
     ]);
-    return { items, total };
+    return { items: documents.map(toApiEntity), total };
   }
 
   /** Lojas ativas — usado pelos crons para iterar tenant a tenant. */

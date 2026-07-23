@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, FilterQuery, Model } from 'mongoose';
 import { SAFETY_LIST_LIMIT } from 'src/common/collection-limits';
+import { ApiEntity, toApiEntity } from 'src/common/schema.helpers';
 import {
   Product,
   ProductCategory,
@@ -53,21 +54,22 @@ export class ProductsRepository {
     page = 1,
     limit = 12,
     includeCost = false,
-  ): Promise<PaginatedResult<ProductDocument>> {
+  ): Promise<PaginatedResult<ApiEntity<Product>>> {
     const query = buildProductQuery(filter);
 
-    const [items, total] = await Promise.all([
+    const [documents, total] = await Promise.all([
       this.model
         .find(query)
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
         .select(includeCost ? '' : '-cost')
+        .lean()
         .exec(),
       this.model.countDocuments(query),
     ]);
 
-    return { items, total };
+    return { items: documents.map(toApiEntity), total };
   }
 
   /** Uso interno (pedidos, updates): inclui `cost`. Nunca exposto direto. */

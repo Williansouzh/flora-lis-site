@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 interface ProductPaginationProps {
   page: number
@@ -44,13 +45,15 @@ export function ProductPagination({ page, pages, searchParams }: ProductPaginati
     >
       <Link
         href={buildUrl(searchParams, page - 1)}
+        aria-label="Página anterior"
         aria-disabled={page <= 1}
         tabIndex={page <= 1 ? -1 : undefined}
-        className={page <= 1 ? 'pointer-events-none opacity-40' : ''}
+        className={cn(
+          buttonVariants({ variant: 'outline', size: 'icon' }),
+          page <= 1 && 'pointer-events-none opacity-40',
+        )}
       >
-        <Button variant="outline" size="icon" aria-label="Página anterior">
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
+        <ChevronLeft className="h-4 w-4" />
       </Link>
 
       {visible.map((p, i) =>
@@ -59,28 +62,32 @@ export function ProductPagination({ page, pages, searchParams }: ProductPaginati
             …
           </span>
         ) : (
-          <Link key={p} href={buildUrl(searchParams, p)}>
-            <Button
-              variant={p === page ? 'default' : 'outline'}
-              size="icon"
-              aria-label={`Página ${p}`}
-              aria-current={p === page ? 'page' : undefined}
-            >
-              {p}
-            </Button>
+          <Link
+            key={p}
+            href={buildUrl(searchParams, p)}
+            className={buttonVariants({
+              variant: p === page ? 'default' : 'outline',
+              size: 'icon',
+            })}
+            aria-label={`Página ${p}`}
+            aria-current={p === page ? 'page' : undefined}
+          >
+            {p}
           </Link>
         ),
       )}
 
       <Link
         href={buildUrl(searchParams, page + 1)}
+        aria-label="Próxima página"
         aria-disabled={page >= pages}
         tabIndex={page >= pages ? -1 : undefined}
-        className={page >= pages ? 'pointer-events-none opacity-40' : ''}
+        className={cn(
+          buttonVariants({ variant: 'outline', size: 'icon' }),
+          page >= pages && 'pointer-events-none opacity-40',
+        )}
       >
-        <Button variant="outline" size="icon" aria-label="Próxima página">
-          <ChevronRight className="h-4 w-4" />
-        </Button>
+        <ChevronRight className="h-4 w-4" />
       </Link>
     </nav>
   )

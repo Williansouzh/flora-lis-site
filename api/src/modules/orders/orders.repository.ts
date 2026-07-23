@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, FilterQuery, Model, Types } from 'mongoose';
 import { SAFETY_LIST_LIMIT } from 'src/common/collection-limits';
 import { SKIP_TENANT_SCOPE } from 'src/common/tenant-scope.plugin';
+import { ApiEntity, toApiEntity } from 'src/common/schema.helpers';
 import {
   Order,
   OrderDocument,
@@ -81,7 +82,7 @@ export class OrdersRepository {
       minTotal?: number;
       maxTotal?: number;
     },
-  ): Promise<{ items: OrderDocument[]; total: number }> {
+  ): Promise<{ items: ApiEntity<Order>[]; total: number }> {
     const { page = 1, limit = 20, status, search, minTotal, maxTotal } = filter;
     const query: FilterQuery<OrderDocument> = {};
     if (status) query.status = status;
@@ -95,16 +96,17 @@ export class OrdersRepository {
       if (maxTotal != null) query.total.$lte = maxTotal;
     }
 
-    const [items, total] = await Promise.all([
+    const [documents, total] = await Promise.all([
       this.model
         .find(query)
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
+        .lean()
         .exec(),
       this.model.countDocuments(query),
     ]);
-    return { items, total };
+    return { items: documents.map(toApiEntity), total };
   }
 
   findById(
@@ -126,18 +128,19 @@ export class OrdersRepository {
     customerId: string,
     page = 1,
     limit = 20,
-  ): Promise<{ items: OrderDocument[]; total: number }> {
+  ): Promise<{ items: ApiEntity<Order>[]; total: number }> {
     const query = { customerId: new Types.ObjectId(customerId) };
-    const [items, total] = await Promise.all([
+    const [documents, total] = await Promise.all([
       this.model
         .find(query)
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
+        .lean()
         .exec(),
       this.model.countDocuments(query),
     ]);
-    return { items, total };
+    return { items: documents.map(toApiEntity), total };
   }
 
   /**

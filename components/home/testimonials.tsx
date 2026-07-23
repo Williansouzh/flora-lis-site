@@ -25,7 +25,11 @@ export function Testimonials({
   return (
     <section className="bg-creme-escuro py-32 md:py-40">
       <ScrollReveal className="mx-auto flex max-w-3xl flex-col items-center px-6 text-center md:px-12">
-        <p className="flex gap-1.5" aria-label="Avaliação: 5 de 5 estrelas">
+        <div
+          className="flex gap-1.5"
+          role="img"
+          aria-label="Avaliação: 5 de 5 estrelas"
+        >
           {Array.from({ length: 5 }, (_, i) => (
             <Star
               key={i}
@@ -34,7 +38,7 @@ export function Testimonials({
               strokeWidth={1.5}
             />
           ))}
-        </p>
+        </div>
 
         <blockquote className="mt-10 font-heading text-[clamp(1.375rem,3vw,2rem)] font-light italic leading-[1.45] text-texto text-balance">
           {quote?.trim() || DEFAULT_QUOTE}
@@ -43,7 +47,7 @@ export function Testimonials({
         <footer className="mt-10 text-[0.6875rem] font-medium uppercase tracking-[0.15em] text-texto">
           {author}
           {location && (
-            <span className="font-normal text-pedra"> · {location}</span>
+            <span className="font-normal text-texto-suave"> · {location}</span>
           )}
         </footer>
       </ScrollReveal>

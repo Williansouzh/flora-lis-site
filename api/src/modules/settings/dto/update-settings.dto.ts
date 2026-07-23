@@ -165,6 +165,7 @@ export class UpdateSettingsDto {
   @ApiPropertyOptional({ description: 'Access Token do Mercado Pago (admin-only).' })
   @IsOptional()
   @IsString()
+  @MaxLength(512)
   mercadoPagoAccessToken?: string;
 
   @ApiPropertyOptional({ description: 'Chave Pix da loja (CPF/CNPJ, email, telefone ou aleatória).' })

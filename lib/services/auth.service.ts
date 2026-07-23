@@ -100,6 +100,17 @@ export async function verifyAdminOtp(
 }
 
 export async function destroySession(): Promise<void> {
+  try {
+    // O logout é server-side: incrementa a versão da sessão e invalida também
+    // cópias do mesmo JWT em outros dispositivos. A remoção local do cookie
+    // continua mesmo se a API estiver temporariamente indisponível.
+    await apiFetch('/auth/admin/revoke-sessions', {
+      method: 'POST',
+      auth: 'admin',
+    })
+  } catch {
+    // Best-effort; o navegador atual não deve ficar preso por falha de rede.
+  }
   const cookieStore = await cookies()
   cookieStore.delete(SESSION_COOKIE)
 }

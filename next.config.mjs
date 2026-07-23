@@ -2,6 +2,7 @@ import { withSentryConfig } from '@sentry/nextjs'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  allowedDevOrigins: ['127.0.0.1'],
   output: 'standalone',
   images: {
     deviceSizes: [375, 640, 768, 1024, 1280, 1536],

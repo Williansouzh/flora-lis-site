@@ -64,7 +64,7 @@ export function ProductCard({
       </div>
 
       <div className="flex flex-1 flex-col gap-2 py-6">
-        <span className="text-[0.625rem] uppercase tracking-[0.2em] text-pedra">
+        <span className="text-[0.625rem] uppercase tracking-[0.2em] text-texto-suave">
           {CATEGORY_LABELS[product.category]}
         </span>
         <h3 className="font-heading text-lg font-light leading-snug text-texto text-balance">
@@ -81,7 +81,7 @@ export function ProductCard({
 
         <div className="mt-auto flex flex-col gap-3 pt-4">
           <p className="flex items-baseline gap-2">
-            <span className="text-[0.625rem] uppercase tracking-[0.1em] text-pedra">
+            <span className="text-[0.625rem] uppercase tracking-[0.1em] text-texto-suave">
               a partir de
             </span>
             <span className="text-[0.8125rem] font-medium tracking-[0.05em] text-texto">

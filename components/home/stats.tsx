@@ -72,7 +72,7 @@ export function Stats({ stats, storeName }: { stats: StorefrontStats; storeName?
               </dd>
               <p
                 aria-hidden
-                className="mt-4 text-[0.625rem] font-medium uppercase tracking-[0.3em] text-pedra"
+                className="mt-4 text-[0.625rem] font-medium uppercase tracking-[0.3em] text-texto-suave"
               >
                 {tile.label}
               </p>

@@ -10,7 +10,10 @@ Pipeline completo: testes → build de imagens → push no ghcr.io → deploy no
 push → main                        pull_request
          │                               │
     [api] + [web]                  [api] + [web]
-    build + e2e (25 testes)        build + e2e
+    build + unit/e2e               build + unit/e2e
+          \ /                           \ /
+       [browser]                    [browser]
+    Playwright + axe              Playwright + axe
          │
     [docker]  ← só na main
     push → ghcr.io/<repo>/api:<sha>
@@ -22,6 +25,9 @@ push → main                        pull_request
 ```
 
 PRs só rodam CI (sem deploy). Merge na `main` dispara o pipeline completo.
+O job `browser` usa MongoDB descartável, Chromium real e bloqueia a publicação
+das duas imagens. Em falha, traces, vídeos, screenshots e relatório HTML ficam
+disponíveis no artifact `playwright-diagnostics` por sete dias.
 
 ---
 
@@ -161,6 +167,8 @@ sudo certbot --nginx -d floraelis.com.br -d www.floraelis.com.br
 | Variável | Obrigatória | Descrição |
 |---|---|---|
 | `AUTH_SECRET` | ✅ | Segredo JWT compartilhado com o front (≥ 32 chars) |
+| `SETTINGS_ENCRYPTION_KEY` | ✅ | Chave base64 de 32 bytes para credenciais (`openssl rand -base64 32`) |
+| `SETTINGS_ENCRYPTION_PREVIOUS_KEYS` | — | Chaves antigas separadas por vírgula durante rotação |
 | `CORS_ORIGIN` | ✅ | URL do frontend, ex: `https://floraelis.com.br` |
 | `MONGODB_URI` | — | Definido internamente: `mongodb://mongo:27017/flora-lis` |
 | `GIFT_CARD_PRICE` | — | Preço padrão do cartão em centavos (default 590). Configurável pelo admin em `/admin/configuracoes` |

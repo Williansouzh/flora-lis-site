@@ -3,6 +3,7 @@
 #
 # Variáveis obrigatórias (.env no servidor):
 #   AUTH_SECRET        — segredo JWT compartilhado (≥ 32 caracteres)
+#   SETTINGS_ENCRYPTION_KEY — `openssl rand -base64 32`; cifra tokens no Mongo
 #   CORS_ORIGIN        — URL do frontend, ex: https://floraelis.com.br
 #
 # Variáveis geradas pelo CI (.image-tags no servidor):
@@ -109,6 +110,8 @@ services:
       PORT: 4000
       MONGODB_URI: mongodb://mongo:27017/flora-lis?replicaSet=rs0
       AUTH_SECRET: *auth-secret
+      SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY:?defina SETTINGS_ENCRYPTION_KEY no .env}
+      SETTINGS_ENCRYPTION_PREVIOUS_KEYS: ${SETTINGS_ENCRYPTION_PREVIOUS_KEYS:-}
       CORS_ORIGIN: ${CORS_ORIGIN:?defina CORS_ORIGIN no .env}
       FRONTEND_URL: ${FRONTEND_URL:-}
       # ── Multi-tenant (SaaS) ──────────────────────────────────────────

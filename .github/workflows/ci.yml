@@ -95,11 +95,53 @@ jobs:
       - name: Build
         run: pnpm build
 
+  # ── 1c. Navegador real, checkout e acessibilidade ────────────────────────
+  browser:
+    name: Browser — Playwright + axe
+    runs-on: ubuntu-latest
+    needs: [api, web]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Habilita pnpm
+        run: corepack enable && corepack prepare pnpm@11.8.0 --activate
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            api/pnpm-lock.yaml
+
+      - name: Instala dependências do web
+        run: pnpm install --frozen-lockfile
+
+      - name: Instala dependências da API
+        run: pnpm --dir api install --frozen-lockfile
+
+      - name: Instala Chromium e dependências do sistema
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Executa fluxos críticos e WCAG A/AA
+        run: pnpm test:e2e:web
+
+      - name: Publica diagnóstico em caso de falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-diagnostics
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
   # ── 2a. Build e push da imagem da API (paralelo com 2b) ──────────────────
   docker-api:
     name: Docker — API
     runs-on: ubuntu-latest
-    needs: [api]
+    needs: [api, browser]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
@@ -141,7 +183,7 @@ jobs:
   docker-web:
     name: Docker — Web
     runs-on: ubuntu-latest
-    needs: [web]
+    needs: [web, browser]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read

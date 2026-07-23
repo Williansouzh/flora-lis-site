@@ -6,6 +6,7 @@ import { SettingsController } from './settings.controller';
 import { SettingsService } from './settings.service';
 import { DailyPickController } from './daily-pick.controller';
 import { DailyPickService } from './daily-pick.service';
+import { SecretEncryptionService } from 'src/common/security/secret-encryption.service';
 
 @Module({
   imports: [
@@ -15,7 +16,7 @@ import { DailyPickService } from './daily-pick.service';
     ProductsModule,
   ],
   controllers: [SettingsController, DailyPickController],
-  providers: [SettingsService, DailyPickService],
+  providers: [SettingsService, DailyPickService, SecretEncryptionService],
   exports: [SettingsService],
 })
 export class SettingsModule {}

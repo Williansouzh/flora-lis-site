@@ -7,6 +7,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Model } from 'mongoose';
 import { SAFETY_LIST_LIMIT } from 'src/common/collection-limits';
+import { ApiEntity, toApiEntity } from 'src/common/schema.helpers';
 import { Coupon, CouponDocument } from './schemas/coupon.schema';
 import { CreateCouponDto, UpdateCouponDto } from './dto/create-coupon.dto';
 
@@ -35,22 +36,29 @@ export class CouponsService {
     page = 1,
     limit = 20,
   ): Promise<{
-    coupons: CouponDocument[];
+    coupons: ApiEntity<Coupon>[];
     total: number;
     page: number;
     limit: number;
     pages: number;
   }> {
-    const [coupons, total] = await Promise.all([
+    const [documents, total] = await Promise.all([
       this.model
         .find()
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
+        .lean()
         .exec(),
       this.model.countDocuments(),
     ]);
-    return { coupons, total, page, limit, pages: Math.ceil(total / limit) };
+    return {
+      coupons: documents.map(toApiEntity),
+      total,
+      page,
+      limit,
+      pages: Math.ceil(total / limit),
+    };
   }
 
   async findById(id: string): Promise<CouponDocument> {

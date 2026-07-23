@@ -75,6 +75,7 @@ export class AuthService {
           email: user.email,
           role: user.role,
           tenantId: user.tenantId?.toString(),
+          sessionVersion: user.sessionVersion ?? 0,
         },
         this.config.get<string>('jwtAdminExpiresIn') as string,
       );
@@ -136,6 +137,7 @@ export class AuthService {
         email: user.email,
         role: user.role,
         tenantId: user.tenantId?.toString(),
+        sessionVersion: user.sessionVersion ?? 0,
       },
       this.config.get<string>('jwtAdminExpiresIn') as string,
     );
@@ -223,6 +225,11 @@ export class AuthService {
     const passwordHash = await bcrypt.hash(newPassword, 10);
     await this.users.updatePasswordHash(user.id, passwordHash);
     this.logger.log(`Senha redefinida via email para ${user.email}.`);
+  }
+
+  async revokeAdminSessions(userId: string): Promise<void> {
+    const revoked = await this.users.revokeSessions(userId);
+    if (!revoked) throw new UnauthorizedException('Usuário não encontrado.');
   }
 
   private async buildResult(payload: JwtPayload, expiresIn: string): Promise<AuthResult> {

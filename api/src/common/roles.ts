@@ -16,6 +16,8 @@ export interface JwtPayload {
   role: Role;
   /** Loja à qual a sessão pertence. Ausente apenas em tokens legados. */
   tenantId?: string;
+  /** Versão persistida da sessão administrativa; mudança revoga tokens antigos. */
+  sessionVersion?: number;
 }
 
 /** Usuário autenticado anexado à request (`req.user`). */

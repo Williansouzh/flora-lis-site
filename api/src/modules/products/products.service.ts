@@ -6,11 +6,12 @@ import {
 } from '@nestjs/common';
 import { slugify } from 'src/common/slugify';
 import { currentTenant } from 'src/common/tenant-context';
+import { ApiEntity } from 'src/common/schema.helpers';
 import { TenantsService } from '../tenants/tenants.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { QueryProductDto } from './dto/query-product.dto';
-import { ProductDocument } from './schemas/product.schema';
+import { Product, ProductDocument } from './schemas/product.schema';
 import { ProductFilter, ProductsRepository } from './products.repository';
 
 @Injectable()
@@ -33,7 +34,7 @@ export class ProductsService {
   }
 
   async findAllPaginated(query: QueryProductDto): Promise<{
-    products: ProductDocument[];
+    products: ApiEntity<Product>[];
     total: number;
     page: number;
     limit: number;
@@ -66,7 +67,7 @@ export class ProductsService {
 
   /** Lista paginada para o painel admin (inclui `cost`). */
   async findAllManagedPaginated(query: QueryProductDto): Promise<{
-    products: ProductDocument[];
+    products: ApiEntity<Product>[];
     total: number;
     page: number;
     limit: number;

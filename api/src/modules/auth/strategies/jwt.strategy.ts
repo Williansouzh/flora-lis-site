@@ -3,7 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import type { AuthenticatedUser, JwtPayload } from 'src/common/roles';
+import { ADMIN_ROLES } from 'src/common/roles';
 import { currentTenantId } from 'src/common/tenant-context';
+import { UsersService } from 'src/modules/users/users.service';
 
 /**
  * Valida o Bearer token e devolve o usuário anexado a `req.user`.
@@ -16,7 +18,10 @@ import { currentTenantId } from 'src/common/tenant-context';
  */
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(config: ConfigService) {
+  constructor(
+    config: ConfigService,
+    private readonly users: UsersService,
+  ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
@@ -25,7 +30,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  validate(payload: JwtPayload): AuthenticatedUser {
+  async validate(payload: JwtPayload): Promise<AuthenticatedUser> {
     const requestTenantId = currentTenantId();
     // Token sem tenantId (legado, pré-SaaS) também é rejeitado: aceitar
     // significaria uma sessão válida em QUALQUER loja.
@@ -40,12 +45,29 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       }
     }
 
+    if (ADMIN_ROLES.includes(payload.role)) {
+      const user = await this.users.findForSession(
+        payload.sub,
+        payload.tenantId,
+      );
+      if (
+        !user ||
+        user.role !== payload.role ||
+        (user.sessionVersion ?? 0) !== (payload.sessionVersion ?? 0)
+      ) {
+        throw new UnauthorizedException(
+          'Sessão revogada. Entre novamente.',
+        );
+      }
+    }
+
     return {
       sub: payload.sub,
       email: payload.email,
       name: payload.name,
       role: payload.role,
       tenantId: payload.tenantId,
+      sessionVersion: payload.sessionVersion,
     };
   }
 }
