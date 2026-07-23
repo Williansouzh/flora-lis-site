@@ -54,6 +54,26 @@ export const ORDER_STATUSES = [
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number]
 
+export const PAYMENT_STATUSES = [
+  'pending',
+  'approved',
+  'rejected',
+  'cancelled',
+] as const
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]
+export const REFUND_STATUSES = [
+  'not_required',
+  'processing',
+  'refunded',
+  'failed',
+] as const
+export type RefundStatus = (typeof REFUND_STATUSES)[number]
+export type PaymentReconciliationIssue =
+  | 'approved_after_order_cancelled'
+  | 'payment_failed_after_fulfillment_started'
+  | 'refund_failed'
+  | 'refund_completed_order_not_cancelled'
+
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pendente: 'Pendente',
   confirmado: 'Confirmado',
@@ -87,6 +107,16 @@ export interface Order {
   pixCode?: string
   /** ID do pagamento no gateway externo (ex: Mercado Pago). */
   gatewayPaymentId?: string | null
+  /** Estado financeiro, independente do andamento da entrega. */
+  paymentStatus?: PaymentStatus
+  refundStatus?: RefundStatus
+  gatewayRefundId?: string | null
+  refundAttempts?: number
+  refundRequestedAt?: string | null
+  refundCompletedAt?: string | null
+  refundNextAttemptAt?: string | null
+  refundLastError?: string
+  paymentReconciliationIssue?: PaymentReconciliationIssue | null
   status: OrderStatus
   accessToken?: string
   createdAt: string

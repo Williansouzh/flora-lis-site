@@ -1,0 +1,139 @@
+import { Injectable } from '@nestjs/common';
+
+const MAX_TRACKED_ROUTES = 200;
+const OVERFLOW_ROUTE = 'OTHER /overflow';
+
+interface MutableRouteMetric {
+  method: string;
+  route: string;
+  count: number;
+  clientErrors: number;
+  serverErrors: number;
+  totalDurationMs: number;
+  maxDurationMs: number;
+}
+
+export interface RouteMetricSnapshot {
+  method: string;
+  route: string;
+  count: number;
+  clientErrors: number;
+  serverErrors: number;
+  serverErrorRate: number;
+  averageDurationMs: number;
+  maxDurationMs: number;
+}
+
+@Injectable()
+export class OperationalMetricsService {
+  private readonly startedAt = new Date();
+  private readonly routes = new Map<string, MutableRouteMetric>();
+  private totalRequests = 0;
+  private inFlight = 0;
+  private serverErrors = 0;
+  private clientErrors = 0;
+
+  requestStarted(): void {
+    this.totalRequests += 1;
+    this.inFlight += 1;
+  }
+
+  requestCompleted(
+    method: string,
+    route: string,
+    statusCode: number,
+    durationMs: number,
+  ): void {
+    this.inFlight = Math.max(0, this.inFlight - 1);
+    if (statusCode >= 500) this.serverErrors += 1;
+    else if (statusCode >= 400) this.clientErrors += 1;
+
+    let key = `${method} ${route}`;
+    if (
+      !this.routes.has(key) &&
+      this.routes.size >= MAX_TRACKED_ROUTES - 1
+    ) {
+      key = OVERFLOW_ROUTE;
+    }
+
+    const metric = this.routes.get(key) ?? {
+      method: key === OVERFLOW_ROUTE ? 'OTHER' : method,
+      route: key === OVERFLOW_ROUTE ? '/overflow' : route,
+      count: 0,
+      clientErrors: 0,
+      serverErrors: 0,
+      totalDurationMs: 0,
+      maxDurationMs: 0,
+    };
+
+    metric.count += 1;
+    if (statusCode >= 500) metric.serverErrors += 1;
+    else if (statusCode >= 400) metric.clientErrors += 1;
+    metric.totalDurationMs += durationMs;
+    metric.maxDurationMs = Math.max(metric.maxDurationMs, durationMs);
+    this.routes.set(key, metric);
+  }
+
+  snapshot() {
+    const routes = [...this.routes.values()]
+      .map((metric) => this.toSnapshot(metric))
+      .sort((left, right) => right.count - left.count);
+    const memory = process.memoryUsage();
+
+    return {
+      scope: 'process',
+      note: 'Contadores reiniciam quando o processo da API reinicia.',
+      startedAt: this.startedAt.toISOString(),
+      uptimeSeconds: Math.floor(process.uptime()),
+      requests: {
+        total: this.totalRequests,
+        inFlight: this.inFlight,
+        clientErrors: this.clientErrors,
+        serverErrors: this.serverErrors,
+      },
+      criticalFlows: {
+        checkout: this.findRoute(routes, 'POST', '/api/orders'),
+        paymentWebhook: this.findRoute(
+          routes,
+          'POST',
+          '/api/payments/webhook',
+        ),
+      },
+      memoryBytes: {
+        rss: memory.rss,
+        heapUsed: memory.heapUsed,
+        heapTotal: memory.heapTotal,
+      },
+      routes,
+    };
+  }
+
+  private findRoute(
+    routes: RouteMetricSnapshot[],
+    method: string,
+    route: string,
+  ): RouteMetricSnapshot | null {
+    return (
+      routes.find(
+        (metric) => metric.method === method && metric.route === route,
+      ) ?? null
+    );
+  }
+
+  private toSnapshot(metric: MutableRouteMetric): RouteMetricSnapshot {
+    return {
+      method: metric.method,
+      route: metric.route,
+      count: metric.count,
+      clientErrors: metric.clientErrors,
+      serverErrors: metric.serverErrors,
+      serverErrorRate: Number(
+        (metric.serverErrors / metric.count).toFixed(4),
+      ),
+      averageDurationMs: Number(
+        (metric.totalDurationMs / metric.count).toFixed(2),
+      ),
+      maxDurationMs: Number(metric.maxDurationMs.toFixed(2)),
+    };
+  }
+}

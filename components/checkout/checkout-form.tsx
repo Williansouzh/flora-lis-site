@@ -139,6 +139,7 @@ export function CheckoutForm({
   const [couponStatus, setCouponStatus] = useState<'idle' | 'loading' | 'applied' | 'error'>('idle')
   const [couponError, setCouponError] = useState<string | null>(null)
   const [appliedCode, setAppliedCode] = useState<string | null>(null)
+  const checkoutIdempotencyKey = useRef<string | null>(null)
 
   async function applyCoupon() {
     const code = couponInput.trim().toUpperCase()
@@ -179,8 +180,10 @@ export function CheckoutForm({
       return
     }
 
+    checkoutIdempotencyKey.current ??= crypto.randomUUID()
     const payload = {
       ...values,
+      idempotencyKey: checkoutIdempotencyKey.current,
       items: items.map((item) => ({
         productId: item.productId,
         name: item.name,
@@ -199,6 +202,9 @@ export function CheckoutForm({
       })
       const data = await res.json()
       if (!res.ok) {
+        // Uma resposta 4xx prova que o servidor não aceitou a tentativa; uma
+        // falha 5xx é ambígua e conserva a chave para o retry não duplicar.
+        if (res.status < 500) checkoutIdempotencyKey.current = null
         setError('root', {
           message: data.error ?? 'Não foi possível concluir o pedido.',
         })

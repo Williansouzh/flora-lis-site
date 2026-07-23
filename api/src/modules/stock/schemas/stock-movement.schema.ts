@@ -46,7 +46,18 @@ export class StockMovement {
 
   @Prop({ type: Types.ObjectId, ref: 'Order', default: null })
   orderId: Types.ObjectId | null;
+
+  /** Chave técnica para tornar movimentos disparados pela outbox idempotentes. */
+  @Prop({ type: String, default: null })
+  sourceKey: string | null;
 }
 
 export const StockMovementSchema = SchemaFactory.createForClass(StockMovement);
 tenantScoped(StockMovementSchema);
+StockMovementSchema.index(
+  { tenantId: 1, sourceKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { sourceKey: { $type: 'string' } },
+  },
+);

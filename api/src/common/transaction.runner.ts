@@ -1,4 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { InjectConnection } from '@nestjs/mongoose';
 import { ClientSession, Connection } from 'mongoose';
 
@@ -7,10 +11,9 @@ import { ClientSession, Connection } from 'mongoose';
  *
  * Transação multi-documento exige replica set. Em produção o compose sobe o
  * mongo com `--replSet rs0` justamente por isso; mas um mongo standalone (dev
- * antigo, ou uma instância que ainda não migrou) continua sendo um alvo
- * legítimo — nesses casos o bloco roda SEM sessão, com a mesma semântica
- * best-effort de antes. Falhar o checkout porque o banco não é replica set
- * seria pior que a garantia que estamos ganhando.
+ * antigo, ou uma instância de teste) continua sendo um alvo legítimo fora de
+ * produção. Em produção, porém, executar checkout/cancelamento parcialmente é
+ * pior do que recusar temporariamente a operação: o método falha fechado.
  *
  * A capacidade é sondada uma única vez e memorizada: `hello.setName` só existe
  * quando o nó pertence a um replica set.
@@ -55,7 +58,14 @@ export class TransactionRunner {
    * participa da transação e não é desfeita no abort.
    */
   async run<T>(fn: (session?: ClientSession) => Promise<T>): Promise<T> {
-    if (!(await this.isSupported())) return fn(undefined);
+    if (!(await this.isSupported())) {
+      if (process.env.NODE_ENV === 'production') {
+        throw new ServiceUnavailableException(
+          'Operação transacional indisponível. Tente novamente em instantes.',
+        );
+      }
+      return fn(undefined);
+    }
 
     const session = await this.connection.startSession();
     try {

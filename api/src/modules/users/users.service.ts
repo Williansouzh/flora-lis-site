@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { SAFETY_LIST_LIMIT } from 'src/common/collection-limits';
 import {
   AdminRole,
   AdminUser,
@@ -38,6 +39,7 @@ export class UsersService {
     return this.model
       .find({ role: { $ne: 'superadmin' } })
       .sort({ createdAt: 1 })
+      .limit(SAFETY_LIST_LIMIT)
       .exec();
   }
 
@@ -71,6 +73,7 @@ export class UsersService {
       .find({ tenantId: new Types.ObjectId(tenantId) })
       .setOptions({ skipTenantScope: true })
       .sort({ createdAt: 1 })
+      .limit(SAFETY_LIST_LIMIT)
       .exec();
   }
 

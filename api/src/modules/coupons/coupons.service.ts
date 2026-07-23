@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Model } from 'mongoose';
+import { SAFETY_LIST_LIMIT } from 'src/common/collection-limits';
 import { Coupon, CouponDocument } from './schemas/coupon.schema';
 import { CreateCouponDto, UpdateCouponDto } from './dto/create-coupon.dto';
 
@@ -22,7 +23,11 @@ export class CouponsService {
   ) {}
 
   findAll(): Promise<CouponDocument[]> {
-    return this.model.find().sort({ createdAt: -1 }).exec();
+    return this.model
+      .find()
+      .sort({ createdAt: -1 })
+      .limit(SAFETY_LIST_LIMIT)
+      .exec();
   }
 
   /** Listagem paginada para o painel admin. */
@@ -118,10 +123,39 @@ export class CouponsService {
     return { coupon, discountAmount };
   }
 
-  /** Incrementa o contador de uso atomicamente. */
-  incrementUsage(id: string, session?: ClientSession): Promise<void> {
-    return this.model
-      .updateOne({ _id: id }, { $inc: { usedCount: 1 } }, { session })
-      .then(() => void 0);
+  /**
+   * Reserva um uso atomicamente. A condição e o incremento são uma única
+   * escrita, portanto duas compras disputando a última utilização não passam
+   * juntas. Deve ser chamada dentro da transação do checkout.
+   */
+  async claimUsage(id: string, session?: ClientSession): Promise<boolean> {
+    const now = new Date();
+    const result = await this.model
+      .updateOne(
+        {
+          _id: id,
+          isActive: true,
+          $and: [
+            {
+              $or: [
+                { expiresAt: null },
+                { expiresAt: { $exists: false } },
+                { expiresAt: { $gt: now } },
+              ],
+            },
+            {
+              $or: [
+                { maxUses: null },
+                { maxUses: { $exists: false } },
+                { $expr: { $lt: ['$usedCount', '$maxUses'] } },
+              ],
+            },
+          ],
+        },
+        { $inc: { usedCount: 1 } },
+        { session },
+      )
+      .exec();
+    return result.modifiedCount === 1;
   }
 }

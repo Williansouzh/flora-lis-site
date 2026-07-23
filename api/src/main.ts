@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/node';
-import { ValidationPipe, Logger } from '@nestjs/common';
+import { ConsoleLogger, Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -7,6 +7,15 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
+  const production = process.env.NODE_ENV === 'production';
+  const applicationLogger = new ConsoleLogger({
+    json: production,
+    colors: production ? false : undefined,
+    compact: production,
+    maxStringLength: 5_000,
+  });
+  Logger.overrideLogger(applicationLogger);
+
   // Initialize Sentry before anything else — only active when SENTRY_DSN is set.
   if (process.env.SENTRY_DSN) {
     Sentry.init({
@@ -17,7 +26,9 @@ async function bootstrap() {
     Logger.log('Sentry inicializado.', 'Bootstrap');
   }
 
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    logger: applicationLogger,
+  });
   const config = app.get(ConfigService);
 
   app.setGlobalPrefix('api');

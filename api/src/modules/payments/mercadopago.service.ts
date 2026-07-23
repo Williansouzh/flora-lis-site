@@ -19,6 +19,12 @@ export interface MpPaymentInfo {
   transactionAmount: number;
 }
 
+export interface MpRefundResult {
+  refundId: string;
+  status: string;
+  amount: number;
+}
+
 /**
  * Integração com a API REST do Mercado Pago.
  * Usa fetch nativo para evitar dependência de versão do SDK — a API MP v1 é estável.
@@ -65,6 +71,7 @@ export class MercadoPagoService {
         'X-Idempotency-Key': `order-${params.orderId}`,
       },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8_000),
     });
 
     const data = (await res.json()) as {
@@ -125,6 +132,7 @@ export class MercadoPagoService {
         Authorization: `Bearer ${accessToken}`,
       },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8_000),
     });
 
     const data = (await res.json()) as {
@@ -146,6 +154,7 @@ export class MercadoPagoService {
   async getPaymentInfo(accessToken: string, paymentId: string): Promise<MpPaymentInfo> {
     const res = await fetch(`${this.baseUrl}/v1/payments/${paymentId}`, {
       headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(8_000),
     });
     const data = (await res.json()) as {
       id: number;
@@ -163,7 +172,127 @@ export class MercadoPagoService {
       id: String(data.id),
       status: data.status,
       orderId: data.external_reference,
-      transactionAmount: (data.transaction_amount ?? 0) * 100,
+      transactionAmount: Math.round((data.transaction_amount ?? 0) * 100),
+    };
+  }
+
+  /**
+   * Reembolso integral. A chave é estável por pedido: em timeout ou queda
+   * entre gateway e banco, repetir a chamada não cria um segundo reembolso.
+   */
+  async refundPayment(
+    accessToken: string,
+    paymentId: string,
+    idempotencyKey: string,
+    expectedAmount: number,
+  ): Promise<MpRefundResult> {
+    const encodedId = encodeURIComponent(paymentId);
+    const res = await fetch(`${this.baseUrl}/v1/payments/${encodedId}/refunds`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+        'X-Idempotency-Key': idempotencyKey,
+      },
+      signal: AbortSignal.timeout(8_000),
+    });
+    const data = (await res.json()) as {
+      id?: number | string;
+      status?: string;
+      amount?: number;
+      error?: string;
+      message?: string;
+      cause?: { code?: number | string; description?: string }[];
+    };
+
+    if (!res.ok) {
+      const codes = (data.cause ?? []).map((cause) => String(cause.code));
+      const alreadyRefunded =
+        codes.includes('4296') ||
+        /already.refunded|charge-already-refunded/i.test(
+          `${data.error ?? ''} ${data.message ?? ''}`,
+        );
+      if (alreadyRefunded) {
+        return this.findConfirmedFullRefund(
+          accessToken,
+          paymentId,
+          expectedAmount,
+        );
+      }
+      throw new Error(
+        data.message ??
+          data.error ??
+          data.cause?.[0]?.description ??
+          'Mercado Pago recusou o reembolso.',
+      );
+    }
+
+    return this.assertRefundResult(data, expectedAmount);
+  }
+
+  private async findConfirmedFullRefund(
+    accessToken: string,
+    paymentId: string,
+    expectedAmount: number,
+  ): Promise<MpRefundResult> {
+    const encodedId = encodeURIComponent(paymentId);
+    const res = await fetch(`${this.baseUrl}/v1/payments/${encodedId}/refunds`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(8_000),
+    });
+    const data = (await res.json()) as
+      | {
+          id?: number | string;
+          status?: string;
+          amount?: number;
+          error?: string;
+          message?: string;
+        }[]
+      | { error?: string; message?: string };
+    if (!res.ok || !Array.isArray(data)) {
+      const error = Array.isArray(data) ? undefined : data;
+      throw new Error(
+        error?.message ??
+          error?.error ??
+          'Não foi possível confirmar o reembolso já existente.',
+      );
+    }
+
+    const approved = data.filter((refund) => refund.status === 'approved');
+    const refundedAmount = approved.reduce(
+      (sum, refund) => sum + Math.round((refund.amount ?? 0) * 100),
+      0,
+    );
+    if (refundedAmount !== expectedAmount || approved.length === 0) {
+      throw new Error('O valor reembolsado no Mercado Pago é divergente.');
+    }
+    return {
+      refundId: String(approved[approved.length - 1].id ?? ''),
+      status: 'approved',
+      amount: refundedAmount,
+    };
+  }
+
+  private assertRefundResult(
+    data: { id?: number | string; status?: string; amount?: number },
+    expectedAmount: number,
+  ): MpRefundResult {
+    const amount = Math.round((data.amount ?? 0) * 100);
+    if (data.status !== 'approved') {
+      throw new Error(
+        `Reembolso ainda não foi aprovado (status: ${data.status ?? 'desconhecido'}).`,
+      );
+    }
+    if (amount !== expectedAmount) {
+      throw new Error('O valor reembolsado no Mercado Pago é divergente.');
+    }
+    if (data.id == null) {
+      throw new Error('Mercado Pago não retornou o ID do reembolso.');
+    }
+    return {
+      refundId: String(data.id),
+      status: data.status,
+      amount,
     };
   }
 }

@@ -89,6 +89,19 @@ export interface PlatformTenant {
   stats: { products: number; orders: number; admins: number }
 }
 
+export interface PaginatedPlatformTenants {
+  tenants: PlatformTenant[]
+  total: number
+  page: number
+  limit: number
+  pages: number
+  summary: {
+    tenants: number
+    proTenants: number
+    orders: number
+  }
+}
+
 export interface PlatformTenantUser {
   id: string
   name: string
@@ -175,8 +188,11 @@ export class ApiTenantRepository {
 
   // ——— Plataforma (superadmin) ———
 
-  listAllTenants(): Promise<PlatformTenant[]> {
-    return apiFetch<PlatformTenant[]>('/tenants', { auth: 'admin' })
+  listTenantsPaginated(page = 1, limit = 20): Promise<PaginatedPlatformTenants> {
+    return apiFetch<PaginatedPlatformTenants>('/tenants', {
+      auth: 'admin',
+      query: { page, limit },
+    })
   }
 
   updateTenant(id: string, patch: PlatformTenantPatch): Promise<PlatformTenant> {

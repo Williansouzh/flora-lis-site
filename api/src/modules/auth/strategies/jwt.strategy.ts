@@ -29,12 +29,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     const requestTenantId = currentTenantId();
     // Token sem tenantId (legado, pré-SaaS) também é rejeitado: aceitar
     // significaria uma sessão válida em QUALQUER loja.
-    if (
-      payload.role !== 'superadmin' &&
-      requestTenantId &&
-      payload.tenantId !== requestTenantId
-    ) {
-      throw new UnauthorizedException('Sessão não pertence a esta loja.');
+    if (payload.role !== 'superadmin') {
+      if (!requestTenantId) {
+        throw new UnauthorizedException(
+          'Não foi possível resolver a loja desta sessão.',
+        );
+      }
+      if (!payload.tenantId || payload.tenantId !== requestTenantId) {
+        throw new UnauthorizedException('Sessão não pertence a esta loja.');
+      }
     }
 
     return {

@@ -17,8 +17,8 @@ const STATUS_LABELS: Record<string, string> = {
 
 /**
  * Orquestra o envio de notificações de pedido para todos os canais
- * registrados. É best-effort: uma falha de canal nunca quebra o fluxo de
- * negócio (criar pedido / mudar status).
+ * registrados. Erros são propagados ao worker da outbox, que persiste o
+ * backoff e tenta novamente sem afetar o fluxo de negócio original.
  */
 @Injectable()
 export class NotificationsService {
@@ -29,8 +29,8 @@ export class NotificationsService {
     private readonly channels: NotificationChannel[],
   ) {}
 
-  orderCreated(order: OrderDocument): void {
-    void this.dispatch({
+  orderCreated(order: OrderDocument): Promise<void> {
+    return this.dispatch({
       type: 'order.created',
       title: 'Novo pedido recebido',
       message: `${order.customerName} — ${formatBRL(order.total)} em ${order.items.length} item(ns)`,
@@ -38,26 +38,33 @@ export class NotificationsService {
     });
   }
 
-  orderStatusChanged(order: OrderDocument): void {
-    void this.dispatch({
+  orderStatusChanged(
+    order: OrderDocument,
+    status = order.status,
+  ): Promise<void> {
+    return this.dispatch({
       type: 'order.status_changed',
       title: 'Status do pedido atualizado',
-      message: `${order.customerName} → ${STATUS_LABELS[order.status] ?? order.status}`,
+      message: `${order.customerName} → ${STATUS_LABELS[status] ?? status}`,
       orderId: order.id,
     });
   }
 
   private async dispatch(event: NotificationEvent): Promise<void> {
-    await Promise.all(
-      this.channels.map((channel) =>
-        channel.send(event).catch((err) =>
-          this.logger.error(
-            `Canal "${channel.name}" falhou ao notificar`,
-            err as Error,
-          ),
-        ),
-      ),
+    const results = await Promise.allSettled(
+      this.channels.map((channel) => channel.send(event)),
     );
+    const failures = results.flatMap((result, index) => {
+      if (result.status === 'fulfilled') return [];
+      this.logger.error(
+        `Canal "${this.channels[index].name}" falhou ao notificar`,
+        result.reason as Error,
+      );
+      return [result.reason];
+    });
+    if (failures.length > 0) {
+      throw new Error(`${failures.length} canal(is) de notificação falharam.`);
+    }
   }
 }
 

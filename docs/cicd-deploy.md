@@ -181,12 +181,16 @@ sudo certbot --nginx -d floraelis.com.br -d www.floraelis.com.br
 
 ## 6. Rollback
 
-Para voltar para uma versão anterior, edite `.image-tags` no EC2 com o SHA desejado e rode:
+O deploy copia as tags vigentes para `.image-tags.previous` antes de trocar os
+containers. Depois valida readiness, `nginx -t` e o SHA de API e web; se algum
+deles falhar, restaura automaticamente as imagens e a configuração nginx
+anteriores.
+
+Para forçar manualmente o mesmo rollback:
 
 ```bash
 cd /opt/flora-lis
-# Edite .image-tags com a tag do commit anterior
-nano .image-tags
+cp .image-tags.previous .image-tags
 
 docker compose -f docker-compose.prod.yml \
   --env-file .env --env-file .image-tags \

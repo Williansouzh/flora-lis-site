@@ -25,6 +25,7 @@ export class EventsService {
   async findAllPaginated(
     page = 1,
     limit = 20,
+    onlyActive = false,
   ): Promise<{
     events: EventDocument[];
     total: number;
@@ -32,7 +33,11 @@ export class EventsService {
     limit: number;
     pages: number;
   }> {
-    const { items, total } = await this.repo.findAllPaginated(page, limit);
+    const { items, total } = await this.repo.findAllPaginated(
+      page,
+      limit,
+      onlyActive,
+    );
     return { events: items, total, page, limit, pages: Math.ceil(total / limit) };
   }
 
@@ -106,8 +111,25 @@ export class EventsService {
     }
   }
 
-  listRegistrations(id: string): Promise<RegistrationDocument[]> {
-    return this.repo.listRegistrations(id);
+  async listRegistrations(
+    id: string,
+    page = 1,
+    limit = 20,
+  ): Promise<{
+    registrations: RegistrationDocument[];
+    total: number;
+    page: number;
+    limit: number;
+    pages: number;
+  }> {
+    const { items, total } = await this.repo.listRegistrations(id, page, limit);
+    return {
+      registrations: items,
+      total,
+      page,
+      limit,
+      pages: Math.ceil(total / limit),
+    };
   }
 
   private async assertSlugAvailable(slug: string): Promise<void> {

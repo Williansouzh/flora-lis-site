@@ -9,8 +9,18 @@ import { PickupPointsModule } from '../pickup-points/pickup-points.module';
 import { SettingsModule } from '../settings/settings.module';
 import { CouponsModule } from '../coupons/coupons.module';
 import { DeliveryZonesModule } from '../delivery-zones/delivery-zones.module';
-import { MercadoPagoService } from '../payments/mercadopago.service';
 import { PaymentsController } from '../payments/payments.controller';
+import { PaymentWebhookService } from '../payments/payment-webhook.service';
+import {
+  PaymentWebhookEvent,
+  PaymentWebhookEventSchema,
+} from '../payments/schemas/payment-webhook-event.schema';
+import { OutboxRepository } from '../outbox/outbox.repository';
+import { OutboxWorkerService } from '../outbox/outbox-worker.service';
+import {
+  OutboxEvent,
+  OutboxEventSchema,
+} from '../outbox/schemas/outbox-event.schema';
 import { Order, OrderSchema } from './schemas/order.schema';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
@@ -18,7 +28,14 @@ import { OrdersRepository } from './orders.repository';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: Order.name, schema: OrderSchema }]),
+    MongooseModule.forFeature([
+      { name: Order.name, schema: OrderSchema },
+      {
+        name: PaymentWebhookEvent.name,
+        schema: PaymentWebhookEventSchema,
+      },
+      { name: OutboxEvent.name, schema: OutboxEventSchema },
+    ]),
     ProductsModule,
     StockModule,
     PaymentsModule,
@@ -29,7 +46,14 @@ import { OrdersRepository } from './orders.repository';
     DeliveryZonesModule,
   ],
   controllers: [OrdersController, PaymentsController],
-  providers: [OrdersService, OrdersRepository, MercadoPagoService, TransactionRunner],
+  providers: [
+    OrdersService,
+    OrdersRepository,
+    OutboxRepository,
+    OutboxWorkerService,
+    PaymentWebhookService,
+    TransactionRunner,
+  ],
   exports: [OrdersService],
 })
 export class OrdersModule {}

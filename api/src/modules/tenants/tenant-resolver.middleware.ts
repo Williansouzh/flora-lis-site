@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable, NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
+import type { ObservedRequest } from 'src/common/middleware/request-context.middleware';
 import { runWithTenant, tenantStoreOf } from 'src/common/tenant-context';
 import { TenantsService } from './tenants.service';
 
@@ -16,12 +17,19 @@ import { TenantsService } from './tenants.service';
 export class TenantResolverMiddleware implements NestMiddleware {
   constructor(private readonly tenants: TenantsService) {}
 
-  async use(req: Request, _res: Response, next: NextFunction): Promise<void> {
+  async use(
+    req: Request & ObservedRequest,
+    _res: Response,
+    next: NextFunction,
+  ): Promise<void> {
     const host =
       (req.headers['x-tenant-host'] as string | undefined) ?? req.headers.host ?? '';
 
     const tenant = await this.tenants.resolveByHost(host);
     if (!tenant) return next();
+
+    req.tenantSlug = tenant.slug;
+    req.tenantPlan = tenant.effectivePlan;
 
     if (tenant.status === 'suspended') {
       throw new ForbiddenException('Esta loja está temporariamente suspensa.');

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { PlatformFooter } from '@/components/platform/platform-footer'
 import { PlatformHeader } from '@/components/platform/platform-header'
+import { CookieConsent } from '@/components/site/cookie-consent'
 import { PLATFORM_BASE } from '@/lib/platform-host'
 
 /**
@@ -39,6 +40,7 @@ export default function PlatformLayout({ children }: { children: ReactNode }) {
         {children}
       </main>
       <PlatformFooter />
+      <CookieConsent />
     </div>
   )
 }

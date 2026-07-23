@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import * as Sentry from '@sentry/node';
 import { Request, Response } from 'express';
+import { currentRequestId } from '../request-context';
 import { currentTenant } from '../tenant-context';
 
 /**
@@ -50,14 +51,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
 
     if (status >= 500) {
-      this.logger.error(`${request.method} ${request.url} → ${status}`);
       this.reportToSentry(exception, request);
     }
 
+    const requestId = currentRequestId();
     response.status(status).json({
       statusCode: status,
       error: message,
       message,
+      ...(requestId ? { requestId } : {}),
       ...(issues ? { issues } : {}),
     });
   }
@@ -73,6 +75,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (!process.env.SENTRY_DSN) return;
 
     const tenant = currentTenant();
+    const requestId = currentRequestId();
     Sentry.withScope((scope) => {
       if (tenant) {
         scope.setTag('tenant', tenant.slug);
@@ -88,6 +91,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
         scope.setTag('tenant', 'none');
       }
       scope.setTag('route', `${request.method} ${request.route?.path ?? request.url}`);
+      if (requestId) {
+        scope.setTag('request_id', requestId);
+        scope.setContext('request', { requestId });
+      }
       Sentry.captureException(exception);
     });
   }

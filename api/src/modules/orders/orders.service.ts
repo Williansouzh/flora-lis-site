@@ -1,14 +1,20 @@
 import { randomUUID } from 'node:crypto';
+import { Readable } from 'node:stream';
 import {
+  BadGatewayException,
   BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Types } from 'mongoose';
-import { currentTenant } from 'src/common/tenant-context';
+import {
+  currentTenant,
+  TenantContextMissingError,
+} from 'src/common/tenant-context';
 import { TransactionRunner } from 'src/common/transaction.runner';
 import type { AuthenticatedUser } from 'src/common/roles';
 import { AuditService } from '../audit/audit.service';
@@ -16,18 +22,18 @@ import { ProductsRepository } from '../products/products.repository';
 import { StockService, type SaleEntry } from '../stock/stock.service';
 import { PixService } from '../payments/pix.service';
 import { MercadoPagoService } from '../payments/mercadopago.service';
-import { MailService } from '../mail/mail.service';
 import { CouponsService } from '../coupons/coupons.service';
-import { NotificationsService } from '../notifications/notifications.service';
 import { PickupPointsService } from '../pickup-points/pickup-points.service';
 import { SettingsService } from '../settings/settings.service';
 import { DeliveryZonesService } from '../delivery-zones/delivery-zones.service';
+import { OutboxRepository } from '../outbox/outbox.repository';
 import { CreateOrderDto } from './dto/create-order.dto';
 import {
   GiftCard,
   OrderDocument,
   OrderItem,
   OrderStatus,
+  PaymentStatus,
   PickupSnapshot,
 } from './schemas/order.schema';
 import { OrdersRepository } from './orders.repository';
@@ -41,22 +47,48 @@ const STATUS_LABELS: Record<string, string> = {
   cancelado: 'Cancelado',
 };
 
+const ORDER_STATUS_RANK: Partial<Record<OrderStatus, number>> = {
+  pendente: 0,
+  confirmado: 1,
+  em_preparo: 2,
+  em_entrega: 3,
+  entregue: 4,
+};
+const REFUND_LEASE_MS = 60_000;
+const MAX_REFUND_BACKOFF_MS = 60 * 60_000;
+
+/**
+ * Fontes permitidas para uma transição. Avanços podem pular etapas (a operação
+ * real nem sempre registra cada clique), mas nunca voltam no tempo.
+ */
+function allowedSourcesFor(target: OrderStatus): OrderStatus[] {
+  if (target === 'cancelado') {
+    return ['pendente', 'confirmado', 'em_preparo', 'em_entrega'];
+  }
+  const targetRank = ORDER_STATUS_RANK[target];
+  if (targetRank == null) return [];
+  return (Object.entries(ORDER_STATUS_RANK) as [OrderStatus, number][])
+    .filter(([, rank]) => rank < targetRank)
+    .map(([status]) => status);
+}
+
 @Injectable()
 export class OrdersService {
+  private readonly logger = new Logger(OrdersService.name);
+
   constructor(
     private readonly repo: OrdersRepository,
     private readonly products: ProductsRepository,
     private readonly stock: StockService,
     private readonly pix: PixService,
     private readonly mp: MercadoPagoService,
-    private readonly mail: MailService,
     private readonly coupons: CouponsService,
-    private readonly notifications: NotificationsService,
     private readonly pickupPoints: PickupPointsService,
     private readonly settingsService: SettingsService,
     private readonly deliveryZones: DeliveryZonesService,
     private readonly tx: TransactionRunner,
     private readonly audit: AuditService,
+    private readonly outbox: OutboxRepository,
     private readonly config: ConfigService,
   ) {}
 
@@ -73,6 +105,10 @@ export class OrdersService {
   ): Promise<OrderDocument> {
     if (dto.items.length === 0) {
       throw new BadRequestException('O carrinho está vazio.');
+    }
+    if (dto.idempotencyKey) {
+      const existing = await this.repo.findByIdempotencyKey(dto.idempotencyKey);
+      if (existing) return existing;
     }
 
     // Resolve a forma de entrega ANTES de mexer no estoque (falha barata).
@@ -183,20 +219,6 @@ export class OrdersService {
     const grandTotal = Math.max(0, total + giftCardFee + deliveryFee - couponDiscount);
     const accessToken = randomUUID();
 
-    /*
-     * Cobrança Pix resolvida FORA da transação: é chamada de rede. Transação
-     * do Mongo segura locks e expira em 60s — esperar um gateway lá dentro é
-     * receita de abort sob lentidão do MP. Se o pedido falhar depois daqui, a
-     * cobrança simplesmente expira sem ser paga.
-     */
-    const { pixCode, gatewayPaymentId } = await this.resolvePixCharge({
-      settings,
-      amount: grandTotal,
-      accessToken,
-      customerName: dto.customerName,
-      customerEmail: dto.customerEmail ?? '',
-    });
-
     const saleEntries: SaleEntry[] = [];
 
     /*
@@ -205,87 +227,134 @@ export class OrdersService {
      * gravado, ou nada. Sem replica set, o TransactionRunner roda o mesmo
      * bloco sem sessão e a compensação manual (`rollbackStock`) assume.
      */
-    const order = await this.tx.run(async (session) => {
-      const debited: { id: string; quantity: number }[] = [];
-      saleEntries.length = 0;
+    let order: OrderDocument;
+    try {
+      order = await this.tx.run(async (session) => {
+        const debited: { id: string; quantity: number }[] = [];
+        saleEntries.length = 0;
 
-      try {
-        for (const { requested, product } of resolved) {
-          const updated = await this.products.decrementStock(
-            requested.productId,
-            requested.quantity,
+        try {
+          for (const { requested, product } of resolved) {
+            const updated = await this.products.decrementStock(
+              requested.productId,
+              requested.quantity,
+              session,
+            );
+            if (!updated) {
+              throw new ConflictException(
+                `Estoque insuficiente para ${product?.name ?? requested.productId}.`,
+              );
+            }
+            debited.push({ id: requested.productId, quantity: requested.quantity });
+            saleEntries.push({
+              productId: requested.productId,
+              productName: product?.name ?? requested.productId,
+              quantity: requested.quantity,
+              resultingStock: updated.stock,
+            });
+          }
+
+          const created = await this.repo.create(
+            {
+              idempotencyKey: dto.idempotencyKey ?? null,
+              items,
+              subtotal,
+              discount: subtotal - total + couponDiscount,
+              giftCardFee,
+              deliveryFee,
+              total: grandTotal,
+              customerName: dto.customerName,
+              customerPhone: dto.customerPhone,
+              customerEmail: dto.customerEmail ?? null,
+              deliveryMethod,
+              address,
+              pickupPoint,
+              giftCard,
+              deliveryDate: dto.deliveryDate?.trim() ? dto.deliveryDate : null,
+              deliveryTimeWindow: dto.deliveryTimeWindow ?? null,
+              paymentMethod: 'pix',
+              paymentStatus: 'pending',
+              status: 'pendente',
+              accessToken,
+              // O pedido precisa existir ANTES da chamada externa. Um webhook
+              // muito rápido já consegue encontrá-lo por accessToken.
+              pixCode: '',
+              gatewayPaymentId: null,
+              customerId: customerId ? new Types.ObjectId(customerId) : null,
+            },
             session,
           );
-          if (!updated) {
-            throw new ConflictException(
-              `Estoque insuficiente para ${product?.name ?? requested.productId}.`,
-            );
+
+          // Dentro da transação: o uso do cupom não pode "vazar" se o pedido
+          // não for gravado (era `void`, e um erro aqui passava despercebido).
+          if (couponId) {
+            const claimed = await this.coupons.claimUsage(couponId, session);
+            if (!claimed) {
+              throw new ConflictException(
+                'O cupom se esgotou enquanto o pedido era finalizado.',
+              );
+            }
           }
-          debited.push({ id: requested.productId, quantity: requested.quantity });
-          saleEntries.push({
-            productId: requested.productId,
-            productName: product?.name ?? requested.productId,
-            quantity: requested.quantity,
-            resultingStock: updated.stock,
-          });
+
+          await this.outbox.enqueue(
+            {
+              type: 'order.created',
+              aggregateId: created.id,
+              deduplicationKey: `order.created:${created.id}`,
+              payload: {
+                saleEntries: saleEntries.map((entry) => ({ ...entry })),
+              },
+            },
+            session,
+          );
+
+          return created;
+        } catch (err) {
+          // Com sessão, o abort da transação já desfaz os débitos.
+          if (!session) await this.rollbackStock(debited);
+          throw err;
         }
-
-        const created = await this.repo.create(
-          {
-            items,
-            subtotal,
-            discount: subtotal - total + couponDiscount,
-            giftCardFee,
-            deliveryFee,
-            total: grandTotal,
-            customerName: dto.customerName,
-            customerPhone: dto.customerPhone,
-            customerEmail: dto.customerEmail ?? null,
-            deliveryMethod,
-            address,
-            pickupPoint,
-            giftCard,
-            deliveryDate: dto.deliveryDate?.trim() ? dto.deliveryDate : null,
-            deliveryTimeWindow: dto.deliveryTimeWindow ?? null,
-            paymentMethod: 'pix',
-            status: 'pendente',
-            accessToken,
-            pixCode,
-            gatewayPaymentId,
-            customerId: customerId ? new Types.ObjectId(customerId) : null,
-          },
-          session,
-        );
-
-        // Dentro da transação: o uso do cupom não pode "vazar" se o pedido
-        // não for gravado (era `void`, e um erro aqui passava despercebido).
-        if (couponId) await this.coupons.incrementUsage(couponId, session);
-
-        return created;
-      } catch (err) {
-        // Com sessão, o abort da transação já desfaz os débitos.
-        if (!session) await this.rollbackStock(debited);
-        throw err;
-      }
-    });
-
-    // ── Efeitos colaterais: só DEPOIS do commit ──────────────────────────────
-    // Ledger de estoque e e-mails não podem participar da transação (o ledger
-    // faz leituras em lote e é best-effort; e-mail não tem rollback).
-    await this.stock.recordSales(order.id, saleEntries);
-    this.notifications.orderCreated(order);
-    if (order.customerEmail) {
-      const frontendUrl = this.config.get<string>('frontendUrl') ?? '';
-      void this.mail.sendOrderConfirmation(order.customerEmail, {
-        customerName: order.customerName,
-        orderId: order.id,
-        total: order.total,
-        items: order.items.map(i => ({ name: i.name, quantity: i.quantity, unitPrice: i.unitPrice })),
-        accessToken: order.accessToken,
-        frontendUrl,
       });
+    } catch (err) {
+      /*
+       * Duas instâncias podem não enxergar a chave no primeiro read e disputar
+       * o índice único. A perdedora devolve o agregado vencedor, em vez de
+       * transformar um retry seguro em erro/segundo pedido.
+       */
+      const raced = dto.idempotencyKey
+        ? await this.repo.findByIdempotencyKey(dto.idempotencyKey)
+        : null;
+      if (raced) return raced;
+      throw err;
     }
-    return order;
+
+    /*
+     * A rede fica FORA da transação, mas agora o pedido já está durável. Se o
+     * gateway responder e o processo cair logo depois, o webhook encontra o
+     * pedido pelo accessToken; não existe mais cobrança órfã sem agregado.
+     */
+    const { pixCode, gatewayPaymentId } = await this.resolvePixCharge({
+      settings,
+      amount: grandTotal,
+      accessToken,
+      customerName: dto.customerName,
+      customerEmail: dto.customerEmail ?? '',
+    });
+    const chargedOrder =
+      (await this.repo.updatePaymentDetails(
+        order.id,
+        pixCode,
+        gatewayPaymentId,
+      )) ?? order;
+    if (chargedOrder === order && (pixCode || gatewayPaymentId)) {
+      // Não devolve 500: o pedido/estoque já foram confirmados. O webhook
+      // ainda pode reconciliar o gateway, e o erro fica visível na operação.
+      this.logger.error(
+        `Pedido ${order.id}: não foi possível persistir os dados de pagamento.`,
+      );
+    }
+
+    return chargedOrder;
   }
 
   /**
@@ -374,6 +443,31 @@ export class OrdersService {
     return this.repo.findByCustomer(customerId);
   }
 
+  async findByCustomerPaginated(
+    customerId: string,
+    page = 1,
+    limit = 20,
+  ): Promise<{
+    orders: OrderDocument[];
+    total: number;
+    page: number;
+    limit: number;
+    pages: number;
+  }> {
+    const { items, total } = await this.repo.findByCustomerPaginated(
+      customerId,
+      page,
+      limit,
+    );
+    return {
+      orders: items,
+      total,
+      page,
+      limit,
+      pages: Math.ceil(total / limit),
+    };
+  }
+
   /**
    * Leitura pública da página de sucesso: exige o `accessToken` do pedido —
    * o id sozinho não basta, evitando enumeração e vazamento de PII.
@@ -408,41 +502,193 @@ export class OrdersService {
     actor?: AuthenticatedUser,
     ip?: string,
   ): Promise<OrderDocument> {
-    // O estado ANTERIOR decide se o estoque volta: só devolvemos na transição
-    // para "cancelado", e uma única vez (recancelar não pode inflar o estoque).
-    const before = await this.safeFindById(id);
-    const updated = await this.repo.updateStatus(id, status);
-    if (!updated) throw new NotFoundException('Pedido não encontrado.');
-
-    if (status === 'cancelado' && before && before.status !== 'cancelado') {
-      await this.restoreStock(updated);
+    let hasConfirmedRefund = false;
+    if (status === 'cancelado') {
+      const current = await this.safeFindById(id);
+      if (!current) throw new NotFoundException('Pedido não encontrado.');
+      if (current.status === 'entregue') {
+        throw new ConflictException(
+          'Pedido entregue não pode ser cancelado automaticamente.',
+        );
+      }
+      if ((current.paymentStatus ?? 'pending') === 'approved') {
+        hasConfirmedRefund = await this.ensureFullRefund(current, actor, ip);
+      }
     }
+
+    let transition;
+    try {
+      transition = await this.transitionOrderStatus(id, status);
+    } catch (err) {
+      if (status === 'cancelado' && hasConfirmedRefund) {
+        await this.repo.markPaymentReconciliationIssue(
+          id,
+          'refund_completed_order_not_cancelled',
+        );
+        this.logger.error(
+          `Pedido ${id}: reembolso concluído, mas o cancelamento local falhou.`,
+        );
+      }
+      throw err;
+    }
+    if (!transition.changed) return transition.order;
 
     await this.audit.record({
       action: 'order.status_changed',
       actor,
       ip,
       entity: 'order',
-      entityId: updated.id as string,
+      entityId: transition.order.id as string,
       changedFields: ['status'],
-      summary: `Pedido de ${updated.customerName}: ${
-        STATUS_LABELS[before?.status ?? ''] ?? before?.status ?? '—'
+      summary: `Pedido de ${transition.order.customerName}: ${
+        STATUS_LABELS[transition.beforeStatus] ?? transition.beforeStatus
       } → ${STATUS_LABELS[status] ?? status}`,
     });
 
-    this.notifications.orderStatusChanged(updated);
-    if (updated.customerEmail && status !== 'pendente') {
-      const frontendUrl = this.config.get<string>('frontendUrl') ?? '';
-      void this.mail.sendOrderStatusChanged(updated.customerEmail, {
-        customerName: updated.customerName,
-        orderId: updated.id,
-        status,
-        statusLabel: STATUS_LABELS[status] ?? status,
-        accessToken: updated.accessToken,
-        frontendUrl,
-      });
+    return transition.order;
+  }
+
+  /**
+   * Saga de reembolso: reserva no Mongo, chama o gateway fora de transação e
+   * persiste o resultado. O cancelamento/estoque só ocorre depois desta etapa.
+   */
+  private async ensureFullRefund(
+    order: OrderDocument,
+    actor?: AuthenticatedUser,
+    ip?: string,
+  ): Promise<boolean> {
+    if (order.refundStatus === 'refunded') return true;
+
+    const unavailableReason = !order.gatewayPaymentId
+      ? 'Pagamento aprovado sem identificador do gateway.'
+      : null;
+    if (unavailableReason) {
+      await this.repo.markRefundUnavailable(order.id, unavailableReason);
+      await this.recordRefundAudit(
+        order,
+        'order.refund_failed',
+        unavailableReason,
+        actor,
+        ip,
+      );
+      throw new ConflictException(
+        `${unavailableReason} O pedido não foi cancelado.`,
+      );
     }
-    return updated;
+
+    const claimed = await this.repo.claimRefund(
+      order.id,
+      new Date(Date.now() + REFUND_LEASE_MS),
+    );
+    if (!claimed) {
+      const current = await this.repo.findById(order.id);
+      if (!current) throw new NotFoundException('Pedido não encontrado.');
+      if (current.refundStatus === 'refunded') return true;
+      if (current.refundStatus === 'processing') {
+        throw new ConflictException(
+          'O reembolso deste pedido já está em processamento.',
+        );
+      }
+      throw new ConflictException(
+        'Não foi possível reservar o reembolso. Atualize o pedido e tente novamente.',
+      );
+    }
+
+    try {
+      const token = await this.settingsService.getMercadoPagoAccessToken();
+      if (!token) {
+        throw new Error('Token do Mercado Pago não está configurado.');
+      }
+
+      const refund = await this.mp.refundPayment(
+        token,
+        claimed.gatewayPaymentId!,
+        `refund-${claimed.id}`,
+        claimed.total,
+      );
+      const completed = await this.repo.completeRefund(
+        claimed.id,
+        refund.refundId,
+      );
+      if (!completed) {
+        const current = await this.repo.findById(claimed.id);
+        if (current?.refundStatus === 'refunded') return true;
+        throw new Error(
+          'Reembolso confirmado no gateway, mas não persistido localmente.',
+        );
+      }
+
+      await this.recordRefundAudit(
+        completed,
+        'order.refund_succeeded',
+        `Reembolso integral confirmado no Mercado Pago (${refund.refundId}).`,
+        actor,
+        ip,
+      );
+      return true;
+    } catch (err) {
+      const message = this.safeRefundError(err);
+      const delay = Math.min(
+        30_000 * 2 ** Math.max(0, claimed.refundAttempts - 1),
+        MAX_REFUND_BACKOFF_MS,
+      );
+      await this.repo.failRefund(
+        claimed.id,
+        message,
+        new Date(Date.now() + delay),
+      );
+      await this.recordRefundAudit(
+        claimed,
+        'order.refund_failed',
+        message,
+        actor,
+        ip,
+      );
+      throw new BadGatewayException(
+        `Reembolso não confirmado. O pedido não foi cancelado: ${message}`,
+      );
+    }
+  }
+
+  private recordRefundAudit(
+    order: OrderDocument,
+    action: 'order.refund_succeeded' | 'order.refund_failed',
+    summary: string,
+    actor?: AuthenticatedUser,
+    ip?: string,
+  ): Promise<void> {
+    return this.audit.record({
+      action,
+      actor,
+      ip,
+      entity: 'order',
+      entityId: order.id as string,
+      changedFields: ['refundStatus'],
+      summary: `Pedido de ${order.customerName}: ${summary}`,
+    });
+  }
+
+  private safeRefundError(err: unknown): string {
+    const message =
+      err instanceof Error ? err.message : 'Erro desconhecido no reembolso.';
+    return message.replace(/Bearer\s+\S+/gi, 'Bearer [redacted]').slice(0, 500);
+  }
+
+  /**
+   * Retoma timeouts, leases abandonados e o raro caso em que o gateway
+   * confirmou antes de o cancelamento local ser concluído.
+   */
+  async recoverRefundCancellations(limit = 25): Promise<void> {
+    const due = await this.repo.findRefundsDueForRecovery(limit);
+    for (const order of due) {
+      try {
+        await this.updateStatus(order.id, 'cancelado');
+      } catch (err) {
+        this.logger.warn(
+          `Recuperação do reembolso do pedido ${order.id}: ${this.safeRefundError(err)}`,
+        );
+      }
+    }
   }
 
   /**
@@ -452,28 +698,130 @@ export class OrdersService {
    */
   async updateStatusByGatewayReference(
     externalReference: string,
-    status: OrderStatus,
+    paymentStatus: Exclude<PaymentStatus, 'pending'>,
     gatewayPaymentId: string,
+    transactionAmount: number,
   ): Promise<void> {
-    const order = await this.repo.findByAccessToken(externalReference);
-    if (!order) return;
-    if (order.status === status) return;
-    await this.repo.updateGatewayPaymentId(order.id, gatewayPaymentId);
-    await this.updateStatus(order.id, status);
+    let changedOrder: OrderDocument | null = null;
+
+    await this.tx.run(async (session) => {
+      const order = await this.repo.findByAccessToken(externalReference, session);
+      if (!order) return;
+
+      if (Math.round(transactionAmount) !== order.total) {
+        throw new ConflictException(
+          `Pagamento ${gatewayPaymentId} tem valor divergente do pedido.`,
+        );
+      }
+
+      const currentPaymentStatus = order.paymentStatus ?? 'pending';
+      if (currentPaymentStatus === paymentStatus) return;
+      if (currentPaymentStatus !== 'pending') {
+        throw new ConflictException(
+          `Pagamento já está em estado terminal: ${currentPaymentStatus}.`,
+        );
+      }
+
+      const paymentChanged = await this.repo.transitionPaymentStatus(
+        order.id,
+        ['pending'],
+        paymentStatus,
+        gatewayPaymentId,
+        session,
+      );
+      if (!paymentChanged) return;
+
+      const targetStatus: OrderStatus =
+        paymentStatus === 'approved' ? 'confirmado' : 'cancelado';
+      const before = await this.repo.transitionStatus(
+        order.id,
+        ['pendente'],
+        targetStatus,
+        session,
+      );
+
+      // O pagamento pode chegar quando um operador já avançou/cancelou o
+      // pedido. O estado financeiro é preservado para reconciliação, mas o
+      // webhook não sobrescreve a operação humana.
+      if (!before) {
+        const current = await this.repo.findById(order.id, session);
+        if (
+          current?.status === 'cancelado' &&
+          paymentStatus === 'approved'
+        ) {
+          await this.repo.markPaymentReconciliationIssue(
+            order.id,
+            'approved_after_order_cancelled',
+            session,
+          );
+          this.logger.error(
+            `Pedido ${order.id}: pagamento aprovado depois do cancelamento; reembolso/reconciliação obrigatória.`,
+          );
+        } else if (
+          current &&
+          current.status !== 'cancelado' &&
+          paymentStatus !== 'approved'
+        ) {
+          await this.repo.markPaymentReconciliationIssue(
+            order.id,
+            'payment_failed_after_fulfillment_started',
+            session,
+          );
+          this.logger.error(
+            `Pedido ${order.id}: pagamento falhou após o fulfillment avançar; reconciliação obrigatória.`,
+          );
+        }
+        return;
+      }
+
+      if (targetStatus === 'cancelado') {
+        await this.stock.reverseSale(
+          before.id,
+          before.items.map((item) => ({
+            productId: item.productId,
+            productName: item.name,
+            quantity: item.quantity,
+          })),
+          session,
+        );
+      }
+      changedOrder = await this.repo.findById(order.id, session);
+      if (changedOrder) {
+        await this.outbox.enqueue(
+          {
+            type: 'order.status_changed',
+            aggregateId: changedOrder.id,
+            deduplicationKey: `order.status:${changedOrder.id}:${targetStatus}`,
+            payload: { status: targetStatus },
+          },
+          session,
+        );
+      }
+    });
   }
 
-  async exportCsv(): Promise<string> {
-    const orders = await this.repo.findAll();
+  /**
+   * CSV incremental: o cursor do Mongo e o Readable respeitam backpressure,
+   * então o heap não cresce proporcionalmente ao histórico da loja.
+   */
+  exportCsvStream(): Readable {
+    const tenant = currentTenant();
+    if (!tenant) throw new TenantContextMissingError('orders CSV export');
+    return Readable.from(this.csvChunks(tenant.tenantId));
+  }
+
+  private async *csvChunks(tenantId: string): AsyncGenerator<string> {
     const header = [
       'ID', 'Data', 'Cliente', 'Email', 'Telefone',
       'Método', 'Status', 'Subtotal (R$)', 'Desconto (R$)',
       'Frete (R$)', 'Cartão (R$)', 'Total (R$)', 'Produtos',
     ].join(';');
+    yield `\uFEFF${header}\n`;
 
-    const rows = orders.map((o) => {
+    for await (const o of this.repo.streamForExport(tenantId)) {
       const fmt = (v: number) => (v / 100).toFixed(2).replace('.', ',');
       const products = o.items.map(i => `${i.name} x${i.quantity}`).join(' | ');
-      return [
+      const row = [
         o.id,
         new Date(o.createdAt).toLocaleString('pt-BR'),
         o.customerName,
@@ -487,10 +835,18 @@ export class OrdersService {
         fmt(o.giftCardFee),
         fmt(o.total),
         products,
-      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';');
-    });
+      ]
+        .map((value) => this.csvCell(value))
+        .join(';');
+      yield `${row}\n`;
+    }
+  }
 
-    return [header, ...rows].join('\n');
+  /** Também neutraliza fórmulas ao abrir o arquivo em Excel/LibreOffice. */
+  private csvCell(value: unknown): string {
+    let text = String(value ?? '');
+    if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+    return `"${text.replace(/"/g, '""')}"`;
   }
 
   /**
@@ -534,23 +890,6 @@ export class OrdersService {
     };
   }
 
-  /**
-   * Devolve ao catálogo os itens de um pedido cancelado. Sem isto, cancelar um
-   * pedido deixava o estoque debitado para sempre — a loja "perdia" produtos a
-   * cada cancelamento e passava a recusar vendas de itens que tinha em mãos.
-   * Best-effort: uma falha aqui não desfaz o cancelamento (já comunicado ao
-   * cliente), mas fica registrada para conferência manual.
-   */
-  private async restoreStock(order: OrderDocument): Promise<void> {
-    await Promise.all(
-      order.items.map((item) =>
-        this.products
-          .decrementStock(item.productId, -item.quantity)
-          .catch(() => null),
-      ),
-    );
-  }
-
   private async rollbackStock(
     debited: { id: string; quantity: number }[],
   ): Promise<void> {
@@ -563,4 +902,78 @@ export class OrdersService {
     if (!Types.ObjectId.isValid(id)) return null;
     return this.repo.findById(id);
   }
+
+  /**
+   * Compara-e-troca status e estorna estoque dentro da mesma transação.
+   * Repetir exatamente a mesma operação é idempotente; tentar voltar o fluxo
+   * ou cancelar um pedido entregue devolve 409.
+   */
+  private async transitionOrderStatus(
+    id: string,
+    status: OrderStatus,
+  ): Promise<{
+    order: OrderDocument;
+    beforeStatus: OrderStatus;
+    changed: boolean;
+  }> {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException('Pedido não encontrado.');
+    }
+
+    return this.tx.run(async (session) => {
+      const before = await this.repo.transitionStatus(
+        id,
+        allowedSourcesFor(status),
+        status,
+        session,
+      );
+
+      if (!before) {
+        const current = await this.repo.findById(id, session);
+        if (!current) throw new NotFoundException('Pedido não encontrado.');
+        if (current.status === status) {
+          return {
+            order: current,
+            beforeStatus: current.status,
+            changed: false,
+          };
+        }
+        throw new ConflictException(
+          `Transição de ${STATUS_LABELS[current.status] ?? current.status} para ${
+            STATUS_LABELS[status] ?? status
+          } não é permitida.`,
+        );
+      }
+
+      if (status === 'cancelado') {
+        await this.stock.reverseSale(
+          before.id,
+          before.items.map((item) => ({
+            productId: item.productId,
+            productName: item.name,
+            quantity: item.quantity,
+          })),
+          session,
+        );
+      }
+
+      const updated = await this.repo.findById(id, session);
+      if (!updated) throw new NotFoundException('Pedido não encontrado.');
+      await this.outbox.enqueue(
+        {
+          type: 'order.status_changed',
+          aggregateId: updated.id,
+          deduplicationKey: `order.status:${updated.id}:${status}`,
+          payload: { status },
+        },
+        session,
+      );
+      return {
+        order: updated,
+        beforeStatus: before.status,
+        changed: true,
+      };
+    });
+  }
+
 }

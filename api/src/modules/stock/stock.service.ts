@@ -4,7 +4,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Types } from 'mongoose';
+import { ClientSession, Types } from 'mongoose';
 import { ProductsRepository } from '../products/products.repository';
 import { ProductDocument } from '../products/schemas/product.schema';
 import { StockMovementDocument } from './schemas/stock-movement.schema';
@@ -18,6 +18,13 @@ export interface SaleEntry {
   productName: string
   quantity: number
   resultingStock: number
+}
+
+/** Item de pedido necessário para devolver estoque no cancelamento. */
+export interface SaleReversalEntry {
+  productId: string
+  productName: string
+  quantity: number
 }
 
 /** Parâmetros opcionais de um lote criado na reposição. */
@@ -159,26 +166,68 @@ export class StockService {
    * (best-effort: o estoque já foi debitado atomicamente no fluxo de pedido;
    * aqui só auditamos e mantemos os lotes em dia).
    */
-  async recordSales(orderId: string, entries: SaleEntry[]): Promise<void> {
+  async recordSales(
+    orderId: string,
+    entries: SaleEntry[],
+    session?: ClientSession,
+  ): Promise<void> {
     if (entries.length === 0) return;
-    try {
-      await this.movements.createMany(
-        entries.map((e) => ({
-          productId: new Types.ObjectId(e.productId),
-          productName: e.productName,
-          type: 'venda' as const,
-          delta: -e.quantity,
-          resultingStock: e.resultingStock,
-          by: 'sistema',
-          orderId: new Types.ObjectId(orderId),
-        })),
+    await this.movements.createMany(
+      entries.map((e, index) => ({
+        productId: new Types.ObjectId(e.productId),
+        productName: e.productName,
+        type: 'venda' as const,
+        delta: -e.quantity,
+        resultingStock: e.resultingStock,
+        by: 'sistema',
+        orderId: new Types.ObjectId(orderId),
+        sourceKey: `order:${orderId}:sale:${index}`,
+      })),
+      session,
+    );
+    for (const e of entries) {
+      await this.consumeFEFO(e.productId, e.quantity, session, true);
+    }
+  }
+
+  /**
+   * Devolve o estoque de um pedido e grava o estorno no MESMO commit da
+   * transição para cancelado. Assim duas requisições concorrentes não
+   * conseguem devolver as mesmas unidades duas vezes.
+   *
+   * O movimento usa `ajuste` positivo para manter compatibilidade com os
+   * relatórios existentes; `note` e `orderId` preservam a causa auditável.
+   */
+  async reverseSale(
+    orderId: string,
+    entries: SaleReversalEntry[],
+    session?: ClientSession,
+  ): Promise<void> {
+    const movements = [];
+    for (const entry of entries) {
+      const product = await this.products.incrementStock(
+        entry.productId,
+        entry.quantity,
+        session,
       );
-      for (const e of entries) {
-        await this.consumeFEFO(e.productId, e.quantity);
+      if (!product) {
+        throw new NotFoundException(
+          `Produto do pedido não encontrado para estorno: ${entry.productName}.`,
+        );
       }
-    } catch (err) {
-      // Não falha o pedido por causa do log de auditoria.
-      this.logger.error('Falha ao registrar movimentos de venda', err as Error);
+      movements.push({
+        productId: new Types.ObjectId(entry.productId),
+        productName: entry.productName,
+        type: 'ajuste' as const,
+        delta: entry.quantity,
+        resultingStock: product.stock,
+        note: `Estorno do pedido ${orderId}`,
+        by: 'sistema',
+        orderId: new Types.ObjectId(orderId),
+      });
+    }
+    if (movements.length > 0) {
+      await this.movements.createMany(movements, session);
     }
   }
 
@@ -187,18 +236,24 @@ export class StockService {
    * lotes não cobrirem o total (ex.: estoque inicial sem lote), apenas registra
    * o que conseguiu — `Product.stock` continua sendo a verdade da disponibilidade.
    */
-  private async consumeFEFO(productId: string, quantity: number): Promise<void> {
+  private async consumeFEFO(
+    productId: string,
+    quantity: number,
+    session?: ClientSession,
+    throwOnFailure = false,
+  ): Promise<void> {
     try {
       let remaining = quantity;
-      const lots = await this.lots.findConsumableByProduct(productId);
+      const lots = await this.lots.findConsumableByProduct(productId, session);
       for (const lot of lots) {
         if (remaining <= 0) break;
         const take = Math.min(remaining, lot.quantity);
-        const updated = await this.lots.consume(lot.id, take);
+        const updated = await this.lots.consume(lot.id, take, session);
         if (updated) remaining -= take;
       }
     } catch (err) {
       this.logger.error('Falha ao baixar lotes FEFO', err as Error);
+      if (throwOnFailure) throw err;
     }
   }
 

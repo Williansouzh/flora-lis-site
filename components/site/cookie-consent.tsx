@@ -1,24 +1,29 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-
-const STORAGE_KEY = 'flora-lis-cookie-consent'
+import {
+  CONSENT_STORAGE_KEY,
+  getConsentSnapshot,
+  notifyConsent,
+  subscribeConsent,
+  type ConsentChoice,
+} from '@/lib/privacy-consent'
 
 export function CookieConsent() {
-  const [visible, setVisible] = useState(false)
+  const choice = useSyncExternalStore(
+    subscribeConsent,
+    getConsentSnapshot,
+    () => 'rejected',
+  )
 
-  useEffect(() => {
-    if (!localStorage.getItem(STORAGE_KEY)) setVisible(true)
-  }, [])
-
-  function accept() {
-    localStorage.setItem(STORAGE_KEY, 'accepted')
-    setVisible(false)
+  function choose(choice: ConsentChoice) {
+    localStorage.setItem(CONSENT_STORAGE_KEY, choice)
+    notifyConsent(choice)
   }
 
-  if (!visible) return null
+  if (choice !== null) return null
 
   return (
     <div
@@ -35,9 +40,18 @@ export function CookieConsent() {
           </Link>
           .
         </p>
-        <Button size="sm" onClick={accept} className="shrink-0">
-          Entendi
-        </Button>
+        <div className="flex shrink-0 gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => choose('rejected')}
+          >
+            Recusar opcionais
+          </Button>
+          <Button size="sm" onClick={() => choose('accepted')}>
+            Aceitar
+          </Button>
+        </div>
       </div>
     </div>
   )

@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { CONFIGURATION_LIST_LIMIT } from 'src/common/collection-limits';
 import { SettingsService } from '../settings/settings.service';
 import {
   DeliveryZone,
@@ -40,7 +41,11 @@ export class DeliveryZonesService {
   ) {}
 
   findAll(): Promise<DeliveryZoneDocument[]> {
-    return this.model.find().sort({ zipStart: 1 }).exec();
+    return this.model
+      .find()
+      .sort({ zipStart: 1 })
+      .limit(CONFIGURATION_LIST_LIMIT)
+      .exec();
   }
 
   async create(dto: CreateDeliveryZoneDto): Promise<DeliveryZoneDocument> {

@@ -71,7 +71,7 @@ export class MailService {
     items: { name: string; quantity: number; unitPrice: number }[];
     accessToken: string;
     frontendUrl: string;
-  }): Promise<void> {
+  }, throwOnFailure = false): Promise<void> {
     const { customerName, orderId, total, items, accessToken, frontendUrl } = orderData;
     const itemsHtml = items.map(i =>
       `<tr>
@@ -107,7 +107,7 @@ export class MailService {
         </a>
         <p style="color:#7a6a5f;font-size:12px;margin:24px 0 0">Pagamento via Pix — o código está disponível na página do pedido.</p>
       </div>
-    `);
+    `, throwOnFailure);
   }
 
   async sendOrderStatusChanged(to: string, orderData: {
@@ -117,7 +117,7 @@ export class MailService {
     statusLabel: string;
     accessToken: string;
     frontendUrl: string;
-  }): Promise<void> {
+  }, throwOnFailure = false): Promise<void> {
     const { customerName, orderId, status, statusLabel, accessToken, frontendUrl } = orderData;
     const emoji: Record<string, string> = {
       confirmado: '✅', em_preparo: '🌸', em_entrega: '🚚', entregue: '🎉', cancelado: '❌',
@@ -133,7 +133,7 @@ export class MailService {
           Ver pedido
         </a>
       </div>
-    `);
+    `, throwOnFailure);
   }
 
   async sendStockAlert(to: string, lots: { productName: string; quantity: number; expiresAt: Date }[]): Promise<void> {
@@ -260,12 +260,18 @@ export class MailService {
     `);
   }
 
-  private async send(to: string, subject: string, html: string): Promise<void> {
+  private async send(
+    to: string,
+    subject: string,
+    html: string,
+    throwOnFailure = false,
+  ): Promise<void> {
     if (!this.enabled || !this.transporter) return;
     try {
       await this.transporter.sendMail({ from: this.buildFrom(), to, subject, html });
     } catch (err) {
       this.logger.error(`Falha ao enviar email para ${to}`, err as Error);
+      if (throwOnFailure) throw err;
     }
   }
 

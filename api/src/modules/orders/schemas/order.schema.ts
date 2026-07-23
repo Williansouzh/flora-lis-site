@@ -16,6 +16,31 @@ export const ORDER_STATUSES = [
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+export const PAYMENT_STATUSES = [
+  'pending',
+  'approved',
+  'rejected',
+  'cancelled',
+] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+export const REFUND_STATUSES = [
+  'not_required',
+  'processing',
+  'refunded',
+  'failed',
+] as const;
+export type RefundStatus = (typeof REFUND_STATUSES)[number];
+
+export const PAYMENT_RECONCILIATION_ISSUES = [
+  'approved_after_order_cancelled',
+  'payment_failed_after_fulfillment_started',
+  'refund_failed',
+  'refund_completed_order_not_cancelled',
+] as const;
+export type PaymentReconciliationIssue =
+  (typeof PAYMENT_RECONCILIATION_ISSUES)[number];
+
 export const DELIVERY_METHODS = ['entrega', 'retirada'] as const;
 export type DeliveryMethod = (typeof DELIVERY_METHODS)[number];
 
@@ -112,6 +137,13 @@ const GiftCardSchema = SchemaFactory.createForClass(GiftCard);
  */
 @Schema({ timestamps: { createdAt: true, updatedAt: false }, toJSON: baseToJSON })
 export class Order {
+  /**
+   * Chave gerada pelo checkout web. Parcial/nullable para compatibilidade com
+   * integrações antigas; quando presente é única dentro da loja.
+   */
+  @Prop({ type: String, default: null })
+  idempotencyKey: string | null;
+
   @Prop({ type: [OrderItemSchema], required: true })
   items: OrderItem[];
 
@@ -166,9 +198,65 @@ export class Order {
   @Prop({ required: true, default: 'pix' })
   paymentMethod: string;
 
+  /**
+   * Estado financeiro separado do estado de fulfillment. Webhook de pagamento
+   * não pode mover livremente o pedido entre preparo/entrega/cancelamento.
+   */
+  @Prop({
+    required: true,
+    enum: PAYMENT_STATUSES,
+    default: 'pending',
+    index: true,
+  })
+  paymentStatus: PaymentStatus;
+
+  /** Divergência que exige ação humana (confirmação, contato ou reembolso). */
+  @Prop({
+    type: String,
+    enum: PAYMENT_RECONCILIATION_ISSUES,
+    default: null,
+    index: true,
+  })
+  paymentReconciliationIssue: PaymentReconciliationIssue | null;
+
   /** ID do pagamento no gateway (ex: payment_id do Mercado Pago). */
   @Prop({ type: String, default: null })
   gatewayPaymentId: string | null;
+
+  /** Última consulta ativa ao gateway feita pela rotina de reconciliação. */
+  @Prop({ type: Date, default: null })
+  paymentLastCheckedAt: Date | null;
+
+  /** Estado do reembolso integral iniciado pelo cancelamento administrativo. */
+  @Prop({
+    required: true,
+    enum: REFUND_STATUSES,
+    default: 'not_required',
+    index: true,
+  })
+  refundStatus: RefundStatus;
+
+  @Prop({ type: String, default: null })
+  gatewayRefundId: string | null;
+
+  @Prop({ required: true, min: 0, default: 0 })
+  refundAttempts: number;
+
+  @Prop({ type: Date, default: null })
+  refundRequestedAt: Date | null;
+
+  @Prop({ type: Date, default: null })
+  refundCompletedAt: Date | null;
+
+  /** Lease distribuído: permite retomar uma operação após queda do worker. */
+  @Prop({ type: Date, default: null })
+  refundLeaseUntil: Date | null;
+
+  @Prop({ type: Date, default: null })
+  refundNextAttemptAt: Date | null;
+
+  @Prop({ type: String, default: '', maxlength: 500 })
+  refundLastError: string;
 
   @Prop({ required: true, enum: ORDER_STATUSES, default: 'pendente', index: true })
   status: OrderStatus;
@@ -189,3 +277,19 @@ export class Order {
 
 export const OrderSchema = SchemaFactory.createForClass(Order);
 tenantScoped(OrderSchema);
+OrderSchema.index({ tenantId: 1, createdAt: -1 });
+OrderSchema.index({ tenantId: 1, status: 1, createdAt: -1 });
+OrderSchema.index({ tenantId: 1, paymentStatus: 1, paymentLastCheckedAt: 1 });
+OrderSchema.index({
+  tenantId: 1,
+  refundStatus: 1,
+  refundNextAttemptAt: 1,
+  refundLeaseUntil: 1,
+});
+OrderSchema.index(
+  { tenantId: 1, idempotencyKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { idempotencyKey: { $type: 'string' } },
+  },
+);

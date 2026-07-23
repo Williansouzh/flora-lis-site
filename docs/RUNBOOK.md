@@ -31,9 +31,10 @@ docker compose -f docker-compose.prod.yml up -d
 ```
 
 **Como saber se funcionou:** o log da API deixa de mostrar o aviso
-`MongoDB sem replica set — o checkout roda SEM transação`. Enquanto esse aviso
-aparecer, o sistema continua funcionando com a compensação manual antiga (nada
-quebra), mas sem atomicidade real.
+`MongoDB sem replica set`. Em produção, checkout, cancelamento e outras
+operações transacionais falham com HTTP 503 enquanto o replica set estiver
+indisponível. Esse comportamento é intencional: uma indisponibilidade explícita
+é recuperável; pedido, cupom e estoque parcialmente gravados não são.
 
 ---
 
@@ -86,11 +87,56 @@ salva um dump do estado atual em `/tmp` e para `api`/`web` durante a operação.
 ./scripts/restore-mongo.sh flora-lis_20260721_030000.archive.gz
 ```
 
-Depois: conferir `/api/health` e abrir uma loja real antes de liberar acesso.
+Depois: conferir `/api/health/ready` dentro do container e abrir uma loja real
+antes de liberar acesso.
 
 ---
 
-## 3. Domínio próprio de uma loja
+## 3. Saúde, logs e métricas operacionais
+
+Os probes têm objetivos diferentes:
+
+- `GET /api/health/live`: o processo Node responde; não reinicie a API apenas
+  porque o Mongo ficou temporariamente indisponível.
+- `GET /api/health/ready`: faz um ping no Mongo e devolve HTTP 503 quando a API
+  deve sair de rotação.
+- `GET /api/health`: alias de compatibilidade do readiness.
+
+Como a API não publica porta no host, diagnostique pela rede do Compose:
+
+```bash
+docker compose -f docker-compose.prod.yml \
+  --env-file .env --env-file .image-tags \
+  exec -T api wget -qO- http://localhost:4000/api/health/ready
+```
+
+Logs da API são JSON em produção. O `requestId` da resposta pode ser buscado
+diretamente:
+
+```bash
+docker compose -f docker-compose.prod.yml logs api |
+  grep '"requestId":"ID-DA-RESPOSTA"'
+```
+
+`GET /api/operations/metrics` exige JWT de superadmin. Ele expõe volume em voo,
+erros 4xx/5xx, duração por rota, memória e os fluxos de checkout/webhook. Os
+contadores são locais ao processo e zeram em restart; não servem como histórico.
+
+SLOs iniciais para validar por 30 dias antes de assumir compromisso comercial:
+
+- disponibilidade da vitrine: 99,9%;
+- disponibilidade do checkout (`POST /api/orders`, excluindo 4xx): 99,5%;
+- readiness da API: 99,9%;
+- nenhum webhook/reembolso em estado `failed` além do limite do backoff.
+
+Alertas externos mínimos: consumo de 50% e 100% do error budget, readiness
+indisponível por 2 minutos, taxa 5xx do checkout acima de 2% por 5 minutos,
+inbox/outbox/reembolso sem progresso e ausência de backup externo. Sentry cobre
+exceções, mas não substitui esses monitores nem o armazenamento temporal.
+
+---
+
+## 4. Domínio próprio de uma loja
 
 O lojista faz sozinho em **Configurações → Domínio próprio**: informa o
 endereço, publica os dois registros de DNS e clica em verificar. O domínio só
@@ -115,7 +161,7 @@ script à mão e leia a saída.
 
 ---
 
-## 4. Virada da raiz para o site do SaaS
+## 5. Virada da raiz para o site do SaaS
 
 Por padrão a raiz do domínio continua servindo a **loja** — exatamente como
 antes. O site de vendas fica em `/plataforma`. Nada muda no deploy.
@@ -185,7 +231,7 @@ serve 443 — ele mantém a config vigente e falha o job com erro explícito.
 
 ---
 
-## 5. Cobrança: inadimplência e teste gratuito
+## 6. Cobrança: inadimplência e teste gratuito
 
 Rodam sozinhos, uma vez por dia às 9h (`BillingDunningService`):
 
@@ -205,7 +251,7 @@ Para conceder ou estender manualmente, use o painel de plataforma
 
 ---
 
-## 6. Auditoria
+## 7. Auditoria
 
 `/admin/auditoria` (só o dono da loja). Registra alterações de chave Pix,
 gateway de pagamento, status de pedido, equipe, plano e domínio. Guarda **que**
@@ -214,7 +260,7 @@ vazar credencial. Retenção de 1 ano por índice TTL.
 
 ---
 
-## 7. Checagens de pré-voo do deploy
+## 8. Checagens de pré-voo do deploy
 
 Dois scripts rodam no CI (job `web`) antes de qualquer merge. Ambos nasceram de
 falhas reais: o script de deploy só executa no servidor, então erro ali aparece
@@ -238,9 +284,228 @@ aviso, para o check não ser abandonado por instabilidade alheia.
 
 ---
 
-## 8. Erros em produção
+## 9. Erros em produção
 
 Sentry recebe todo erro 5xx com a tag `tenant` (slug da loja) e `tenant_plan`.
 Filtre por `tenant:nome-da-loja` para separar bug geral de configuração de uma
 loja específica. Requests de plataforma (signup, superadmin) vêm com
 `tenant:none`.
+
+---
+
+## 10. Webhooks e reconciliação de pagamentos
+
+Toda notificação do Mercado Pago é gravada em `paymentwebhookevents` antes da
+consulta ao gateway. Um worker tenta processá-la imediatamente; em falha, usa
+backoff exponencial (30 segundos até 1 hora). A cada minuto outro ciclo retoma
+falhas e leases abandonados. A cada dez minutos, pedidos ainda pendentes há
+mais de dois minutos são consultados no gateway mesmo sem webhook.
+
+O endpoint não confia em status, valor ou referência enviados no POST: relê
+esses dados com o token da loja. Divergências financeiras ficam no pedido em
+`paymentReconciliationIssue` e aparecem no painel.
+
+### Diagnóstico no Mongo
+
+Use o `_id` real da loja; nunca faça atualização sem `tenantId`.
+
+```javascript
+// Falhas mais antigas da loja.
+db.paymentwebhookevents.find(
+  { tenantId: ObjectId("TENANT_ID"), state: "failed" },
+  { providerPaymentId: 1, attempts: 1, lastError: 1, nextAttemptAt: 1 }
+).sort({ nextAttemptAt: 1 }).limit(50)
+
+// Pedidos que exigem decisão humana.
+db.orders.find(
+  {
+    tenantId: ObjectId("TENANT_ID"),
+    paymentReconciliationIssue: { $ne: null }
+  },
+  {
+    status: 1,
+    paymentStatus: 1,
+    gatewayPaymentId: 1,
+    paymentReconciliationIssue: 1
+  }
+)
+```
+
+Para antecipar o retry de **um evento failed já investigado**, altere apenas
+`nextAttemptAt`; o worker mantém o lock e a idempotência:
+
+```javascript
+db.paymentwebhookevents.updateOne(
+  {
+    tenantId: ObjectId("TENANT_ID"),
+    providerPaymentId: "PAYMENT_ID",
+    state: "failed"
+  },
+  { $set: { nextAttemptAt: new Date() } }
+)
+```
+
+### Cancelamento de pedido pago
+
+Quando `paymentStatus` é `approved`, o painel solicita um reembolso **integral**
+antes de mudar o pedido para `cancelado`. O estoque só é devolvido depois que o
+Mercado Pago responde com reembolso aprovado e valor igual ao total do pedido.
+
+O header `X-Idempotency-Key` é sempre `refund-{ORDER_ID}`. Portanto, timeout ou
+queda depois do envio podem ser repetidos sem criar um segundo reembolso. O
+worker roda a cada minuto e retoma:
+
+- reembolso `processing` cujo lease venceu;
+- reembolso `failed` quando chega `refundNextAttemptAt`;
+- reembolso já confirmado cujo cancelamento local foi interrompido;
+- pagamento aprovado depois de o pedido já ter sido cancelado.
+
+Em falha, o pedido não é cancelado e o estoque não muda. O painel mostra o
+motivo sanitizado e também permite tentar novamente escolhendo `Cancelado`.
+
+```javascript
+// Fila/exceções financeiras da loja.
+db.orders.find(
+  {
+    tenantId: ObjectId("TENANT_ID"),
+    refundStatus: { $in: ["processing", "failed"] }
+  },
+  {
+    status: 1,
+    paymentStatus: 1,
+    gatewayPaymentId: 1,
+    refundStatus: 1,
+    refundAttempts: 1,
+    refundLastError: 1,
+    refundNextAttemptAt: 1
+  }
+)
+```
+
+Não altere `refundStatus` manualmente para `refunded`. Confirme a operação no
+Mercado Pago e deixe o retry idempotente registrar o resultado. Reembolso
+parcial continua fora do fluxo automático e exige tratamento operacional.
+
+---
+
+## 11. Outbox de pedidos
+
+Checkout e mudança de status escrevem um registro em `outboxevents` dentro da
+mesma transação do pedido. O worker roda a cada dez segundos, tenant por tenant,
+e executa etapas independentes:
+
+| Evento | Etapas |
+|---|---|
+| `order.created` | ledger/FEFO → notificação → e-mail |
+| `order.status_changed` | notificação → e-mail |
+
+Cada etapa confirmada entra em `completedSteps`. Se o SMTP falhar depois do
+ledger, o retry começa no e-mail; não cria outro movimento de venda. O lease é
+de cinco minutos e o backoff cresce de 30 segundos até uma hora. Eventos
+processados expiram depois de 30 dias.
+
+```javascript
+// Falhas e eventos presos da loja.
+db.outboxevents.find(
+  {
+    tenantId: ObjectId("TENANT_ID"),
+    state: { $in: ["failed", "processing"] }
+  },
+  {
+    type: 1,
+    aggregateId: 1,
+    attempts: 1,
+    completedSteps: 1,
+    lastError: 1,
+    nextAttemptAt: 1,
+    leaseUntil: 1
+  }
+).sort({ nextAttemptAt: 1 })
+```
+
+Para antecipar um retry já investigado, altere somente `nextAttemptAt` quando
+o estado for `failed`:
+
+```javascript
+db.outboxevents.updateOne(
+  {
+    tenantId: ObjectId("TENANT_ID"),
+    _id: ObjectId("OUTBOX_EVENT_ID"),
+    state: "failed"
+  },
+  { $set: { nextAttemptAt: new Date() } }
+)
+```
+
+Não marque etapas ou o evento como processados manualmente. O ledger é
+transacional e possui `sourceKey` única. Notificações externas têm semântica
+**pelo menos uma vez**: se o provedor receber a mensagem e a aplicação cair
+antes de marcar a etapa, uma duplicata ainda é possível — limitação inerente a
+SMTP/canais sem chave idempotente.
+
+---
+
+## 12. Paginação e exportação de pedidos
+
+As coleções de maior volume usam página 1 e 20 itens por padrão. O limite
+máximo aceito é 100; valores maiores retornam HTTP 400. Esse teto vale para
+pedidos (admin e cliente), produtos, cupons, eventos, inscrições e avaliações.
+
+```bash
+# Página administrativa normal.
+curl -H "Authorization: Bearer $TOKEN" \
+  "https://api.exemplo.com/api/orders?page=1&limit=20"
+
+# Deve retornar 400.
+curl -H "Authorization: Bearer $TOKEN" \
+  "https://api.exemplo.com/api/orders?limit=101"
+```
+
+`GET /api/orders/export/csv` mantém uma conexão HTTP aberta e percorre o MongoDB
+por cursor. Somente os campos do arquivo são projetados e cada linha é enviada
+assim que fica pronta; o histórico inteiro não é materializado no heap. O CSV
+tem BOM UTF-8 e neutraliza valores iniciados por `=`, `+`, `-`, `@`, tab ou
+carriage return para evitar execução como fórmula em planilhas.
+
+```bash
+curl --fail --location \
+  -H "Authorization: Bearer $TOKEN" \
+  "https://api.exemplo.com/api/orders/export/csv" \
+  --output pedidos.csv
+```
+
+O streaming limita memória, mas ainda ocupa uma conexão e um cursor durante a
+transferência. Para históricos cujo download exceda o timeout do proxy,
+evolua o fluxo para job assíncrono com arquivo temporário em object storage;
+não aumente indefinidamente o timeout do processo web.
+
+---
+
+## 13. Paginação da plataforma e domínios
+
+`GET /api/tenants` é exclusivo do superadmin e retorna 20 lojas por padrão,
+com máximo de 100. `summary` contém os totais globais de lojas, lojas no plano
+Profissional e pedidos; `stats` contém produtos, pedidos e admins somente de
+cada tenant da página.
+
+```bash
+curl --fail \
+  -H "Authorization: Bearer $SUPERADMIN_TOKEN" \
+  "https://api.exemplo.com/api/tenants?page=1&limit=20"
+```
+
+A resposta da tabela usa projeção explícita e não inclui
+`customDomainToken`, `mpPreapprovalId` ou outros campos operacionais que o
+painel não utiliza.
+
+`GET /api/tenants/custom-domains` segue o mesmo teto. O script
+`scripts/sync-custom-domains.sh` consulta páginas de 100 itens até `pages` e só
+depois compara a lista completa com os arquivos do Nginx. Não substitua esse
+loop por uma única chamada: acima de 100 domínios isso removeria configurações
+válidas como se fossem órfãs.
+
+```bash
+bash -n scripts/sync-custom-domains.sh
+SUPERADMIN_TOKEN="..." PLATFORM_API="http://localhost:4000/api" \
+  ./scripts/sync-custom-domains.sh
+```

@@ -9,6 +9,7 @@ import {
   Post,
   Query,
   Res,
+  StreamableFile,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
@@ -16,6 +17,7 @@ import type { Response } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
+import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
 import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { OptionalJwtAuthGuard } from 'src/common/guards/optional-jwt-auth.guard';
@@ -37,7 +39,10 @@ export class OrdersController {
   @Post()
   @Public()
   @UseGuards(OptionalJwtAuthGuard)
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  // Checkout recebe tráfego de compradores atrás do mesmo NAT (lojas,
+  // escritórios, operadoras móveis). O limite global continua valendo e este
+  // teto evita bloquear uma campanha legítima sem abrir a rota sem controle.
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @HttpCode(201)
   @ApiOperation({ summary: 'Cria um pedido (checkout; login opcional).' })
   async create(
@@ -53,31 +58,42 @@ export class OrdersController {
   @Roles(...ADMIN_ROLES)
   @ApiBearerAuth()
   @ApiOperation({
-    summary:
-      'Lista pedidos (admin). Sem `page` retorna todos; com `page` retorna paginado.',
+    summary: 'Lista pedidos paginados (admin; máximo 100 por página).',
   })
   async findAll(@Query() query: QueryOrdersDto) {
-    if (query.page !== undefined) {
-      return this.service.findAllPaginated({
-        page: query.page,
-        limit: query.limit ?? 20,
-        status: query.status,
-        search: query.search,
-        minTotal: query.minTotal,
-        maxTotal: query.maxTotal,
-      });
-    }
-    const orders = await this.service.findAll();
-    return { orders };
+    return this.service.findAllPaginated(query);
   }
 
   @Get('me')
   @Roles('customer')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Pedidos do cliente autenticado.' })
-  async findMine(@CurrentUser() user: AuthenticatedUser) {
-    const orders = await this.service.findByCustomer(user.sub);
-    return { orders };
+  async findMine(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: PaginationQueryDto,
+  ) {
+    return this.service.findByCustomerPaginated(
+      user.sub,
+      query.page ?? 1,
+      query.limit ?? 20,
+    );
+  }
+
+  @Get('export/csv')
+  @Roles(...ADMIN_ROLES)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Exporta pedidos em CSV por streaming, com memória limitada (admin).',
+  })
+  exportCsv(
+    @Res({ passthrough: true }) res: Response,
+  ): StreamableFile {
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="pedidos-${new Date().toISOString().slice(0, 10)}.csv"`,
+    );
+    return new StreamableFile(this.service.exportCsvStream());
   }
 
   /**
@@ -117,16 +133,5 @@ export class OrdersController {
   ) {
     const order = await this.service.updateStatus(id, dto.status, user, ip);
     return { order };
-  }
-
-  @Get('export/csv')
-  @Roles(...ADMIN_ROLES)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'Exporta pedidos para CSV (admin).' })
-  async exportCsv(@Res() res: Response) {
-    const csv = await this.service.exportCsv();
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="pedidos-${new Date().toISOString().slice(0, 10)}.csv"`);
-    res.send('﻿' + csv); // BOM para Excel reconhecer UTF-8
   }
 }

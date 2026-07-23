@@ -17,6 +17,8 @@ import { EventsService } from './events.service';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
 import { RegisterDto } from './dto/register.dto';
+import { QueryEventsDto } from './dto/query-events.dto';
+import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
 
 @ApiTags('events')
 @Controller('events')
@@ -26,19 +28,14 @@ export class EventsController {
   @Get()
   @Public()
   @ApiOperation({
-    summary:
-      'Lista eventos. ?onlyActive=true só os ativos; ?page=N retorna paginado (admin).',
+    summary: 'Lista eventos paginados (máximo 100 por página).',
   })
-  async findAll(
-    @Query('onlyActive') onlyActive?: string,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-  ) {
-    if (page !== undefined) {
-      return this.service.findAllPaginated(Number(page) || 1, Number(limit) || 20);
-    }
-    const events = await this.service.findAll(onlyActive === 'true');
-    return { events };
+  async findAll(@Query() query: QueryEventsDto) {
+    return this.service.findAllPaginated(
+      query.page ?? 1,
+      query.limit ?? 20,
+      query.onlyActive === 'true',
+    );
   }
 
   @Get(':slug')
@@ -90,8 +87,14 @@ export class EventsController {
   @Roles(...ADMIN_ROLES)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Lista inscrições de um evento (admin).' })
-  async listRegistrations(@Param('id') id: string) {
-    const registrations = await this.service.listRegistrations(id);
-    return { registrations };
+  async listRegistrations(
+    @Param('id') id: string,
+    @Query() query: PaginationQueryDto,
+  ) {
+    return this.service.listRegistrations(
+      id,
+      query.page ?? 1,
+      query.limit ?? 20,
+    );
   }
 }

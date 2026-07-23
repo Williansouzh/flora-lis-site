@@ -90,18 +90,58 @@ export class TenantsService {
   }
 
   /** Domínios prontos para emissão de certificado (script de TLS). */
-  listVerifiedCustomDomains(): Promise<TenantDocument[]> {
-    return this.model
-      .find({ customDomainStatus: 'verified', customDomain: { $ne: null }, status: 'active' })
-      .exec();
+  async listVerifiedCustomDomainsPaginated(
+    page = 1,
+    limit = 20,
+  ): Promise<{ items: TenantDocument[]; total: number }> {
+    const filter = {
+      customDomainStatus: 'verified' as const,
+      customDomain: { $ne: null },
+      status: 'active' as const,
+    };
+    const [items, total] = await Promise.all([
+      this.model
+        .find(filter)
+        .select('slug customDomain customDomainVerifiedAt')
+        .sort({ customDomain: 1, _id: 1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .exec(),
+      this.model.countDocuments(filter),
+    ]);
+    return { items, total };
   }
 
   async findByPreapprovalId(preapprovalId: string): Promise<TenantDocument | null> {
     return this.model.findOne({ mpPreapprovalId: preapprovalId }).exec();
   }
 
-  listAll(): Promise<TenantDocument[]> {
-    return this.model.find().sort({ createdAt: -1 }).exec();
+  async listAllPaginated(
+    page = 1,
+    limit = 20,
+  ): Promise<{ items: TenantDocument[]; total: number }> {
+    const [items, total] = await Promise.all([
+      this.model
+        .find()
+        .select(
+          [
+            'name',
+            'slug',
+            'customDomain',
+            'status',
+            'plan',
+            'planActivatedAt',
+            'onboardingCompleted',
+            'createdAt',
+          ].join(' '),
+        )
+        .sort({ createdAt: -1, _id: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .exec(),
+      this.model.countDocuments(),
+    ]);
+    return { items, total };
   }
 
   /** Lojas ativas — usado pelos crons para iterar tenant a tenant. */
@@ -215,14 +255,15 @@ export class TenantsService {
   }
 
   /**
-   * Contagens por loja (produtos, pedidos, admins) para o painel de
-   * plataforma. Driver nativo de propósito: agrega TODOS os tenants de uma
-   * vez, fora do escopo automático — uso auditável de superadmin.
+   * Contagens somente das lojas presentes na página. O filtro antes do group
+   * impede que abrir a plataforma varra estatísticas de todos os tenants.
    */
-  async countsByTenant(): Promise<
+  async countsByTenant(tenantIds: string[]): Promise<
     Map<string, { products: number; orders: number; admins: number }>
   > {
     const counts = new Map<string, { products: number; orders: number; admins: number }>();
+    if (tenantIds.length === 0) return counts;
+    const ids = tenantIds.map((id) => new Types.ObjectId(id));
     const ensure = (id: string) => {
       let entry = counts.get(id);
       if (!entry) {
@@ -242,6 +283,7 @@ export class TenantsService {
         const rows = await this.connection
           .collection(name)
           .aggregate<{ _id: Types.ObjectId | null; total: number }>([
+            { $match: { tenantId: { $in: ids } } },
             { $group: { _id: '$tenantId', total: { $sum: 1 } } },
           ])
           .toArray();
@@ -251,6 +293,20 @@ export class TenantsService {
       }),
     );
     return counts;
+  }
+
+  /** Totais globais baratos para os cards, sem materializar documentos. */
+  async platformSummary(): Promise<{
+    tenants: number;
+    proTenants: number;
+    orders: number;
+  }> {
+    const [tenants, proTenants, orders] = await Promise.all([
+      this.model.countDocuments(),
+      this.model.countDocuments({ plan: 'pro' }),
+      this.connection.collection('orders').countDocuments(),
+    ]);
+    return { tenants, proTenants, orders };
   }
 
   private assertSlugAllowed(slug: string): void {

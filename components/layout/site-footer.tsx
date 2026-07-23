@@ -144,6 +144,7 @@ export function SiteFooter({
           <p>
             {`© ${year} ${storeName}. Feito com carinho entre flores.`}
           </p>
+          <FooterLink href="/privacidade">Privacidade</FooterLink>
           {/*
             Nada de "Crie a loja da sua floricultura" nem "Área administrativa"
             aqui. O primeiro anunciava a PLATAFORMA no rodapé de toda loja

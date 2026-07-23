@@ -1,15 +1,21 @@
 # Configurações do pnpm (a partir do pnpm 11, settings ficam aqui em vez de no
 # campo "pnpm" do package.json).
 overrides:
-  hono: 4.12.25
+  # Correções transitivas de segurança ainda não incorporadas pelos pacotes
+  # pais. Manter até Next/Sentry atualizarem seus próprios intervalos.
+  'brace-expansion@>=5.0.0 <5.0.7': 5.0.7
+  fast-uri: 3.1.4
+  hono: 4.12.27
+  postcss: 8.5.22
+  sharp: 0.35.0
 
 # Desativa o gate de "idade mínima de release" do pnpm 11 (default ~24h), que
 # bloqueava dependências legítimas recém-publicadas (ex.: react-hook-form).
 minimumReleaseAge: 0
 
-# Decisão explícita sobre scripts de build (sharp não é usado — imagens são
-# `unoptimized`; msw é transitiva e não necessária em runtime; unrs-resolver é
-# o resolver nativo do ESLint e precisa compilar seu binário).
+# Decisão explícita sobre scripts de build. O Sharp usa pacotes binários
+# pré-compilados nas plataformas suportadas; msw é transitiva e não necessária
+# em runtime; unrs-resolver é o resolver nativo do ESLint.
 allowBuilds:
   '@sentry/cli': true
   msw: false

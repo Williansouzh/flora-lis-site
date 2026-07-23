@@ -90,6 +90,7 @@ export const orderItemSchema = z.object({
 
 export const createOrderSchema = baseSchema
   .extend({
+    idempotencyKey: z.string().uuid().optional(),
     items: z.array(orderItemSchema).min(1, 'O carrinho está vazio.'),
   })
   .superRefine(refineCheckout)

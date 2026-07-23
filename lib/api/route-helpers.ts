@@ -40,6 +40,13 @@ function guard(requireSession: () => Promise<SessionPayload | null>) {
     handler: (args: HandlerArgs<P>) => Promise<Response | unknown> | Response | unknown,
   ) {
     return async (request: Request, context: RouteContext<P>): Promise<Response> => {
+      if (isCrossOriginMutation(request)) {
+        return NextResponse.json(
+          { error: 'Origem da requisição não permitida.' },
+          { status: 403 },
+        )
+      }
+
       const session = await requireSession()
       if (!session) {
         return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 })
@@ -57,6 +64,22 @@ function guard(requireSession: () => Promise<SessionPayload | null>) {
         throw err
       }
     }
+  }
+}
+
+/**
+ * SameSite reduz CSRF, mas não substitui a validação de Origin — sobretudo num
+ * SaaS com subdomínios e domínios próprios. Requests sem Origin continuam
+ * aceitas para Server Components, testes e integrações servidor-servidor.
+ */
+function isCrossOriginMutation(request: Request): boolean {
+  if (request.method === 'GET' || request.method === 'HEAD') return false
+  const origin = request.headers.get('origin')
+  if (!origin) return false
+  try {
+    return new URL(origin).host !== new URL(request.url).host
+  } catch {
+    return true
   }
 }
 

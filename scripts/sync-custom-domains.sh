@@ -32,12 +32,29 @@ mkdir -p "$CONF_DIR"
 
 log() { echo "[domains] $*"; }
 
-# ── 1. Lista os domínios verificados ─────────────────────────────────────────
-DOMAINS=$(
-  curl -fsS "$PLATFORM_API/tenants/custom-domains" \
-    -H "Authorization: Bearer $SUPERADMIN_TOKEN" \
-  | python3 -c 'import json,sys; [print(d["domain"]) for d in json.load(sys.stdin)["domains"]]'
-) || { log "falha ao consultar a API"; exit 1; }
+# ── 1. Lista TODOS os domínios verificados, página por página ─────────────────
+DOMAINS=""
+PAGE=1
+while :; do
+  RESPONSE=$(
+    curl -fsS "$PLATFORM_API/tenants/custom-domains?page=$PAGE&limit=100" \
+      -H "Authorization: Bearer $SUPERADMIN_TOKEN"
+  ) || { log "falha ao consultar a API (página $PAGE)"; exit 1; }
+
+  PAGE_DOMAINS=$(
+    python3 -c \
+      'import json,sys; [print(d["domain"]) for d in json.load(sys.stdin)["domains"]]' \
+      <<< "$RESPONSE"
+  )
+  [[ -z "$PAGE_DOMAINS" ]] || DOMAINS+="${DOMAINS:+$'\n'}$PAGE_DOMAINS"
+
+  PAGES=$(
+    python3 -c 'import json,sys; print(json.load(sys.stdin)["pages"])' \
+      <<< "$RESPONSE"
+  )
+  (( PAGE >= PAGES )) && break
+  ((PAGE += 1))
+done
 
 if [[ -z "$DOMAINS" ]]; then
   log "nenhum domínio próprio verificado — nada a fazer."

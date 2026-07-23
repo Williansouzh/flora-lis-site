@@ -9,10 +9,8 @@ import {
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from 'src/common/decorators/public.decorator';
 import { runWithTenant, tenantStoreOf } from 'src/common/tenant-context';
-import { SettingsService } from '../settings/settings.service';
-import { OrdersService } from '../orders/orders.service';
 import { TenantsService } from '../tenants/tenants.service';
-import { MercadoPagoService } from './mercadopago.service';
+import { PaymentWebhookService } from './payment-webhook.service';
 
 interface MpWebhookBody {
   type?: string;
@@ -35,10 +33,8 @@ export class PaymentsController {
   private readonly logger = new Logger(PaymentsController.name);
 
   constructor(
-    private readonly settings: SettingsService,
-    private readonly orders: OrdersService,
     private readonly tenants: TenantsService,
-    private readonly mp: MercadoPagoService,
+    private readonly webhooks: PaymentWebhookService,
   ) {}
 
   @Post('webhook')
@@ -54,7 +50,10 @@ export class PaymentsController {
     }
 
     const paymentId = String(body?.data?.id ?? '');
-    if (!paymentId) return { ok: true };
+    // Limita cardinalidade/tamanho da inbox e impede injeção de path/log.
+    // IDs atuais do MP são numéricos; o alfabeto conservador mantém
+    // compatibilidade com identificadores antigos e ambientes de teste.
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(paymentId)) return { ok: true };
 
     const tenant = tenantSlug
       ? await this.tenants.findBySlug(tenantSlug)
@@ -64,28 +63,10 @@ export class PaymentsController {
       return { ok: true };
     }
 
-    await runWithTenant(tenantStoreOf(tenant), () => this.processPayment(paymentId));
+    await runWithTenant(tenantStoreOf(tenant), () =>
+      this.webhooks.receive(paymentId),
+    );
 
     return { ok: true };
-  }
-
-  private async processPayment(paymentId: string): Promise<void> {
-    const token = await this.settings.getMercadoPagoAccessToken();
-    if (!token) return;
-
-    try {
-      const info = await this.mp.getPaymentInfo(token, paymentId);
-      if (!info.orderId) return;
-
-      if (info.status === 'approved') {
-        await this.orders.updateStatusByGatewayReference(info.orderId, 'confirmado', paymentId);
-        this.logger.log(`Pedido ${info.orderId} confirmado via webhook MP (payment ${paymentId}).`);
-      } else if (info.status === 'rejected' || info.status === 'cancelled') {
-        await this.orders.updateStatusByGatewayReference(info.orderId, 'cancelado', paymentId);
-        this.logger.warn(`Pedido ${info.orderId} cancelado via webhook MP (status: ${info.status}).`);
-      }
-    } catch (err) {
-      this.logger.error(`Webhook MP: erro ao processar payment ${paymentId}`, err);
-    }
   }
 }

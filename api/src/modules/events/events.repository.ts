@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model, Types } from 'mongoose';
+import { SAFETY_LIST_LIMIT } from 'src/common/collection-limits';
 import { Event, EventDocument } from './schemas/event.schema';
 import {
   Registration,
@@ -17,22 +18,30 @@ export class EventsRepository {
 
   findAll(onlyActive = false): Promise<EventDocument[]> {
     const query: FilterQuery<EventDocument> = onlyActive ? { isActive: true } : {};
-    return this.eventModel.find(query).sort({ date: -1 }).exec();
+    return this.eventModel
+      .find(query)
+      .sort({ date: -1 })
+      .limit(SAFETY_LIST_LIMIT)
+      .exec();
   }
 
   /** Página de eventos (admin — inclui inativos). */
   async findAllPaginated(
     page = 1,
     limit = 20,
+    onlyActive = false,
   ): Promise<{ items: EventDocument[]; total: number }> {
+    const query: FilterQuery<EventDocument> = onlyActive
+      ? { isActive: true }
+      : {};
     const [items, total] = await Promise.all([
       this.eventModel
-        .find()
+        .find(query)
         .sort({ date: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
         .exec(),
-      this.eventModel.countDocuments(),
+      this.eventModel.countDocuments(query),
     ]);
     return { items, total };
   }
@@ -92,10 +101,21 @@ export class EventsRepository {
     return this.registrationModel.create(data);
   }
 
-  listRegistrations(eventId: string): Promise<RegistrationDocument[]> {
-    return this.registrationModel
-      .find({ eventId: new Types.ObjectId(eventId) })
-      .sort({ createdAt: -1 })
-      .exec();
+  async listRegistrations(
+    eventId: string,
+    page = 1,
+    limit = 20,
+  ): Promise<{ items: RegistrationDocument[]; total: number }> {
+    const query = { eventId: new Types.ObjectId(eventId) };
+    const [items, total] = await Promise.all([
+      this.registrationModel
+        .find(query)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .exec(),
+      this.registrationModel.countDocuments(query),
+    ]);
+    return { items, total };
   }
 }

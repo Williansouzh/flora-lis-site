@@ -37,6 +37,9 @@ jobs:
       - name: Instala dependências
         run: pnpm install --frozen-lockfile
 
+      - name: Audita dependências de produção
+        run: pnpm audit --prod --audit-level high
+
       - name: Lint
         run: pnpm exec eslint "src/**/*.ts"
 
@@ -67,6 +70,9 @@ jobs:
 
       - name: Instala dependências
         run: pnpm install --frozen-lockfile
+
+      - name: Audita dependências de produção
+        run: pnpm audit --prod --audit-level high
 
       # Sintaxe do shell embutido nos workflows. Um erro de aspas no script de
       # deploy só apareceria com o job já rodando no servidor — já quebrou o
@@ -220,9 +226,32 @@ jobs:
             # Autentica no GHCR para garantir que o pull não falhe por token expirado.
             echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
 
+            # Mantém a revisão anterior recuperável até o smoke pós-deploy.
+            # O prune inicial preserva imagens de containers ainda em uso.
+            if [ -s .image-tags ]; then
+              cp .image-tags .image-tags.previous
+            fi
+
             # Grava as tags desta revisão.
             printf 'API_IMAGE=%s:%s\nWEB_IMAGE=%s:%s\n' \
               "${API_IMAGE}" "${SHA}" "${WEB_IMAGE}" "${SHA}" > .image-tags
+
+            rollback_deploy() {
+              if [ ! -s .image-tags.previous ]; then
+                echo "::error::Não há .image-tags.previous para rollback automático."
+                return 1
+              fi
+
+              echo "::warning::Smoke falhou; restaurando imagens e nginx da revisão anterior."
+              cp .image-tags.previous .image-tags
+              [ -f nginx/app.conf.bak ] && cp nginx/app.conf.bak nginx/app.conf
+              docker compose -f docker-compose.prod.yml \
+                --env-file .env --env-file .image-tags \
+                pull
+              docker compose -f docker-compose.prod.yml \
+                --env-file .env --env-file .image-tags \
+                up -d --remove-orphans --force-recreate
+            }
 
             # Regenera o app.conf a cada deploy, preservando o modo em uso.
             #
@@ -289,9 +318,12 @@ jobs:
               pull
 
             # Troca os containers (downtime mínimo: só o tempo de restart).
-            docker compose -f docker-compose.prod.yml \
+            if ! docker compose -f docker-compose.prod.yml \
               --env-file .env --env-file .image-tags \
-              up -d --remove-orphans --force-recreate
+              up -d --remove-orphans --force-recreate; then
+              rollback_deploy || true
+              exit 1
+            fi
 
             # Rede de segurança do nginx: o app.conf deixou de ser imutável,
             # então uma config inválida agora é capaz de derrubar o site.
@@ -300,12 +332,37 @@ jobs:
               --env-file .env --env-file .image-tags \
               exec -T nginx nginx -t; then
               echo "::error::nginx rejeitou a config gerada — revertendo para a anterior."
-              [ -f nginx/app.conf.bak ] && cp nginx/app.conf.bak nginx/app.conf
-              docker compose -f docker-compose.prod.yml \
-                --env-file .env --env-file .image-tags \
-                up -d --force-recreate nginx
+              rollback_deploy || true
               exit 1
             fi
+
+            # Smoke interno evita depender de DNS/TLS externo, mas confirma:
+            # API pronta, web respondendo e as DUAS imagens no SHA esperado.
+            smoke_ok=false
+            for attempt in $(seq 1 12); do
+              api_smoke=$(docker compose -f docker-compose.prod.yml \
+                --env-file .env --env-file .image-tags \
+                exec -T api wget -qO- http://localhost:4000/api/health/ready 2>/dev/null || true)
+              web_smoke=$(docker compose -f docker-compose.prod.yml \
+                --env-file .env --env-file .image-tags \
+                exec -T web wget -qO- http://localhost:3000/api/version 2>/dev/null || true)
+
+              if echo "$api_smoke" | grep -q '"status":"ok"' &&
+                echo "$api_smoke" | grep -q "\"version\":\"${SHA}\"" &&
+                echo "$web_smoke" | grep -q "\"version\":\"${SHA}\""; then
+                smoke_ok=true
+                break
+              fi
+              echo "Smoke ainda não passou (tentativa ${attempt}/12)."
+              sleep 5
+            done
+
+            if [ "$smoke_ok" != "true" ]; then
+              echo "::error::API/web não ficaram prontas na revisão ${SHA}."
+              rollback_deploy || true
+              exit 1
+            fi
+            echo "Smoke pós-deploy aprovado para API e web em ${SHA}."
 
             # Serviços de backup: sobem DEPOIS da aplicação e num comando que
             # não aborta o deploy. `compose pull`/`up` falham por inteiro

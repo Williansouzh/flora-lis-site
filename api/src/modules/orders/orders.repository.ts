@@ -1,7 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, FilterQuery, Model, Types } from 'mongoose';
-import { Order, OrderDocument, OrderStatus } from './schemas/order.schema';
+import { SAFETY_LIST_LIMIT } from 'src/common/collection-limits';
+import { SKIP_TENANT_SCOPE } from 'src/common/tenant-scope.plugin';
+import {
+  Order,
+  OrderDocument,
+  OrderStatus,
+  PaymentReconciliationIssue,
+  PaymentStatus,
+} from './schemas/order.schema';
 
 /** Escapa caracteres especiais para uso seguro em RegExp. */
 function escapeRegex(input: string): string {
@@ -25,7 +33,42 @@ export class OrdersRepository {
   }
 
   findAll(): Promise<OrderDocument[]> {
-    return this.model.find().sort({ createdAt: -1 }).exec();
+    return this.model
+      .find()
+      .sort({ createdAt: -1 })
+      .limit(SAFETY_LIST_LIMIT)
+      .exec();
+  }
+
+  /**
+   * Cursor de exportação: o Mongo entrega um pedido por vez e a projeção evita
+   * carregar campos financeiros/operacionais que não pertencem ao CSV.
+   */
+  streamForExport(tenantId: string): AsyncIterable<OrderDocument> {
+    return this.model
+      // O cursor sobrevive à request/AsyncLocalStorage. O tenant é capturado
+      // do contexto pelo service e fixado aqui antes de abrir o stream.
+      .find({ tenantId: new Types.ObjectId(tenantId) })
+      .setOptions({ [SKIP_TENANT_SCOPE]: true })
+      .select(
+        [
+          'createdAt',
+          'customerName',
+          'customerEmail',
+          'customerPhone',
+          'deliveryMethod',
+          'status',
+          'subtotal',
+          'discount',
+          'deliveryFee',
+          'giftCardFee',
+          'total',
+          'items.name',
+          'items.quantity',
+        ].join(' '),
+      )
+      .sort({ createdAt: -1, _id: -1 })
+      .cursor();
   }
 
   /** Filtros da listagem admin de pedidos. */
@@ -64,20 +107,67 @@ export class OrdersRepository {
     return { items, total };
   }
 
-  findById(id: string): Promise<OrderDocument | null> {
-    return this.model.findById(id).exec();
+  findById(
+    id: string,
+    session?: ClientSession,
+  ): Promise<OrderDocument | null> {
+    return this.model.findById(id).session(session ?? null).exec();
   }
 
   findByCustomer(customerId: string): Promise<OrderDocument[]> {
     return this.model
       .find({ customerId: new Types.ObjectId(customerId) })
       .sort({ createdAt: -1 })
+      .limit(SAFETY_LIST_LIMIT)
       .exec();
   }
 
-  updateStatus(id: string, status: OrderStatus): Promise<OrderDocument | null> {
+  async findByCustomerPaginated(
+    customerId: string,
+    page = 1,
+    limit = 20,
+  ): Promise<{ items: OrderDocument[]; total: number }> {
+    const query = { customerId: new Types.ObjectId(customerId) };
+    const [items, total] = await Promise.all([
+      this.model
+        .find(query)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .exec(),
+      this.model.countDocuments(query),
+    ]);
+    return { items, total };
+  }
+
+  /**
+   * Compara-e-troca do status. Retorna o documento ANTERIOR quando a transição
+   * venceu a corrida, ou null quando outro processo já mudou o estado.
+   */
+  transitionStatus(
+    id: string,
+    from: OrderStatus[],
+    status: OrderStatus,
+    session?: ClientSession,
+  ): Promise<OrderDocument | null> {
+    const filter: FilterQuery<OrderDocument> = {
+      _id: id,
+      status: { $in: from },
+    };
+    if (status !== 'cancelado') {
+      // Uma solicitação de cancelamento financeiro bloqueia o avanço do
+      // fulfillment até o reembolso ser resolvido.
+      filter.$or = [
+        { refundStatus: 'not_required' },
+        { refundStatus: { $exists: false } },
+      ];
+    }
     return this.model
-      .findByIdAndUpdate(id, { status }, { new: true })
+      .findOneAndUpdate(
+        filter,
+        { $set: { status } },
+        { new: false, session },
+      )
       .exec();
   }
 
@@ -85,14 +175,265 @@ export class OrdersRepository {
     return this.model.findOne({ gatewayPaymentId }).exec();
   }
 
-  /** Busca pelo token público — é o `external_reference` enviado ao gateway. */
-  findByAccessToken(accessToken: string): Promise<OrderDocument | null> {
-    return this.model.findOne({ accessToken }).exec();
+  findByIdempotencyKey(key: string): Promise<OrderDocument | null> {
+    return this.model.findOne({ idempotencyKey: key }).exec();
   }
 
-  updateGatewayPaymentId(id: string, gatewayPaymentId: string): Promise<OrderDocument | null> {
+  /**
+   * Pagamentos que continuam pendentes e não foram consultados recentemente.
+   * Aguarda dois minutos após a criação para privilegiar o webhook normal.
+   */
+  findPaymentsDueForReconciliation(limit = 50): Promise<OrderDocument[]> {
+    const now = Date.now();
+    const createdBefore = new Date(now - 2 * 60_000);
+    const checkedBefore = new Date(now - 10 * 60_000);
+
     return this.model
-      .findByIdAndUpdate(id, { gatewayPaymentId }, { new: true })
+      .find({
+        // `$ne: null` sozinho também aceita campo ausente e faria pedidos
+        // legados sem gateway ocuparem o lote para sempre.
+        gatewayPaymentId: { $type: 'string', $ne: '' },
+        createdAt: { $lte: createdBefore },
+        $and: [
+          {
+            $or: [
+              { paymentStatus: 'pending' },
+              { paymentStatus: { $exists: false } },
+            ],
+          },
+          {
+            $or: [
+              { paymentLastCheckedAt: null },
+              { paymentLastCheckedAt: { $exists: false } },
+              { paymentLastCheckedAt: { $lte: checkedBefore } },
+            ],
+          },
+        ],
+      })
+      .sort({ paymentLastCheckedAt: 1, createdAt: 1 })
+      .limit(limit)
+      .exec();
+  }
+
+  markPaymentChecked(
+    id: string,
+    checkedAt: Date,
+  ): Promise<OrderDocument | null> {
+    return this.model
+      .findByIdAndUpdate(
+        id,
+        { $set: { paymentLastCheckedAt: checkedAt } },
+        { new: true },
+      )
+      .exec();
+  }
+
+  /** Reserva uma tentativa de reembolso com lease distribuído. */
+  claimRefund(
+    id: string,
+    leaseUntil: Date,
+  ): Promise<OrderDocument | null> {
+    const now = new Date();
+    return this.model
+      .findOneAndUpdate(
+        {
+          _id: id,
+          paymentStatus: 'approved',
+          gatewayPaymentId: { $type: 'string', $ne: '' },
+          status: {
+            $in: [
+              'pendente',
+              'confirmado',
+              'em_preparo',
+              'em_entrega',
+              'cancelado',
+            ],
+          },
+          $or: [
+            { refundStatus: 'not_required' },
+            { refundStatus: 'failed' },
+            { refundStatus: { $exists: false } },
+            { refundStatus: 'processing', refundLeaseUntil: { $lte: now } },
+          ],
+        },
+        {
+          $set: {
+            refundStatus: 'processing',
+            refundRequestedAt: now,
+            refundLeaseUntil: leaseUntil,
+            refundNextAttemptAt: null,
+            refundLastError: '',
+          },
+          $inc: { refundAttempts: 1 },
+        },
+        { new: true },
+      )
+      .exec();
+  }
+
+  completeRefund(
+    id: string,
+    gatewayRefundId: string,
+  ): Promise<OrderDocument | null> {
+    return this.model
+      .findOneAndUpdate(
+        { _id: id, refundStatus: 'processing' },
+        {
+          $set: {
+            refundStatus: 'refunded',
+            gatewayRefundId,
+            refundCompletedAt: new Date(),
+            refundLeaseUntil: null,
+            refundNextAttemptAt: null,
+            refundLastError: '',
+            paymentReconciliationIssue: null,
+          },
+        },
+        { new: true },
+      )
+      .exec();
+  }
+
+  failRefund(
+    id: string,
+    message: string,
+    nextAttemptAt: Date,
+  ): Promise<OrderDocument | null> {
+    return this.model
+      .findOneAndUpdate(
+        { _id: id, refundStatus: 'processing' },
+        {
+          $set: {
+            refundStatus: 'failed',
+            refundLeaseUntil: null,
+            refundNextAttemptAt: nextAttemptAt,
+            refundLastError: message,
+            paymentReconciliationIssue: 'refund_failed',
+          },
+        },
+        { new: true },
+      )
+      .exec();
+  }
+
+  /** Operações financeiras interrompidas que o worker pode retomar. */
+  findRefundsDueForRecovery(limit = 25): Promise<OrderDocument[]> {
+    const now = new Date();
+    const cancellable = [
+      'pendente',
+      'confirmado',
+      'em_preparo',
+      'em_entrega',
+    ];
+    return this.model
+      .find({
+        paymentStatus: 'approved',
+        gatewayPaymentId: { $type: 'string', $ne: '' },
+        $or: [
+          { refundStatus: 'processing', refundLeaseUntil: { $lte: now } },
+          { refundStatus: 'failed', refundNextAttemptAt: { $lte: now } },
+          { refundStatus: 'refunded', status: { $in: cancellable } },
+          {
+            status: 'cancelado',
+            paymentReconciliationIssue: 'approved_after_order_cancelled',
+            $or: [
+              { refundStatus: 'not_required' },
+              { refundStatus: { $exists: false } },
+            ],
+          },
+        ],
+      })
+      .sort({ refundNextAttemptAt: 1, refundRequestedAt: 1 })
+      .limit(limit)
+      .exec();
+  }
+
+  markRefundUnavailable(
+    id: string,
+    message: string,
+  ): Promise<OrderDocument | null> {
+    return this.model
+      .findByIdAndUpdate(
+        id,
+        {
+          $set: {
+            refundStatus: 'failed',
+            refundLastError: message,
+            paymentReconciliationIssue: 'refund_failed',
+          },
+          $inc: { refundAttempts: 1 },
+        },
+        { new: true },
+      )
+      .exec();
+  }
+
+  /** Busca pelo token público — é o `external_reference` enviado ao gateway. */
+  findByAccessToken(
+    accessToken: string,
+    session?: ClientSession,
+  ): Promise<OrderDocument | null> {
+    return this.model
+      .findOne({ accessToken })
+      .session(session ?? null)
+      .exec();
+  }
+
+  /**
+   * Aplica uma transição financeira uma única vez. Estados terminais não são
+   * sobrescritos por webhooks atrasados ou concorrentes.
+   */
+  transitionPaymentStatus(
+    id: string,
+    from: PaymentStatus[],
+    paymentStatus: PaymentStatus,
+    gatewayPaymentId: string,
+    session?: ClientSession,
+  ): Promise<OrderDocument | null> {
+    return this.model
+      .findOneAndUpdate(
+        {
+          _id: id,
+          $or: [
+            { paymentStatus: { $in: from } },
+            // Compatibilidade com pedidos anteriores à criação do campo.
+            ...(from.includes('pending')
+              ? [{ paymentStatus: { $exists: false } }]
+              : []),
+          ],
+        },
+        { $set: { paymentStatus, gatewayPaymentId } },
+        { new: false, session },
+      )
+      .exec();
+  }
+
+  /** Persiste os dados devolvidos pelo gateway depois que o pedido já existe. */
+  updatePaymentDetails(
+    id: string,
+    pixCode: string,
+    gatewayPaymentId: string | null,
+  ): Promise<OrderDocument | null> {
+    return this.model
+      .findByIdAndUpdate(
+        id,
+        { $set: { pixCode, gatewayPaymentId } },
+        { new: true },
+      )
+      .exec();
+  }
+
+  markPaymentReconciliationIssue(
+    id: string,
+    issue: PaymentReconciliationIssue,
+    session?: ClientSession,
+  ): Promise<OrderDocument | null> {
+    return this.model
+      .findByIdAndUpdate(
+        id,
+        { $set: { paymentReconciliationIssue: issue } },
+        { new: true, session },
+      )
       .exec();
   }
 }

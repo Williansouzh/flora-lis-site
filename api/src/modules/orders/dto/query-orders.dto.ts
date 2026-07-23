@@ -1,22 +1,11 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
 import { ORDER_STATUSES, type OrderStatus } from '../schemas/order.schema';
 
 /** Filtros + paginação da listagem admin de pedidos. */
-export class QueryOrdersDto {
-  @ApiPropertyOptional({ description: 'Página (1-based). Ausente = lista tudo.' })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  page?: number;
-
-  @ApiPropertyOptional({ description: 'Itens por página.', default: 20 })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  limit?: number;
-
+export class QueryOrdersDto extends PaginationQueryDto {
   @ApiPropertyOptional({ enum: ORDER_STATUSES })
   @IsOptional()
   @IsIn(ORDER_STATUSES)

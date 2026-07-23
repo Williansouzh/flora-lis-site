@@ -14,6 +14,8 @@ export const AUDIT_ACTIONS = [
   'settings.pix_changed',
   'settings.gateway_changed',
   'order.status_changed',
+  'order.refund_succeeded',
+  'order.refund_failed',
   'product.created',
   'product.updated',
   'product.deleted',

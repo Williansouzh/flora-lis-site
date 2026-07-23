@@ -8,6 +8,7 @@ import {
   IsOptional,
   IsString,
   IsUppercase,
+  IsUUID,
   Matches,
   MaxLength,
   Min,
@@ -109,6 +110,13 @@ export class GiftCardDto {
  * tudo a partir do catálogo. Só o produto e a quantidade são aceitos.
  */
 export class CreateOrderDto {
+  @ApiPropertyOptional({
+    description: 'Chave estável por tentativa para impedir pedido duplicado.',
+  })
+  @IsOptional()
+  @IsUUID()
+  idempotencyKey?: string;
+
   @ApiProperty()
   @IsString()
   @MinLength(2)

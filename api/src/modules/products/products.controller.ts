@@ -34,15 +34,10 @@ export class ProductsController {
   @Roles(...ADMIN_ROLES)
   @ApiBearerAuth()
   @ApiOperation({
-    summary:
-      'Lista produtos para o painel (inclui custo). Com `page` retorna paginado.',
+    summary: 'Lista produtos paginados para o painel (inclui custo).',
   })
   async findAllManaged(@Query() query: QueryProductDto) {
-    if (query.page !== undefined) {
-      return this.service.findAllManagedPaginated(query);
-    }
-    const products = await this.service.findAllManaged();
-    return { products };
+    return this.service.findAllManagedPaginated(query);
   }
 
   @Get(':slug')

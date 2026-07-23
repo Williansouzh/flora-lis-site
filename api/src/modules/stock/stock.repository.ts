@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { ClientSession, Model, Types } from 'mongoose';
 import {
   StockMovement,
   StockMovementDocument,
@@ -17,8 +17,11 @@ export class StockRepository {
     return this.model.create(data);
   }
 
-  createMany(data: Partial<StockMovement>[]): Promise<unknown> {
-    return this.model.insertMany(data);
+  createMany(
+    data: Partial<StockMovement>[],
+    session?: ClientSession,
+  ): Promise<unknown> {
+    return this.model.insertMany(data, { session });
   }
 
   listByProduct(productId: string, limit = 100): Promise<StockMovementDocument[]> {

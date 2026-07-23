@@ -16,14 +16,10 @@ export class CouponsController {
   @Roles(...ADMIN_ROLES)
   @ApiBearerAuth()
   @ApiOperation({
-    summary:
-      'Lista cupons (admin). Sem `page` retorna todos; com `page` retorna paginado.',
+    summary: 'Lista cupons paginados (admin; máximo 100 por página).',
   })
   async findAll(@Query() query: QueryCouponsDto) {
-    if (query.page !== undefined) {
-      return this.service.findAllPaginated(query.page, query.limit ?? 20);
-    }
-    return { coupons: await this.service.findAll() };
+    return this.service.findAllPaginated(query.page ?? 1, query.limit ?? 20);
   }
 
   @Post()

@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { ClientSession, Model, Types } from 'mongoose';
+import {
+  CONFIGURATION_LIST_LIMIT,
+  SAFETY_LIST_LIMIT,
+} from 'src/common/collection-limits';
 import { StockLot, StockLotDocument } from './schemas/stock-lot.schema';
 
 @Injectable()
@@ -19,6 +23,7 @@ export class StockLotRepository {
     return this.model
       .find({ productId: new Types.ObjectId(productId) })
       .sort({ createdAt: -1 })
+      .limit(SAFETY_LIST_LIMIT)
       .exec();
   }
 
@@ -26,9 +31,13 @@ export class StockLotRepository {
    * Lotes ainda disponíveis de um produto, ordenados para consumo FEFO:
    * primeiro os que vencem antes; lotes sem validade (`null`) vão por último.
    */
-  async findConsumableByProduct(productId: string): Promise<StockLotDocument[]> {
+  async findConsumableByProduct(
+    productId: string,
+    session?: ClientSession,
+  ): Promise<StockLotDocument[]> {
     const lots = await this.model
       .find({ productId: new Types.ObjectId(productId), quantity: { $gt: 0 } })
+      .session(session ?? null)
       .exec();
     return lots.sort((a, b) => {
       if (a.expiresAt && b.expiresAt) {
@@ -41,23 +50,31 @@ export class StockLotRepository {
   }
 
   /** Lotes ativos que vencem até `before` (alerta de perecibilidade). */
-  listExpiring(before: Date): Promise<StockLotDocument[]> {
+  listExpiring(
+    before: Date,
+    limit = CONFIGURATION_LIST_LIMIT,
+  ): Promise<StockLotDocument[]> {
     return this.model
       .find({
         quantity: { $gt: 0 },
         expiresAt: { $ne: null, $lte: before },
       })
       .sort({ expiresAt: 1 })
+      .limit(Math.min(limit, CONFIGURATION_LIST_LIMIT))
       .exec();
   }
 
   /** Consome `qty` de um lote de forma atômica (só se houver saldo no lote). */
-  consume(lotId: string, qty: number): Promise<StockLotDocument | null> {
+  consume(
+    lotId: string,
+    qty: number,
+    session?: ClientSession,
+  ): Promise<StockLotDocument | null> {
     return this.model
       .findOneAndUpdate(
         { _id: lotId, quantity: { $gte: qty } },
         { $inc: { quantity: -qty } },
-        { new: true },
+        { new: true, session },
       )
       .exec();
   }

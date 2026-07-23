@@ -27,4 +27,5 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --prod --frozen-lockfile && pnpm store prune
 COPY --from=builder /app/dist ./dist
 EXPOSE 4000
+USER node
 CMD ["node", "dist/main.js"]

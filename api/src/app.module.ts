@@ -7,6 +7,7 @@ import configuration from './config/configuration';
 import { envValidationSchema } from './config/env.validation';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { RequestContextMiddleware } from './common/middleware/request-context.middleware';
 import { RolesGuard } from './common/guards/roles.guard';
 import { DatabaseModule } from './modules/database/database.module';
 import { MailModule } from './modules/mail/mail.module';
@@ -28,6 +29,7 @@ import { TenantResolverMiddleware } from './modules/tenants/tenant-resolver.midd
 import { BillingModule } from './modules/billing/billing.module';
 import { DeliveryZonesModule } from './modules/delivery-zones/delivery-zones.module';
 import { AuditModule } from './modules/audit/audit.module';
+import { ObservabilityModule } from './modules/observability/observability.module';
 
 @Module({
   imports: [
@@ -39,6 +41,7 @@ import { AuditModule } from './modules/audit/audit.module';
     }),
     ScheduleModule.forRoot(),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    ObservabilityModule,
     MailModule,
     DatabaseModule,
     TenantsModule,
@@ -68,7 +71,10 @@ import { AuditModule } from './modules/audit/audit.module';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    // Toda request roda dentro do contexto do tenant resolvido pelo host.
-    consumer.apply(TenantResolverMiddleware).forRoutes('*');
+    // Correlação/telemetria começam antes da resolução de tenant para também
+    // cobrirem 401, host inválido e loja suspensa.
+    consumer
+      .apply(RequestContextMiddleware, TenantResolverMiddleware)
+      .forRoutes('*');
   }
 }

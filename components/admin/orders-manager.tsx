@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import useSWR from 'swr'
 import {
+  AlertTriangle,
   CalendarClock,
   ChevronDown,
   ImageOff,
@@ -25,6 +26,7 @@ import type { PaginatedOrders } from '@/lib/repositories/order.repository.api'
 import {
   ORDER_STATUS_LABELS,
   ORDER_STATUSES,
+  type Order,
   type OrderStatus,
 } from '@/types/order'
 import { EmptyState } from '@/components/admin/empty-state'
@@ -72,6 +74,27 @@ const NEXT_LABEL: Partial<Record<OrderStatus, string>> = {
   em_entrega: 'Marcar entregue',
 }
 
+function allowedManualStatuses(current: OrderStatus): OrderStatus[] {
+  if (current === 'cancelado' || current === 'entregue') return [current]
+  const currentIndex = ORDER_STATUSES.indexOf(current)
+  return ORDER_STATUSES.filter(
+    (status, index) =>
+      status === 'cancelado' ||
+      status === current ||
+      (status !== 'pendente' && index > currentIndex),
+  )
+}
+
+function cancelConfirmation(order: Order): string {
+  if (
+    order.paymentStatus === 'approved' &&
+    order.refundStatus !== 'refunded'
+  ) {
+    return `Cancelar o pedido de ${order.customerName}? O reembolso integral será solicitado ao Mercado Pago. O estoque só voltará depois da confirmação do gateway.`
+  }
+  return `Cancelar o pedido de ${order.customerName}? O estoque dos itens volta para o catálogo.`
+}
+
 /**
  * Data de entrega em dd/mm.
  *
@@ -100,6 +123,7 @@ const VIEW_KEY = 'flora:orders-view'
 export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
   const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'todos'>('todos')
+  const [statusError, setStatusError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [minReais, setMinReais] = useState('')
@@ -180,11 +204,20 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
   }
 
   async function updateStatus(id: string, status: OrderStatus) {
-    await fetch(`/api/orders/${id}/status`, {
+    setStatusError(null)
+    const response = await fetch(`/api/orders/${id}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
     })
+    if (!response.ok) {
+      const data = (await response.json().catch(() => null)) as {
+        error?: string
+      } | null
+      setStatusError(
+        data?.error ?? 'Não foi possível alterar o status do pedido.',
+      )
+    }
     await mutate()
   }
 
@@ -201,6 +234,12 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
             : `Mostrando ${rangeStart}–${rangeEnd} de ${plural(total, 'pedido')}.`}
         </p>
       </header>
+
+      {statusError && (
+        <p role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {statusError}
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-48">
@@ -479,6 +518,7 @@ function OrderItem({
               )}
             </div>
           </div>
+          <PaymentReconciliationAlert order={order} />
 
           {/*
             Mudança arbitrária de status fica AQUI, atrás de um clique
@@ -499,9 +539,7 @@ function OrderItem({
                 const novo = e.target.value as OrderStatus
                 if (
                   novo === 'cancelado' &&
-                  !window.confirm(
-                    `Cancelar o pedido de ${order.customerName}? O estoque dos itens volta para o catálogo.`,
-                  )
+                  !window.confirm(cancelConfirmation(order))
                 ) {
                   return
                 }
@@ -509,7 +547,7 @@ function OrderItem({
               }}
               className="w-full sm:w-56"
             >
-              {ORDER_STATUSES.map((s) => (
+              {allowedManualStatuses(order.status).map((s) => (
                 <option key={s} value={s}>
                   {ORDER_STATUS_LABELS[s]}
                 </option>
@@ -641,6 +679,7 @@ function OrderItem({
               )}
             </div>
           </div>
+          <PaymentReconciliationAlert order={order} />
 
           {/*
             Mudança arbitrária de status fica AQUI, atrás de um clique
@@ -661,9 +700,7 @@ function OrderItem({
                 const novo = e.target.value as OrderStatus
                 if (
                   novo === 'cancelado' &&
-                  !window.confirm(
-                    `Cancelar o pedido de ${order.customerName}? O estoque dos itens volta para o catálogo.`,
-                  )
+                  !window.confirm(cancelConfirmation(order))
                 ) {
                   return
                 }
@@ -671,7 +708,7 @@ function OrderItem({
               }}
               className="w-full sm:w-56"
             >
-              {ORDER_STATUSES.map((s) => (
+              {allowedManualStatuses(order.status).map((s) => (
                 <option key={s} value={s}>
                   {ORDER_STATUS_LABELS[s]}
                 </option>
@@ -681,5 +718,51 @@ function OrderItem({
         </div>
       )}
     </li>
+  )
+}
+
+function PaymentReconciliationAlert({ order }: { order: Order }) {
+  if (order.refundStatus === 'refunded') {
+    return (
+      <p className="mt-4 border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-800">
+        Reembolso integral confirmado no Mercado Pago
+        {order.gatewayRefundId ? ` · ${order.gatewayRefundId}` : ''}.
+      </p>
+    )
+  }
+  if (order.refundStatus === 'processing') {
+    return (
+      <p role="status" className="mt-4 border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+        Reembolso em processamento. O atendimento está bloqueado até a confirmação.
+      </p>
+    )
+  }
+  if (!order.paymentReconciliationIssue && order.refundStatus !== 'failed') {
+    return null
+  }
+  const messages: Record<string, string> = {
+    approved_after_order_cancelled:
+      'Pagamento aprovado depois do cancelamento. Escolha “Cancelado” novamente para solicitar o reembolso.',
+    payment_failed_after_fulfillment_started:
+      'O pagamento falhou depois que o atendimento avançou. Interrompa a entrega e confira o gateway.',
+    refund_failed:
+      'O reembolso falhou e o pedido não foi cancelado. Escolha “Cancelado” novamente para tentar com segurança.',
+    refund_completed_order_not_cancelled:
+      'O gateway confirmou o reembolso, mas o cancelamento local não terminou. Escolha “Cancelado” novamente.',
+  }
+  const message =
+    messages[order.paymentReconciliationIssue ?? ''] ??
+    'Existe uma divergência financeira que precisa de revisão.'
+  return (
+    <p
+      role="alert"
+      className="mt-4 flex gap-2 border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+    >
+      <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <span>
+        {message}
+        {order.refundLastError ? ` Motivo: ${order.refundLastError}` : ''}
+      </span>
+    </p>
   )
 }

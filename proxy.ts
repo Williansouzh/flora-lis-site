@@ -25,7 +25,7 @@ import {
 const DEFAULT_STORE_SLUG = process.env.DEFAULT_TENANT_SLUG ?? 'flora-lis'
 
 /** Páginas que existem no site da plataforma. */
-const PLATFORM_PAGES = ['/', '/precos', '/cadastro']
+const PLATFORM_PAGES = ['/', '/precos', '/cadastro', '/privacidade']
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl

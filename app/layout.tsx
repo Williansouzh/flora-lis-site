@@ -1,5 +1,5 @@
-import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
+import { ConsentAwareAnalytics } from '@/components/site/consent-aware-analytics'
 import {
   EB_Garamond,
   Inter,
@@ -130,7 +130,7 @@ export default function RootLayout({
     <html lang="pt-BR" className={`${FONT_VARIABLES} bg-background`}>
       <body className="font-sans antialiased">
         {children}
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        {process.env.NODE_ENV === 'production' && <ConsentAwareAnalytics />}
       </body>
     </html>
   )

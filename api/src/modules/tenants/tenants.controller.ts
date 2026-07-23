@@ -10,6 +10,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -18,6 +19,7 @@ import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import type { AuthenticatedUser } from 'src/common/roles';
+import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
 import { AuditService } from '../audit/audit.service';
 import { currentTenant, runWithTenant, tenantStoreOf } from 'src/common/tenant-context';
 import { UsersService } from '../users/users.service';
@@ -229,30 +231,53 @@ export class TenantsController {
   @Roles('superadmin')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Domínios próprios verificados (emissor de TLS).' })
-  async listCustomDomains() {
-    const tenants = await this.tenants.listVerifiedCustomDomains();
+  async listCustomDomains(@Query() query: PaginationQueryDto) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 100;
+    const { items, total } =
+      await this.tenants.listVerifiedCustomDomainsPaginated(page, limit);
     return {
-      domains: tenants.map((t) => ({
+      domains: items.map((t) => ({
         domain: t.customDomain,
         slug: t.slug,
         verifiedAt: t.customDomainVerifiedAt,
       })),
+      total,
+      page,
+      limit,
+      pages: Math.ceil(total / limit),
     };
   }
 
   @Get()
   @Roles('superadmin')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Lista todas as lojas com contagens (plataforma).' })
-  async listAll() {
-    const [all, counts] = await Promise.all([
-      this.tenants.listAll(),
-      this.tenants.countsByTenant(),
+  @ApiOperation({ summary: 'Lista lojas paginadas com contagens (plataforma).' })
+  async listAll(@Query() query: PaginationQueryDto) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const [{ items, total }, summary] = await Promise.all([
+      this.tenants.listAllPaginated(page, limit),
+      this.tenants.platformSummary(),
     ]);
-    return all.map((t) => ({
-      ...(t.toJSON() as Record<string, unknown>),
-      stats: counts.get(t.id as string) ?? { products: 0, orders: 0, admins: 0 },
-    }));
+    const counts = await this.tenants.countsByTenant(
+      items.map((tenant) => tenant.id as string),
+    );
+    return {
+      tenants: items.map((tenant) => ({
+        ...(tenant.toJSON() as Record<string, unknown>),
+        stats: counts.get(tenant.id as string) ?? {
+          products: 0,
+          orders: 0,
+          admins: 0,
+        },
+      })),
+      total,
+      page,
+      limit,
+      pages: Math.ceil(total / limit),
+      summary,
+    };
   }
 
   @Patch(':id')

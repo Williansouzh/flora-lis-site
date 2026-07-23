@@ -6,6 +6,8 @@ import useSWR from 'swr'
 import {
   Building2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Gem,
   KeyRound,
@@ -22,6 +24,7 @@ import type {
   PlatformTenant,
   PlatformTenantPatch,
   PlatformTenantUser,
+  PaginatedPlatformTenants,
 } from '@/lib/repositories/tenant.repository.api'
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
@@ -40,24 +43,30 @@ export function PlatformManager({
   initial,
   platformDomain,
 }: {
-  initial: PlatformTenant[]
+  initial: PaginatedPlatformTenants
   platformDomain: string
 }) {
-  const { data, mutate } = useSWR<{ tenants: PlatformTenant[] }>(
-    '/api/admin/platform/tenants',
+  const [page, setPage] = useState(initial.page)
+  const { data, mutate, isLoading } = useSWR<PaginatedPlatformTenants>(
+    `/api/admin/platform/tenants?page=${page}&limit=${initial.limit}`,
     fetcher,
-    { fallbackData: { tenants: initial } },
+    {
+      fallbackData: page === initial.page ? initial : undefined,
+      keepPreviousData: true,
+    },
   )
-  const tenants = data?.tenants ?? initial
+  const tenants = data?.tenants ?? []
+  const summary = data?.summary ?? initial.summary
+  const total = data?.total ?? initial.total
+  const pages = data?.pages ?? initial.pages
 
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const totals = {
-    stores: tenants.length,
-    pro: tenants.filter((t) => t.plan === 'pro').length,
-    orders: tenants.reduce((sum, t) => sum + t.stats.orders, 0),
+  function changePage(next: number) {
+    setExpandedId(null)
+    setPage(next)
   }
 
   async function patchTenant(tenant: PlatformTenant, patch: PlatformTenantPatch) {
@@ -94,9 +103,9 @@ export function PlatformManager({
       </header>
 
       <div className="grid grid-cols-3 gap-4">
-        <StatCard label="Lojas" value={String(totals.stores)} />
-        <StatCard label="No plano Profissional" value={String(totals.pro)} />
-        <StatCard label="Pedidos (todas as lojas)" value={String(totals.orders)} />
+        <StatCard label="Lojas" value={String(summary.tenants)} />
+        <StatCard label="No plano Profissional" value={String(summary.proTenants)} />
+        <StatCard label="Pedidos (todas as lojas)" value={String(summary.orders)} />
       </div>
 
       {error && (
@@ -119,6 +128,13 @@ export function PlatformManager({
             </tr>
           </thead>
           <tbody>
+            {isLoading && tenants.length === 0 && (
+              <tr>
+                <td colSpan={7} className="px-4 py-8 text-center text-texto-suave">
+                  Carregando lojas…
+                </td>
+              </tr>
+            )}
             {tenants.map((tenant) => (
               <TenantRow
                 key={tenant.id}
@@ -135,6 +151,32 @@ export function PlatformManager({
           </tbody>
         </table>
       </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <p className="text-texto-suave">
+          {total === 0
+            ? 'Nenhuma loja.'
+            : `Página ${page} de ${Math.max(1, pages)} · ${plural(total, 'loja')}`}
+        </p>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page <= 1 || isLoading}
+            onClick={() => changePage(page - 1)}
+          >
+            <ChevronLeft className="size-4" /> Anterior
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page >= pages || isLoading}
+            onClick={() => changePage(page + 1)}
+          >
+            Próxima <ChevronRight className="size-4" />
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }

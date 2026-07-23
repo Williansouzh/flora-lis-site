@@ -14,6 +14,7 @@ import { Throttle } from '@nestjs/throttler';
 import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { ADMIN_ROLES } from 'src/common/roles';
+import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
 import { ReviewsService } from './reviews.service';
 import { CreateReviewDto } from './dto/create-review.dto';
 
@@ -37,9 +38,24 @@ export class ReviewsController {
   @Get('product/:productId')
   @Public()
   @ApiOperation({ summary: 'Avaliações aprovadas de um produto.' })
-  async findByProduct(@Param('productId') productId: string) {
-    const reviews = await this.service.findByProduct(productId);
-    return { reviews };
+  async findByProduct(
+    @Param('productId') productId: string,
+    @Query() query: PaginationQueryDto,
+  ) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const [{ items, total }, stats] = await Promise.all([
+      this.service.findByProduct(productId, page, limit),
+      this.service.getProductStats(productId),
+    ]);
+    return {
+      reviews: items,
+      total,
+      page,
+      limit,
+      pages: Math.ceil(total / limit),
+      ...stats,
+    };
   }
 
   /** Estatísticas de avaliação de um produto (público). */
@@ -55,13 +71,17 @@ export class ReviewsController {
   @Roles(...ADMIN_ROLES)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Avaliações pendentes de aprovação (admin).' })
-  async findPending(
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-  ) {
-    const result = await this.service.findAllPending(Number(page ?? 1), Number(limit ?? 20));
-    const pages = Math.ceil(result.total / Number(limit ?? 20));
-    return { reviews: result.items, total: result.total, pages };
+  async findPending(@Query() query: PaginationQueryDto) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const result = await this.service.findAllPending(page, limit);
+    return {
+      reviews: result.items,
+      total: result.total,
+      page,
+      limit,
+      pages: Math.ceil(result.total / limit),
+    };
   }
 
   /** Lista avaliações aprovadas (admin — para gestão). */
@@ -69,13 +89,17 @@ export class ReviewsController {
   @Roles(...ADMIN_ROLES)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Avaliações aprovadas (admin).' })
-  async findApproved(
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-  ) {
-    const result = await this.service.findAllApproved(Number(page ?? 1), Number(limit ?? 20));
-    const pages = Math.ceil(result.total / Number(limit ?? 20));
-    return { reviews: result.items, total: result.total, pages };
+  async findApproved(@Query() query: PaginationQueryDto) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const result = await this.service.findAllApproved(page, limit);
+    return {
+      reviews: result.items,
+      total: result.total,
+      page,
+      limit,
+      pages: Math.ceil(result.total / limit),
+    };
   }
 
   /** Aprova uma avaliação (admin). */

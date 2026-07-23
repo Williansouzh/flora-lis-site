@@ -1,0 +1,85 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
+import { baseToJSON } from 'src/common/schema.helpers';
+import { tenantScoped } from 'src/common/tenant-scope.plugin';
+
+export const OUTBOX_EVENT_TYPES = [
+  'order.created',
+  'order.status_changed',
+] as const;
+export type OutboxEventType = (typeof OUTBOX_EVENT_TYPES)[number];
+
+export const OUTBOX_STATES = [
+  'pending',
+  'processing',
+  'processed',
+  'failed',
+] as const;
+export type OutboxState = (typeof OUTBOX_STATES)[number];
+
+export type OutboxEventDocument = HydratedDocument<OutboxEvent>;
+
+/**
+ * Transactional outbox por tenant. O payload contém somente referências e
+ * snapshots operacionais mínimos; PII do cliente continua apenas no pedido.
+ */
+@Schema({
+  collection: 'outboxevents',
+  timestamps: true,
+  toJSON: baseToJSON,
+})
+export class OutboxEvent {
+  @Prop({ required: true, enum: OUTBOX_EVENT_TYPES })
+  type: OutboxEventType;
+
+  @Prop({ required: true })
+  aggregateId: string;
+
+  @Prop({ required: true })
+  deduplicationKey: string;
+
+  @Prop({ type: MongooseSchema.Types.Mixed, required: true, default: {} })
+  payload: Record<string, unknown>;
+
+  @Prop({ required: true, enum: OUTBOX_STATES, default: 'pending' })
+  state: OutboxState;
+
+  @Prop({ required: true, min: 0, default: 0 })
+  attempts: number;
+
+  @Prop({ type: [String], default: [] })
+  completedSteps: string[];
+
+  @Prop({ type: Date, default: Date.now })
+  nextAttemptAt: Date;
+
+  @Prop({ type: Date, default: null })
+  leaseUntil: Date | null;
+
+  @Prop({ type: Date, default: null })
+  processedAt: Date | null;
+
+  @Prop({ type: String, default: '', maxlength: 500 })
+  lastError: string;
+}
+
+export const OutboxEventSchema = SchemaFactory.createForClass(OutboxEvent);
+tenantScoped(OutboxEventSchema);
+
+OutboxEventSchema.index(
+  { tenantId: 1, deduplicationKey: 1 },
+  { unique: true },
+);
+OutboxEventSchema.index({
+  tenantId: 1,
+  state: 1,
+  nextAttemptAt: 1,
+  leaseUntil: 1,
+});
+OutboxEventSchema.index(
+  { processedAt: 1 },
+  {
+    expireAfterSeconds: 30 * 24 * 60 * 60,
+    partialFilterExpression: { processedAt: { $type: 'date' } },
+  },
+);

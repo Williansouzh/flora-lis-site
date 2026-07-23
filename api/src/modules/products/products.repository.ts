@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, FilterQuery, Model } from 'mongoose';
+import { SAFETY_LIST_LIMIT } from 'src/common/collection-limits';
 import {
   Product,
   ProductCategory,
@@ -44,7 +45,7 @@ export class ProductsRepository {
     const query = buildProductQuery(filter);
     const q = this.model.find(query).sort({ createdAt: -1 });
     if (!includeCost) q.select('-cost');
-    return q.exec();
+    return q.limit(SAFETY_LIST_LIMIT).exec();
   }
 
   async findAllPaginated(
@@ -113,9 +114,17 @@ export class ProductsRepository {
   }
 
   /** Soma `quantity` ao estoque (entrada/ajuste positivo). */
-  incrementStock(id: string, quantity: number): Promise<ProductDocument | null> {
+  incrementStock(
+    id: string,
+    quantity: number,
+    session?: ClientSession,
+  ): Promise<ProductDocument | null> {
     return this.model
-      .findByIdAndUpdate(id, { $inc: { stock: quantity } }, { new: true })
+      .findByIdAndUpdate(
+        id,
+        { $inc: { stock: quantity } },
+        { new: true, session },
+      )
       .exec();
   }
 
@@ -131,6 +140,7 @@ export class ProductsRepository {
     return this.model
       .find({ $expr: { $lte: ['$stock', '$lowStockThreshold'] } })
       .sort({ stock: 1 })
+      .limit(SAFETY_LIST_LIMIT)
       .exec();
   }
 

@@ -1,7 +1,7 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcryptjs';
 import request from 'supertest';
 import { MongoMemoryServer } from 'mongodb-memory-server';
@@ -14,6 +14,13 @@ describe('Flora & Lis API (e2e)', () => {
   let http: ReturnType<typeof request>;
   // Token de admin compartilhado: o login tem rate limit (5/min); logar uma vez.
   let adminToken: string;
+  let superAdminToken: string;
+  let defaultTenantStore: {
+    tenantId: string;
+    slug: string;
+    name: string;
+    plan: string;
+  };
 
   beforeAll(async () => {
     mongod = await MongoMemoryServer.create();
@@ -50,7 +57,7 @@ describe('Flora & Lis API (e2e)', () => {
     // HTTP não precisam — o middleware resolve o tenant pelo host.
     const tenantModel = app.get<Model<any>>(getModelToken(Tenant.name));
     const tenant = await tenantModel.findOne({}).exec();
-    const tenantStore = {
+    defaultTenantStore = {
       tenantId: String(tenant._id),
       slug: tenant.slug as string,
       name: tenant.name as string,
@@ -60,12 +67,18 @@ describe('Flora & Lis API (e2e)', () => {
     // Seed mínimo: admin + um produto com estoque controlado.
     const adminModel = app.get<Model<any>>(getModelToken(AdminUser.name));
     const productModel = app.get<Model<any>>(getModelToken(Product.name));
-    await runWithTenant(tenantStore, async () => {
+    await runWithTenant(defaultTenantStore, async () => {
       await adminModel.create({
         name: 'Admin',
         email: 'admin@floraelis.com.br',
         passwordHash: await bcrypt.hash('flora2026', 10),
         role: 'master',
+      });
+      await adminModel.create({
+        name: 'Super Admin',
+        email: 'superadmin@floraelis.com.br',
+        passwordHash: await bcrypt.hash('superflora2026', 10),
+        role: 'superadmin',
       });
       await productModel.create({
         slug: 'rosa-teste',
@@ -86,6 +99,13 @@ describe('Flora & Lis API (e2e)', () => {
       .post('/api/auth/admin/login')
       .send({ email: 'admin@floraelis.com.br', password: 'flora2026' });
     adminToken = login.body.accessToken;
+    const superLogin = await http
+      .post('/api/auth/admin/login')
+      .send({
+        email: 'superadmin@floraelis.com.br',
+        password: 'superflora2026',
+      });
+    superAdminToken = superLogin.body.accessToken;
 
     // Chave Pix DA LOJA: sem ela nenhum BR Code é gerado (o pagamento não pode
     // cair numa chave global da plataforma).
@@ -109,6 +129,35 @@ describe('Flora & Lis API (e2e)', () => {
     const res = await http.get('/api/health').expect(200);
     expect(res.body.status).toBe('ok');
     expect(res.body.db).toBe('up');
+  });
+
+  it('separa liveness/readiness e propaga o ID de correlação', async () => {
+    const requestId = 'e2e-health-request-123';
+    const live = await http
+      .get('/api/health/live')
+      .set('x-request-id', requestId)
+      .expect(200);
+    expect(live.headers['x-request-id']).toBe(requestId);
+    expect(live.body.status).toBe('ok');
+
+    const ready = await http.get('/api/health/ready').expect(200);
+    expect(ready.body).toEqual(
+      expect.objectContaining({
+        status: 'ok',
+        checks: { process: 'up', database: 'up' },
+      }),
+    );
+  });
+
+  it('inclui o ID de correlação em respostas de erro', async () => {
+    const requestId = 'e2e-error-request-123';
+    const res = await http
+      .get('/api/orders')
+      .set('x-request-id', requestId)
+      .expect(401);
+
+    expect(res.headers['x-request-id']).toBe(requestId);
+    expect(res.body.requestId).toBe(requestId);
   });
 
   it('GET /api/products é público e lista o produto ativo', async () => {
@@ -540,6 +589,35 @@ describe('Flora & Lis API (e2e)', () => {
       expect(res.body.expiring).toHaveProperty('units');
       // Houve ao menos uma venda nos testes anteriores → faturamento > 0.
       expect(res.body.sales.revenue).toBeGreaterThan(0);
+    });
+  });
+
+  describe('métricas operacionais', () => {
+    it('restringe os contadores de processo ao superadmin', async () => {
+      await http.get('/api/operations/metrics').expect(401);
+      await http
+        .get('/api/operations/metrics')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(403);
+    });
+
+    it('expõe RED e o fluxo crítico de checkout sem dados de cliente', async () => {
+      const res = await http
+        .get('/api/operations/metrics')
+        .set('Authorization', `Bearer ${superAdminToken}`)
+        .expect(200);
+
+      expect(res.body.scope).toBe('process');
+      expect(res.body.requests.total).toBeGreaterThan(0);
+      expect(res.body.criticalFlows.checkout).toEqual(
+        expect.objectContaining({
+          method: 'POST',
+          route: '/api/orders',
+          count: expect.any(Number),
+        }),
+      );
+      expect(res.body.routes).toEqual(expect.any(Array));
+      expect(JSON.stringify(res.body)).not.toContain('Cliente Teste');
     });
   });
 
@@ -1124,6 +1202,1125 @@ describe('Flora & Lis API (e2e)', () => {
       expect(fora.body.products.map((p: { slug: string }) => p.slug)).not.toContain(
         'rosa-teste',
       );
+    });
+  });
+
+  describe('integridade concorrente de pedidos e cupons', () => {
+    const address = {
+      recipientName: 'Cliente Concorrência',
+      street: 'Rua Atômica',
+      number: '1',
+      neighborhood: 'Centro',
+      city: 'São Paulo',
+      state: 'SP',
+      zipCode: '01000-000',
+    };
+
+    async function createProduct(name: string, stock: number) {
+      const response = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name,
+          shortDescription: 'Produto para teste de concorrência.',
+          description: 'Produto criado para validar invariantes sob concorrência.',
+          category: 'presentes',
+          price: 5000,
+          images: ['/img.png'],
+          stock,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+      return response.body.product;
+    }
+
+    function orderFor(productId: string, couponCode?: string) {
+      return {
+        customerName: 'Cliente Concorrência',
+        customerPhone: '(11) 99999-0000',
+        address,
+        items: [{ productId, quantity: 1 }],
+        ...(couponCode ? { couponCode } : {}),
+      };
+    }
+
+    it('cancelamento repetido devolve o estoque exatamente uma vez', async () => {
+      const product = await createProduct('Produto Cancelamento Atômico', 1);
+      const created = await http
+        .post('/api/orders')
+        .send(orderFor(product.id))
+        .expect(201);
+      const orderId = created.body.order.id;
+
+      const [first, second] = await Promise.all([
+        http
+          .patch(`/api/orders/${orderId}/status`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ status: 'cancelado' }),
+        http
+          .patch(`/api/orders/${orderId}/status`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ status: 'cancelado' }),
+      ]);
+
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(200);
+      expect(first.body.order.status).toBe('cancelado');
+      expect(second.body.order.status).toBe('cancelado');
+
+      const refreshed = await http.get(`/api/products/${product.slug}`).expect(200);
+      expect(refreshed.body.product.stock).toBe(1);
+
+      const movements = await http
+        .get(`/api/stock/${product.id}/movements`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      const reversals = movements.body.movements.filter(
+        (movement: { note?: string }) =>
+          movement.note === `Estorno do pedido ${orderId}`,
+      );
+      expect(reversals).toHaveLength(1);
+    });
+
+    it('não permite voltar um pedido cancelado para confirmado', async () => {
+      const product = await createProduct('Produto Estado Monotônico', 1);
+      const created = await http
+        .post('/api/orders')
+        .send(orderFor(product.id))
+        .expect(201);
+      const orderId = created.body.order.id;
+
+      await http
+        .patch(`/api/orders/${orderId}/status`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ status: 'cancelado' })
+        .expect(200);
+
+      await http
+        .patch(`/api/orders/${orderId}/status`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ status: 'confirmado' })
+        .expect(409);
+    });
+
+    it('somente uma compra conquista o último uso do cupom', async () => {
+      const product = await createProduct('Produto Cupom Atômico', 2);
+      const code = `P0${Date.now()}`;
+      await http
+        .post('/api/coupons')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          code,
+          type: 'fixed',
+          value: 500,
+          maxUses: 1,
+        })
+        .expect(201);
+
+      const [first, second] = await Promise.all([
+        http.post('/api/orders').send(orderFor(product.id, code)),
+        http.post('/api/orders').send(orderFor(product.id, code)),
+      ]);
+      expect([first.status, second.status].sort()).toEqual([201, 409]);
+
+      const refreshed = await http.get(`/api/products/${product.slug}`).expect(200);
+      expect(refreshed.body.product.stock).toBe(1);
+
+      const coupons = await http
+        .get('/api/coupons')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      const coupon = coupons.body.coupons.find(
+        (candidate: { code: string }) => candidate.code === code,
+      );
+      expect(coupon.usedCount).toBe(1);
+    });
+
+    it('retry concorrente com a mesma chave cria um único pedido', async () => {
+      const product = await createProduct('Produto Checkout Idempotente', 2);
+      const idempotencyKey = crypto.randomUUID();
+      const payload = {
+        ...orderFor(product.id),
+        idempotencyKey,
+      };
+
+      const [first, second] = await Promise.all([
+        http.post('/api/orders').send(payload),
+        http.post('/api/orders').send(payload),
+      ]);
+      expect(first.status).toBe(201);
+      expect(second.status).toBe(201);
+      expect(first.body.order.id).toBe(second.body.order.id);
+
+      const refreshed = await http.get(`/api/products/${product.slug}`).expect(200);
+      expect(refreshed.body.product.stock).toBe(1);
+    });
+
+    it('webhook valida valor e não regride um pagamento aprovado', async () => {
+      const product = await createProduct('Produto Webhook Monotônico', 1);
+      const created = await http
+        .post('/api/orders')
+        .send(orderFor(product.id))
+        .expect(201);
+      const order = created.body.order;
+
+      const { OrdersService } = await import(
+        '../src/modules/orders/orders.service'
+      );
+      const { runWithTenant } = await import('../src/common/tenant-context');
+      const orders = app.get(OrdersService);
+
+      await expect(
+        runWithTenant(defaultTenantStore, () =>
+          orders.updateStatusByGatewayReference(
+            order.accessToken,
+            'approved',
+            'payment-wrong-amount',
+            order.total - 1,
+          ),
+        ),
+      ).rejects.toThrow(/valor divergente/i);
+
+      await runWithTenant(defaultTenantStore, () =>
+        orders.updateStatusByGatewayReference(
+          order.accessToken,
+          'approved',
+          'payment-approved',
+          order.total,
+        ),
+      );
+
+      await expect(
+        runWithTenant(defaultTenantStore, () =>
+          orders.updateStatusByGatewayReference(
+            order.accessToken,
+            'rejected',
+            'payment-late-rejection',
+            order.total,
+          ),
+        ),
+      ).rejects.toThrow(/estado terminal/i);
+
+      const refreshed = await http
+        .get(`/api/orders/${order.id}`)
+        .query({ token: order.accessToken })
+        .expect(200);
+      expect(refreshed.body.order.paymentStatus).toBe('approved');
+      expect(refreshed.body.order.status).toBe('confirmado');
+
+      const refreshedProduct = await http
+        .get(`/api/products/${product.slug}`)
+        .expect(200);
+      expect(refreshedProduct.body.product.stock).toBe(0);
+    });
+
+    it('sinaliza pagamento aprovado depois de cancelamento para reconciliação', async () => {
+      const product = await createProduct('Produto Reconciliação Manual', 1);
+      const created = await http
+        .post('/api/orders')
+        .send(orderFor(product.id))
+        .expect(201);
+      const order = created.body.order;
+
+      await http
+        .patch(`/api/orders/${order.id}/status`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ status: 'cancelado' })
+        .expect(200);
+
+      const { OrdersService } = await import(
+        '../src/modules/orders/orders.service'
+      );
+      const { runWithTenant } = await import('../src/common/tenant-context');
+      await runWithTenant(defaultTenantStore, () =>
+        app.get(OrdersService).updateStatusByGatewayReference(
+          order.accessToken,
+          'approved',
+          'payment-after-cancel',
+          order.total,
+        ),
+      );
+
+      const refreshed = await http
+        .get(`/api/orders/${order.id}`)
+        .query({ token: order.accessToken })
+        .expect(200);
+      expect(refreshed.body.order.status).toBe('cancelado');
+      expect(refreshed.body.order.paymentStatus).toBe('approved');
+      expect(refreshed.body.order.paymentReconciliationIssue).toBe(
+        'approved_after_order_cancelled',
+      );
+
+      const refreshedProduct = await http
+        .get(`/api/products/${product.slug}`)
+        .expect(200);
+      expect(refreshedProduct.body.product.stock).toBe(1);
+    });
+  });
+
+  describe('inbox durável e reconciliação de pagamentos', () => {
+    let eventModel: any;
+    let orderModel: any;
+    let webhooks: any;
+    let tokenSpy: jest.SpyInstance;
+    let paymentSpy: jest.SpyInstance;
+    let runWithTenant: <T>(
+      store: typeof defaultTenantStore,
+      fn: () => Promise<T>,
+    ) => Promise<T>;
+    const paymentResponses = new Map<
+      string,
+      | {
+          id: string;
+          status: string;
+          orderId?: string;
+          transactionAmount: number;
+        }
+      | Error
+    >();
+
+    beforeAll(async () => {
+      const { SettingsService } = await import(
+        '../src/modules/settings/settings.service'
+      );
+      const { MercadoPagoService } = await import(
+        '../src/modules/payments/mercadopago.service'
+      );
+      const { PaymentWebhookService } = await import(
+        '../src/modules/payments/payment-webhook.service'
+      );
+      ({ runWithTenant } = await import('../src/common/tenant-context'));
+
+      eventModel = app.get<Model<any>>(getModelToken('PaymentWebhookEvent'));
+      orderModel = app.get<Model<any>>(getModelToken('Order'));
+      webhooks = app.get(PaymentWebhookService);
+
+      tokenSpy = jest
+        .spyOn(app.get(SettingsService), 'getMercadoPagoAccessToken')
+        .mockResolvedValue('access-token-de-teste');
+      paymentSpy = jest
+        .spyOn(app.get(MercadoPagoService), 'getPaymentInfo')
+        .mockImplementation(async (_token: string, paymentId: string) => {
+          const response = paymentResponses.get(paymentId);
+          if (response instanceof Error) throw response;
+          if (!response) throw new Error(`Pagamento ${paymentId} não preparado.`);
+          return response;
+        });
+    });
+
+    afterAll(() => {
+      tokenSpy.mockRestore();
+      paymentSpy.mockRestore();
+    });
+
+    async function createOrder(name: string) {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name,
+          shortDescription: 'Produto para validar a inbox de pagamentos.',
+          description: 'Produto criado para validar recuperação de webhooks.',
+          category: 'presentes',
+          price: 6500,
+          images: ['/img.png'],
+          stock: 1,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+
+      const created = await http
+        .post('/api/orders')
+        .send({
+          customerName: 'Cliente Webhook',
+          customerPhone: '(11) 99999-1234',
+          address: {
+            recipientName: 'Cliente Webhook',
+            street: 'Rua Durável',
+            number: '10',
+            neighborhood: 'Centro',
+            city: 'São Paulo',
+            state: 'SP',
+            zipCode: '01000-000',
+          },
+          items: [{ productId: product.body.product.id, quantity: 1 }],
+        })
+        .expect(201);
+      return created.body.order;
+    }
+
+    const eventByPaymentId = (paymentId: string): Promise<any> =>
+      runWithTenant(defaultTenantStore, () =>
+        eventModel.findOne({ providerPaymentId: paymentId }).lean().exec(),
+      );
+
+    it('persiste antes de processar e deduplica entregas repetidas', async () => {
+      const order = await createOrder('Produto Inbox Idempotente');
+      const paymentId = `payment-inbox-${Date.now()}`;
+      paymentResponses.set(paymentId, {
+        id: paymentId,
+        status: 'approved',
+        orderId: order.accessToken,
+        transactionAmount: order.total,
+      });
+
+      const payload = { type: 'payment', data: { id: paymentId } };
+      await http.post('/api/payments/webhook').send(payload).expect(200);
+      await http.post('/api/payments/webhook').send(payload).expect(200);
+
+      const [event, count] = await runWithTenant(
+        defaultTenantStore,
+        async () =>
+          Promise.all([
+            eventModel.findOne({ providerPaymentId: paymentId }).lean().exec(),
+            eventModel.countDocuments({ providerPaymentId: paymentId }).exec(),
+          ]),
+      );
+      expect(count).toBe(1);
+      expect(event.state).toBe('processed');
+      expect(event.attempts).toBe(2);
+      expect(event.observedStatus).toBe('approved');
+
+      const refreshed = await http
+        .get(`/api/orders/${order.id}`)
+        .query({ token: order.accessToken })
+        .expect(200);
+      expect(refreshed.body.order.paymentStatus).toBe('approved');
+      expect(refreshed.body.order.status).toBe('confirmado');
+    });
+
+    it('descarta identificador inválido sem ampliar a inbox', async () => {
+      const countBefore = await runWithTenant(defaultTenantStore, () =>
+        eventModel.countDocuments({}).exec(),
+      );
+      await http
+        .post('/api/payments/webhook')
+        .send({
+          type: 'payment',
+          data: { id: `../${'x'.repeat(1000)}` },
+        })
+        .expect(200);
+      const countAfter = await runWithTenant(defaultTenantStore, () =>
+        eventModel.countDocuments({}).exec(),
+      );
+      expect(countAfter).toBe(countBefore);
+    });
+
+    it('mantém a falha no banco e recupera no replay com backoff', async () => {
+      const order = await createOrder('Produto Replay de Webhook');
+      const paymentId = `payment-replay-${Date.now()}`;
+      paymentResponses.set(paymentId, new Error('Gateway temporariamente indisponível'));
+
+      await http
+        .post('/api/payments/webhook')
+        .send({ type: 'payment', data: { id: paymentId } })
+        .expect(200);
+
+      const failed = await eventByPaymentId(paymentId);
+      expect(failed.state).toBe('failed');
+      expect(failed.attempts).toBe(1);
+      expect(failed.nextAttemptAt.getTime()).toBeGreaterThan(Date.now());
+
+      paymentResponses.set(paymentId, {
+        id: paymentId,
+        status: 'approved',
+        orderId: order.accessToken,
+        transactionAmount: order.total,
+      });
+      await runWithTenant(defaultTenantStore, async () => {
+        await eventModel
+          .updateOne(
+            { providerPaymentId: paymentId },
+            { $set: { nextAttemptAt: new Date(Date.now() - 1) } },
+          )
+          .exec();
+      });
+      await webhooks.replayPending();
+
+      const processed = await eventByPaymentId(paymentId);
+      expect(processed.state).toBe('processed');
+      expect(processed.attempts).toBe(2);
+
+      const refreshed = await http
+        .get(`/api/orders/${order.id}`)
+        .query({ token: order.accessToken })
+        .expect(200);
+      expect(refreshed.body.order.paymentStatus).toBe('approved');
+    });
+
+    it('consulta no gateway um pagamento pendente mesmo sem webhook', async () => {
+      const order = await createOrder('Produto Reconciliação Automática');
+      const paymentId = `payment-reconcile-${Date.now()}`;
+      paymentResponses.set(paymentId, {
+        id: paymentId,
+        status: 'approved',
+        orderId: order.accessToken,
+        transactionAmount: order.total,
+      });
+
+      await runWithTenant(defaultTenantStore, async () => {
+        await orderModel.collection.updateOne(
+          { _id: new Types.ObjectId(order.id) },
+          {
+            $set: {
+              gatewayPaymentId: paymentId,
+              paymentStatus: 'pending',
+              paymentLastCheckedAt: null,
+              createdAt: new Date(Date.now() - 3 * 60_000),
+            },
+          },
+        );
+      });
+
+      await webhooks.reconcilePendingPayments();
+
+      const [event, reconciled]: any[] = await Promise.all([
+        eventByPaymentId(paymentId),
+        runWithTenant(defaultTenantStore, () =>
+          orderModel.findById(order.id).lean().exec(),
+        ),
+      ]);
+      expect(event.state).toBe('processed');
+      expect(reconciled.paymentStatus).toBe('approved');
+      expect(reconciled.status).toBe('confirmado');
+      expect(reconciled.paymentLastCheckedAt).toBeInstanceOf(Date);
+    });
+  });
+
+  describe('cancelamento com reembolso no gateway', () => {
+    let orders: any;
+    let runWithTenant: <T>(
+      store: typeof defaultTenantStore,
+      fn: () => Promise<T>,
+    ) => Promise<T>;
+    let tokenSpy: jest.SpyInstance;
+    let refundSpy: jest.SpyInstance;
+    let paymentScheduler: any;
+
+    beforeAll(async () => {
+      const { OrdersService } = await import(
+        '../src/modules/orders/orders.service'
+      );
+      const { SettingsService } = await import(
+        '../src/modules/settings/settings.service'
+      );
+      const { MercadoPagoService } = await import(
+        '../src/modules/payments/mercadopago.service'
+      );
+      const { PaymentWebhookService } = await import(
+        '../src/modules/payments/payment-webhook.service'
+      );
+      ({ runWithTenant } = await import('../src/common/tenant-context'));
+      orders = app.get(OrdersService);
+      paymentScheduler = app.get(PaymentWebhookService);
+      paymentScheduler.refundRecoveryRunning = true;
+      tokenSpy = jest
+        .spyOn(app.get(SettingsService), 'getMercadoPagoAccessToken')
+        .mockResolvedValue('access-token-de-reembolso');
+      refundSpy = jest.spyOn(app.get(MercadoPagoService), 'refundPayment');
+    });
+
+    afterEach(() => {
+      refundSpy.mockReset();
+    });
+
+    afterAll(() => {
+      paymentScheduler.refundRecoveryRunning = false;
+      tokenSpy.mockRestore();
+      refundSpy.mockRestore();
+    });
+
+    async function createPaidOrder(name: string) {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name,
+          shortDescription: 'Produto para validar reembolso integral.',
+          description: 'Produto criado para testar cancelamento financeiro.',
+          category: 'presentes',
+          price: 7200,
+          images: ['/img.png'],
+          stock: 1,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+      const created = await http
+        .post('/api/orders')
+        .send({
+          customerName: 'Cliente Reembolso',
+          customerPhone: '(11) 98888-1234',
+          address: {
+            recipientName: 'Cliente Reembolso',
+            street: 'Rua do Estorno',
+            number: '20',
+            neighborhood: 'Centro',
+            city: 'São Paulo',
+            state: 'SP',
+            zipCode: '01000-000',
+          },
+          items: [{ productId: product.body.product.id, quantity: 1 }],
+        })
+        .expect(201);
+      const order = created.body.order;
+      const paymentId = `payment-refund-${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2, 7)}`;
+      await runWithTenant(defaultTenantStore, () =>
+        orders.updateStatusByGatewayReference(
+          order.accessToken,
+          'approved',
+          paymentId,
+          order.total,
+        ),
+      );
+      return { order, paymentId, product: product.body.product };
+    }
+
+    it('confirma reembolso antes de cancelar e repetir não duplica estorno', async () => {
+      const { order, paymentId, product } = await createPaidOrder(
+        'Produto Reembolso Idempotente',
+      );
+      refundSpy.mockResolvedValue({
+        refundId: 'refund-success-1',
+        status: 'approved',
+        amount: order.total,
+      });
+
+      const first = await http
+        .patch(`/api/orders/${order.id}/status`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ status: 'cancelado' })
+        .expect(200);
+      expect(first.body.order.status).toBe('cancelado');
+      expect(first.body.order.refundStatus).toBe('refunded');
+      expect(first.body.order.gatewayRefundId).toBe('refund-success-1');
+      expect(refundSpy).toHaveBeenCalledWith(
+        'access-token-de-reembolso',
+        paymentId,
+        `refund-${order.id}`,
+        order.total,
+      );
+
+      await http
+        .patch(`/api/orders/${order.id}/status`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ status: 'cancelado' })
+        .expect(200);
+      expect(refundSpy).toHaveBeenCalledTimes(1);
+
+      const refreshedProduct = await http
+        .get(`/api/products/${product.slug}`)
+        .expect(200);
+      expect(refreshedProduct.body.product.stock).toBe(1);
+    });
+
+    it('falha não cancela nem devolve estoque e pode ser tentada novamente', async () => {
+      const { order, product } = await createPaidOrder(
+        'Produto Retry de Reembolso',
+      );
+      refundSpy.mockRejectedValueOnce(
+        new Error('Mercado Pago temporariamente indisponível'),
+      );
+
+      await http
+        .patch(`/api/orders/${order.id}/status`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ status: 'cancelado' })
+        .expect(502);
+
+      const failed = await http
+        .get(`/api/orders/${order.id}`)
+        .query({ token: order.accessToken })
+        .expect(200);
+      expect(failed.body.order.status).toBe('confirmado');
+      expect(failed.body.order.refundStatus).toBe('failed');
+      expect(failed.body.order.paymentReconciliationIssue).toBe('refund_failed');
+      const stillDebited = await http
+        .get(`/api/products/${product.slug}`)
+        .expect(200);
+      expect(stillDebited.body.product.stock).toBe(0);
+
+      refundSpy.mockResolvedValueOnce({
+        refundId: 'refund-retry-success',
+        status: 'approved',
+        amount: order.total,
+      });
+      const retried = await http
+        .patch(`/api/orders/${order.id}/status`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ status: 'cancelado' })
+        .expect(200);
+      expect(retried.body.order.status).toBe('cancelado');
+      expect(retried.body.order.refundStatus).toBe('refunded');
+      expect(retried.body.order.refundAttempts).toBe(2);
+      expect(refundSpy).toHaveBeenCalledTimes(2);
+
+      const restored = await http
+        .get(`/api/products/${product.slug}`)
+        .expect(200);
+      expect(restored.body.product.stock).toBe(1);
+    });
+
+    it('worker retoma automaticamente uma falha usando a mesma operação', async () => {
+      const { order, product } = await createPaidOrder(
+        'Produto Recuperação Automática de Reembolso',
+      );
+      refundSpy.mockRejectedValueOnce(new Error('Timeout depois do envio'));
+      await http
+        .patch(`/api/orders/${order.id}/status`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ status: 'cancelado' })
+        .expect(502);
+
+      refundSpy.mockResolvedValueOnce({
+        refundId: 'refund-worker-success',
+        status: 'approved',
+        amount: order.total,
+      });
+      const { OrdersRepository } = await import(
+        '../src/modules/orders/orders.repository'
+      );
+      const repository = app.get(OrdersRepository);
+      const failedOrder = await runWithTenant(defaultTenantStore, () =>
+        repository.findById(order.id),
+      );
+      expect(failedOrder?.refundStatus).toBe('failed');
+      const recoveryLookup = jest
+        .spyOn(repository, 'findRefundsDueForRecovery')
+        .mockResolvedValue(failedOrder ? [failedOrder] : []);
+      await runWithTenant(defaultTenantStore, async () => {
+        await orders.recoverRefundCancellations();
+      });
+      recoveryLookup.mockRestore();
+
+      let recovered: any = null;
+      for (let attempt = 0; attempt < 25; attempt += 1) {
+        recovered = await http
+          .get(`/api/orders/${order.id}`)
+          .query({ token: order.accessToken })
+          .expect(200);
+        if (recovered.body.order.status === 'cancelado') break;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      expect(recovered.body.order.status).toBe('cancelado');
+      expect(recovered.body.order.refundStatus).toBe('refunded');
+      expect(recovered.body.order.refundAttempts).toBe(2);
+      expect(refundSpy).toHaveBeenNthCalledWith(
+        2,
+        'access-token-de-reembolso',
+        expect.any(String),
+        `refund-${order.id}`,
+        order.total,
+      );
+
+      const stock = await http
+        .get(`/api/products/${product.slug}`)
+        .expect(200);
+      expect(stock.body.product.stock).toBe(1);
+    });
+
+    it('reembolsa aprovação tardia de pedido que já estava cancelado', async () => {
+      const { order, product } = await createPaidOrder(
+        'Produto Aprovação Tardia Reembolsável',
+      );
+
+      // Simula o estado produzido quando o operador cancelou antes de o
+      // gateway confirmar o pagamento.
+      const orderModel = app.get<any>(getModelToken('Order'));
+      await runWithTenant(defaultTenantStore, async () => {
+        await orderModel
+          .updateOne(
+            { _id: order.id },
+            {
+              $set: {
+                status: 'cancelado',
+                paymentReconciliationIssue: 'approved_after_order_cancelled',
+              },
+            },
+          )
+          .exec();
+      });
+      // O estoque ainda está debitado porque o update acima representa apenas
+      // o snapshot divergente; restaura uma vez para espelhar o cancelamento.
+      await http
+        .post(`/api/stock/${product.id}/adjust`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ delta: 1, note: 'Preparação do cenário de aprovação tardia' })
+        .expect(201);
+
+      refundSpy.mockResolvedValueOnce({
+        refundId: 'refund-after-cancel',
+        status: 'approved',
+        amount: order.total,
+      });
+      const result = await http
+        .patch(`/api/orders/${order.id}/status`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ status: 'cancelado' })
+        .expect(200);
+      expect(result.body.order.refundStatus).toBe('refunded');
+      expect(result.body.order.paymentReconciliationIssue).toBeNull();
+
+      const stock = await http
+        .get(`/api/products/${product.slug}`)
+        .expect(200);
+      expect(stock.body.product.stock).toBe(1);
+    });
+  });
+
+  describe('coleções limitadas e exportação incremental', () => {
+    it('rejeita páginas acima do teto global de 100 itens', async () => {
+      await http
+        .get('/api/orders?limit=101')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(400);
+      await http.get('/api/products?limit=101').expect(400);
+      await http.get('/api/events?limit=101').expect(400);
+      await http.get('/api/reviews/product/produto-inexistente?limit=101').expect(400);
+      await http
+        .get('/api/coupons?limit=101')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(400);
+    });
+
+    it('pagina pedidos por padrão e mantém metadados explícitos', async () => {
+      const result = await http
+        .get('/api/orders')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(result.body.page).toBe(1);
+      expect(result.body.limit).toBe(20);
+      expect(result.body.orders.length).toBeLessThanOrEqual(20);
+      expect(result.body.total).toBeGreaterThanOrEqual(result.body.orders.length);
+    });
+
+    it('exporta CSV por rota estática com BOM e linhas reais', async () => {
+      const result = await http
+        .get('/api/orders/export/csv')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200)
+        .expect('Content-Type', /text\/csv/);
+      expect(result.headers['content-disposition']).toMatch(
+        /^attachment; filename="pedidos-\d{4}-\d{2}-\d{2}\.csv"$/,
+      );
+      expect(result.text.charCodeAt(0)).toBe(0xfeff);
+      expect(result.text).toContain('ID;Data;Cliente');
+      expect(result.text).toContain('\n');
+    });
+
+    it('neutraliza células que seriam fórmulas em uma planilha', async () => {
+      const { runWithTenant } = await import('../src/common/tenant-context');
+      const orderModel = app.get<any>(getModelToken('Order'));
+      const target = await runWithTenant(defaultTenantStore, () =>
+        orderModel.findOne().select('_id customerName').lean().exec(),
+      );
+      expect(target).not.toBeNull();
+
+      await runWithTenant(defaultTenantStore, () =>
+        orderModel
+          .updateOne(
+            { _id: target._id },
+            { $set: { customerName: '=2+2' } },
+          )
+          .exec(),
+      );
+      try {
+        const result = await http
+          .get('/api/orders/export/csv')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .expect(200);
+        expect(result.text).toContain(`"'=2+2"`);
+      } finally {
+        await runWithTenant(defaultTenantStore, () =>
+          orderModel
+            .updateOne(
+              { _id: target._id },
+              { $set: { customerName: target.customerName } },
+            )
+            .exec(),
+        );
+      }
+    });
+  });
+
+  describe('paginação da gestão de plataforma', () => {
+    it('restringe a listagem de lojas ao superadmin', async () => {
+      await http
+        .get('/api/tenants?page=1&limit=1')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(403);
+    });
+
+    it('pagina lojas, mantém resumo global e agrega somente a página', async () => {
+      const first = await http
+        .get('/api/tenants?page=1&limit=1')
+        .set('Authorization', `Bearer ${superAdminToken}`)
+        .expect(200);
+      expect(first.body.tenants).toHaveLength(1);
+      expect(first.body.page).toBe(1);
+      expect(first.body.limit).toBe(1);
+      expect(first.body.total).toBeGreaterThanOrEqual(2);
+      expect(first.body.pages).toBe(first.body.total);
+      expect(first.body.summary.tenants).toBe(first.body.total);
+      expect(first.body.summary.orders).toBeGreaterThanOrEqual(
+        first.body.tenants[0].stats.orders,
+      );
+      expect(first.body.tenants[0].stats).toEqual({
+        products: expect.any(Number),
+        orders: expect.any(Number),
+        admins: expect.any(Number),
+      });
+      expect(first.body.tenants[0]).not.toHaveProperty('customDomainToken');
+      expect(first.body.tenants[0]).not.toHaveProperty('mpPreapprovalId');
+
+      const second = await http
+        .get('/api/tenants?page=2&limit=1')
+        .set('Authorization', `Bearer ${superAdminToken}`)
+        .expect(200);
+      expect(second.body.tenants).toHaveLength(1);
+      expect(second.body.tenants[0].id).not.toBe(first.body.tenants[0].id);
+      expect(second.body.summary).toEqual(first.body.summary);
+    });
+
+    it('aplica o teto também a lojas e domínios operacionais', async () => {
+      await http
+        .get('/api/tenants?limit=101')
+        .set('Authorization', `Bearer ${superAdminToken}`)
+        .expect(400);
+      await http
+        .get('/api/tenants/custom-domains?limit=101')
+        .set('Authorization', `Bearer ${superAdminToken}`)
+        .expect(400);
+
+      const domains = await http
+        .get('/api/tenants/custom-domains?page=1&limit=1')
+        .set('Authorization', `Bearer ${superAdminToken}`)
+        .expect(200);
+      expect(domains.body).toEqual(
+        expect.objectContaining({
+          domains: expect.any(Array),
+          total: expect.any(Number),
+          page: 1,
+          limit: 1,
+          pages: expect.any(Number),
+        }),
+      );
+      expect(domains.body.domains.length).toBeLessThanOrEqual(1);
+    });
+  });
+
+  describe('outbox transacional de pedidos', () => {
+    let worker: any;
+    let eventModel: any;
+    let movementModel: any;
+    let notifications: any;
+    let mail: any;
+    let runWithTenant: <T>(
+      store: typeof defaultTenantStore,
+      fn: () => Promise<T>,
+    ) => Promise<T>;
+
+    beforeAll(async () => {
+      const { OutboxWorkerService } = await import(
+        '../src/modules/outbox/outbox-worker.service'
+      );
+      const { NotificationsService } = await import(
+        '../src/modules/notifications/notifications.service'
+      );
+      const { MailService } = await import('../src/modules/mail/mail.service');
+      ({ runWithTenant } = await import('../src/common/tenant-context'));
+      worker = app.get(OutboxWorkerService);
+      notifications = app.get(NotificationsService);
+      mail = app.get(MailService);
+      eventModel = app.get<any>(getModelToken('OutboxEvent'));
+      movementModel = app.get<any>(getModelToken('StockMovement'));
+
+      // Congela apenas o cron da loja padrão. Cada teste aciona explicitamente
+      // o evento que está validando, sem corrida com o relógio real.
+      worker.runningTenants.add(defaultTenantStore.tenantId);
+    });
+
+    afterAll(() => {
+      worker.runningTenants.delete(defaultTenantStore.tenantId);
+    });
+
+    async function createOrder(name: string, customerEmail?: string) {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name,
+          shortDescription: 'Produto para validar a outbox transacional.',
+          description: 'Produto criado para testar efeitos pós-commit.',
+          category: 'presentes',
+          price: 8100,
+          images: ['/img.png'],
+          stock: 1,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+      const created = await http
+        .post('/api/orders')
+        .send({
+          customerName: 'Cliente Outbox',
+          customerPhone: '(11) 97777-1234',
+          ...(customerEmail ? { customerEmail } : {}),
+          address: {
+            recipientName: 'Cliente Outbox',
+            street: 'Rua da Entrega',
+            number: '30',
+            neighborhood: 'Centro',
+            city: 'São Paulo',
+            state: 'SP',
+            zipCode: '01000-000',
+          },
+          items: [{ productId: product.body.product.id, quantity: 1 }],
+        })
+        .expect(201);
+      return { order: created.body.order, product: product.body.product };
+    }
+
+    const eventByKey = (key: string): Promise<any> =>
+      runWithTenant(defaultTenantStore, () =>
+        eventModel.findOne({ deduplicationKey: key }).lean().exec(),
+      );
+
+    it('persiste o evento com o pedido e registra o ledger uma única vez', async () => {
+      const { order } = await createOrder('Produto Outbox Durável');
+      const key = `order.created:${order.id}`;
+      const pending = await eventByKey(key);
+      expect(pending).not.toBeNull();
+      expect(pending.state).toBe('pending');
+      expect(pending.payload).not.toHaveProperty('customerEmail');
+
+      await runWithTenant(defaultTenantStore, () =>
+        worker.processEventNow(String(pending._id)),
+      );
+      const processed = await eventByKey(key);
+      expect(processed.state).toBe('processed');
+      expect(processed.completedSteps).toEqual(
+        expect.arrayContaining(['ledger', 'notification', 'email']),
+      );
+
+      await runWithTenant(defaultTenantStore, () =>
+        worker.processEventNow(String(pending._id)),
+      );
+      const movements: any[] = await runWithTenant(defaultTenantStore, () =>
+        movementModel
+          .find({ orderId: new Types.ObjectId(order.id), type: 'venda' })
+          .lean()
+          .exec(),
+      );
+      expect(movements).toHaveLength(1);
+      expect(movements[0].sourceKey).toBe(`order:${order.id}:sale:0`);
+    });
+
+    it('retoma somente o e-mail após falha, sem repetir ledger/notificação', async () => {
+      const { order } = await createOrder(
+        'Produto Retry de Outbox',
+        'outbox@example.com',
+      );
+      const event = await eventByKey(`order.created:${order.id}`);
+      const notificationSpy = jest.spyOn(notifications, 'orderCreated');
+      const emailSpy = jest
+        .spyOn(mail, 'sendOrderConfirmation')
+        .mockRejectedValueOnce(new Error('SMTP temporariamente indisponível'))
+        .mockResolvedValue(undefined);
+
+      await runWithTenant(defaultTenantStore, () =>
+        worker.processEventNow(String(event._id)),
+      );
+      const failed = await eventByKey(`order.created:${order.id}`);
+      expect(failed.state).toBe('failed');
+      expect(failed.completedSteps).toEqual(
+        expect.arrayContaining(['ledger', 'notification']),
+      );
+      expect(failed.completedSteps).not.toContain('email');
+
+      await runWithTenant(defaultTenantStore, async () => {
+        await eventModel
+          .updateOne(
+            { _id: event._id },
+            { $set: { nextAttemptAt: new Date(Date.now() - 1) } },
+          )
+          .exec();
+      });
+      await runWithTenant(defaultTenantStore, () =>
+        worker.processEventNow(String(event._id)),
+      );
+
+      const recovered = await eventByKey(`order.created:${order.id}`);
+      expect(recovered.state).toBe('processed');
+      const targetNotificationCalls = notificationSpy.mock.calls.filter(
+        ([notifiedOrder]) =>
+          (notifiedOrder as { id: string }).id === order.id,
+      );
+      const targetEmailCalls = emailSpy.mock.calls.filter(
+        ([recipient]) => (recipient as string) === 'outbox@example.com',
+      );
+      expect(targetNotificationCalls).toHaveLength(1);
+      expect(targetEmailCalls).toHaveLength(2);
+      const movements = await runWithTenant(defaultTenantStore, () =>
+        movementModel.countDocuments({
+          orderId: new Types.ObjectId(order.id),
+          type: 'venda',
+        }).exec(),
+      );
+      expect(movements).toBe(1);
+
+      notificationSpy.mockRestore();
+      emailSpy.mockRestore();
+    });
+
+    it('preserva o snapshot do status em evento próprio', async () => {
+      const { order } = await createOrder(
+        'Produto Status via Outbox',
+        'status-outbox@example.com',
+      );
+      const createdEvent = await eventByKey(`order.created:${order.id}`);
+      await runWithTenant(defaultTenantStore, () =>
+        worker.processEventNow(String(createdEvent._id)),
+      );
+
+      await http
+        .patch(`/api/orders/${order.id}/status`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ status: 'confirmado' })
+        .expect(200);
+      const statusEvent = await eventByKey(
+        `order.status:${order.id}:confirmado`,
+      );
+      expect(statusEvent.payload.status).toBe('confirmado');
+
+      const notificationSpy = jest
+        .spyOn(notifications, 'orderStatusChanged')
+        .mockResolvedValue(undefined);
+      const emailSpy = jest
+        .spyOn(mail, 'sendOrderStatusChanged')
+        .mockResolvedValue(undefined);
+      await runWithTenant(defaultTenantStore, () =>
+        worker.processEventNow(String(statusEvent._id)),
+      );
+
+      expect(notificationSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ id: order.id }),
+        'confirmado',
+      );
+      expect(emailSpy).toHaveBeenCalledWith(
+        'status-outbox@example.com',
+        expect.objectContaining({ status: 'confirmado' }),
+        true,
+      );
+      expect(
+        (await eventByKey(`order.status:${order.id}:confirmado`)).state,
+      ).toBe('processed');
+      notificationSpy.mockRestore();
+      emailSpy.mockRestore();
     });
   });
 });

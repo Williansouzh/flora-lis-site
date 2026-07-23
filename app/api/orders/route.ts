@@ -33,6 +33,7 @@ export async function POST(request: Request) {
     address,
     pickupPointId,
     couponCode,
+    idempotencyKey,
     ...rest
   } = parsed.data
 
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
           : { address }),
         ...(cleanGiftCard ? { giftCard: cleanGiftCard } : {}),
         ...(couponCode ? { couponCode: couponCode.toUpperCase() } : {}),
+        ...(idempotencyKey ? { idempotencyKey } : {}),
         // A API recalcula o preço: só produto, variação e quantidade são confiáveis.
         items: items.map((i) => ({
           productId: i.productId,

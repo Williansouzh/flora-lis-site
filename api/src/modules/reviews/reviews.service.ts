@@ -21,11 +21,22 @@ export class ReviewsService {
     });
   }
 
-  async findByProduct(productId: string): Promise<ReviewDocument[]> {
-    return this.model
-      .find({ productId, isApproved: true })
-      .sort({ createdAt: -1 })
-      .exec();
+  async findByProduct(
+    productId: string,
+    page = 1,
+    limit = 20,
+  ): Promise<{ items: ReviewDocument[]; total: number }> {
+    const query = { productId, isApproved: true };
+    const [items, total] = await Promise.all([
+      this.model
+        .find(query)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .exec(),
+      this.model.countDocuments(query),
+    ]);
+    return { items, total };
   }
 
   async findAllPending(page = 1, limit = 20): Promise<{ items: ReviewDocument[]; total: number }> {
