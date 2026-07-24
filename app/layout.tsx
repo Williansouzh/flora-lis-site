@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { ConsentAwareAnalytics } from '@/components/site/consent-aware-analytics'
+import { WebVitalsReporter } from '@/components/site/web-vitals-reporter'
 import {
   EB_Garamond,
   Inter,
@@ -134,6 +135,7 @@ export default function RootLayout({
     <html lang="pt-BR" className={`${FONT_VARIABLES} bg-background`}>
       <body className="font-sans antialiased">
         {children}
+        <WebVitalsReporter />
         {process.env.NODE_ENV === 'production' && <ConsentAwareAnalytics />}
       </body>
     </html>

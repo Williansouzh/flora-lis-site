@@ -17,10 +17,15 @@ diagnóstico original; este arquivo registra o estado corrente.
   ausência de lockout adaptativo.
 - A API pública agora possui contrato `/api/v1`, envelopes estáveis, janela de
   compatibilidade explícita e tipos do consumidor verificados contra o OpenAPI.
-- Do P2, já estão implementados: migrations versionadas com lock e etapa
-  bloqueante no deploy, e os jobs LGPD (exportação e exclusão/anonimização de
-  titular com e sem conta, e cascata de exclusão de tenant). Ver
-  [`P2_IMPLEMENTATION_PROGRESS.md`](./P2_IMPLEMENTATION_PROGRESS.md).
+- Toda a fila técnica LOCAL do P2 foi concluída: migrations versionadas com
+  lock e etapa bloqueante no deploy; jobs LGPD (exportação e
+  exclusão/anonimização de titular com e sem conta) com UI em `/conta` e
+  `/admin/privacidade`; cascata de exclusão de tenant com UI e limpeza
+  automática de uploads; refatoração do `OrdersService` e dos componentes admin
+  grandes; lint zerado com `--max-warnings=0`; gate de bundle e RUM de Core Web
+  Vitals; e a taxonomia de métricas de produto documentada. Ver
+  [`P2_IMPLEMENTATION_PROGRESS.md`](./P2_IMPLEMENTATION_PROGRESS.md). Restam
+  apenas frentes de infraestrutura, produto/negócio e a trilha enterprise P3.
 
 ## Bloqueios P0 externos
 
@@ -59,8 +64,12 @@ Em ordem de risco/retorno:
    excluir com confirmação de senha) e página `/admin/privacidade`
    (master/superadmin) para titulares sem conta — ver
    `P2_IMPLEMENTATION_PROGRESS.md`.
-4. Adicionar métricas de funil/coorte/ativação, medição de uso e budgets de
-   Core Web Vitals/bundle.
+4. ~~Adicionar métricas de funil/coorte/ativação, medição de uso e budgets de
+   Core Web Vitals/bundle.~~ Concluído em 2026-07-24: gate de bundle no CI
+   (`bundle-budget.json` + `scripts/check-bundle-budget.mjs`), RUM próprio de
+   Core Web Vitals (`/api/vitals` + `WebVitalsReporter`) e taxonomia de
+   métricas de produto documentada (`docs/METRICS_TAXONOMY.md`). A pipeline de
+   analytics + dashboard fica condicionada à escolha de coletor externo.
 
 ## Infraestrutura e escala
 

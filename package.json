@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "api:types:generate": "node scripts/generate-api-types.mjs",
     "api:types:check": "node scripts/generate-api-types.mjs --check",
+    "budget:check": "node scripts/check-bundle-budget.mjs",
     "test:e2e:web": "playwright test",
     "test:e2e:web:ui": "playwright test --ui",
     "test:e2e:stack": "node scripts/start-e2e-stack.mjs"

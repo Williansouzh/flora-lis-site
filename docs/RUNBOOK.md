@@ -134,6 +134,24 @@ indisponível por 2 minutos, taxa 5xx do checkout acima de 2% por 5 minutos,
 inbox/outbox/reembolso sem progresso e ausência de backup externo. Sentry cobre
 exceções, mas não substitui esses monitores nem o armazenamento temporal.
 
+### Core Web Vitals (RUM) e budget de bundle
+
+Como o deploy é self-hosted, o navegador envia LCP/INP/CLS/FCP/TTFB por rota
+para `POST /api/vitals` (web), que emite um log estruturado
+`{"type":"web-vital",...}` tenant-tagueado e sem PII. Para observar:
+
+```bash
+docker compose -f docker-compose.prod.yml logs web | grep '"type":"web-vital"'
+```
+
+Um coletor externo pode agregar esses logs para dashboards de p75 por rota; a
+taxonomia de métricas de produto está em `docs/METRICS_TAXONOMY.md`.
+
+O CI roda `pnpm budget:check` após o build do web: falha se o JS cliente
+(gzip) passar dos tetos de `bundle-budget.json`. Subir um teto é uma mudança
+deliberada — faça no mesmo PR que justifica o aumento, nunca para "destravar" o
+build.
+
 ### Contrato e descontinuação da API
 
 Novos consumidores devem usar somente `/api/v1/*`. As rotas históricas

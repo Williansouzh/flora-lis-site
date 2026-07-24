@@ -106,6 +106,30 @@ Atualizado em 2026-07-24.
 - `--max-warnings=0` agora faz parte do script `lint` do web e da API, então o
   gate existente do CI passa a falhar em qualquer advertência nova.
 
+### Budgets de bundle e Core Web Vitals
+
+- Gate de bundle: `scripts/check-bundle-budget.mjs` soma o JS cliente gzipado
+  de `.next/static/chunks` e falha se ultrapassar `bundle-budget.json` (total
+  850 KB, maior chunk 200 KB; atual ~740/168 KB). Roda como passo do CI após o
+  build (`pnpm budget:check`); subir o teto é uma mudança deliberada e
+  revisável.
+- Core Web Vitals: como o deploy é self-hosted (não Vercel), foi adicionado um
+  RUM próprio — `WebVitalsReporter` (client, `useReportWebVitals` + `sendBeacon`)
+  envia LCP/INP/CLS/FCP/TTFB por rota ao sink `/api/vitals`, que registra um
+  log estruturado tenant-tagueado, sem PII (rota normalizada, sem query/ids).
+  Métricas de desempenho são anônimas, então não dependem do consentimento de
+  analytics.
+
+### Taxonomia de métricas de produto
+
+- `docs/METRICS_TAXONOMY.md` define os eventos tenant-safe (aquisição,
+  ativação, funil de checkout, retenção, receita) e as dimensões de medição de
+  uso, mapeando quais sinais já existem no código (signup, onboarding,
+  `order.created`/GMV, falha de checkout, dunning, quota de storage) e os três
+  eventos client-side do funil que faltam. A pipeline/dashboard de analytics
+  fica documentada como próximo passo, condicionada à escolha de coletor — não
+  construída especulativamente, como a própria auditoria recomenda.
+
 ## Evidência automatizada
 
 - API unit: 35 testes passando (runner de migrations: aplicação em ordem,
@@ -117,9 +141,16 @@ Atualizado em 2026-07-24.
 - OpenAPI v1 e tipos do consumidor regenerados; lint (0 advertências nos dois
   pacotes), type-check, builds web/API e validadores de
   workflow/actions/compose passando.
+- Gate de bundle verde (~740/168 KB dentro de 850/200 KB).
 - Playwright não foi reexecutado localmente neste lote; o gate do CI cobre o
   checkout alterado (fluxo real de pedido/Pix).
 
 ## Pendente no P2
-- Métricas de funil/coorte/ativação, medição de uso e budgets de CWV/bundle.
+
+Todos os itens técnicos locais do P2 foram concluídos. Restam frentes de
+infraestrutura e de produto/negócio, fora do escopo de código local:
+
+- Instrumentar os 3 eventos client-side do funil e conectar a telemetria
+  (Web Vitals + contadores RED + funil) a armazenamento temporal e dashboard —
+  depende da escolha de coletor (ver `METRICS_TAXONOMY.md`).
 - Mongo HA/PITR e compute horizontalmente escalável (infraestrutura).

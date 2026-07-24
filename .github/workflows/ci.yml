@@ -104,6 +104,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Budget de bundle
+        run: pnpm budget:check
+
   # ── 1c. Navegador real, checkout e acessibilidade ────────────────────────
   browser:
     name: Browser — Playwright + axe
