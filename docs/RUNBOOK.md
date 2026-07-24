@@ -913,15 +913,31 @@ Investigue qualquer gate vermelho antes de usar ignore. Um falso positivo deve
 ter exceção mínima, vinculada a issue, dono, justificativa e data de expiração;
 não reduza globalmente severidade nem desative o scanner.
 
-**npm removido das imagens de runtime (proposital).** Os dois estágios `runner`
-(API e web) apagam `/usr/local/lib/node_modules/npm` e os binários npm/npx que
-vêm no `node:22-alpine`. O npm empacota dependências vendorizadas (sigstore,
-tar, picomatch, brace-expansion, undici) que acumulam CVEs HIGH/CRITICAL e o
-Trivy aponta na imagem, embora nada em runtime as utilize: o web roda `node`
-puro sobre o output standalone e a API usa pnpm via corepack (independente do
-npm). Não restaure o npm nos runners para "consertar" um build — é o oposto.
-Se um dia o corepack/pnpm precisar do npm, use `corepack prepare` em vez de
-trazer o npm do base image de volta.
+**Toolchain de instalação removida das imagens de runtime (proposital).** O
+`node:22-alpine` traz npm e corepack; o npm vendoriza sigstore/tar/picomatch/
+brace-expansion/undici e o bundle de pnpm que o corepack cacheia em
+`~/.cache/node/corepack` vendoriza tar/undici. Todos acumulam CVEs
+HIGH/CRITICAL que o Trivy aponta na imagem, embora **nada em runtime os
+utilize**: o web roda `node` puro sobre o output standalone e a API roda
+`node dist/main.js` — o pnpm/corepack só instalam as deps de produção durante
+o BUILD da imagem.
+
+Por isso os estágios `runner` removem, após o `pnpm install`, todo o resto:
+
+- web: `/usr/local/lib/node_modules/npm` + binários npm/npx (nunca usa corepack);
+- API: npm, corepack, os shims (pnpm/yarn) e o cache `/root/.cache/node/corepack`.
+
+Não restaure npm/corepack nos runners para "consertar" um build — é o oposto.
+Se precisar da toolchain num passo de runtime futuro, instale-a nesse passo e
+remova em seguida, no mesmo layer; não a deixe residente na imagem final.
+Verifique localmente com o mesmo scanner do CI:
+
+```bash
+docker build -t flora-api-scan:local api
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+  ghcr.io/aquasecurity/trivy:0.70.0 image --scanners vuln \
+  --severity HIGH,CRITICAL --exit-code 1 flora-api-scan:local
+```
 
 ---
 

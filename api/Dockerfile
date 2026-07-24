@@ -24,12 +24,18 @@ ENV GIT_SHA=${GIT_SHA}
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # Só dependências de produção (sem mongodb-memory-server, etc.).
-RUN pnpm install --prod --frozen-lockfile && pnpm store prune
-# Remove o npm do base image: o runtime usa pnpm (corepack) + `node` puro, e o
-# npm empacotado no node:22-alpine arrasta CVEs em deps vendorizadas
-# (sigstore, tar, picomatch, brace-expansion, undici) que o scanner de imagem
-# aponta sem que nada em runtime as utilize. corepack/pnpm não dependem do npm.
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+# Toda a toolchain de instalação (npm do base image, corepack e o bundle do
+# pnpm que o corepack cacheia em ~/.cache) só serve AQUI, no build. O runtime
+# é `node dist/main.js` puro. Deixá-los na imagem final arrasta CVEs em deps
+# vendorizadas (npm: sigstore/tar/picomatch/brace-expansion; pnpm: tar/undici)
+# que o scanner aponta sem que nada em runtime as utilize — então remove tudo
+# no mesmo passo, depois do install.
+RUN pnpm install --prod --frozen-lockfile && pnpm store prune \
+    && rm -rf \
+       /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+       /usr/local/bin/pnpm /usr/local/bin/pnpmd /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+       /root/.cache/node/corepack /root/.local/share/pnpm
 COPY --from=builder /app/dist ./dist
 EXPOSE 4000
 USER node
