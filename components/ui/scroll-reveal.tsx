@@ -1,6 +1,13 @@
 'use client'
 
-import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ElementType,
+  type ReactNode,
+} from 'react'
 import { cn } from '@/lib/utils'
 
 /**
@@ -32,6 +39,27 @@ interface ScrollRevealProps {
 
 let readyMarked = false
 
+/*
+ * "Revelar na hora" (sem IO ou com motion reduzido) como external store em vez
+ * de setState dentro do efeito: o snapshot do servidor é `false` (conteúdo
+ * SSR permanece visível pela degradação via `data-reveal-ready`) e o cliente
+ * lê a media query — inclusive reagindo se a preferência mudar em tempo real.
+ */
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
+const subscribeMotionPreference = (onChange: () => void) => {
+  const mq = window.matchMedia(REDUCED_MOTION_QUERY)
+  mq.addEventListener('change', onChange)
+  return () => mq.removeEventListener('change', onChange)
+}
+const useInstantReveal = () =>
+  useSyncExternalStore(
+    subscribeMotionPreference,
+    () =>
+      typeof IntersectionObserver === 'undefined' ||
+      window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  )
+
 export function ScrollReveal({
   children,
   className,
@@ -40,7 +68,10 @@ export function ScrollReveal({
   variant = 'fade',
 }: ScrollRevealProps) {
   const ref = useRef<HTMLElement>(null)
-  const [visible, setVisible] = useState(false)
+  const [revealed, setRevealed] = useState(false)
+  // Sem suporte a IO (ou com motion reduzido) revela imediatamente.
+  const instantReveal = useInstantReveal()
+  const visible = revealed || instantReveal
 
   useEffect(() => {
     // Marca o <html> uma única vez: é o que "liga" o estado inicial oculto no
@@ -52,28 +83,19 @@ export function ScrollReveal({
     }
 
     const el = ref.current
-    if (!el) return
-
-    // Sem suporte a IO (ou com motion reduzido) revela imediatamente.
-    if (
-      typeof IntersectionObserver === 'undefined' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      setVisible(true)
-      return
-    }
+    if (!el || instantReveal) return
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return
-        setVisible(true)
+        setRevealed(true)
         observer.disconnect() // revela uma vez só; não re-esconde ao subir
       },
       { threshold: 0.15, rootMargin: '0px 0px -40px 0px' },
     )
     observer.observe(el)
     return () => observer.disconnect()
-  }, [])
+  }, [instantReveal])
 
   return (
     <Tag

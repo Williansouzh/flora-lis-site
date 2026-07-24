@@ -10,10 +10,12 @@
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main.js",
     "seed": "ts-node -r tsconfig-paths/register src/database/seed.ts",
+    "migrate": "ts-node -r tsconfig-paths/register src/database/migrate.ts",
+    "migrate:status": "ts-node -r tsconfig-paths/register src/database/migrate.ts --status",
     "secrets:rotate": "ts-node -r tsconfig-paths/register src/database/rotate-settings-secrets.ts",
     "openapi:generate": "ts-node -r tsconfig-paths/register scripts/generate-openapi.ts",
     "openapi:check": "ts-node -r tsconfig-paths/register scripts/generate-openapi.ts --check",
-    "lint": "eslint \"{src,test}/**/*.ts\" --fix",
+    "lint": "eslint \"{src,test}/**/*.ts\" --fix --max-warnings=0",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:e2e": "jest --config ./test/jest-e2e.json"

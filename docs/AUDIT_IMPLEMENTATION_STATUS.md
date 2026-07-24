@@ -17,6 +17,10 @@ diagnóstico original; este arquivo registra o estado corrente.
   ausência de lockout adaptativo.
 - A API pública agora possui contrato `/api/v1`, envelopes estáveis, janela de
   compatibilidade explícita e tipos do consumidor verificados contra o OpenAPI.
+- Do P2, já estão implementados: migrations versionadas com lock e etapa
+  bloqueante no deploy, e os jobs LGPD (exportação e exclusão/anonimização de
+  titular com e sem conta, e cascata de exclusão de tenant). Ver
+  [`P2_IMPLEMENTATION_PROGRESS.md`](./P2_IMPLEMENTATION_PROGRESS.md).
 
 ## Bloqueios P0 externos
 
@@ -38,11 +42,24 @@ diagnóstico original; este arquivo registra o estado corrente.
 
 Em ordem de risco/retorno:
 
-1. Adicionar migrations versionadas e jobs LGPD de exportação,
-   anonimização/exclusão e cascata de tenant.
-2. Refatorar `OrdersService` e componentes administrativos grandes; zerar as
-   sete advertências atuais do lint e então usar `--max-warnings=0`.
-3. Adicionar métricas de funil/coorte/ativação, medição de uso e budgets de
+1. ~~Adicionar migrations versionadas e jobs LGPD de exportação,
+   anonimização/exclusão e cascata de tenant.~~ Concluído em 2026-07-24
+   (`P2_IMPLEMENTATION_PROGRESS.md`), incluindo a UI da cascata em
+   `/admin/plataforma` e a remoção automática dos uploads (`uploads/<id>/`).
+   Pendente fora do repositório: revisão jurídica dos fluxos de titular.
+2. ~~Refatorar `OrdersService` e os componentes administrativos grandes do
+   web.~~ Concluído em 2026-07-24: o `OrdersService` foi particionado por
+   fronteira de workflow (checkout, saga de cobrança, reembolso, máquina de
+   estados e leituras) e `orders-manager`, `appearance-manager`, `team-manager`
+   e `checkout-form` foram divididos em container/estado/apresentação — ver
+   `P2_IMPLEMENTATION_PROGRESS.md`. As sete advertências do lint foram zeradas
+   e `--max-warnings=0` agora é política nos dois pacotes.
+3. ~~Expor os fluxos LGPD na interface (conta do cliente e painel do
+   lojista).~~ Concluído em 2026-07-24: self-service em `/conta` (exportar +
+   excluir com confirmação de senha) e página `/admin/privacidade`
+   (master/superadmin) para titulares sem conta — ver
+   `P2_IMPLEMENTATION_PROGRESS.md`.
+4. Adicionar métricas de funil/coorte/ativação, medição de uso e budgets de
    Core Web Vitals/bundle.
 
 ## Infraestrutura e escala

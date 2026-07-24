@@ -1,10 +1,11 @@
 import 'server-only'
 import {
+  DeleteObjectsCommand,
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3'
-import { mkdir, readdir, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import {
@@ -73,6 +74,50 @@ export async function saveImage(buffer: Buffer, tenantId: string): Promise<strin
     await writeFile(path.join(tenantDirectory, filename), buffer, { flag: 'wx' })
     return `/uploads/${tenant}/${filename}`
   })
+}
+
+/**
+ * Remove TODAS as imagens de uma loja (cascata de exclusão de tenant). Espelha
+ * o prefixo `uploads/<tenant>/` usado por `saveImage`. Idempotente: prefixo
+ * vazio ou diretório inexistente é sucesso. Chamada pela rota de plataforma
+ * DEPOIS de a API confirmar a cascata no banco.
+ */
+export async function deleteTenantUploads(tenantId: string): Promise<void> {
+  const tenant = tenantUploadSegment(tenantId)
+  if (s3 && s3Bucket) {
+    await deleteS3Prefix(`uploads/${tenant}/`)
+    return
+  }
+  await rm(path.join(UPLOADS_DIR, tenant), { recursive: true, force: true })
+}
+
+/** Apaga todos os objetos sob um prefixo, em lotes de até 1000 (limite da API). */
+async function deleteS3Prefix(prefix: string): Promise<void> {
+  if (!s3 || !s3Bucket) return
+  let continuationToken: string | undefined
+  do {
+    const page = await s3.send(
+      new ListObjectsV2Command({
+        Bucket: s3Bucket,
+        Prefix: prefix,
+        ContinuationToken: continuationToken,
+      }),
+    )
+    const objects = (page.Contents ?? [])
+      .map((object) => object.Key)
+      .filter((key): key is string => Boolean(key))
+    if (objects.length > 0) {
+      await s3.send(
+        new DeleteObjectsCommand({
+          Bucket: s3Bucket,
+          Delete: { Objects: objects.map((Key) => ({ Key })), Quiet: true },
+        }),
+      )
+    }
+    continuationToken = page.IsTruncated
+      ? page.NextContinuationToken
+      : undefined
+  } while (continuationToken)
 }
 
 export class UploadQuotaExceededError extends Error {

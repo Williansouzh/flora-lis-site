@@ -1,6 +1,6 @@
 'use client'
 
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -23,7 +23,7 @@ export function EventForm({ event, onSubmit, submitting }: EventFormProps) {
     register,
     handleSubmit,
     setValue,
-    watch,
+    control,
     formState: { errors },
   } = useForm<EventFormValues>({
     resolver: zodResolver(eventSchema),
@@ -47,6 +47,9 @@ export function EventForm({ event, onSubmit, submitting }: EventFormProps) {
           image: '/images/events/workshop-outono.png',
         },
   })
+
+  // `useWatch` (e não `watch`): compatível com o React Compiler.
+  const image = useWatch({ control, name: 'image' })
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -104,7 +107,7 @@ export function EventForm({ event, onSubmit, submitting }: EventFormProps) {
       </div>
 
       <ProductImageField
-        value={watch('image')}
+        value={image}
         onChange={(url) => setValue('image', url, { shouldValidate: true })}
         error={errors.image?.message}
       />

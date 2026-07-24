@@ -23,8 +23,12 @@ import {
 } from '../outbox/schemas/outbox-event.schema';
 import { Order, OrderSchema } from './schemas/order.schema';
 import { OrdersController } from './orders.controller';
-import { OrdersService } from './orders.service';
 import { OrdersRepository } from './orders.repository';
+import { CheckoutService } from './checkout.service';
+import { PaymentInitializationService } from './payment-initialization.service';
+import { OrderRefundService } from './order-refund.service';
+import { OrderStatusService } from './order-status.service';
+import { OrderQueryService } from './order-query.service';
 
 @Module({
   imports: [
@@ -47,13 +51,18 @@ import { OrdersRepository } from './orders.repository';
   ],
   controllers: [OrdersController, PaymentsController],
   providers: [
-    OrdersService,
+    // O antigo OrdersService foi particionado por fronteira de workflow:
+    // checkout, saga de cobrança, reembolso, máquina de estados e leituras.
+    CheckoutService,
+    PaymentInitializationService,
+    OrderRefundService,
+    OrderStatusService,
+    OrderQueryService,
     OrdersRepository,
     OutboxRepository,
     OutboxWorkerService,
     PaymentWebhookService,
     TransactionRunner,
   ],
-  exports: [OrdersService],
 })
 export class OrdersModule {}

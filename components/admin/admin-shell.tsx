@@ -12,17 +12,24 @@ import { AdminNav } from '@/components/admin/admin-nav'
 export function AdminShell({
   userName,
   isSuperAdmin = false,
+  isMaster = false,
   children,
 }: {
   userName: string
   isSuperAdmin?: boolean
+  isMaster?: boolean
   children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
 
-  // Fecha o drawer ao navegar.
-  useEffect(() => setOpen(false), [pathname])
+  // Fecha o drawer ao navegar. Derivado do pathname durante o render (o
+  // padrão recomendado) em vez de um efeito que chamaria setState em cascata.
+  const [lastPath, setLastPath] = useState(pathname)
+  if (lastPath !== pathname) {
+    setLastPath(pathname)
+    if (open) setOpen(false)
+  }
 
   // Trava o scroll do body enquanto o drawer está aberto.
   useEffect(() => {
@@ -36,7 +43,7 @@ export function AdminShell({
     <div className="flex min-h-screen bg-creme">
       {/* Sidebar — desktop */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-border bg-background p-4 md:flex">
-        <AdminNav userName={userName} isSuperAdmin={isSuperAdmin} />
+        <AdminNav userName={userName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} />
       </aside>
 
       {/* Coluna principal (min-w-0 permite que tabelas largas rolem em vez de
@@ -77,7 +84,7 @@ export function AdminShell({
             >
               <X className="size-5" />
             </button>
-            <AdminNav userName={userName} isSuperAdmin={isSuperAdmin} />
+            <AdminNav userName={userName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} />
           </aside>
         </div>
       )}

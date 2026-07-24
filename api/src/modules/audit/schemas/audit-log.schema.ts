@@ -29,6 +29,8 @@ export const AUDIT_ACTIONS = [
   'team.password_reset',
   'plan.changed',
   'domain.changed',
+  'lgpd.export',
+  'lgpd.erase',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

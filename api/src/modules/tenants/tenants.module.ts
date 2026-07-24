@@ -7,6 +7,7 @@ import { TenantBootstrapService } from './tenant-bootstrap.service';
 import { TenantsController } from './tenants.controller';
 import { TenantsService } from './tenants.service';
 import { CustomDomainService } from './custom-domain.service';
+import { TenantPurgeService } from './tenant-purge.service';
 
 /**
  * Global: o TenantsService é usado pelo middleware de resolução (toda request)
@@ -23,7 +24,12 @@ import { CustomDomainService } from './custom-domain.service';
     ProductsModule,
   ],
   controllers: [TenantsController],
-  providers: [TenantsService, TenantBootstrapService, CustomDomainService],
+  providers: [
+    TenantsService,
+    TenantBootstrapService,
+    CustomDomainService,
+    TenantPurgeService,
+  ],
   exports: [TenantsService, CustomDomainService],
 })
 export class TenantsModule {}

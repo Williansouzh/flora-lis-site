@@ -22,7 +22,9 @@ import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { OptionalJwtAuthGuard } from 'src/common/guards/optional-jwt-auth.guard';
 import { ADMIN_ROLES, type AuthenticatedUser } from 'src/common/roles';
-import { OrdersService } from './orders.service';
+import { CheckoutService } from './checkout.service';
+import { OrderQueryService } from './order-query.service';
+import { OrderStatusService } from './order-status.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { QueryOrdersDto } from './dto/query-orders.dto';
@@ -32,7 +34,11 @@ const CHECKOUT_RATE_LIMIT = process.env.NODE_ENV === 'test' ? 1_000 : 30;
 @ApiTags('orders')
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly service: OrdersService) {}
+  constructor(
+    private readonly checkout: CheckoutService,
+    private readonly queries: OrderQueryService,
+    private readonly status: OrderStatusService,
+  ) {}
 
   /**
    * Checkout. Login é OPCIONAL: com token de cliente, o pedido fica vinculado
@@ -52,7 +58,7 @@ export class OrdersController {
     @CurrentUser() user?: AuthenticatedUser,
   ) {
     const customerId = user?.role === 'customer' ? user.sub : undefined;
-    const order = await this.service.create(dto, customerId);
+    const order = await this.checkout.create(dto, customerId);
     return { order };
   }
 
@@ -63,7 +69,7 @@ export class OrdersController {
     summary: 'Lista pedidos paginados (admin; máximo 100 por página).',
   })
   async findAll(@Query() query: QueryOrdersDto) {
-    return this.service.findAllPaginated(query);
+    return this.queries.findAllPaginated(query);
   }
 
   @Get('me')
@@ -74,7 +80,7 @@ export class OrdersController {
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: PaginationQueryDto,
   ) {
-    return this.service.findByCustomerPaginated(
+    return this.queries.findByCustomerPaginated(
       user.sub,
       query.page ?? 1,
       query.limit ?? 20,
@@ -95,7 +101,7 @@ export class OrdersController {
       'Content-Disposition',
       `attachment; filename="pedidos-${new Date().toISOString().slice(0, 10)}.csv"`,
     );
-    return new StreamableFile(this.service.exportCsvStream());
+    return new StreamableFile(this.queries.exportCsvStream());
   }
 
   /**
@@ -112,13 +118,13 @@ export class OrdersController {
     @CurrentUser() user?: AuthenticatedUser,
   ) {
     if (token) {
-      return { order: await this.service.findPublic(id, token) };
+      return { order: await this.queries.findPublic(id, token) };
     }
     if (user && ADMIN_ROLES.includes(user.role)) {
-      return { order: await this.service.findByIdForAdmin(id) };
+      return { order: await this.queries.findByIdForAdmin(id) };
     }
     if (user?.role === 'customer') {
-      return { order: await this.service.findOwned(id, user.sub) };
+      return { order: await this.queries.findOwned(id, user.sub) };
     }
     throw new UnauthorizedException('Informe o token do pedido ou autentique-se.');
   }
@@ -133,7 +139,7 @@ export class OrdersController {
     @CurrentUser() user: AuthenticatedUser,
     @Ip() ip: string,
   ) {
-    const order = await this.service.updateStatus(id, dto.status, user, ip);
+    const order = await this.status.updateStatus(id, dto.status, user, ip);
     return { order };
   }
 }

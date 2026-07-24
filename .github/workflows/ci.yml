@@ -426,6 +426,18 @@ jobs:
               --env-file .env --env-file .image-tags \
               pull
 
+            # Migrações versionadas de schema: rodam com a imagem NOVA antes
+            # de trocar os containers — o schema precisa existir antes de o
+            # código novo receber tráfego. O runner usa lock global e é
+            # idempotente; falha aqui deixa os containers atuais no ar.
+            if ! docker compose -f docker-compose.prod.yml \
+              --env-file .env --env-file .image-tags \
+              run --rm --no-deps api node dist/database/migrate.js; then
+              echo "::error::Migração de schema falhou — deploy abortado com a versão anterior no ar."
+              rollback_deploy || true
+              exit 1
+            fi
+
             # Troca os containers (downtime mínimo: só o tempo de restart).
             if ! docker compose -f docker-compose.prod.yml \
               --env-file .env --env-file .image-tags \

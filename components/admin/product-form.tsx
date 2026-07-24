@@ -1,6 +1,6 @@
 'use client'
 
-import { useFieldArray, useForm } from 'react-hook-form'
+import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { LoaderCircle, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -31,7 +31,6 @@ export function ProductForm({
     register,
     handleSubmit,
     setValue,
-    watch,
     control,
     formState: { errors },
   } = useForm<ProductFormValues>({
@@ -66,6 +65,8 @@ export function ProductForm({
   })
 
   const variantsField = useFieldArray({ control, name: 'variants' })
+  // `useWatch` (e não `watch`): compatível com o React Compiler.
+  const images = useWatch({ control, name: 'images' })
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -211,7 +212,7 @@ export function ProductForm({
       </div>
 
       <ProductImagesField
-        value={watch('images') ?? []}
+        value={images ?? []}
         onChange={(urls) => setValue('images', urls, { shouldValidate: true })}
         maxImages={maxImages}
         error={errors.images?.message ?? errors.images?.root?.message}

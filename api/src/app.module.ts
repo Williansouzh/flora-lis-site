@@ -33,6 +33,7 @@ import { TenantResolverMiddleware } from './modules/tenants/tenant-resolver.midd
 import { BillingModule } from './modules/billing/billing.module';
 import { DeliveryZonesModule } from './modules/delivery-zones/delivery-zones.module';
 import { AuditModule } from './modules/audit/audit.module';
+import { PrivacyModule } from './modules/privacy/privacy.module';
 import { ObservabilityModule } from './modules/observability/observability.module';
 
 @Module({
@@ -73,6 +74,7 @@ import { ObservabilityModule } from './modules/observability/observability.modul
     BillingModule,
     DeliveryZonesModule,
     AuditModule,
+    PrivacyModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

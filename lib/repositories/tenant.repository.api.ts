@@ -110,6 +110,13 @@ export interface PlatformTenantUser {
   createdAt: string
 }
 
+export interface TenantPurgeResult {
+  tenantId: string
+  slug: string
+  /** Documentos removidos por coleção. */
+  deleted: Record<string, number>
+}
+
 export interface PlatformTenantPatch {
   name?: string
   status?: 'active' | 'suspended'
@@ -200,6 +207,20 @@ export class ApiTenantRepository {
       method: 'PATCH',
       body: patch,
       auth: 'admin',
+    })
+  }
+
+  /**
+   * Exclusão definitiva de uma loja e todos os seus dados no banco. A API
+   * exige a loja suspensa e o slug exato em `confirm`. Devolve as contagens
+   * removidas por coleção. NÃO remove os uploads — a orquestração (rota de
+   * plataforma) faz isso em seguida via storage.
+   */
+  purgeTenant(id: string, confirm: string): Promise<TenantPurgeResult> {
+    return apiFetch<TenantPurgeResult>(`/tenants/${id}`, {
+      method: 'DELETE',
+      auth: 'admin',
+      query: { confirm },
     })
   }
 

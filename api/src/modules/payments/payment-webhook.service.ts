@@ -4,7 +4,8 @@ import { Cron } from '@nestjs/schedule';
 import { Model } from 'mongoose';
 import { runWithTenant, tenantStoreOf } from 'src/common/tenant-context';
 import { OrdersRepository } from '../orders/orders.repository';
-import { OrdersService } from '../orders/orders.service';
+import { OrderStatusService } from '../orders/order-status.service';
+import { PaymentInitializationService } from '../orders/payment-initialization.service';
 import { SettingsService } from '../settings/settings.service';
 import { TenantsService } from '../tenants/tenants.service';
 import { MercadoPagoService } from './mercadopago.service';
@@ -30,7 +31,8 @@ export class PaymentWebhookService {
     @InjectModel(PaymentWebhookEvent.name)
     private readonly events: Model<PaymentWebhookEventDocument>,
     private readonly settings: SettingsService,
-    private readonly orders: OrdersService,
+    private readonly orderStatus: OrderStatusService,
+    private readonly paymentInitialization: PaymentInitializationService,
     private readonly orderRepo: OrdersRepository,
     private readonly tenants: TenantsService,
     private readonly mercadoPago: MercadoPagoService,
@@ -175,7 +177,7 @@ export class PaymentWebhookService {
       for (const tenant of tenants) {
         try {
           await runWithTenant(tenantStoreOf(tenant), () =>
-            this.orders.recoverRefundCancellations(),
+            this.orderStatus.recoverRefundCancellations(),
           );
         } catch (err) {
           this.logger.error(
@@ -198,7 +200,7 @@ export class PaymentWebhookService {
       for (const tenant of tenants) {
         try {
           await runWithTenant(tenantStoreOf(tenant), () =>
-            this.orders.recoverPaymentInitializations(),
+            this.paymentInitialization.recoverDue(),
           );
         } catch (err) {
           this.logger.error(
@@ -249,7 +251,7 @@ export class PaymentWebhookService {
         info.status === 'rejected' ||
         info.status === 'cancelled'
       ) {
-        await this.orders.updateStatusByGatewayReference(
+        await this.orderStatus.updateStatusByGatewayReference(
           info.orderId,
           info.status,
           paymentId,

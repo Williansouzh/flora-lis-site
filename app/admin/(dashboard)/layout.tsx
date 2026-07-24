@@ -14,7 +14,11 @@ export default async function AdminLayout({
   }
 
   return (
-    <AdminShell userName={session.name} isSuperAdmin={session.role === 'superadmin'}>
+    <AdminShell
+      userName={session.name}
+      isSuperAdmin={session.role === 'superadmin'}
+      isMaster={session.role === 'master' || session.role === 'superadmin'}
+    >
       {children}
     </AdminShell>
   )

@@ -35,6 +35,7 @@ import { PLAN_LABELS } from './plans';
 import { TRIAL_DAYS, type TenantDocument } from './schemas/tenant.schema';
 import { TenantsService } from './tenants.service';
 import { CustomDomainService } from './custom-domain.service';
+import { TenantPurgeService } from './tenant-purge.service';
 
 @ApiTags('tenants')
 @Controller('tenants')
@@ -44,6 +45,7 @@ export class TenantsController {
     private readonly users: UsersService,
     private readonly products: ProductsRepository,
     private readonly domains: CustomDomainService,
+    private readonly purge: TenantPurgeService,
     private readonly audit: AuditService,
   ) {}
 
@@ -311,6 +313,24 @@ export class TenantsController {
         : {}),
     });
     return updated.toJSON();
+  }
+
+  /**
+   * Exclusão DEFINITIVA de uma loja e de todos os seus dados (cascata LGPD).
+   * Exige a loja suspensa e `?confirm=<slug>` — não existe undo.
+   */
+  @Delete(':id')
+  @Roles('superadmin')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Exclui definitivamente uma loja e todos os seus dados.',
+  })
+  async purgeTenant(
+    @Param('id') id: string,
+    @Query('confirm') confirm: string,
+  ) {
+    return this.purge.purge(id, confirm ?? '');
   }
 
   @Get(':id/users')

@@ -894,3 +894,100 @@ para rollback.
 Investigue qualquer gate vermelho antes de usar ignore. Um falso positivo deve
 ter exceção mínima, vinculada a issue, dono, justificativa e data de expiração;
 não reduza globalmente severidade nem desative o scanner.
+
+---
+
+## 21. Migrações versionadas de schema
+
+O deploy roda `node dist/database/migrate.js` com a imagem NOVA da API antes de
+trocar os containers (ver job `deploy` no `ci.yml`). O runner:
+
+- guarda o histórico em `schema_migrations` (id, descrição, data, duração);
+- usa lock global em `schema_migration_lock` — dois deploys simultâneos não
+  migram ao mesmo tempo; um lock com mais de 1h é considerado abandonado e é
+  tomado;
+- aplica as pendentes na ordem do registry e para na primeira falha, deixando
+  as anteriores registradas e os containers atuais no ar.
+
+```bash
+# Manualmente no servidor (mesma imagem que está rodando)
+docker compose -f docker-compose.prod.yml --env-file .env --env-file .image-tags \
+  run --rm --no-deps api node dist/database/migrate.js
+
+# Só listar o estado, sem aplicar nada
+docker compose -f docker-compose.prod.yml --env-file .env --env-file .image-tags \
+  run --rm --no-deps api node dist/database/migrate.js --status
+
+# Em desenvolvimento
+cd api && pnpm migrate:status && pnpm migrate
+```
+
+Para criar uma migração: novo arquivo em `api/src/database/migrations/` com o
+próximo prefixo (`0002-...`), registrado no fim de
+`api/src/database/migrations/registry.ts`. Regras no comentário de
+`migrations/types.ts`: id imutável, `up` idempotente sempre que possível, sem
+`down` (reverter = backup + nova migração corretiva). Nunca remova nem
+reordene entradas já aplicadas — o runner recusa o registry inconsistente.
+
+Faça backup antes de qualquer migração que altere dados (não apenas índices).
+
+---
+
+## 22. LGPD: exportação, exclusão de titular e cascata de tenant
+
+Rotas (mesmo contrato em `/api/v1/*`):
+
+- `GET /api/v1/privacy/me/export` (cliente logado) — devolve conta, pedidos
+  (da conta e de convidado com o mesmo e-mail) e inscrições em eventos.
+- `POST /api/v1/privacy/me/erase` (cliente logado, corpo `{ "password" }`) —
+  anonimiza os pedidos, apaga inscrições e a conta.
+- `POST /api/v1/privacy/subjects/export` e `POST /api/v1/privacy/subjects/erase`
+  (papel `master`, corpo `{ "email" e/ou "phone" }`) — atendem titulares SEM
+  conta (checkout convidado) que pedem pelos canais da loja.
+
+Entradas na interface (chamam as rotas acima via Server Action, com o Bearer
+da sessão):
+
+- Cliente logado: seção "Privacidade e dados" em `/conta` — exportar baixa um
+  JSON; excluir confirma a senha e encerra a sessão.
+- Proprietário (master/superadmin): página `/admin/privacidade` para titulares
+  sem conta, por e-mail/telefone, com modal de confirmação na exclusão. O link
+  do painel só aparece para esse papel.
+
+Comportamento da exclusão:
+
+- Pedidos NÃO são apagados: nome, telefone, e-mail, endereço e cartão de
+  mensagem são removidos (`privacyErasedAt` marca o pedido); itens, valores e
+  trilha de pagamento permanecem por obrigação fiscal/contábil.
+- Pedido com fulfillment em aberto (fora de `entregue`/`cancelado`) bloqueia a
+  exclusão com 409 — conclua ou cancele antes.
+- Avaliações guardam apenas o nome exibido (sem e-mail/telefone), então não
+  são associáveis com segurança a um titular; remova via moderação quando o
+  pedido do titular identificar a avaliação.
+- Toda exportação/exclusão entra na trilha de auditoria (`lgpd.export`,
+  `lgpd.erase`) sem duplicar PII no log.
+
+Cascata de exclusão de loja (encerramento de contrato):
+
+```text
+1. Suspenda a loja em /admin/plataforma (status: suspended).
+2. Expanda a loja → "Excluir definitivamente" → digite o slug para confirmar.
+```
+
+O botão só aparece para loja suspensa. A UI da plataforma chama a rota BFF
+`DELETE /api/admin/platform/tenants/{id}?confirm={slug}`, que orquestra as
+duas camadas: primeiro a cascata no banco pela API
+(`DELETE /api/v1/tenants/{id}`), depois a remoção dos uploads no storage.
+
+A cascata percorre TODOS os models com `tenantId` (qualquer schema novo com
+`tenantScoped()` entra sozinho), remove resets/OTPs dos admins da loja e apaga
+o documento do tenant por último — se falhar no meio, a loja continua
+suspensa/resolvível e a operação pode ser repetida. A resposta lista contagens
+por coleção; o resultado também sai no log estruturado (o audit log da loja é
+apagado junto, por definição).
+
+Os uploads da loja (prefixo `uploads/<id>/` no S3, ou o diretório
+correspondente no volume) são removidos automaticamente APÓS o banco
+confirmar. Se essa limpeza falhar, o banco já foi apagado e não é revertido: a
+resposta traz `uploadsDeleted: false`, a UI avisa e o prefixo deve ser
+removido manualmente do bucket.

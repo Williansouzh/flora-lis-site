@@ -1424,11 +1424,11 @@ describe('Flora & Lis API (e2e)', () => {
         .expect(201);
       const order = created.body.order;
 
-      const { OrdersService } = await import(
-        '../src/modules/orders/orders.service'
+      const { OrderStatusService } = await import(
+        '../src/modules/orders/order-status.service'
       );
       const { runWithTenant } = await import('../src/common/tenant-context');
-      const orders = app.get(OrdersService);
+      const orders = app.get(OrderStatusService);
 
       await expect(
         runWithTenant(defaultTenantStore, () =>
@@ -1488,12 +1488,12 @@ describe('Flora & Lis API (e2e)', () => {
         .send({ status: 'cancelado' })
         .expect(200);
 
-      const { OrdersService } = await import(
-        '../src/modules/orders/orders.service'
+      const { OrderStatusService } = await import(
+        '../src/modules/orders/order-status.service'
       );
       const { runWithTenant } = await import('../src/common/tenant-context');
       await runWithTenant(defaultTenantStore, () =>
-        app.get(OrdersService).updateStatusByGatewayReference(
+        app.get(OrderStatusService).updateStatusByGatewayReference(
           order.accessToken,
           'approved',
           'payment-after-cancel',
@@ -1937,8 +1937,8 @@ describe('Flora & Lis API (e2e)', () => {
     let paymentScheduler: any;
 
     beforeAll(async () => {
-      const { OrdersService } = await import(
-        '../src/modules/orders/orders.service'
+      const { OrderStatusService } = await import(
+        '../src/modules/orders/order-status.service'
       );
       const { SettingsService } = await import(
         '../src/modules/settings/settings.service'
@@ -1950,7 +1950,7 @@ describe('Flora & Lis API (e2e)', () => {
         '../src/modules/payments/payment-webhook.service'
       );
       ({ runWithTenant } = await import('../src/common/tenant-context'));
-      orders = app.get(OrdersService);
+      orders = app.get(OrderStatusService);
       paymentScheduler = app.get(PaymentWebhookService);
       paymentScheduler.refundRecoveryRunning = true;
       tokenSpy = jest

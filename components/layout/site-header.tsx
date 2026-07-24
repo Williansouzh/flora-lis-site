@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Menu, Search, ShoppingBag, User, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { STORE_NAME } from '@/lib/constants'
@@ -18,6 +18,18 @@ const NAV_LINKS = [
 
 /** Distância (px) a partir da qual a barra ganha fundo e encolhe. */
 const SCROLL_THRESHOLD = 80
+
+/*
+ * Detecção de hidratação sem setState em efeito: o snapshot do servidor é
+ * `false` e o do cliente é `true` — o React troca sozinho após montar.
+ */
+const emptySubscribe = () => () => {}
+const useMounted = () =>
+  useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  )
 
 interface SiteHeaderProps {
   storeName?: string
@@ -40,13 +52,11 @@ export function SiteHeader({
 }: SiteHeaderProps) {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [mounted, setMounted] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const mounted = useMounted()
 
   const totalItems = useCartStore(selectTotalItems)
   const openCart = useCartStore((s) => s.openCart)
-
-  useEffect(() => setMounted(true), [])
 
   // Fecha o menu ao navegar. Derivado do pathname durante o render (o padrão
   // recomendado) em vez de um efeito que chamaria setState em cascata.

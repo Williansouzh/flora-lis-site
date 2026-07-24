@@ -20,13 +20,11 @@ export class EmailNotificationChannel implements NotificationChannel {
   async send(event: NotificationEvent): Promise<void> {
     // order.created / order.status_changed chegam com orderId e dados básicos.
     // A notification não carrega o documento completo, mas carrega o suficiente
-    // para o admin. O cliente recebe o email direto no OrdersService.
+    // para o admin. Os emails do CLIENTE (confirmação e mudança de status) são
+    // enviados pelo OutboxWorkerService, que tem o documento completo.
     if (event.type === 'order.created') {
       // Email para o admin sobre novo pedido.
       await this.mail.sendStockAlert(this.adminEmail, []).catch(() => null);
-      // Nota: o email de confirmação para o CLIENTE é enviado diretamente
-      // pelo OrdersService via MailService (acesso ao documento completo).
     }
-    // order.status_changed: email para cliente é enviado pelo OrdersService.
   }
 }

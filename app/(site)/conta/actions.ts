@@ -85,3 +85,78 @@ export async function customerLogoutAction(): Promise<void> {
   await destroyCustomerSession()
   redirect('/conta')
 }
+
+/** Estrutura devolvida pela exportação LGPD (opaca para a UI). */
+export interface SubjectExport {
+  generatedAt: string
+  account: Record<string, unknown> | null
+  orders: Array<Record<string, unknown>>
+  eventRegistrations: Array<Record<string, unknown>>
+}
+
+export interface ExportState {
+  error?: string
+  data?: SubjectExport
+}
+
+/**
+ * Exportação de dados do titular (LGPD). Devolve o JSON para o cliente montar
+ * o download — a rota da API exige a sessão do cliente, encaminhada aqui no
+ * servidor.
+ */
+export async function exportMyDataAction(): Promise<ExportState> {
+  try {
+    const data = await apiFetch<SubjectExport>('/privacy/me/export', {
+      auth: 'customer',
+    })
+    return { data }
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) {
+      return { error: 'Sua sessão expirou. Entre novamente para exportar.' }
+    }
+    return { error: 'Não foi possível exportar seus dados. Tente novamente.' }
+  }
+}
+
+export interface EraseState {
+  error?: string
+}
+
+/**
+ * Exclusão da conta do titular (LGPD). Confirma a senha, anonimiza os pedidos
+ * na API, encerra a sessão e volta para a tela de login.
+ */
+export async function eraseMyAccountAction(
+  _prev: EraseState,
+  formData: FormData,
+): Promise<EraseState> {
+  const password = String(formData.get('password') ?? '')
+  if (!password) {
+    return { error: 'Informe sua senha para confirmar a exclusão.' }
+  }
+
+  try {
+    await apiFetch('/privacy/me/erase', {
+      method: 'POST',
+      auth: 'customer',
+      body: { password },
+    })
+  } catch (err) {
+    if (err instanceof ApiError) {
+      if (err.status === 401) {
+        return { error: 'Senha incorreta.' }
+      }
+      if (err.status === 409) {
+        return {
+          error:
+            err.message ||
+            'Você tem pedidos em andamento. Conclua ou aguarde a entrega antes de excluir seus dados.',
+        }
+      }
+    }
+    return { error: 'Não foi possível excluir sua conta. Tente novamente.' }
+  }
+
+  await destroyCustomerSession()
+  redirect('/conta?excluida=1')
+}

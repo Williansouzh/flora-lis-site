@@ -15,11 +15,14 @@ import {
   PauseCircle,
   PlayCircle,
   Sprout,
+  Trash2,
   Users,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Modal } from '@/components/ui/modal'
 import { adminFetch } from '@/lib/api/admin-fetch'
 import type {
   PlatformTenant,
@@ -64,6 +67,7 @@ export function PlatformManager({
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<PlatformTenant | null>(null)
 
   function changePage(next: number) {
     setExpandedId(null)
@@ -89,6 +93,29 @@ export function PlatformManager({
     } finally {
       setBusyId(null)
     }
+  }
+
+  async function deleteTenant(tenant: PlatformTenant): Promise<boolean> {
+    setError(null)
+    const res = await adminFetch(
+      `/api/admin/platform/tenants/${tenant.id}?confirm=${encodeURIComponent(tenant.slug)}`,
+      { method: 'DELETE' },
+    )
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}))
+      setError(body.error ?? 'Erro ao excluir a loja.')
+      return false
+    }
+    const body = (await res.json().catch(() => ({}))) as {
+      uploadsDeleted?: boolean
+    }
+    if (body.uploadsDeleted === false) {
+      setError(
+        `A loja "${tenant.name}" foi excluída, mas as imagens no storage não puderam ser removidas. Limpe o prefixo uploads/${tenant.id}/ manualmente.`,
+      )
+    }
+    await mutate()
+    return true
   }
 
   return (
@@ -147,6 +174,7 @@ export function PlatformManager({
                   setExpandedId((id) => (id === tenant.id ? null : tenant.id))
                 }
                 onPatch={(patch) => void patchTenant(tenant, patch)}
+                onRequestDelete={() => setDeleting(tenant)}
               />
             ))}
           </tbody>
@@ -178,7 +206,80 @@ export function PlatformManager({
           </Button>
         </div>
       </div>
+
+      {deleting && (
+        <DeleteTenantModal
+          tenant={deleting}
+          onClose={() => setDeleting(null)}
+          onConfirm={async () => {
+            const ok = await deleteTenant(deleting)
+            if (ok) setDeleting(null)
+          }}
+        />
+      )}
     </div>
+  )
+}
+
+/**
+ * Confirmação de exclusão definitiva. Exige digitar o slug exato — a API
+ * também o exige, mas repetir o gate aqui evita um clique acidental num
+ * botão destrutivo e irreversível.
+ */
+function DeleteTenantModal({
+  tenant,
+  onClose,
+  onConfirm,
+}: {
+  tenant: PlatformTenant
+  onClose: () => void
+  onConfirm: () => Promise<void>
+}) {
+  const [typed, setTyped] = useState('')
+  const [busy, setBusy] = useState(false)
+  const matches = typed.trim() === tenant.slug
+
+  return (
+    <Modal open onClose={onClose} title="Excluir loja definitivamente">
+      <div className="space-y-4">
+        <p className="text-sm text-texto-suave">
+          Isto apaga <strong className="text-foreground">todos</strong> os dados
+          de <strong className="text-foreground">{tenant.name}</strong> —
+          pedidos, produtos, clientes, usuários e imagens. A ação é
+          irreversível e não pode ser desfeita.
+        </p>
+        <div>
+          <Label htmlFor="confirm-slug">
+            Digite <code className="text-bordo">{tenant.slug}</code> para
+            confirmar
+          </Label>
+          <Input
+            id="confirm-slug"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            autoComplete="off"
+            autoFocus
+          />
+        </div>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={!matches || busy}
+            onClick={() => {
+              setBusy(true)
+              void onConfirm().finally(() => setBusy(false))
+            }}
+          >
+            {busy && <LoaderCircle className="size-4 animate-spin" />}
+            Excluir definitivamente
+          </Button>
+        </div>
+      </div>
+    </Modal>
   )
 }
 
@@ -198,6 +299,7 @@ function TenantRow({
   busy,
   onToggle,
   onPatch,
+  onRequestDelete,
 }: {
   tenant: PlatformTenant
   platformDomain: string
@@ -205,6 +307,7 @@ function TenantRow({
   busy: boolean
   onToggle: () => void
   onPatch: (patch: PlatformTenantPatch) => void
+  onRequestDelete: () => void
 }) {
   const suspended = tenant.status === 'suspended'
   const storeUrl = tenant.customDomain
@@ -299,6 +402,18 @@ function TenantRow({
                   </>
                 )}
               </Button>
+              {/* Exclusão definitiva só depois de suspender: espelha o gate da
+                  API e evita apagar uma loja que ainda está no ar. */}
+              {suspended && (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={busy}
+                  onClick={onRequestDelete}
+                >
+                  <Trash2 className="size-3.5" /> Excluir definitivamente
+                </Button>
+              )}
               <span className="ml-auto text-xs text-texto-suave">
                 {plural(tenant.stats.admins, 'usuário')} ·{' '}
                 {tenant.onboardingCompleted ? 'onboarding concluído' : 'em onboarding'}

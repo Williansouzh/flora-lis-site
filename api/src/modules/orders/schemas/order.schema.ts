@@ -313,6 +313,14 @@ export class Order {
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Customer', default: null, index: true })
   customerId: Types.ObjectId | null;
 
+  /**
+   * Quando o titular exerceu exclusão/anonimização (LGPD). O pedido permanece
+   * para obrigações fiscais/contábeis, mas sem nome, contato, endereço e
+   * cartão de mensagem.
+   */
+  @Prop({ type: Date, default: null })
+  privacyErasedAt: Date | null;
+
   // Preenchido por timestamps: true (sem @Prop); declarado para tipagem.
   createdAt: Date;
 }

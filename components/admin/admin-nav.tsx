@@ -13,6 +13,7 @@ import {
   Palette,
   ScrollText,
   Settings,
+  ShieldCheck,
   ShoppingBag,
   Star,
   Tag,
@@ -61,6 +62,11 @@ const GROUPS = [
   },
 ] as const
 
+/** Ferramentas restritas ao proprietário (master) da loja. */
+const MASTER_LINKS = [
+  { href: '/admin/privacidade', label: 'Privacidade (LGPD)', icon: ShieldCheck },
+] as const
+
 /** Gestão do SaaS — visível apenas para o superadmin da plataforma. */
 const PLATFORM_GROUP = {
   title: 'Plataforma',
@@ -82,12 +88,24 @@ function initials(name: string): string {
 export function AdminNav({
   userName,
   isSuperAdmin = false,
+  isMaster = false,
 }: {
   userName: string
   isSuperAdmin?: boolean
+  isMaster?: boolean
 }) {
   const pathname = usePathname()
-  const groups = isSuperAdmin ? [...GROUPS, PLATFORM_GROUP] : GROUPS
+
+  // "Privacidade (LGPD)" fica no grupo "Conta" e só para o proprietário
+  // (master/superadmin) — a API restringe as ações a esse papel.
+  const baseGroups = isMaster
+    ? GROUPS.map((group) =>
+        group.title === 'Conta'
+          ? { ...group, links: [...group.links, ...MASTER_LINKS] }
+          : group,
+      )
+    : GROUPS
+  const groups = isSuperAdmin ? [...baseGroups, PLATFORM_GROUP] : baseGroups
 
   return (
     <nav

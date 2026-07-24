@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { HelpCircle, LoaderCircle, MapPin, Search, Store, Tag, X } from 'lucide-react'
 import { checkoutSchema, type CheckoutFormValues } from '@/lib/validations/checkout'
@@ -18,14 +18,8 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { NativeSelect } from '@/components/ui/select'
 import { FieldError } from '@/components/ui/field-error'
-
-interface CepLookupResponse {
-  street: string
-  neighborhood: string
-  city: string
-  state: string
-  error?: string
-}
+import { useCepLookup } from './hooks/use-cep-lookup'
+import { useCoupon } from './hooks/use-coupon'
 
 export function CheckoutForm({
   pickupPoints,
@@ -44,8 +38,6 @@ export function CheckoutForm({
   const setGiftCardEnabled = useCheckoutUiStore((s) => s.setGiftCardEnabled)
   const setGiftCardPrice = useCheckoutUiStore((s) => s.setGiftCardPrice)
   const setDeliveryFee = useCheckoutUiStore((s) => s.setDeliveryFee)
-  const setCouponDiscount = useCheckoutUiStore((s) => s.setCouponDiscount)
-  const setCouponCode = useCheckoutUiStore((s) => s.setCouponCode)
 
   useEffect(() => {
     setGiftCardPrice(giftCardPrice)
@@ -56,7 +48,7 @@ export function CheckoutForm({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     setError,
     formState: { errors, isSubmitting },
@@ -74,65 +66,24 @@ export function CheckoutForm({
     },
   })
 
-  const deliveryMethod = watch('deliveryMethod')
-  const giftCardEnabled = watch('giftCardEnabled')
+  // `useWatch` (e não `watch`): assinatura declarativa, compatível com o
+  // React Compiler — `watch` muta o retorno e faz o compilador pular o
+  // componente inteiro.
+  const deliveryMethod = useWatch({ control, name: 'deliveryMethod' })
+  const giftCardEnabled = useWatch({ control, name: 'giftCardEnabled' })
+  const pickupPointId = useWatch({ control, name: 'pickupPointId' })
   const isPickup = deliveryMethod === 'retirada'
 
   useEffect(() => {
     setGiftCardEnabled(!!giftCardEnabled)
   }, [giftCardEnabled, setGiftCardEnabled])
 
-  // Frete por zona: cotado pelo CEP; null = ainda sem CEP (taxa padrão).
-  const [zoneQuote, setZoneQuote] = useState<{ fee: number; zoneName: string | null } | null>(null)
+  // CEP (auto-fill + cotação de frete por zona) — ver hooks/use-cep-lookup.
+  const { cepLoading, cepError, zoneQuote, lookupCep } = useCepLookup(setValue)
 
   useEffect(() => {
     setDeliveryFee(isPickup ? 0 : (zoneQuote?.fee ?? initialDeliveryFee))
   }, [isPickup, initialDeliveryFee, zoneQuote, setDeliveryFee])
-
-  // Auto-fill de CEP via proxy próprio (o navegador não chama o ViaCEP).
-  const [cepLoading, setCepLoading] = useState(false)
-  const [cepError, setCepError] = useState<string | null>(null)
-  const cepRef = useRef<string>('')
-
-  async function lookupCep(raw: string) {
-    const cep = raw.replace(/\D/g, '')
-    if (cep.length !== 8 || cep === cepRef.current) return
-    cepRef.current = cep
-    setCepLoading(true)
-    setCepError(null)
-
-    // Cotação de frete — best-effort, em paralelo à consulta de endereço.
-    void fetch(`/api/delivery-zones/quote?cep=${cep}`, { signal: AbortSignal.timeout(5000) })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((quote: { fee: number; zoneName: string | null } | null) => {
-        if (quote && typeof quote.fee === 'number') setZoneQuote(quote)
-      })
-      .catch(() => {})
-
-    try {
-      const res = await fetch(`/api/address/cep?cep=${cep}`, {
-        signal: AbortSignal.timeout(5000),
-      })
-      const data = (await res.json()) as CepLookupResponse
-      if (!res.ok) {
-        setCepError(data.error ?? 'Não foi possível consultar o CEP.')
-        return
-      }
-      if (data.street) setValue('address.street', data.street)
-      if (data.neighborhood) setValue('address.neighborhood', data.neighborhood)
-      if (data.city) setValue('address.city', data.city)
-      if (data.state) {
-        setValue(
-          'address.state',
-          data.state as (typeof BRAZILIAN_STATES)[number],
-        )
-      }
-    } catch {
-      setCepError('Não foi possível consultar o CEP.')
-    } finally {
-      setCepLoading(false)
-    }
-  }
 
   // Min delivery date: today if before cutoff, tomorrow otherwise
   const minDeliveryDate = (() => {
@@ -142,45 +93,17 @@ export function CheckoutForm({
     return d.toISOString().split('T')[0]
   })()
 
-  // Coupon state
-  const [couponInput, setCouponInput] = useState('')
-  const [couponStatus, setCouponStatus] = useState<'idle' | 'loading' | 'applied' | 'error'>('idle')
-  const [couponError, setCouponError] = useState<string | null>(null)
-  const [appliedCode, setAppliedCode] = useState<string | null>(null)
+  // Cupom — ver hooks/use-coupon (publica o desconto no store da UI).
+  const {
+    couponInput,
+    setCouponInput,
+    couponStatus,
+    couponError,
+    appliedCode,
+    applyCoupon,
+    removeCoupon,
+  } = useCoupon(subtotal)
   const checkoutIdempotencyKey = useRef<string | null>(null)
-
-  async function applyCoupon() {
-    const code = couponInput.trim().toUpperCase()
-    if (!code) return
-    setCouponStatus('loading')
-    setCouponError(null)
-    try {
-      const res = await fetch(`/api/coupons/validate?code=${encodeURIComponent(code)}&subtotal=${subtotal}`)
-      const data = await res.json()
-      if (!res.ok) {
-        const msg = data.message ?? data.error ?? 'Cupom inválido.'
-        setCouponError(Array.isArray(msg) ? msg.join(' ') : msg)
-        setCouponStatus('error')
-        return
-      }
-      setCouponDiscount(data.discountAmount)
-      setCouponCode(data.coupon.code)
-      setAppliedCode(data.coupon.code)
-      setCouponStatus('applied')
-    } catch {
-      setCouponError('Não foi possível validar o cupom.')
-      setCouponStatus('error')
-    }
-  }
-
-  function removeCoupon() {
-    setCouponDiscount(0)
-    setCouponCode(null)
-    setAppliedCode(null)
-    setCouponInput('')
-    setCouponStatus('idle')
-    setCouponError(null)
-  }
 
   async function onSubmit(values: CheckoutFormValues) {
     if (items.length === 0) {
@@ -228,7 +151,13 @@ export function CheckoutForm({
   const TIME_WINDOWS = Object.entries(DELIVERY_TIME_WINDOW_LABELS) as [DeliveryTimeWindow, string][]
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="checkout-stagger flex flex-col gap-8" noValidate>
+    <form
+      // Composto no evento (e não no render): `onSubmit` lê refs, e o React
+      // Compiler só aceita isso em código que comprovadamente roda em evento.
+      onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+      className="checkout-stagger flex flex-col gap-8"
+      noValidate
+    >
       <fieldset className="flex flex-col gap-4">
         <legend className="font-serif text-xl text-vinho">Seus dados</legend>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -351,7 +280,7 @@ export function CheckoutForm({
             </NativeSelect>
             <FieldError message={errors.pickupPointId?.message} />
           </div>
-          <PickupDetails points={pickupPoints} selectedId={watch('pickupPointId')} />
+          <PickupDetails points={pickupPoints} selectedId={pickupPointId} />
         </fieldset>
       ) : (
         <fieldset className="flex flex-col gap-4">
@@ -367,14 +296,25 @@ export function CheckoutForm({
             <div className="flex flex-col gap-1.5 sm:col-span-2">
               <Label htmlFor="zipCode">CEP</Label>
               <div className="relative">
-                <Input
-                  id="zipCode"
-                  placeholder="00000-000"
-                  {...register('address.zipCode', {
-                    onBlur: (e) => void lookupCep(e.target.value),
-                  })}
-                  aria-invalid={!!errors.address?.zipCode}
-                />
+                {(() => {
+                  // O lookup fica FORA das options do register: lookupCep lê
+                  // ref, e o React Compiler só aceita isso num handler que
+                  // comprovadamente roda em evento (prop JSX). O onBlur do
+                  // RHF continua sendo chamado primeiro.
+                  const zipCodeField = register('address.zipCode')
+                  return (
+                    <Input
+                      id="zipCode"
+                      placeholder="00000-000"
+                      {...zipCodeField}
+                      onBlur={(e) => {
+                        void zipCodeField.onBlur(e)
+                        void lookupCep(e.currentTarget.value)
+                      }}
+                      aria-invalid={!!errors.address?.zipCode}
+                    />
+                  )
+                })()}
                 {cepLoading && (
                   <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-pulse text-texto-suave" />
                 )}

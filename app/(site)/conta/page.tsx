@@ -4,6 +4,7 @@ import { getCustomerSession } from '@/lib/services/customer-session'
 import { apiFetch } from '@/lib/api/client'
 import { SectionHeading } from '@/components/shared/section-heading'
 import { CustomerAuth } from '@/components/account/customer-auth'
+import { PrivacyControls } from '@/components/account/privacy-controls'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatCurrency, formatDateTime } from '@/lib/utils/format'
@@ -43,8 +44,13 @@ async function getMyOrders(): Promise<Order[]> {
   }
 }
 
-export default async function ContaPage() {
+export default async function ContaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ excluida?: string }>
+}) {
   const session = await getCustomerSession()
+  const { excluida } = await searchParams
 
   if (!session) {
     return (
@@ -54,6 +60,14 @@ export default async function ContaPage() {
           title="Entre ou crie sua conta"
           description="Acompanhe seus pedidos e agilize o checkout. O login é opcional."
         />
+        {excluida && (
+          <p
+            role="status"
+            className="mx-auto mt-6 max-w-md rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-center text-sm text-green-800"
+          >
+            Sua conta foi excluída e seus dados pessoais, anonimizados.
+          </p>
+        )}
         <div className="mt-8">
           <CustomerAuth />
         </div>
@@ -114,6 +128,8 @@ export default async function ContaPage() {
           </ul>
         )}
       </section>
+
+      <PrivacyControls />
     </div>
   )
 }

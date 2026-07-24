@@ -1,0 +1,113 @@
+import { NativeSelect } from '@/components/ui/select'
+import { formatCurrency } from '@/lib/utils/format'
+import { ORDER_STATUS_LABELS, type Order, type OrderStatus } from '@/types/order'
+import {
+  allowedManualStatuses,
+  cancelConfirmation,
+} from './order-status-meta'
+import { PaymentReconciliationAlert } from './payment-reconciliation-alert'
+
+/**
+ * Detalhe expandido de um pedido: itens, entrega/retirada, cartão, alertas
+ * financeiros e a troca manual de status. Compartilhado pelos modos card e
+ * lista — antes eram ~90 linhas duplicadas por modo.
+ */
+export function OrderDetails({
+  order,
+  onUpdateStatus,
+}: {
+  order: Order
+  onUpdateStatus: (id: string, status: OrderStatus) => void
+}) {
+  return (
+    <div className="border-t border-border px-5 py-4 text-sm">
+      <div className="grid gap-4">
+        <div>
+          <p className="mb-1 font-medium text-foreground">Itens</p>
+          <ul className="space-y-1 text-texto-suave">
+            {order.items.map((item) => (
+              <li key={`${item.productId}:${item.variantLabel ?? ''}`}>
+                {item.quantity}× {item.name}
+                {item.variantLabel ? ` (${item.variantLabel})` : ''} —{' '}
+                {formatCurrency(item.unitPrice * item.quantity)}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <p className="mb-1 font-medium text-foreground">
+            {order.deliveryMethod === 'retirada' ? 'Retirada' : 'Entrega'}
+          </p>
+          {order.deliveryMethod === 'retirada' && order.pickupPoint ? (
+            <address className="not-italic text-texto-suave">
+              {order.pickupPoint.name}
+              <br />
+              {order.pickupPoint.address}
+              <br />
+              Tel: {order.customerPhone}
+            </address>
+          ) : order.address ? (
+            <address className="not-italic text-texto-suave">
+              {order.address.recipientName}
+              <br />
+              {order.address.street}, {order.address.number}
+              {order.address.complement
+                ? ` — ${order.address.complement}`
+                : ''}
+              <br />
+              {order.address.neighborhood} · {order.address.city}/
+              {order.address.state}
+              <br />
+              CEP {order.address.zipCode}
+              <br />
+              Tel: {order.customerPhone}
+            </address>
+          ) : null}
+          {order.giftCard?.message && (
+            <p className="mt-2 rounded-md bg-creme/60 px-2 py-1.5 text-xs text-texto-suave">
+              🎁 Cartão: “{order.giftCard.message}”
+              {order.giftCard.to ? ` — para ${order.giftCard.to}` : ''}
+              {order.giftCard.from ? `, de ${order.giftCard.from}` : ''}
+            </p>
+          )}
+        </div>
+      </div>
+      <PaymentReconciliationAlert order={order} />
+
+      {/*
+        Mudança arbitrária de status fica AQUI, atrás de um clique
+        para abrir o pedido — e não solta na lista, onde um toque
+        errado alterava um pedido real sem confirmação.
+      */}
+      <div className="mt-4 border-t border-border pt-4">
+        <label
+          htmlFor={`status-${order.id}`}
+          className="mb-1 block text-xs text-texto-suave"
+        >
+          Alterar status manualmente
+        </label>
+        <NativeSelect
+          id={`status-${order.id}`}
+          value={order.status}
+          onChange={(e) => {
+            const novo = e.target.value as OrderStatus
+            if (
+              novo === 'cancelado' &&
+              !window.confirm(cancelConfirmation(order))
+            ) {
+              return
+            }
+            onUpdateStatus(order.id, novo)
+          }}
+          className="w-full sm:w-56"
+        >
+          {allowedManualStatuses(order.status).map((s) => (
+            <option key={s} value={s}>
+              {ORDER_STATUS_LABELS[s]}
+            </option>
+          ))}
+        </NativeSelect>
+      </div>
+    </div>
+  )
+}
