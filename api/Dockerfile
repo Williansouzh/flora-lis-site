@@ -25,6 +25,11 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # Só dependências de produção (sem mongodb-memory-server, etc.).
 RUN pnpm install --prod --frozen-lockfile && pnpm store prune
+# Remove o npm do base image: o runtime usa pnpm (corepack) + `node` puro, e o
+# npm empacotado no node:22-alpine arrasta CVEs em deps vendorizadas
+# (sigstore, tar, picomatch, brace-expansion, undici) que o scanner de imagem
+# aponta sem que nada em runtime as utilize. corepack/pnpm não dependem do npm.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY --from=builder /app/dist ./dist
 EXPOSE 4000
 USER node

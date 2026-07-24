@@ -40,6 +40,12 @@ ENV GIT_SHA=${GIT_SHA}
 # Executa sem root.
 RUN addgroup -g 1001 -S nodejs && adduser -S nextjs -u 1001
 
+# Remove o npm do base image: a imagem standalone do Next roda com `node` puro
+# e nunca invoca npm. O npm empacotado no node:22-alpine arrasta CVEs em deps
+# vendorizadas (sigstore, tar, picomatch, brace-expansion, undici) que o
+# scanner de imagem aponta sem que nada em runtime as utilize.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+
 # O output "standalone" já traz o mínimo de node_modules + server.js.
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./

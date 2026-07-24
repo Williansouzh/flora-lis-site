@@ -913,6 +913,16 @@ Investigue qualquer gate vermelho antes de usar ignore. Um falso positivo deve
 ter exceção mínima, vinculada a issue, dono, justificativa e data de expiração;
 não reduza globalmente severidade nem desative o scanner.
 
+**npm removido das imagens de runtime (proposital).** Os dois estágios `runner`
+(API e web) apagam `/usr/local/lib/node_modules/npm` e os binários npm/npx que
+vêm no `node:22-alpine`. O npm empacota dependências vendorizadas (sigstore,
+tar, picomatch, brace-expansion, undici) que acumulam CVEs HIGH/CRITICAL e o
+Trivy aponta na imagem, embora nada em runtime as utilize: o web roda `node`
+puro sobre o output standalone e a API usa pnpm via corepack (independente do
+npm). Não restaure o npm nos runners para "consertar" um build — é o oposto.
+Se um dia o corepack/pnpm precisar do npm, use `corepack prepare` em vez de
+trazer o npm do base image de volta.
+
 ---
 
 ## 21. Migrações versionadas de schema
