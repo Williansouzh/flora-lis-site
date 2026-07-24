@@ -5,6 +5,7 @@ import {
   requireAdminSession,
   requireSuperAdminSession,
 } from '@/lib/services/auth.service'
+import { ADMIN_CSRF_COOKIE, ADMIN_CSRF_HEADER } from '@/lib/security/admin-csrf'
 import type { SessionPayload } from '@/types/user'
 
 /**
@@ -46,6 +47,12 @@ function guard(requireSession: () => Promise<SessionPayload | null>) {
           { status: 403 },
         )
       }
+      if (!hasValidCsrfToken(request)) {
+        return NextResponse.json(
+          { error: 'Token de segurança ausente ou inválido.' },
+          { status: 403 },
+        )
+      }
 
       const session = await requireSession()
       if (!session) {
@@ -68,19 +75,61 @@ function guard(requireSession: () => Promise<SessionPayload | null>) {
 }
 
 /**
- * SameSite reduz CSRF, mas não substitui a validação de Origin — sobretudo num
- * SaaS com subdomínios e domínios próprios. Requests sem Origin continuam
- * aceitas para Server Components, testes e integrações servidor-servidor.
+ * SameSite reduz CSRF, mas não substitui Origin + double-submit token —
+ * sobretudo num SaaS com subdomínios e domínios próprios.
  */
 function isCrossOriginMutation(request: Request): boolean {
   if (request.method === 'GET' || request.method === 'HEAD') return false
   const origin = request.headers.get('origin')
   if (!origin) return false
   try {
-    return new URL(origin).host !== new URL(request.url).host
+    // Em dev e atrás de reverse proxy, `request.url` pode conter o hostname
+    // interno (`localhost`) enquanto o browser envia o Host público. O header
+    // Host representa a autoridade que efetivamente recebeu a requisição.
+    const requestHost = (
+      request.headers.get('host') ?? new URL(request.url).host
+    ).toLowerCase()
+    return new URL(origin).host.toLowerCase() !== requestHost
   } catch {
     return true
   }
+}
+
+function hasValidCsrfToken(request: Request): boolean {
+  if (request.method === 'GET' || request.method === 'HEAD') return true
+  const headerToken = request.headers.get(ADMIN_CSRF_HEADER)
+  const cookieToken = readCookie(request.headers.get('cookie'), ADMIN_CSRF_COOKIE)
+  return Boolean(
+    headerToken &&
+      cookieToken &&
+      timingSafeEqualText(headerToken, cookieToken),
+  )
+}
+
+function readCookie(cookieHeader: string | null, name: string): string | undefined {
+  if (!cookieHeader) return undefined
+  const prefix = `${name}=`
+  const raw = cookieHeader
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix))
+    ?.slice(prefix.length)
+
+  if (!raw) return undefined
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return undefined
+  }
+}
+
+function timingSafeEqualText(left: string, right: string): boolean {
+  if (left.length !== right.length) return false
+  let difference = 0
+  for (let index = 0; index < left.length; index += 1) {
+    difference |= left.charCodeAt(index) ^ right.charCodeAt(index)
+  }
+  return difference === 0
 }
 
 /** Exige um admin da loja (superadmin, master ou gerente). */

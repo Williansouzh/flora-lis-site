@@ -10,6 +10,13 @@ import * as Sentry from '@sentry/node';
 import { Request, Response } from 'express';
 import { currentRequestId } from '../request-context';
 import { currentTenant } from '../tenant-context';
+import { AccountLockedException } from '../../modules/auth/account-locked.exception';
+import {
+  applyApiVersionHeaders,
+  errorCodeForStatus,
+  isV1Request,
+  responseMeta,
+} from '../api-contract';
 
 /**
  * Filtro global de exceções. Padroniza o corpo de erro em
@@ -53,8 +60,24 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (status >= 500) {
       this.reportToSentry(exception, request);
     }
+    if (exception instanceof AccountLockedException) {
+      response.setHeader('Retry-After', exception.retryAfterSeconds);
+    }
 
     const requestId = currentRequestId();
+    applyApiVersionHeaders(request, response);
+    if (isV1Request(request)) {
+      response.status(status).json({
+        error: {
+          code: errorCodeForStatus(status),
+          message,
+          ...(issues ? { issues } : {}),
+        },
+        meta: responseMeta(),
+      });
+      return;
+    }
+
     response.status(status).json({
       statusCode: status,
       error: message,

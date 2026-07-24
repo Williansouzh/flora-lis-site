@@ -20,6 +20,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { adminFetch } from '@/lib/api/admin-fetch'
 import type {
   PlatformTenant,
   PlatformTenantPatch,
@@ -27,7 +28,7 @@ import type {
   PaginatedPlatformTenants,
 } from '@/lib/repositories/tenant.repository.api'
 
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
+const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
 
 const ROLE_LABELS: Record<PlatformTenantUser['role'], string> = {
   superadmin: 'Superadmin',
@@ -73,7 +74,7 @@ export function PlatformManager({
     setBusyId(tenant.id)
     setError(null)
     try {
-      const res = await fetch(`/api/admin/platform/tenants/${tenant.id}`, {
+      const res = await adminFetch(`/api/admin/platform/tenants/${tenant.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(patch),
@@ -327,7 +328,7 @@ function TenantUsers({ tenantId }: { tenantId: string }) {
       return
     }
     setFeedback(null)
-    const res = await fetch(
+    const res = await adminFetch(
       `/api/admin/platform/tenants/${tenantId}/users/${user.id}/password`,
       {
         method: 'PATCH',

@@ -6,7 +6,7 @@ export class LoginDto {
   @IsEmail({}, { message: 'E-mail inválido.' })
   email: string;
 
-  @ApiProperty({ example: 'flora2026' })
+  @ApiProperty({ example: 'senha-local-configurada' })
   @IsString()
   @MinLength(6, { message: 'A senha deve ter ao menos 6 caracteres.' })
   password: string;

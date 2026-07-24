@@ -21,6 +21,7 @@ import {
 } from './schemas/password-reset.schema';
 import { RegisterCustomerDto } from '../customers/dto/register-customer.dto';
 import { LoginDto } from './dto/login.dto';
+import { AuthAttemptService } from './auth-attempt.service';
 
 export interface AuthResult {
   accessToken: string;
@@ -36,6 +37,14 @@ export interface PendingTwoFactorResult {
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private readonly twoFactorEnabled: boolean;
+  /**
+   * Hash válido para equalizar o caminho de senha quando a conta não existe.
+   * É calculado uma vez no boot, nunca por request.
+   */
+  private readonly dummyPasswordHash = bcrypt.hashSync(
+    'invalid-account-timing-placeholder',
+    10,
+  );
 
   constructor(
     private readonly users: UsersService,
@@ -43,6 +52,7 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly mail: MailService,
+    private readonly authAttempts: AuthAttemptService,
     @InjectModel(Otp.name) private readonly otpModel: Model<OtpDocument>,
     @InjectModel(PasswordReset.name)
     private readonly resetModel: Model<PasswordResetDocument>,
@@ -61,11 +71,29 @@ export class AuthService {
   }
 
   /** Login do painel administrativo (com 2FA quando habilitado). */
-  async loginAdmin(dto: LoginDto): Promise<AuthResult | PendingTwoFactorResult> {
+  async loginAdmin(
+    dto: LoginDto,
+    clientIp?: string,
+  ): Promise<AuthResult | PendingTwoFactorResult> {
+    await this.authAttempts.assertAllowed(
+      'admin-password',
+      dto.email,
+      clientIp,
+    );
     const user = await this.users.findByEmail(dto.email);
-    if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
+    const passwordMatches = await bcrypt.compare(
+      dto.password,
+      user?.passwordHash ?? this.dummyPasswordHash,
+    );
+    if (!user || !passwordMatches) {
+      await this.authAttempts.recordFailure(
+        'admin-password',
+        dto.email,
+        clientIp,
+      );
       throw new UnauthorizedException('E-mail ou senha incorretos.');
     }
+    await this.authAttempts.clear('admin-password', dto.email, clientIp);
 
     if (!this.twoFactorEnabled) {
       return this.buildResult(
@@ -159,11 +187,26 @@ export class AuthService {
   }
 
   /** Login de cliente. */
-  async loginCustomer(dto: LoginDto): Promise<AuthResult> {
+  async loginCustomer(dto: LoginDto, clientIp?: string): Promise<AuthResult> {
+    await this.authAttempts.assertAllowed(
+      'customer-password',
+      dto.email,
+      clientIp,
+    );
     const customer = await this.customers.findByEmail(dto.email);
-    if (!customer || !(await bcrypt.compare(dto.password, customer.passwordHash))) {
+    const passwordMatches = await bcrypt.compare(
+      dto.password,
+      customer?.passwordHash ?? this.dummyPasswordHash,
+    );
+    if (!customer || !passwordMatches) {
+      await this.authAttempts.recordFailure(
+        'customer-password',
+        dto.email,
+        clientIp,
+      );
       throw new UnauthorizedException('E-mail ou senha incorretos.');
     }
+    await this.authAttempts.clear('customer-password', dto.email, clientIp);
     return this.buildResult(
       {
         sub: customer.id,
@@ -224,6 +267,7 @@ export class AuthService {
     await this.resetModel.updateOne({ _id: reset._id }, { used: true });
     const passwordHash = await bcrypt.hash(newPassword, 10);
     await this.users.updatePasswordHash(user.id, passwordHash);
+    await this.authAttempts.clear('admin-password', user.email, undefined);
     this.logger.log(`Senha redefinida via email para ${user.email}.`);
   }
 

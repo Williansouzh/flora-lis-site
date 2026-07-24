@@ -13,8 +13,9 @@ import { formatCurrency, formatDate, plural } from '@/lib/utils/format'
 import type { FloriEvent } from '@/types/event'
 import type { PaginatedEvents } from '@/lib/repositories/event.repository.api'
 import type { EventFormValues } from '@/lib/validations/event'
+import { adminFetch } from '@/lib/api/admin-fetch'
 
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
+const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
 
 const PAGE_SIZE = 20
 
@@ -52,7 +53,7 @@ export function EventsManager({ initial }: { initial: PaginatedEvents }) {
     try {
       const url = editing ? `/api/events/${editing.id}` : '/api/events'
       const method = editing ? 'PUT' : 'POST'
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(values),
@@ -73,7 +74,7 @@ export function EventsManager({ initial }: { initial: PaginatedEvents }) {
 
   async function handleDelete(event: FloriEvent) {
     if (!confirm(`Excluir "${event.title}"?`)) return
-    await fetch(`/api/events/${event.id}`, { method: 'DELETE' })
+    await adminFetch(`/api/events/${event.id}`, { method: 'DELETE' })
     await mutate()
   }
 

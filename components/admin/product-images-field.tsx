@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field-error'
+import { adminFetch } from '@/lib/api/admin-fetch'
 
 interface ProductImagesFieldProps {
   value: string[]
@@ -44,7 +45,7 @@ export function ProductImagesField({
       for (const file of picked) {
         const body = new FormData()
         body.append('file', file)
-        const res = await fetch('/api/admin/upload', { method: 'POST', body })
+        const res = await adminFetch('/api/admin/upload', { method: 'POST', body })
         const data = await res.json()
         if (!res.ok) {
           setUploadError(data.error ?? 'Falha no upload da imagem.')
@@ -172,7 +173,7 @@ export function ProductImagesField({
           {value.length === 0 ? 'Enviar fotos' : 'Adicionar fotos'}
         </Button>
         <span className="text-xs text-muted-foreground">
-          JPG, PNG, WebP, AVIF ou GIF — até 5 MB cada.
+          JPG, PNG, WebP, AVIF ou GIF — até 5 MB cada; conversão segura.
         </span>
       </div>
 

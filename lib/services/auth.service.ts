@@ -3,6 +3,11 @@ import { cookies } from 'next/headers'
 import { apiFetch, ApiError } from '@/lib/api/client'
 import type { SessionPayload } from '@/types/user'
 import { SESSION_COOKIE, isSecureCookie, verifySession } from './session'
+import {
+  ADMIN_CSRF_COOKIE,
+  ADMIN_CSRF_MAX_AGE,
+  createAdminCsrfToken,
+} from '@/lib/security/admin-csrf'
 
 /**
  * Autenticação do admin. A validação de credenciais e a emissão do JWT são
@@ -60,6 +65,7 @@ export async function loginAdmin(
       path: '/',
       maxAge: SESSION_MAX_AGE,
     })
+    setAdminCsrfCookie(cookieStore)
     return { status: 'ok' }
   }
 
@@ -96,6 +102,7 @@ export async function verifyAdminOtp(
     path: '/',
     maxAge: SESSION_MAX_AGE,
   })
+  setAdminCsrfCookie(cookieStore)
   return 'ok'
 }
 
@@ -113,6 +120,17 @@ export async function destroySession(): Promise<void> {
   }
   const cookieStore = await cookies()
   cookieStore.delete(SESSION_COOKIE)
+  cookieStore.delete(ADMIN_CSRF_COOKIE)
+}
+
+function setAdminCsrfCookie(cookieStore: Awaited<ReturnType<typeof cookies>>): void {
+  cookieStore.set(ADMIN_CSRF_COOKIE, createAdminCsrfToken(), {
+    httpOnly: false,
+    secure: isSecureCookie(),
+    sameSite: 'strict',
+    path: '/',
+    maxAge: ADMIN_CSRF_MAX_AGE,
+  })
 }
 
 /** Lê a sessão atual a partir do cookie. Use em páginas/Route Handlers. */

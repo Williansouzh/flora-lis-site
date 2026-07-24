@@ -16,8 +16,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/select'
 import type { TeamRole, TeamUser } from '@/lib/repositories/team.repository.api'
+import { adminFetch } from '@/lib/api/admin-fetch'
 
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
+const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
 
 const ROLE_LABELS: Record<TeamRole, string> = {
   master: 'Proprietário',
@@ -57,7 +58,7 @@ export function TeamManager({
 
   async function callApi(input: string, init: RequestInit): Promise<boolean> {
     setError(null)
-    const res = await fetch(input, {
+    const res = await adminFetch(input, {
       ...init,
       headers: { 'Content-Type': 'application/json', ...init.headers },
     })
@@ -361,7 +362,7 @@ function MyPasswordSection() {
     setBusy(true)
     setFeedback(null)
     try {
-      const res = await fetch('/api/admin/team/password', {
+      const res = await adminFetch('/api/admin/team/password', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ currentPassword, newPassword }),

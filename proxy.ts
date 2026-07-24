@@ -1,5 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { SESSION_COOKIE, verifySession } from '@/lib/services/session'
+import {
+  SESSION_COOKIE,
+  isSecureCookie,
+  verifySession,
+} from '@/lib/services/session'
 import {
   PLATFORM_DOMAIN,
   PLATFORM_PREFIX,
@@ -8,6 +12,17 @@ import {
   isPlatformHost,
   isSharedPath,
 } from '@/lib/platform-host'
+import {
+  ADMIN_CSRF_COOKIE,
+  ADMIN_CSRF_MAX_AGE,
+  createAdminCsrfToken,
+} from '@/lib/security/admin-csrf'
+import {
+  applySecurityResponseHeaders,
+  buildContentSecurityPolicy,
+  configuredCspMode,
+  createCspNonce,
+} from '@/lib/security/content-security-policy'
 
 /**
  * Proxy (middleware) do Next.js 16. Duas responsabilidades:
@@ -29,19 +44,44 @@ const PLATFORM_PAGES = ['/', '/precos', '/cadastro', '/privacidade']
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
-
-  if (!isSharedPath(pathname)) {
-    const routed = routeByHost(request, pathname)
-    if (routed) return routed
+  const cspMode = configuredCspMode()
+  const nonce = createCspNonce()
+  const policy = buildContentSecurityPolicy(nonce)
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.delete('x-nonce')
+  requestHeaders.delete('content-security-policy')
+  if (cspMode !== 'off') {
+    requestHeaders.set('x-nonce', nonce)
+    // O Next extrai este nonce e o aplica aos scripts/styles que ele próprio
+    // injeta. Só a resposta ao browser decide entre report-only e enforcement.
+    requestHeaders.set('Content-Security-Policy', policy)
   }
 
-  if (pathname.startsWith('/admin')) return guardAdmin(request, pathname)
+  let response: NextResponse | null = null
 
-  return NextResponse.next()
+  if (!isSharedPath(pathname)) {
+    response = routeByHost(request, pathname, requestHeaders)
+  }
+
+  if (!response && pathname.startsWith('/admin')) {
+    response = await guardAdmin(request, pathname, requestHeaders)
+  }
+
+  response ??= NextResponse.next({ request: { headers: requestHeaders } })
+  return applySecurityResponseHeaders(
+    response,
+    request,
+    policy,
+    cspMode,
+  )
 }
 
 /** Decide o que o host serve. `null` = nada a fazer, segue o fluxo normal. */
-function routeByHost(request: NextRequest, pathname: string): NextResponse | null {
+function routeByHost(
+  request: NextRequest,
+  pathname: string,
+  requestHeaders: Headers,
+): NextResponse | null {
   const host = request.headers.get('host')
   const onPlatform = isPlatformHost(host)
   const isInternal =
@@ -81,7 +121,7 @@ function routeByHost(request: NextRequest, pathname: string): NextResponse | nul
     // `/` → `/plataforma`, `/precos` → `/plataforma/precos`.
     const url = request.nextUrl.clone()
     url.pathname = `${PLATFORM_PREFIX}${pathname === '/' ? '' : pathname}`
-    return NextResponse.rewrite(url)
+    return NextResponse.rewrite(url, { request: { headers: requestHeaders } })
   }
 
   if (isInternal) {
@@ -107,16 +147,30 @@ function isPlatformPage(pathname: string): boolean {
 }
 
 /** Exige sessão de admin, exceto nas páginas públicas de autenticação. */
-async function guardAdmin(request: NextRequest, pathname: string) {
+async function guardAdmin(
+  request: NextRequest,
+  pathname: string,
+  requestHeaders: Headers,
+) {
   if (pathname === '/admin/login' || pathname === '/admin/recuperar-senha') {
-    return NextResponse.next()
+    return NextResponse.next({ request: { headers: requestHeaders } })
   }
 
   const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value)
   if (!session) {
     return NextResponse.redirect(new URL('/admin/login', request.url))
   }
-  return NextResponse.next()
+  const response = NextResponse.next({ request: { headers: requestHeaders } })
+  if (!request.cookies.has(ADMIN_CSRF_COOKIE)) {
+    response.cookies.set(ADMIN_CSRF_COOKIE, createAdminCsrfToken(), {
+      httpOnly: false,
+      secure: isSecureCookie(),
+      sameSite: 'strict',
+      path: '/',
+      maxAge: ADMIN_CSRF_MAX_AGE,
+    })
+  }
+  return response
 }
 
 export const config = {

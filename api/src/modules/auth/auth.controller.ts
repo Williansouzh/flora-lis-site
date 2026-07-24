@@ -31,7 +31,13 @@ function resetBaseUrl(req: Request): string {
 }
 
 @ApiTags('auth')
-@Throttle({ default: { limit: 5, ttl: 60_000 } })
+@Throttle({
+  default: {
+    limit: process.env.NODE_ENV === 'test' ? 1_000 : 5,
+    ttl: 60_000,
+    blockDuration: 15 * 60_000,
+  },
+})
 @Controller('auth')
 export class AuthController {
   constructor(private readonly service: AuthService) {}
@@ -40,8 +46,8 @@ export class AuthController {
   @Public()
   @HttpCode(200)
   @ApiOperation({ summary: 'Login do painel (retorna token ou inicia 2FA).' })
-  loginAdmin(@Body() dto: LoginDto) {
-    return this.service.loginAdmin(dto);
+  loginAdmin(@Body() dto: LoginDto, @Req() req: Request) {
+    return this.service.loginAdmin(dto, req.ip);
   }
 
   @Post('admin/verify-otp')
@@ -95,8 +101,8 @@ export class AuthController {
   @Public()
   @HttpCode(200)
   @ApiOperation({ summary: 'Login de cliente.' })
-  loginCustomer(@Body() dto: LoginDto) {
-    return this.service.loginCustomer(dto);
+  loginCustomer(@Body() dto: LoginDto, @Req() req: Request) {
+    return this.service.loginCustomer(dto, req.ip);
   }
 
   @Get('me')

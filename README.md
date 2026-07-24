@@ -35,14 +35,10 @@ A aplicação sobe em `http://localhost:3000`.
 
 ### Credenciais do admin (seed)
 
-| Campo | Valor |
-| --- | --- |
-| URL | `/admin/login` |
-| E-mail | `admin@floraelis.com.br` |
-| Senha | `flora2026` |
-
-> A senha é armazenada **com hash bcrypt** no seed (`lib/data/users.mock.ts`).
-> Nenhuma senha em texto puro é mantida no código.
+Defina `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD` no ambiente local antes de
+executar o seed. A senha é armazenada somente como hash bcrypt no MongoDB.
+Produção exige ainda `ALLOW_PRODUCTION_SEED=true` apenas na execução
+intencional, e recusa conta/senha demo ou senha com menos de 16 caracteres.
 
 ### Clientes de teste (seed)
 
@@ -168,17 +164,19 @@ docker compose --profile seed run --rm seed   # popula o banco (1x)
 ```
 
 - Front: <http://localhost:3000>
-- API + Swagger: <http://localhost:4000/api> · <http://localhost:4000/api/docs>
-- Admin: `/admin/login` — `admin@floraelis.com.br` / `flora2026`
+- API v1 + Swagger: <http://localhost:4000/api/v1> · <http://localhost:4000/api/docs>
+- Admin: `/admin/login` — use `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD`
 
 `AUTH_SECRET` é compartilhado entre `api` e `web` (mesmo segredo HS256) e tem um
 default só para dev; em produção, exporte-o antes do `up`. O front fala com a API
-pela rede interna do compose (`API_URL=http://api:4000/api`), nunca pelo browser.
+pela rede interna do compose (`API_URL=http://api:4000/api/v1`), nunca pelo browser.
 
-As **imagens de produto enviadas pelo admin** (upload de arquivo) são gravadas em
-`/app/uploads` no container `web` e servidas em `/uploads/*` (mesma origem). Elas
-persistem no volume `uploads-data` entre rebuilds. Em dev (sem Docker) vão para
-`./uploads` (ver `UPLOADS_DIR` no `.env.example`).
+As **imagens enviadas pelo admin** são validadas pelos bytes, decodificadas e
+reencodadas em WebP sem metadados. Em desenvolvimento ficam no volume
+`uploads-data`/`./uploads`. Produção falha no boot sem `S3_BUCKET` e
+`S3_BASE_URL` HTTPS: a URL same-origin `/uploads/*` redireciona ao CDN. A quota
+por loja usa `UPLOAD_QUOTA_BYTES` (250 MB por padrão). O volume de produção é
+montado somente para leitura enquanto ainda houver URLs locais legadas.
 
 Encerrar: `docker compose down` (ou `down -v` para apagar também o volume do Mongo).
 
@@ -190,7 +188,7 @@ cd api && cp .env.example .env   # ajuste AUTH_SECRET (>=32 chars)
 docker compose up -d mongo && pnpm install && pnpm seed && pnpm start:dev
 
 # 2) Front (terminal 2) — aponte para a API e use o MESMO AUTH_SECRET
-#    em .env.local:  API_URL=http://localhost:4000/api
+#    em .env.local:  API_URL=http://localhost:4000/api/v1
 pnpm dev
 ```
 
@@ -199,10 +197,10 @@ pnpm dev
 ## Fluxos principais
 
 - **Compra:** produto → carrinho (drawer) → `/checkout` → o pedido é criado via
-  `POST /api/orders` (os preços são **revalidados no servidor**, nunca confiando
+  `POST /api/v1/orders` (os preços são **revalidados no servidor**, nunca confiando
   no cliente) → tela de sucesso com chave **Pix** e botão de **WhatsApp** já
   preenchido com o resumo do pedido.
-- **Eventos:** lista → detalhe → inscrição via `POST /api/events/:id/register`
+- **Eventos:** lista → detalhe → inscrição via `POST /api/v1/events/:id/register`
   (controla capacidade/lotação).
 - **Admin:** login com sessão JWT em cookie `httpOnly`; o `proxy.ts` protege
   todas as rotas `/admin/*`; CRUD de produtos e eventos e atualização de status
@@ -215,7 +213,7 @@ pnpm dev
 - Sessão via **JWT assinado** (`jose`) em cookie `httpOnly`, `sameSite=lax` e
   `secure` em produção.
 - Senhas com **bcrypt**.
-- Rotas de escrita (`/api/products`, `/api/events`, status de pedidos) exigem
+- Rotas de escrita (`/api/v1/products`, `/api/v1/events`, status de pedidos) exigem
   sessão de admin.
 - Validação com **Zod** compartilhada entre client e servidor.
 - O total do pedido é **recalculado no servidor** a partir do catálogo.

@@ -15,7 +15,10 @@ export function CookieConsent() {
   const choice = useSyncExternalStore(
     subscribeConsent,
     getConsentSnapshot,
-    () => 'rejected',
+    // O servidor não consegue ler localStorage. Renderizar "sem escolha"
+    // garante que um visitante novo receba o aviso já no HTML; durante a
+    // hidratação, uma decisão previamente salva o remove imediatamente.
+    () => null,
   )
 
   function choose(choice: ConsentChoice) {

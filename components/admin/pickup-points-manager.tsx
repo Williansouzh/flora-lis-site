@@ -19,8 +19,9 @@ import {
 } from '@/lib/validations/pickup-point'
 import type { PickupPoint } from '@/types/pickup-point'
 import { EmptyState } from '@/components/admin/empty-state'
+import { adminFetch } from '@/lib/api/admin-fetch'
 
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
+const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
 
 export function PickupPointsManager({ initial }: { initial: PickupPoint[] }) {
   const { data, mutate } = useSWR<{ pickupPoints: PickupPoint[] }>(
@@ -54,7 +55,7 @@ export function PickupPointsManager({ initial }: { initial: PickupPoint[] }) {
       const url = editing
         ? `/api/pickup-points/${editing.id}`
         : '/api/pickup-points'
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method: editing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(values),
@@ -74,7 +75,7 @@ export function PickupPointsManager({ initial }: { initial: PickupPoint[] }) {
 
   async function handleDelete(point: PickupPoint) {
     if (!confirm(`Excluir "${point.name}"?`)) return
-    await fetch(`/api/pickup-points/${point.id}`, { method: 'DELETE' })
+    await adminFetch(`/api/pickup-points/${point.id}`, { method: 'DELETE' })
     await mutate()
   }
 

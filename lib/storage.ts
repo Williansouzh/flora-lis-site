@@ -1,13 +1,21 @@
 import 'server-only'
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
-import { mkdir, writeFile } from 'node:fs/promises'
+import {
+  ListObjectsV2Command,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3'
+import { mkdir, readdir, stat, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
+import {
+  assertProductionUploadStorage,
+  tenantUploadSegment,
+  UPLOAD_QUOTA_BYTES,
+} from './upload-config'
 import { UPLOADS_DIR } from './uploads'
 
 const s3Bucket = process.env.S3_BUCKET
 const s3Region = process.env.S3_REGION ?? process.env.AWS_REGION ?? 'us-east-1'
-const s3BaseUrl = process.env.S3_BASE_URL // optional CDN/endpoint override
 
 let s3: S3Client | null = null
 if (s3Bucket) {
@@ -25,28 +33,113 @@ if (s3Bucket) {
 }
 
 /**
- * Saves a file to S3 (if configured) or local filesystem.
- * Returns the public URL for the uploaded file.
+ * A quota check and write for a tenant are serialized inside this process.
+ * Object prefixes/directories keep tenants isolated and make usage auditable.
  */
-export async function saveImage(buffer: Buffer, mimeType: string, ext: string): Promise<string> {
-  const filename = `${randomUUID()}.${ext}`
+export async function saveImage(buffer: Buffer, tenantId: string): Promise<string> {
+  assertProductionUploadStorage()
+  const tenant = tenantUploadSegment(tenantId)
+  return withTenantLock(tenant, async () => {
+    const usedBytes = s3 && s3Bucket
+      ? await s3Usage(`uploads/${tenant}/`)
+      : await localUsage(path.join(UPLOADS_DIR, tenant))
+    if (usedBytes + buffer.length > UPLOAD_QUOTA_BYTES) {
+      throw new UploadQuotaExceededError()
+    }
 
-  if (s3 && s3Bucket) {
-    const key = `uploads/${filename}`
-    await s3.send(
-      new PutObjectCommand({
+    const filename = `${randomUUID()}.webp`
+    if (s3 && s3Bucket) {
+      const key = `uploads/${tenant}/${filename}`
+      await s3.send(
+        new PutObjectCommand({
+          Bucket: s3Bucket,
+          Key: key,
+          Body: buffer,
+          ContentLength: buffer.length,
+          ContentType: 'image/webp',
+          ContentDisposition: 'inline',
+          CacheControl: 'public, max-age=31536000, immutable',
+          ServerSideEncryption: 'AES256',
+          Metadata: { tenant },
+        }),
+      )
+      // A URL persistida permanece same-origin. A rota /uploads valida o path
+      // e redireciona ao CDN, sem liberar hosts arbitrários no next/image.
+      return `/uploads/${tenant}/${filename}`
+    }
+
+    const tenantDirectory = path.join(UPLOADS_DIR, tenant)
+    await mkdir(tenantDirectory, { recursive: true })
+    await writeFile(path.join(tenantDirectory, filename), buffer, { flag: 'wx' })
+    return `/uploads/${tenant}/${filename}`
+  })
+}
+
+export class UploadQuotaExceededError extends Error {
+  constructor() {
+    super('A quota de armazenamento de imagens desta loja foi atingida.')
+    this.name = 'UploadQuotaExceededError'
+  }
+}
+
+const tenantLocks = new Map<string, Promise<void>>()
+
+async function withTenantLock<T>(
+  tenant: string,
+  operation: () => Promise<T>,
+): Promise<T> {
+  const previous = tenantLocks.get(tenant) ?? Promise.resolve()
+  let release!: () => void
+  const current = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const queued = previous.then(() => current)
+  tenantLocks.set(tenant, queued)
+  await previous
+  try {
+    return await operation()
+  } finally {
+    release()
+    if (tenantLocks.get(tenant) === queued) tenantLocks.delete(tenant)
+  }
+}
+
+async function localUsage(directory: string): Promise<number> {
+  let entries
+  try {
+    entries = await readdir(directory, { withFileTypes: true })
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 0
+    throw error
+  }
+  const sizes = await Promise.all(
+    entries
+      .filter((entry) => entry.isFile() && entry.name.endsWith('.webp'))
+      .map(async (entry) => (await stat(path.join(directory, entry.name))).size),
+  )
+  return sizes.reduce((total, size) => total + size, 0)
+}
+
+async function s3Usage(prefix: string): Promise<number> {
+  if (!s3 || !s3Bucket) return 0
+  let continuationToken: string | undefined
+  let total = 0
+  do {
+    const page = await s3.send(
+      new ListObjectsV2Command({
         Bucket: s3Bucket,
-        Key: key,
-        Body: buffer,
-        ContentType: mimeType,
-        ACL: 'public-read',
+        Prefix: prefix,
+        ContinuationToken: continuationToken,
       }),
     )
-    const base = s3BaseUrl ?? `https://${s3Bucket}.s3.${s3Region}.amazonaws.com`
-    return `${base}/${key}`
-  }
-
-  await mkdir(UPLOADS_DIR, { recursive: true })
-  await writeFile(path.join(UPLOADS_DIR, filename), buffer)
-  return `/uploads/${filename}`
+    total += (page.Contents ?? []).reduce(
+      (sum, object) => sum + (object.Size ?? 0),
+      0,
+    )
+    if (total >= UPLOAD_QUOTA_BYTES) return total
+    continuationToken = page.IsTruncated
+      ? page.NextContinuationToken
+      : undefined
+  } while (continuationToken)
+  return total
 }

@@ -87,7 +87,7 @@ salva um dump do estado atual em `/tmp` e para `api`/`web` durante a operação.
 ./scripts/restore-mongo.sh flora-lis_20260721_030000.archive.gz
 ```
 
-Depois: conferir `/api/health/ready` dentro do container e abrir uma loja real
+Depois: conferir `/api/v1/health/ready` dentro do container e abrir uma loja real
 antes de liberar acesso.
 
 ---
@@ -96,18 +96,18 @@ antes de liberar acesso.
 
 Os probes têm objetivos diferentes:
 
-- `GET /api/health/live`: o processo Node responde; não reinicie a API apenas
+- `GET /api/v1/health/live`: o processo Node responde; não reinicie a API apenas
   porque o Mongo ficou temporariamente indisponível.
-- `GET /api/health/ready`: faz um ping no Mongo e devolve HTTP 503 quando a API
+- `GET /api/v1/health/ready`: faz um ping no Mongo e devolve HTTP 503 quando a API
   deve sair de rotação.
-- `GET /api/health`: alias de compatibilidade do readiness.
+- `GET /api/v1/health`: alias do readiness.
 
 Como a API não publica porta no host, diagnostique pela rede do Compose:
 
 ```bash
 docker compose -f docker-compose.prod.yml \
   --env-file .env --env-file .image-tags \
-  exec -T api wget -qO- http://localhost:4000/api/health/ready
+  exec -T api wget -qO- http://localhost:4000/api/v1/health/ready
 ```
 
 Logs da API são JSON em produção. O `requestId` da resposta pode ser buscado
@@ -118,14 +118,14 @@ docker compose -f docker-compose.prod.yml logs api |
   grep '"requestId":"ID-DA-RESPOSTA"'
 ```
 
-`GET /api/operations/metrics` exige JWT de superadmin. Ele expõe volume em voo,
+`GET /api/v1/operations/metrics` exige JWT de superadmin. Ele expõe volume em voo,
 erros 4xx/5xx, duração por rota, memória e os fluxos de checkout/webhook. Os
 contadores são locais ao processo e zeram em restart; não servem como histórico.
 
 SLOs iniciais para validar por 30 dias antes de assumir compromisso comercial:
 
 - disponibilidade da vitrine: 99,9%;
-- disponibilidade do checkout (`POST /api/orders`, excluindo 4xx): 99,5%;
+- disponibilidade do checkout (`POST /api/v1/orders`, excluindo 4xx): 99,5%;
 - readiness da API: 99,9%;
 - nenhum webhook/reembolso em estado `failed` além do limite do backoff.
 
@@ -133,6 +133,33 @@ Alertas externos mínimos: consumo de 50% e 100% do error budget, readiness
 indisponível por 2 minutos, taxa 5xx do checkout acima de 2% por 5 minutos,
 inbox/outbox/reembolso sem progresso e ausência de backup externo. Sentry cobre
 exceções, mas não substitui esses monitores nem o armazenamento temporal.
+
+### Contrato e descontinuação da API
+
+Novos consumidores devem usar somente `/api/v1/*`. As rotas históricas
+`/api/*` atendem durante a migração, devolvem `Deprecation: true`,
+`Sunset: Sun, 31 Jan 2027 23:59:59 GMT` e um `Link` para a sucessora. Antes de
+remover a compatibilidade, confirme nos logs que não existe tráfego legado por
+30 dias e comunique integrações externas.
+
+O Swagger em `/api/docs` e o JSON em `/api/openapi/v1.json` usam o contrato
+commitado em `api/openapi/v1.json`. Toda alteração de controller ou DTO deve ser
+acompanhada destes comandos:
+
+```bash
+cd api
+pnpm openapi:generate
+cd ..
+pnpm api:types:generate
+pnpm --dir api openapi:check
+pnpm api:types:check
+pnpm typecheck
+```
+
+Sucessos JSON v1 têm `{ data, meta }`; erros têm `{ error, meta }`. Não envolva
+respostas não JSON, como `/api/v1/orders/export/csv`. Mudanças incompatíveis de
+path, método, request ou resposta exigem uma nova versão da API, não uma
+alteração silenciosa do documento v1.
 
 ---
 
@@ -345,6 +372,47 @@ loja específica. Requests de plataforma (signup, superadmin) vêm com
 ---
 
 ## 11. Webhooks e reconciliação de pagamentos
+
+### Inicialização da cobrança e contingência
+
+Com Mercado Pago selecionado, a API não troca silenciosamente de provedor:
+falha no gateway mantém o pedido reservado, marca
+`paymentInitializationStatus: "failed"` e devolve uma orientação segura para
+repetir o checkout com a mesma chave idempotente. O retry exponencial começa em
+30 segundos, chega no máximo a uma hora e um worker por tenant roda a cada
+minuto. O lease de 60 segundos permite que outra instância retome uma operação
+interrompida.
+
+A contingência para Pix direto é desabilitada por padrão. Ela só pode ser
+habilitada em **Configurações → Pagamento** quando existe chave Pix. Quando
+acionada, o pedido registra `paymentRail: "pix_offline"`,
+`paymentFallbackUsed: true` e o motivo sanitizado; comprador e painel recebem
+um aviso de que a confirmação será manual. Falha, recuperação e contingência
+também aparecem na auditoria e em `criticalFlows.paymentInitialization` nas
+métricas operacionais.
+
+```javascript
+// Inicializações falhas, em retry ou com lease abandonado.
+db.orders.find(
+  {
+    tenantId: ObjectId("TENANT_ID"),
+    paymentInitializationStatus: { $in: ["failed", "processing"] }
+  },
+  {
+    paymentRail: 1,
+    paymentInitializationStatus: 1,
+    paymentInitializationAttempts: 1,
+    paymentInitializationNextAttemptAt: 1,
+    paymentInitializationLeaseUntil: 1,
+    paymentInitializationLastError: 1,
+    paymentFallbackUsed: 1
+  }
+).sort({ paymentInitializationNextAttemptAt: 1 }).limit(50)
+```
+
+Não altere a saga para `ready` manualmente. Corrija a credencial/conectividade e
+aguarde o worker ou repita o checkout original; a chave idempotente preserva o
+pedido e a operação no gateway.
 
 Toda notificação do Mercado Pago é gravada em `paymentwebhookevents` antes da
 consulta ao gateway. Um worker tenta processá-la imediatamente; em falha, usa
@@ -563,7 +631,93 @@ SUPERADMIN_TOKEN="..." PLATFORM_API="http://localhost:4000/api" \
 
 ---
 
-## 15. Regressão de navegador e acessibilidade
+## 15. Uploads de imagens
+
+O endpoint administrativo aceita no máximo 5 MB, mas não confia no nome nem no
+`Content-Type`. Sharp identifica e decodifica somente JPEG, PNG, WebP, AVIF e
+GIF; rejeita dimensões acima de 8.000 px, mais de 40 milhões de pixels totais
+ou animações acima de 60 frames. A saída é um WebP novo, com no máximo 2.560 px
+por eixo e sem metadados do arquivo original.
+
+Cada objeto novo usa `uploads/<TENANT_ID>/<UUID>.webp`. A aplicação soma os
+objetos desse prefixo antes da escrita e aplica `UPLOAD_QUOTA_BYTES` (250 MB por
+padrão). Em produção, o boot falha fechado sem:
+
+```dotenv
+S3_BUCKET=flora-lis-uploads
+S3_REGION=us-east-1
+S3_BASE_URL=https://cdn.exemplo.com/
+UPLOAD_QUOTA_BYTES=262144000
+```
+
+`S3_BASE_URL` deve ser HTTPS. As credenciais podem vir de IAM role; não é
+obrigatório definir chaves estáticas. O upload grava com criptografia SSE-S3,
+cache imutável e sem ACL pública por objeto. A URL armazenada continua
+same-origin; `/uploads/<tenant>/<arquivo>` valida o path e redireciona ao CDN.
+
+O volume `uploads-data` de produção é deliberadamente somente leitura para não
+quebrar URLs planas antigas. Antes de removê-lo, copie os objetos legados ao
+bucket, associe cada um ao tenant correto, atualize as URLs persistidas para o
+layout novo e confira catálogo, eventos, logo e banners. Não coloque todos os
+legados sob um único tenant sem validar a propriedade.
+
+Sinais operacionais:
+
+- HTTP 415: bytes não representam um formato permitido;
+- HTTP 413: bytes, dimensão, pixels ou frames excederam o limite;
+- HTTP 507: a quota da loja foi atingida;
+- falha no boot: S3/CDN obrigatório ausente ou URL do CDN inválida.
+
+Para confirmar a política do bucket, verifique acesso pelo CDN, bloqueio de
+escrita anônima, criptografia padrão, versionamento/lifecycle e alarmes de custo.
+Malware scanning assíncrono continua recomendado para qualquer futura ingestão
+de formatos que não sejam totalmente decodificados e reencodados.
+
+---
+
+## 16. CSP e headers de segurança
+
+`CSP_MODE` aceita `off`, `report-only` e `enforce`. Produção assume
+`report-only` quando a variável não é definida. Cada documento recebe um nonce
+criptográfico novo; o Next o aplica aos scripts/styles internos e o JSON-LD de
+produto o lê de `x-nonce`. Por isso o layout é dinâmico: não reverta para HTML
+estático enquanto a política usar nonce.
+
+As violações chegam em `POST /api/security/csp-report` pelos formatos
+`report-to` e `report-uri`. O endpoint limita corpo e volume por minuto e só
+registra diretiva, path e origens; query strings, amostras de script e user
+agent não entram no log. Procure por:
+
+```text
+"event":"csp_violation"
+```
+
+Rollout:
+
+1. publique com `CSP_MODE=report-only`;
+2. observe pelo menos um ciclo representativo de catálogo, checkout, painel,
+   analytics consentido, Sentry e domínios próprios;
+3. corrija somente origens legítimas na política — não adicione
+   `unsafe-inline` a `script-src`;
+4. valide ausência de violações novas;
+5. altere para `CSP_MODE=enforce`, publique e acompanhe 4xx/5xx e conversão;
+6. para rollback emergencial, volte a `report-only`; use `off` apenas para
+   diagnóstico curto.
+
+```bash
+curl -sSI https://loja.exemplo.com/ | grep -Ei \
+  'content-security|reporting-endpoints|permissions-policy|referrer-policy|x-frame'
+```
+
+O Nginx normaliza os headers básicos em HTTPS e HTTP, enquanto a CSP permanece
+no Next porque o nonce muda por request. `scripts/sync-custom-domains.sh`
+reescreve configurações antigas quando a baseline muda, então execute o
+sincronizador e confirme `nginx -t` depois do deploy. HSTS de seis meses vale
+para o domínio principal e para cada domínio próprio com certificado válido.
+
+---
+
+## 17. Regressão de navegador e acessibilidade
 
 A suíte de browser não usa o Mongo nem as portas do Compose. Ela cria um
 replica set descartável, compila/inicia a API em `4100`, semeia os dados e sobe
@@ -601,3 +755,142 @@ vídeo. No GitHub Actions esses diretórios são publicados como
 - checkout móvel com axe;
 - catálogo → carrinho → retirada → pedido confirmado;
 - rota administrativa protegida → login → dashboard com axe.
+
+---
+
+## 18. Rate limiting, proxies e lockout de autenticação
+
+Os contadores do `@nestjs/throttler` ficam em `throttle_buckets` no MongoDB,
+com chave já hasheada, incremento atômico e índice TTL. Isso mantém o mesmo
+limite quando há mais de uma réplica da API. `auth_attempts` guarda somente
+HMACs de tenant+conta e tenant+conta+IP; não contém e-mail nem IP reversível.
+
+A API deve continuar sem porta pública. `TRUST_PROXY` aceita uma lista
+explícita de aliases/CIDRs do Express:
+
+```dotenv
+TRUST_PROXY=loopback,linklocal,uniquelocal
+```
+
+Nunca use `true`, `all` ou `*`: o boot os rejeita. No Compose, `uniquelocal`
+cobre o container do BFF. O Nginx público sobrescreve `X-Forwarded-For` com
+`$remote_addr`, e o Next o repassa à API. Se um CDN for colocado antes do
+Nginx, configure `real_ip_header` e `set_real_ip_from` apenas com os CIDRs
+oficiais do provedor; depois acrescente ao `TRUST_PROXY` somente os hops que
+realmente alcançam a API. Teste sempre com um header XFF forjado.
+
+Política de senha:
+
+- tenant+conta+IP: bloqueia na 5ª falha; reincidência sobe para 5, 15 e 60 min;
+- tenant+conta: começa na 10ª falha e limita credential stuffing distribuído;
+- uma autenticação válida ou reset de senha limpa todos os buckets da conta;
+- buckets sem atividade expiram automaticamente após aproximadamente 26 h;
+- durante o bloqueio a API responde 429 com `Retry-After`.
+
+O snapshot `GET /api/operations/metrics` expõe
+`criticalFlows.authentication.adaptiveLockouts`. Crie alerta sobre aumento
+abrupto deste contador e sobre a taxa de 429 em `/api/auth/*`; correlacione pelo
+tenant e request ID, nunca adicionando e-mail/IP aos logs. O contador da métrica
+ainda é local ao processo, enquanto o bloqueio em si é distribuído.
+
+Validação após deploy:
+
+```bash
+# Deve responder 401 nas cinco primeiras falhas e 429 na tentativa seguinte.
+for attempt in 1 2 3 4 5 6; do
+  curl -si https://loja.exemplo.com/api/auth/admin/login \
+    -H 'content-type: application/json' \
+    --data '{"email":"lockout-check@example.com","password":"senha-errada"}' |
+    grep -Ei 'HTTP/|retry-after'
+done
+```
+
+Use uma conta sintética exclusiva e aguarde o TTL; não execute o teste contra
+um usuário real. Em escala onde as escritas de proteção concorram com o
+workload transacional, migre a mesma interface de storage para Redis gerenciado
+com HA e TTL, preservando as chaves e os testes de concorrência.
+
+---
+
+## 19. Sentry no Next e source maps
+
+O web inicializa o SDK pelos entrypoints do Next 16:
+
+- `instrumentation.ts`: Node/Edge e erros de request/RSC/Actions/Proxy;
+- `instrumentation-client.ts`: browser e transições do App Router;
+- `app/global-error.tsx`: exceções de renderização que alcançam a raiz.
+
+Configuração de runtime no `.env` do servidor:
+
+```dotenv
+SENTRY_DSN=https://...@....ingest.sentry.io/...
+NEXT_PUBLIC_SENTRY_DSN=https://...@....ingest.sentry.io/...
+SENTRY_ENVIRONMENT=production
+```
+
+O DSN público precisa também existir como repository secret
+`NEXT_PUBLIC_SENTRY_DSN` no GitHub usado pelo build Docker; uma
+variável `NEXT_PUBLIC_*` definida apenas no `docker compose` não altera o
+JavaScript já compilado.
+
+Para stack traces simbolizados, configure nas repository variables/secrets do
+GitHub:
+
+- variable `SENTRY_ORG`: slug da organização;
+- variable `SENTRY_PROJECT`: slug do projeto web;
+- secret `SENTRY_AUTH_TOKEN`: token restrito à criação de release/upload.
+
+O token é montado como secret do BuildKit somente no comando `pnpm build`.
+Nunca o adicione ao `.env` de runtime nem a `build-args`. Se o trio estiver
+incompleto, o build continua com upload desabilitado; se estiver completo e o
+upload falhar, o build falha fechado.
+
+Cada imagem usa `github.sha` como release no browser e no servidor. Eventos
+removem query string, fragmento, body, cookies, autorização e CSRF antes do
+envio. Não ative `sendDefaultPii`; Session Replay mantém texto mascarado e mídia
+bloqueada.
+
+Aceite em staging:
+
+1. publique uma imagem com DSNs e source maps configurados;
+2. provoque uma exceção sintética numa rota/conta de teste, sem dados reais;
+3. confirme evento browser e server na mesma release/SHA;
+4. confirme stack trace simbolizado e environment correto;
+5. confira que URL não tem query e que cookies/body/Authorization não existem;
+6. remova o gatilho sintético antes de promover a imagem.
+
+---
+
+## 20. Gates de supply chain, scans e attestations
+
+Nenhum workflow pode usar tag móvel de Action. Cada `uses:` remoto aponta para
+um SHA de 40 caracteres e mantém a versão humana em comentário. Valide antes
+de alterar o CI:
+
+```bash
+python3 scripts/check-actions-pinned.py
+python3 scripts/check-workflow-shell.py
+python3 scripts/check-compose-images.py
+```
+
+Confirme o SHA novo com `git ls-remote` no repositório oficial e revise as
+notas da release; não copie hashes de snippets de terceiros. O verificador
+falha o próprio CI se alguém voltar a `@v4`, `@main` ou equivalente.
+
+O job `security` roda Trivy sobre o checkout antes das imagens e bloqueia
+vulnerabilidades, segredos ou misconfigurações HIGH/CRITICAL. Depois:
+
+1. cada build publica somente a tag imutável `${GITHUB_SHA}`;
+2. BuildKit anexa SBOM e provenance em modo máximo;
+3. Trivy analisa a imagem pelo digest, incluindo pacotes do sistema;
+4. somente com scan verde o digest é promovido para `latest`;
+5. o deploy usa a tag `${GITHUB_SHA}`, nunca `latest`.
+
+Assim, uma imagem reprovada pode existir temporariamente no registry pelo SHA,
+mas não substitui `latest` e não chega ao job de deploy. Aplique lifecycle no
+GHCR para remover tags SHA antigas/reprovadas sem apagar as revisões mantidas
+para rollback.
+
+Investigue qualquer gate vermelho antes de usar ignore. Um falso positivo deve
+ter exceção mínima, vinculada a issue, dono, justificativa e data de expiração;
+não reduza globalmente severidade nem desative o scanner.

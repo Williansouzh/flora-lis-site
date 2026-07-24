@@ -34,13 +34,16 @@ describe('Flora & Lis API (e2e)', () => {
     const { AdminUser } = await import('../src/modules/users/schemas/admin-user.schema');
     const { Tenant } = await import('../src/modules/tenants/schemas/tenant.schema');
     const { runWithTenant } = await import('../src/common/tenant-context');
+    const { configureApiRouting } = await import(
+      '../src/common/api-contract'
+    );
 
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 
     app = moduleRef.createNestApplication();
-    app.setGlobalPrefix('api');
+    configureApiRouting(app);
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
@@ -129,6 +132,40 @@ describe('Flora & Lis API (e2e)', () => {
     const res = await http.get('/api/health').expect(200);
     expect(res.body.status).toBe('ok');
     expect(res.body.db).toBe('up');
+    expect(res.headers['x-api-version']).toBe('legacy');
+    expect(res.headers.deprecation).toBe('true');
+    expect(res.headers.sunset).toBe('Sun, 31 Jan 2027 23:59:59 GMT');
+    expect(res.headers.link).toContain('/api/v1/health');
+  });
+
+  it('expõe v1 com envelope estável e mantém o legado compatível', async () => {
+    const versioned = await http.get('/api/v1/health/live').expect(200);
+    expect(versioned.headers['x-api-version']).toBe('1');
+    expect(versioned.headers.deprecation).toBeUndefined();
+    expect(versioned.body).toEqual({
+      data: expect.objectContaining({
+        status: 'ok',
+        checks: expect.objectContaining({ process: 'up' }),
+      }),
+      meta: expect.objectContaining({
+        requestId: expect.any(String),
+        timestamp: expect.any(String),
+        version: '1',
+      }),
+    });
+
+    const versionedError = await http.get('/api/v1/orders').expect(401);
+    expect(versionedError.body).toEqual({
+      error: {
+        code: 'AUTHENTICATION_REQUIRED',
+        message: expect.any(String),
+      },
+      meta: expect.objectContaining({
+        requestId: expect.any(String),
+        timestamp: expect.any(String),
+        version: '1',
+      }),
+    });
   });
 
   it('separa liveness/readiness e propaga o ID de correlação', async () => {
@@ -294,6 +331,28 @@ describe('Flora & Lis API (e2e)', () => {
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
       expect(Array.isArray(mine.body.orders)).toBe(true);
+    });
+
+    it('aplica lockout adaptativo sem revelar se a conta existe', async () => {
+      const credentials = {
+        email: 'conta-inexistente-lockout@example.com',
+        password: 'senha-incorreta',
+      };
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        await http
+          .post('/api/auth/admin/login')
+          .send(credentials)
+          .expect(401);
+      }
+
+      const locked = await http
+        .post('/api/auth/admin/login')
+        .send(credentials)
+        .expect(429);
+      expect(Number(locked.headers['retry-after'])).toBeGreaterThan(0);
+      expect(locked.body.error).toBe(
+        'Muitas tentativas de autenticação. Tente novamente mais tarde.',
+      );
     });
   });
 
@@ -1456,6 +1515,184 @@ describe('Flora & Lis API (e2e)', () => {
         .get(`/api/products/${product.slug}`)
         .expect(200);
       expect(refreshedProduct.body.product.stock).toBe(1);
+    });
+  });
+
+  describe('inicialização resiliente e contingência de pagamento', () => {
+    let createPaymentSpy: jest.SpyInstance;
+    let orderModel: Model<any>;
+    let runWithTenant: <T>(
+      store: typeof defaultTenantStore,
+      fn: () => Promise<T>,
+    ) => Promise<T>;
+
+    const address = {
+      recipientName: 'Cliente Pagamento',
+      street: 'Rua do Gateway',
+      number: '10',
+      neighborhood: 'Centro',
+      city: 'São Paulo',
+      state: 'SP',
+      zipCode: '01000-000',
+    };
+
+    beforeAll(async () => {
+      const { MercadoPagoService } = await import(
+        '../src/modules/payments/mercadopago.service'
+      );
+      ({ runWithTenant } = await import('../src/common/tenant-context'));
+      orderModel = app.get<Model<any>>(getModelToken('Order'));
+      createPaymentSpy = jest.spyOn(
+        app.get(MercadoPagoService),
+        'createPixPayment',
+      );
+    });
+
+    afterEach(() => {
+      createPaymentSpy.mockReset();
+    });
+
+    afterAll(async () => {
+      createPaymentSpy.mockRestore();
+      await http
+        .put('/api/settings')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          paymentGateway: 'none',
+          mercadoPagoOfflineFallbackEnabled: false,
+          mercadoPagoAccessToken: '',
+        })
+        .expect(200);
+    });
+
+    async function configureGateway(fallback: boolean) {
+      await http
+        .put('/api/settings')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          paymentGateway: 'mercadopago',
+          mercadoPagoOfflineFallbackEnabled: fallback,
+          mercadoPagoAccessToken: 'APP_USR-token-e2e-pagamento',
+        })
+        .expect(200);
+    }
+
+    async function createPaymentProduct(name: string) {
+      const response = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name,
+          shortDescription: 'Produto para validar inicialização do pagamento.',
+          description:
+            'Produto criado para testar retry e contingência do gateway.',
+          category: 'presentes',
+          price: 6400,
+          images: ['/img.png'],
+          stock: 1,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+      return response.body.product;
+    }
+
+    function checkoutPayload(productId: string, idempotencyKey: string) {
+      return {
+        customerName: 'Cliente Saga Pagamento',
+        customerPhone: '(11) 98888-2222',
+        address,
+        items: [{ productId, quantity: 1 }],
+        idempotencyKey,
+      };
+    }
+
+    it('falha fechado e o retry com a mesma chave recupera sem novo pedido', async () => {
+      await configureGateway(false);
+      const product = await createPaymentProduct(
+        'Produto Retry Inicialização Pagamento',
+      );
+      const idempotencyKey = crypto.randomUUID();
+      const payload = checkoutPayload(product.id, idempotencyKey);
+      createPaymentSpy
+        .mockRejectedValueOnce(new Error('gateway temporariamente indisponível'))
+        .mockResolvedValueOnce({
+          paymentId: 'payment-retry-ready',
+          pixCode: 'pix-mercadopago-retry',
+          status: 'pending',
+        });
+
+      await http.post('/api/orders').send(payload).expect(502);
+      const failed: any = await runWithTenant(defaultTenantStore, () =>
+        orderModel.findOne({ idempotencyKey }).lean().exec(),
+      );
+      expect(failed).toBeTruthy();
+      expect(failed.paymentInitializationStatus).toBe('failed');
+      expect(failed.paymentReconciliationIssue).toBe(
+        'payment_initialization_failed',
+      );
+      expect(failed.paymentInitializationAttempts).toBe(1);
+
+      const recovered = await http
+        .post('/api/orders')
+        .send(payload)
+        .expect(201);
+      expect(recovered.body.order.id).toBe(String(failed._id));
+      expect(recovered.body.order.paymentInitializationStatus).toBe('ready');
+      expect(recovered.body.order.paymentInitializationAttempts).toBe(2);
+      expect(recovered.body.order.paymentRail).toBe('mercadopago');
+      expect(recovered.body.order.paymentFallbackUsed).toBe(false);
+      expect(recovered.body.order.gatewayPaymentId).toBe(
+        'payment-retry-ready',
+      );
+      expect(createPaymentSpy).toHaveBeenCalledTimes(2);
+
+      const refreshedProduct = await http
+        .get(`/api/products/${product.slug}`)
+        .expect(200);
+      expect(refreshedProduct.body.product.stock).toBe(0);
+      const orderCount = await runWithTenant(defaultTenantStore, () =>
+        orderModel.countDocuments({ idempotencyKey }).exec(),
+      );
+      expect(orderCount).toBe(1);
+    });
+
+    it('só usa Pix offline quando a política explícita está habilitada', async () => {
+      await configureGateway(true);
+      const product = await createPaymentProduct(
+        'Produto Contingência Pix Explícita',
+      );
+      createPaymentSpy.mockRejectedValueOnce(
+        new Error('Mercado Pago fora do ar'),
+      );
+
+      const created = await http
+        .post('/api/orders')
+        .send(checkoutPayload(product.id, crypto.randomUUID()))
+        .expect(201);
+      expect(created.body.order.paymentInitializationStatus).toBe('ready');
+      expect(created.body.order.paymentRail).toBe('pix_offline');
+      expect(created.body.order.paymentFallbackUsed).toBe(true);
+      expect(created.body.order.gatewayPaymentId).toBeNull();
+      expect(created.body.order.pixCode).toContain(
+        'loja-padrao@example.com',
+      );
+      expect(created.body.order.paymentInitializationLastError).toContain(
+        'Mercado Pago fora do ar',
+      );
+
+      const audit = await http
+        .get('/api/audit?action=order.payment_fallback')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(audit.body.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            action: 'order.payment_fallback',
+            entityId: created.body.order.id,
+          }),
+        ]),
+      );
     });
   });
 

@@ -8,8 +8,9 @@ import { AdminPagination } from '@/components/admin/admin-pagination'
 import { formatDate } from '@/lib/utils/format'
 import type { Review } from '@/types/review'
 import { EmptyState } from '@/components/admin/empty-state'
+import { adminFetch } from '@/lib/api/admin-fetch'
 
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
+const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
 const PAGE_SIZE = 20
 
 /**
@@ -63,13 +64,13 @@ function ReviewsTab({
   const productNames = useProductNames()
 
   async function approve(id: string) {
-    await fetch(`/api/reviews/${id}`, { method: 'PATCH' })
+    await adminFetch(`/api/reviews/${id}`, { method: 'PATCH' })
     await mutate()
   }
 
   async function reject(id: string) {
     if (!confirm('Remover avaliação?')) return
-    await fetch(`/api/reviews/${id}`, { method: 'DELETE' })
+    await adminFetch(`/api/reviews/${id}`, { method: 'DELETE' })
     await mutate()
   }
 

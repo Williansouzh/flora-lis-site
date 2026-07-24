@@ -61,6 +61,12 @@ export const PAYMENT_STATUSES = [
   'cancelled',
 ] as const
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]
+export type PaymentRail = 'mercadopago' | 'pix_offline'
+export type PaymentInitializationStatus =
+  | 'pending'
+  | 'processing'
+  | 'ready'
+  | 'failed'
 export const REFUND_STATUSES = [
   'not_required',
   'processing',
@@ -73,6 +79,7 @@ export type PaymentReconciliationIssue =
   | 'payment_failed_after_fulfillment_started'
   | 'refund_failed'
   | 'refund_completed_order_not_cancelled'
+  | 'payment_initialization_failed'
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pendente: 'Pendente',
@@ -109,6 +116,12 @@ export interface Order {
   gatewayPaymentId?: string | null
   /** Estado financeiro, independente do andamento da entrega. */
   paymentStatus?: PaymentStatus
+  paymentRail?: PaymentRail | null
+  paymentInitializationStatus?: PaymentInitializationStatus
+  paymentInitializationAttempts?: number
+  paymentInitializationNextAttemptAt?: string | null
+  paymentInitializationLastError?: string
+  paymentFallbackUsed?: boolean
   refundStatus?: RefundStatus
   gatewayRefundId?: string | null
   refundAttempts?: number

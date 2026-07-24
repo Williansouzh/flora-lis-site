@@ -23,12 +23,12 @@ jobs:
       run:
         working-directory: api
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
 
       - name: Habilita pnpm
         run: corepack enable && corepack prepare pnpm@11.8.0 --activate
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: pnpm
@@ -46,6 +46,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Verifica contrato OpenAPI versionado
+        run: pnpm openapi:check
+
       - name: Testes unitários
         run: pnpm test
 
@@ -57,12 +60,12 @@ jobs:
     name: Web — lint + type-check + build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
 
       - name: Habilita pnpm
         run: corepack enable && corepack prepare pnpm@11.8.0 --activate
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: pnpm
@@ -80,6 +83,9 @@ jobs:
       - name: Valida shell dos workflows
         run: python3 scripts/check-workflow-shell.py
 
+      - name: Exige Actions fixadas por SHA
+        run: python3 scripts/check-actions-pinned.py
+
       # Tags fixas do compose. `docker compose pull` aborta por inteiro quando
       # UMA imagem não resolve, e o deploy roda com `set -e` — foi assim que uma
       # tag inexistente de um sidecar de backup impediu a subida do site.
@@ -92,6 +98,9 @@ jobs:
       - name: Type-check
         run: pnpm typecheck
 
+      - name: Verifica tipos gerados da API
+        run: pnpm api:types:check
+
       - name: Build
         run: pnpm build
 
@@ -101,12 +110,12 @@ jobs:
     runs-on: ubuntu-latest
     needs: [api, web]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
 
       - name: Habilita pnpm
         run: corepack enable && corepack prepare pnpm@11.8.0 --activate
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: pnpm
@@ -128,7 +137,7 @@ jobs:
 
       - name: Publica diagnóstico em caso de falha
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-diagnostics
           path: |
@@ -137,11 +146,30 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # ── 2a. Build e push da imagem da API (paralelo com 2b) ──────────────────
+  # ── 1d. Segredos, dependências e IaC ─────────────────────────────────────
+  security:
+    name: Security — filesystem + secrets + IaC
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+
+      - name: Trivy — dependências, segredos e configurações
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          exit-code: 1
+          format: table
+
+  # ── 2a. Build, scan e push da imagem da API (paralelo com 2b) ────────────
   docker-api:
     name: Docker — API
     runs-on: ubuntu-latest
-    needs: [api, browser]
+    needs: [api, browser, security]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
@@ -149,7 +177,7 @@ jobs:
     outputs:
       image: ${{ steps.meta.outputs.image }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
 
       - name: Define nome da imagem
         id: meta
@@ -158,32 +186,49 @@ jobs:
           echo "image=ghcr.io/${REPO}/api" >> $GITHUB_OUTPUT
 
       - name: Login no GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
       - name: Build e push
-        uses: docker/build-push-action@v6
+        id: build
+        uses: docker/build-push-action@471d1dc4e07e5cdedd4c2171150001c434f0b7a4 # v6.15.0
         with:
           context: ./api
           push: true
+          provenance: mode=max
+          sbom: true
           build-args: |
             GIT_SHA=${{ github.sha }}
           tags: |
-            ${{ steps.meta.outputs.image }}:latest
             ${{ steps.meta.outputs.image }}:${{ github.sha }}
           cache-from: type=gha,scope=api-v2
           cache-to:   type=gha,scope=api-v2,mode=min
 
-  # ── 2b. Build e push da imagem Web (paralelo com 2a) ─────────────────────
+      - name: Trivy — imagem API
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.meta.outputs.image }}@${{ steps.build.outputs.digest }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: 1
+          format: table
+
+      - name: Promove imagem API para latest
+        run: >-
+          docker buildx imagetools create
+          --tag "${{ steps.meta.outputs.image }}:latest"
+          "${{ steps.meta.outputs.image }}@${{ steps.build.outputs.digest }}"
+
+  # ── 2b. Build, scan e push da imagem Web (paralelo com 2a) ───────────────
   docker-web:
     name: Docker — Web
     runs-on: ubuntu-latest
-    needs: [web, browser]
+    needs: [web, browser, security]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
@@ -191,7 +236,7 @@ jobs:
     outputs:
       image: ${{ steps.meta.outputs.image }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
 
       - name: Define nome da imagem
         id: meta
@@ -200,26 +245,48 @@ jobs:
           echo "image=ghcr.io/${REPO}/web" >> $GITHUB_OUTPUT
 
       - name: Login no GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
       - name: Build e push
-        uses: docker/build-push-action@v6
+        id: build
+        uses: docker/build-push-action@471d1dc4e07e5cdedd4c2171150001c434f0b7a4 # v6.15.0
         with:
           context: .
           push: true
+          provenance: mode=max
+          sbom: true
           build-args: |
             GIT_SHA=${{ github.sha }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ secrets.NEXT_PUBLIC_SENTRY_DSN }}
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ vars.SENTRY_PROJECT }}
+          secrets: |
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
           tags: |
-            ${{ steps.meta.outputs.image }}:latest
             ${{ steps.meta.outputs.image }}:${{ github.sha }}
           cache-from: type=gha,scope=web-v2
           cache-to:   type=gha,scope=web-v2,mode=min
+
+      - name: Trivy — imagem Web
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.meta.outputs.image }}@${{ steps.build.outputs.digest }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: 1
+          format: table
+
+      - name: Promove imagem Web para latest
+        run: >-
+          docker buildx imagetools create
+          --tag "${{ steps.meta.outputs.image }}:latest"
+          "${{ steps.meta.outputs.image }}@${{ steps.build.outputs.digest }}"
 
   # ── 3. Deploy no EC2 ─────────────────────────────────────────────────────
   deploy:
@@ -229,7 +296,7 @@ jobs:
     environment: production
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
 
       - name: Define nomes de imagem
         run: |
@@ -238,7 +305,7 @@ jobs:
           echo "WEB_IMAGE=ghcr.io/${REPO}/web" >> $GITHUB_ENV
 
       - name: Envia compose e config do nginx para o EC2
-        uses: appleboy/scp-action@v0.1.7
+        uses: appleboy/scp-action@917f8b81dfc1ccd331fef9e2d61bdc6c8be94634 # v0.1.7
         with:
           host:     ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
@@ -247,7 +314,7 @@ jobs:
           target:   /opt/flora-lis/
 
       - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.0.3
         env:
           SHA:          ${{ github.sha }}
           API_IMAGE:    ${{ env.API_IMAGE }}
@@ -384,7 +451,7 @@ jobs:
             for attempt in $(seq 1 12); do
               api_smoke=$(docker compose -f docker-compose.prod.yml \
                 --env-file .env --env-file .image-tags \
-                exec -T api wget -qO- http://localhost:4000/api/health/ready 2>/dev/null || true)
+                exec -T api wget -qO- http://localhost:4000/api/v1/health/ready 2>/dev/null || true)
               web_smoke=$(docker compose -f docker-compose.prod.yml \
                 --env-file .env --env-file .image-tags \
                 exec -T web wget -qO- http://localhost:3000/api/version 2>/dev/null || true)

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { DomainInstructions } from '@/lib/repositories/tenant.repository.api'
+import { adminFetch } from '@/lib/api/admin-fetch'
 
 /** Linha de registro DNS com botão de copiar — o valor precisa ir exato. */
 function DnsRow({
@@ -133,7 +134,7 @@ export function DomainManager({
             onClick={() => {
               if (!window.confirm('Remover o domínio próprio da loja?')) return
               void call('remove', () =>
-                fetch('/api/admin/domain', { method: 'DELETE' }),
+                adminFetch('/api/admin/domain', { method: 'DELETE' }),
               )
             }}
           >
@@ -152,7 +153,7 @@ export function DomainManager({
             onSubmit={(e) => {
               e.preventDefault()
               void call('request', () =>
-                fetch('/api/admin/domain', {
+                adminFetch('/api/admin/domain', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ domain }),
@@ -204,7 +205,7 @@ export function DomainManager({
             disabled={busy !== null}
             onClick={() =>
               void call('verify', () =>
-                fetch('/api/admin/domain/verify', { method: 'POST' }),
+                adminFetch('/api/admin/domain/verify', { method: 'POST' }),
               )
             }
           >

@@ -12,6 +12,10 @@ import {
 } from 'next/font/google'
 import './globals.css'
 
+// Nonces CSP são únicos por request; páginas estáticas reutilizariam HTML com
+// nonce antigo e não poderiam evoluir de report-only para enforcement.
+export const dynamic = 'force-dynamic'
+
 /*
  * Pares de fontes do tema por loja. Todos declarados aqui (o next/font exige
  * declaração estática), mas o navegador só baixa a fonte do par ATIVO — os

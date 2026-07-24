@@ -7,19 +7,7 @@ import path from 'node:path'
  */
 export const UPLOADS_DIR = process.env.UPLOADS_DIR
   ? path.resolve(process.env.UPLOADS_DIR)
-  : path.join(process.cwd(), 'uploads')
-
-/** Limite de tamanho do upload (5 MB). */
-export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024
-
-/** MIME types de imagem aceitos → extensão usada ao salvar. */
-export const ALLOWED_IMAGE_TYPES: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-  'image/avif': 'avif',
-  'image/gif': 'gif',
-}
+  : path.join(/* turbopackIgnore: true */ process.cwd(), 'uploads')
 
 /** Extensão → Content-Type, usado ao servir o arquivo. */
 export const CONTENT_TYPE_BY_EXT: Record<string, string> = {

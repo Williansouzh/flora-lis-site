@@ -32,6 +32,26 @@ export class OperationalMetricsService {
   private inFlight = 0;
   private serverErrors = 0;
   private clientErrors = 0;
+  private paymentInitializationFailures = 0;
+  private paymentInitializationRecoveries = 0;
+  private paymentFallbacks = 0;
+  private authLockouts = 0;
+
+  authLockoutTriggered(): void {
+    this.authLockouts += 1;
+  }
+
+  paymentInitializationFailed(): void {
+    this.paymentInitializationFailures += 1;
+  }
+
+  paymentInitializationRecovered(): void {
+    this.paymentInitializationRecoveries += 1;
+  }
+
+  paymentFallbackUsed(): void {
+    this.paymentFallbacks += 1;
+  }
 
   requestStarted(): void {
     this.totalRequests += 1;
@@ -92,12 +112,20 @@ export class OperationalMetricsService {
         serverErrors: this.serverErrors,
       },
       criticalFlows: {
+        authentication: {
+          adaptiveLockouts: this.authLockouts,
+        },
         checkout: this.findRoute(routes, 'POST', '/api/orders'),
         paymentWebhook: this.findRoute(
           routes,
           'POST',
           '/api/payments/webhook',
         ),
+        paymentInitialization: {
+          failures: this.paymentInitializationFailures,
+          recoveries: this.paymentInitializationRecoveries,
+          offlineFallbacks: this.paymentFallbacks,
+        },
       },
       memoryBytes: {
         rss: memory.rss,

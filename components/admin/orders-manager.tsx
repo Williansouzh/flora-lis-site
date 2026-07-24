@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { AdminPagination } from '@/components/admin/admin-pagination'
 import { formatCurrency, formatDateTime, plural } from '@/lib/utils/format'
+import { adminFetch } from '@/lib/api/admin-fetch'
 import type { PaginatedOrders } from '@/lib/repositories/order.repository.api'
 import {
   ORDER_STATUS_LABELS,
@@ -31,7 +32,7 @@ import {
 } from '@/types/order'
 import { EmptyState } from '@/components/admin/empty-state'
 
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
+const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
 
 const PAGE_SIZE = 20
 
@@ -205,7 +206,7 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
 
   async function updateStatus(id: string, status: OrderStatus) {
     setStatusError(null)
-    const response = await fetch(`/api/orders/${id}/status`, {
+    const response = await adminFetch(`/api/orders/${id}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
@@ -737,6 +738,23 @@ function PaymentReconciliationAlert({ order }: { order: Order }) {
       </p>
     )
   }
+  if (order.paymentFallbackUsed) {
+    return (
+      <p
+        role="status"
+        className="mt-4 flex gap-2 border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+      >
+        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>
+          Mercado Pago indisponível: a política da loja gerou Pix direto e a
+          confirmação deste pedido é manual.
+          {order.paymentInitializationLastError
+            ? ` Motivo: ${order.paymentInitializationLastError}`
+            : ''}
+        </span>
+      </p>
+    )
+  }
   if (!order.paymentReconciliationIssue && order.refundStatus !== 'failed') {
     return null
   }
@@ -749,6 +767,8 @@ function PaymentReconciliationAlert({ order }: { order: Order }) {
       'O reembolso falhou e o pedido não foi cancelado. Escolha “Cancelado” novamente para tentar com segurança.',
     refund_completed_order_not_cancelled:
       'O gateway confirmou o reembolso, mas o cancelamento local não terminou. Escolha “Cancelado” novamente.',
+    payment_initialization_failed:
+      'A cobrança ainda não foi criada. O retry automático está agendado; não avance o atendimento até aparecer a instrução de pagamento.',
   }
   const message =
     messages[order.paymentReconciliationIssue ?? ''] ??

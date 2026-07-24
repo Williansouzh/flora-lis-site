@@ -35,4 +35,26 @@ describe('OperationalMetricsService', () => {
     expect(snapshot.requests.total).toBe(250);
     expect(snapshot.requests.inFlight).toBe(0);
   });
+
+  it('expõe falhas, recuperações e contingências de pagamento', () => {
+    const service = new OperationalMetricsService();
+    service.paymentInitializationFailed();
+    service.paymentInitializationRecovered();
+    service.paymentFallbackUsed();
+
+    expect(service.snapshot().criticalFlows.paymentInitialization).toEqual({
+      failures: 1,
+      recoveries: 1,
+      offlineFallbacks: 1,
+    });
+  });
+
+  it('expõe bloqueios adaptativos de autenticação para alertas', () => {
+    const service = new OperationalMetricsService();
+    service.authLockoutTriggered();
+
+    expect(service.snapshot().criticalFlows.authentication).toEqual({
+      adaptiveLockouts: 1,
+    });
+  });
 });

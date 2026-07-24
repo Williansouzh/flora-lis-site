@@ -9,20 +9,26 @@ test.beforeEach(async ({ page }) => {
 test('home, consentimento, catálogo e login atendem WCAG A/AA', async ({
   page,
 }) => {
-  await page.goto('/')
+  test.setTimeout(90_000)
+  await page.addInitScript((consentStorageKey) => {
+    if (window.location.pathname === '/') {
+      localStorage.removeItem(consentStorageKey)
+    }
+  }, CONSENT_STORAGE_KEY)
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
   await expect(
     page.getByRole('dialog', { name: 'Aviso de cookies' }),
   ).toBeVisible()
   await expectNoA11yViolations(page, 'home com aviso de cookies')
   await page.getByRole('button', { name: 'Recusar opcionais' }).click()
 
-  await page.goto('/produtos')
+  await page.goto('/produtos', { waitUntil: 'domcontentloaded' })
   await expect(
     page.getByRole('heading', { name: 'Todos os produtos' }),
   ).toBeVisible()
   await expectNoA11yViolations(page, 'catálogo')
 
-  await page.goto('/admin/login')
+  await page.goto('/admin/login', { waitUntil: 'domcontentloaded' })
   await expect(
     page.getByRole('heading', { name: 'Área administrativa' }),
   ).toBeVisible()
@@ -42,7 +48,7 @@ test('checkout permanece acessível em viewport móvel', async ({ page }) => {
               productId: 'fixture-accessibility',
               slug: 'fixture-accessibility',
               name: 'Produto de acessibilidade',
-              image: '',
+              image: '/images/products/mini-suculentas.png',
               variantLabel: null,
               unitPrice: 1000,
               stock: 2,
@@ -55,7 +61,7 @@ test('checkout permanece acessível em viewport móvel', async ({ page }) => {
     )
   }, CONSENT_STORAGE_KEY)
 
-  await page.goto('/checkout')
+  await page.goto('/checkout', { waitUntil: 'domcontentloaded' })
   await expect(
     page.getByRole('heading', { name: 'Finalizar pedido' }),
   ).toBeVisible()

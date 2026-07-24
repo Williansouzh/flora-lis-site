@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { formatCurrency } from '@/lib/utils/format'
 import type { BillingStatus } from '@/lib/repositories/tenant.repository.api'
+import { adminFetch } from '@/lib/api/admin-fetch'
 
 interface FeatureRow {
   label: string
@@ -87,7 +88,7 @@ export function PlanManager({ status }: { status: BillingStatus }) {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch('/api/admin/billing', { method: 'POST' })
+      const res = await adminFetch('/api/admin/billing', { method: 'POST' })
       const data = await res.json()
       if (!res.ok) {
         throw new Error(data.error ?? 'Não foi possível iniciar a assinatura.')
@@ -111,7 +112,7 @@ export function PlanManager({ status }: { status: BillingStatus }) {
     setCancelling(true)
     setError(null)
     try {
-      const res = await fetch('/api/admin/billing/cancel', { method: 'POST' })
+      const res = await adminFetch('/api/admin/billing/cancel', { method: 'POST' })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
         throw new Error(data.error ?? 'Não foi possível cancelar agora.')

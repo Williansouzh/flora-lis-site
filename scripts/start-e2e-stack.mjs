@@ -1,10 +1,14 @@
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import process from 'node:process'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
 
 const children = new Set()
 let replicaSet
+let uploadsDirectory
 let shuttingDown = false
 const webPort = process.env.E2E_WEB_PORT ?? '3100'
 const apiPort = process.env.E2E_API_PORT ?? '4100'
@@ -71,11 +75,18 @@ function stopTree(child, signal) {
   child.kill(signal)
 }
 
-async function waitFor(url, label, timeoutMs = 90_000) {
+async function waitFor(
+  url,
+  label,
+  timeoutMs = 90_000,
+  requestTimeoutMs = 2_000,
+) {
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(2_000) })
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(requestTimeoutMs),
+      })
       if (response.ok) return
     } catch {
       // O processo ainda está inicializando.
@@ -83,6 +94,23 @@ async function waitFor(url, label, timeoutMs = 90_000) {
     await new Promise((resolve) => setTimeout(resolve, 500))
   }
   throw new Error(`${label} não ficou disponível em ${timeoutMs}ms.`)
+}
+
+async function warmWebRoutes() {
+  // O Next dev compila cada segmento no primeiro acesso. Faça isso fora do
+  // timeout individual dos testes para que a duração deles reflita o fluxo,
+  // não a velocidade do runner ao compilar webpack.
+  for (const path of ['/', '/produtos', '/admin/login', '/checkout']) {
+    const response = await fetch(`${webOrigin}${path}`, {
+      signal: AbortSignal.timeout(90_000),
+    })
+    if (response.status >= 500) {
+      throw new Error(
+        `Warm-up da rota ${path} falhou com HTTP ${response.status}.`,
+      )
+    }
+    await response.arrayBuffer()
+  }
 }
 
 async function shutdown(exitCode = 0) {
@@ -107,10 +135,14 @@ async function shutdown(exitCode = 0) {
     // handler. A pilha já está encerrando; ECONNREFUSED nessa limpeza é inócuo.
     await replicaSet.stop().catch(() => {})
   }
+  if (uploadsDirectory) {
+    await rm(uploadsDirectory, { recursive: true, force: true }).catch(() => {})
+  }
   process.exit(exitCode)
 }
 
 async function main() {
+  uploadsDirectory = await mkdtemp(join(tmpdir(), 'flora-e2e-uploads-'))
   replicaSet = await MongoMemoryReplSet.create({
     binary: {
       version: process.env.MONGOMS_VERSION ?? '7.0.24',
@@ -136,7 +168,7 @@ async function main() {
 
   await run('api-build', 'pnpm', ['--dir', 'api', 'build'], apiEnv)
   start('api', 'node', ['api/dist/main.js'], apiEnv)
-  await waitFor(`${apiOrigin}/api/health/ready`, 'API')
+  await waitFor(`${apiOrigin}/api/v1/health/ready`, 'API')
   await run(
     'seed',
     'pnpm',
@@ -147,10 +179,12 @@ async function main() {
   const webEnv = {
     NODE_ENV: 'development',
     PORT: webPort,
-    API_URL: `${apiOrigin}/api`,
+    API_URL: `${apiOrigin}/api/v1`,
     AUTH_SECRET: authSecret,
     COOKIE_SECURE: 'false',
+    CSP_MODE: 'report-only',
     NEXT_TELEMETRY_DISABLED: '1',
+    UPLOADS_DIR: uploadsDirectory,
     WATCHPACK_POLLING: 'true',
   }
   start(
@@ -159,7 +193,10 @@ async function main() {
     ['node_modules/next/dist/bin/next', 'dev', '--webpack'],
     webEnv,
   )
-  await waitFor(`${webOrigin}/api/version`, 'Web')
+  // Em runners frios o primeiro acesso também dispara a compilação do App
+  // Router e da instrumentação. Não aborte essa primeira request em 2s.
+  await waitFor(`${webOrigin}/api/version`, 'Web', 180_000, 90_000)
+  await warmWebRoutes()
   console.log('[stack] API, web e replica set prontos para o Playwright.')
 }
 

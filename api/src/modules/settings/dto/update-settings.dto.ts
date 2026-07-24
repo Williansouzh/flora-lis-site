@@ -162,6 +162,14 @@ export class UpdateSettingsDto {
   @IsEnum(PAYMENT_GATEWAYS)
   paymentGateway?: PaymentGateway;
 
+  @ApiPropertyOptional({
+    description:
+      'Autoriza Pix direto da loja quando o Mercado Pago estiver indisponível.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  mercadoPagoOfflineFallbackEnabled?: boolean;
+
   @ApiPropertyOptional({ description: 'Access Token do Mercado Pago (admin-only).' })
   @IsOptional()
   @IsString()

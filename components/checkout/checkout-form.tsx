@@ -19,12 +19,12 @@ import { Textarea } from '@/components/ui/textarea'
 import { NativeSelect } from '@/components/ui/select'
 import { FieldError } from '@/components/ui/field-error'
 
-interface ViaCepResponse {
-  logradouro: string
-  bairro: string
-  localidade: string
-  uf: string
-  erro?: boolean
+interface CepLookupResponse {
+  street: string
+  neighborhood: string
+  city: string
+  state: string
+  error?: string
 }
 
 export function CheckoutForm({
@@ -89,7 +89,7 @@ export function CheckoutForm({
     setDeliveryFee(isPickup ? 0 : (zoneQuote?.fee ?? initialDeliveryFee))
   }, [isPickup, initialDeliveryFee, zoneQuote, setDeliveryFee])
 
-  // ViaCEP auto-fill
+  // Auto-fill de CEP via proxy próprio (o navegador não chama o ViaCEP).
   const [cepLoading, setCepLoading] = useState(false)
   const [cepError, setCepError] = useState<string | null>(null)
   const cepRef = useRef<string>('')
@@ -101,7 +101,7 @@ export function CheckoutForm({
     setCepLoading(true)
     setCepError(null)
 
-    // Cotação de frete — best-effort, em paralelo ao ViaCEP.
+    // Cotação de frete — best-effort, em paralelo à consulta de endereço.
     void fetch(`/api/delivery-zones/quote?cep=${cep}`, { signal: AbortSignal.timeout(5000) })
       .then((r) => (r.ok ? r.json() : null))
       .then((quote: { fee: number; zoneName: string | null } | null) => {
@@ -110,18 +110,23 @@ export function CheckoutForm({
       .catch(() => {})
 
     try {
-      const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`, {
+      const res = await fetch(`/api/address/cep?cep=${cep}`, {
         signal: AbortSignal.timeout(5000),
       })
-      const data: ViaCepResponse = await res.json()
-      if (data.erro) {
-        setCepError('CEP não encontrado.')
+      const data = (await res.json()) as CepLookupResponse
+      if (!res.ok) {
+        setCepError(data.error ?? 'Não foi possível consultar o CEP.')
         return
       }
-      if (data.logradouro) setValue('address.street', data.logradouro)
-      if (data.bairro) setValue('address.neighborhood', data.bairro)
-      if (data.localidade) setValue('address.city', data.localidade)
-      if (data.uf) setValue('address.state', data.uf as (typeof BRAZILIAN_STATES)[number])
+      if (data.street) setValue('address.street', data.street)
+      if (data.neighborhood) setValue('address.neighborhood', data.neighborhood)
+      if (data.city) setValue('address.city', data.city)
+      if (data.state) {
+        setValue(
+          'address.state',
+          data.state as (typeof BRAZILIAN_STATES)[number],
+        )
+      }
     } catch {
       setCepError('Não foi possível consultar o CEP.')
     } finally {

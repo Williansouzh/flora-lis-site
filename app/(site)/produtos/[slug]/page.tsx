@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
@@ -43,6 +44,7 @@ export default async function ProdutoPage({ params }: Params) {
 
   // URL da loja que atende a request (multi-tenant), não da plataforma.
   const baseUrl = await getBaseUrl()
+  const nonce = (await headers()).get('x-nonce') ?? undefined
   const effectivePrice = (product.discountPrice ?? product.price) / 100
 
   const jsonLd = {
@@ -67,6 +69,7 @@ export default async function ProdutoPage({ params }: Params) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-12">
       <script
+        nonce={nonce}
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />

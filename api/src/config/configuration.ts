@@ -12,6 +12,7 @@ export interface AppConfig {
   jwtAdminExpiresIn: string;
   jwtCustomerExpiresIn: string;
   corsOrigin: string;
+  trustedProxies: string;
   frontendUrl: string;
   seedAdminEmail: string;
   seedAdminPassword: string;
@@ -55,6 +56,8 @@ export default (): AppConfig => ({
   jwtAdminExpiresIn: process.env.JWT_ADMIN_EXPIRES_IN ?? '8h',
   jwtCustomerExpiresIn: process.env.JWT_CUSTOMER_EXPIRES_IN ?? '7d',
   corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:3000',
+  trustedProxies:
+    process.env.TRUST_PROXY ?? 'loopback,linklocal,uniquelocal',
   frontendUrl: process.env.FRONTEND_URL ?? process.env.CORS_ORIGIN ?? 'http://localhost:3000',
   seedAdminEmail: process.env.SEED_ADMIN_EMAIL ?? 'admin@floraelis.com.br',
   seedAdminPassword: process.env.SEED_ADMIN_PASSWORD ?? 'flora2026',

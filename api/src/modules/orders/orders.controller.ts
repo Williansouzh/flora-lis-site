@@ -27,6 +27,8 @@ import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { QueryOrdersDto } from './dto/query-orders.dto';
 
+const CHECKOUT_RATE_LIMIT = process.env.NODE_ENV === 'test' ? 1_000 : 30;
+
 @ApiTags('orders')
 @Controller('orders')
 export class OrdersController {
@@ -42,7 +44,7 @@ export class OrdersController {
   // Checkout recebe tráfego de compradores atrás do mesmo NAT (lojas,
   // escritórios, operadoras móveis). O limite global continua valendo e este
   // teto evita bloquear uma campanha legítima sem abrir a rota sem controle.
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Throttle({ default: { limit: CHECKOUT_RATE_LIMIT, ttl: 60_000 } })
   @HttpCode(201)
   @ApiOperation({ summary: 'Cria um pedido (checkout; login opcional).' })
   async create(

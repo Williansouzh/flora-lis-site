@@ -24,6 +24,7 @@ export class PaymentWebhookService {
   private replayRunning = false;
   private reconciliationRunning = false;
   private refundRecoveryRunning = false;
+  private initializationRecoveryRunning = false;
 
   constructor(
     @InjectModel(PaymentWebhookEvent.name)
@@ -184,6 +185,29 @@ export class PaymentWebhookService {
       }
     } finally {
       this.refundRecoveryRunning = false;
+    }
+  }
+
+  /** Retoma criação de cobrança interrompida ou falha, tenant por tenant. */
+  @Cron('* * * * *')
+  async recoverPaymentInitializations(): Promise<void> {
+    if (this.initializationRecoveryRunning) return;
+    this.initializationRecoveryRunning = true;
+    try {
+      const tenants = await this.tenants.listActive();
+      for (const tenant of tenants) {
+        try {
+          await runWithTenant(tenantStoreOf(tenant), () =>
+            this.orders.recoverPaymentInitializations(),
+          );
+        } catch (err) {
+          this.logger.error(
+            `Recuperação de cobranças da loja ${tenant.slug}: ${this.safeError(err)}`,
+          );
+        }
+      }
+    } finally {
+      this.initializationRecoveryRunning = false;
     }
   }
 

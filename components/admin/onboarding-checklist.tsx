@@ -12,6 +12,7 @@ import {
   Truck,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { adminFetch } from '@/lib/api/admin-fetch'
 
 const STEPS = [
   {
@@ -51,7 +52,7 @@ export function OnboardingChecklist() {
   async function handleDismiss() {
     setDismissing(true)
     try {
-      const res = await fetch('/api/admin/tenant', {
+      const res = await adminFetch('/api/admin/tenant', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ onboardingCompleted: true }),

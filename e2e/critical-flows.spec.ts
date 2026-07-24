@@ -60,6 +60,7 @@ test('catálogo → carrinho → retirada → pedido confirmado', async ({ page 
 })
 
 test('rota protegida → login → dashboard administrativo', async ({ page }) => {
+  test.setTimeout(90_000)
   await page.goto('/admin/dashboard')
   await expect(page).toHaveURL(/\/admin\/login$/)
 
@@ -67,9 +68,128 @@ test('rota protegida → login → dashboard administrativo', async ({ page }) =
   await page.getByLabel('Senha').fill('flora2026')
   await page.getByRole('button', { name: 'Entrar' }).click()
 
-  await expect(page).toHaveURL(/\/admin\/dashboard$/)
+  // A primeira abertura do painel compila o segmento administrativo inteiro
+  // no Next dev. Em runner frio isso pode exceder 30s mesmo com o login já
+  // aceito pela API.
+  await expect(page).toHaveURL(/\/admin\/dashboard$/, { timeout: 60_000 })
   await expect(
     page.getByRole('heading', { name: 'Visão geral' }),
   ).toBeVisible()
   await expectNoA11yViolations(page, 'dashboard administrativo')
+
+  const csrfStatuses = await page.evaluate(async () => {
+    const target = '/api/products/000000000000000000000000'
+    const withoutToken = await fetch(target, { method: 'DELETE' })
+    const token = document.cookie
+      .split(';')
+      .map((part) => part.trim())
+      .find((part) => part.startsWith('flora_admin_csrf='))
+      ?.split('=')[1]
+
+    if (!token) throw new Error('Cookie CSRF administrativo não foi criado.')
+    const withToken = await fetch(target, {
+      method: 'DELETE',
+      headers: { 'x-flora-csrf': decodeURIComponent(token) },
+    })
+    return { withoutToken: withoutToken.status, withToken: withToken.status }
+  })
+
+  expect(csrfStatuses.withoutToken).toBe(403)
+  expect(csrfStatuses.withToken).not.toBe(403)
+
+  const uploadResult = await page.evaluate(async () => {
+    const token = document.cookie
+      .split(';')
+      .map((part) => part.trim())
+      .find((part) => part.startsWith('flora_admin_csrf='))
+      ?.split('=')[1]
+    if (!token) throw new Error('Cookie CSRF administrativo não foi criado.')
+    const headers = { 'x-flora-csrf': decodeURIComponent(token) }
+
+    const invalidForm = new FormData()
+    invalidForm.append(
+      'file',
+      new File(['<script>alert(1)</script>'], 'fake.png', {
+        type: 'image/png',
+      }),
+    )
+    const invalid = await fetch('/api/admin/upload', {
+      method: 'POST',
+      headers,
+      body: invalidForm,
+    })
+
+    const png = Uint8Array.from(
+      atob(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      ),
+      (character) => character.charCodeAt(0),
+    )
+    const validForm = new FormData()
+    // MIME deliberadamente errado: o servidor deve decidir pelos bytes.
+    validForm.append(
+      'file',
+      new File([png], 'pixel.bin', { type: 'application/octet-stream' }),
+    )
+    const valid = await fetch('/api/admin/upload', {
+      method: 'POST',
+      headers,
+      body: validForm,
+    })
+    const payload = await valid.json()
+    const stored = await fetch(payload.url)
+    return {
+      invalidStatus: invalid.status,
+      validStatus: valid.status,
+      url: payload.url as string,
+      contentType: stored.headers.get('content-type'),
+      noSniff: stored.headers.get('x-content-type-options'),
+    }
+  })
+
+  expect(uploadResult.invalidStatus).toBe(415)
+  expect(uploadResult.validStatus).toBe(201)
+  expect(uploadResult.url).toMatch(
+    /^\/uploads\/[a-f\d]{24}\/[a-f\d-]{36}\.webp$/,
+  )
+  expect(uploadResult.contentType).toBe('image/webp')
+  expect(uploadResult.noSniff).toBe('nosniff')
+
+  const securityResponse = await page.request.get('/', {
+    headers: {
+      'x-nonce': 'attacker-controlled',
+      'content-security-policy': "script-src 'nonce-attacker-controlled'",
+    },
+  })
+  const reportOnly = securityResponse.headers()[
+    'content-security-policy-report-only'
+  ]
+  expect(reportOnly).toContain("script-src 'self' 'nonce-")
+  expect(reportOnly).not.toContain('attacker-controlled')
+  expect(reportOnly).toContain("frame-ancestors 'none'")
+  expect(securityResponse.headers()['x-frame-options']).toBe('DENY')
+  expect(securityResponse.headers()['referrer-policy']).toBe(
+    'strict-origin-when-cross-origin',
+  )
+  expect(securityResponse.headers()['permissions-policy']).toContain('camera=()')
+  expect(securityResponse.headers()['reporting-endpoints']).toContain(
+    '/api/security/csp-report',
+  )
+
+  const reportResponse = await page.request.post('/api/security/csp-report', {
+    data: [
+      {
+        type: 'csp-violation',
+        body: {
+          disposition: 'report',
+          effectiveDirective: 'script-src-elem',
+          blockedURL: 'https://blocked.example/script.js?secret=hidden',
+          documentURL: `${page.url()}?customer=hidden`,
+          sourceFile: 'https://blocked.example/script.js',
+          statusCode: 200,
+        },
+      },
+    ],
+  })
+  expect(reportResponse.status()).toBe(204)
 })

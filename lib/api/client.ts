@@ -1,4 +1,5 @@
 import 'server-only'
+import type { paths as ApiV1Paths } from '@/types/generated/api-v1'
 import { cookies, headers } from 'next/headers'
 import { SESSION_COOKIE } from '@/lib/services/session'
 import { CUSTOMER_COOKIE } from '@/lib/services/customer-session'
@@ -9,7 +10,7 @@ import { CUSTOMER_COOKIE } from '@/lib/services/customer-session'
  * vive em cookie httpOnly e é encaminhado como Bearer aqui no servidor — o
  * browser nunca toca no token.
  */
-const API_URL = process.env.API_URL ?? 'http://localhost:4000/api'
+const API_URL = process.env.API_URL ?? 'http://localhost:4000/api/v1'
 
 export class ApiError extends Error {
   constructor(
@@ -22,7 +23,30 @@ export class ApiError extends Error {
   }
 }
 
+interface ApiEnvelope<T> {
+  data: T
+  meta: {
+    requestId?: string
+    timestamp: string
+    version: string
+  }
+}
+
 type Query = Record<string, string | number | boolean | undefined>
+
+type StripApiV1Prefix<Path> = Path extends `/api/v1${infer Relative}`
+  ? Relative
+  : never
+
+type ExpandOpenApiParameters<Path extends string> =
+  Path extends `${infer Prefix}{${string}}${infer Suffix}`
+    ? `${Prefix}${string}${ExpandOpenApiParameters<Suffix>}`
+    : Path
+
+export type ApiV1Path = ExpandOpenApiParameters<
+  StripApiV1Prefix<keyof ApiV1Paths>
+>
+export type ApiV1RequestPath = ApiV1Path | `${ApiV1Path}?${string}`
 
 interface ApiFetchOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
@@ -47,16 +71,26 @@ async function resolveToken(opts: ApiFetchOptions): Promise<string | undefined> 
  * resolve o tenant por ele. Fora de request (build/prerender) retorna
  * undefined e a API cai no tenant padrão.
  */
-async function resolveTenantHost(): Promise<string | undefined> {
+async function resolveForwardedRequest(): Promise<{
+  tenantHost?: string
+  forwardedFor?: string
+}> {
   try {
     const hdrs = await headers()
-    return hdrs.get('x-forwarded-host') ?? hdrs.get('host') ?? undefined
+    return {
+      tenantHost:
+        hdrs.get('x-forwarded-host') ?? hdrs.get('host') ?? undefined,
+      // O nginx de borda sobrescreve este valor com o peer real antes de a
+      // request chegar ao Next. A API só o aceita porque o BFF está na
+      // allowlist de proxies confiáveis.
+      forwardedFor: hdrs.get('x-forwarded-for') ?? undefined,
+    }
   } catch {
-    return undefined
+    return {}
   }
 }
 
-function buildUrl(path: string, query?: Query): string {
+function buildUrl(path: ApiV1RequestPath, query?: Query): string {
   const url = new URL(`${API_URL}${path}`)
   if (query) {
     for (const [key, value] of Object.entries(query)) {
@@ -69,16 +103,21 @@ function buildUrl(path: string, query?: Query): string {
 }
 
 export async function apiFetch<T>(
-  path: string,
+  path: ApiV1RequestPath,
   opts: ApiFetchOptions = {},
 ): Promise<T> {
-  const [token, tenantHost] = await Promise.all([
+  const [token, forwardedRequest] = await Promise.all([
     resolveToken(opts),
-    resolveTenantHost(),
+    resolveForwardedRequest(),
   ])
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (token) headers.Authorization = `Bearer ${token}`
-  if (tenantHost) headers['x-tenant-host'] = tenantHost
+  if (forwardedRequest.tenantHost) {
+    headers['x-tenant-host'] = forwardedRequest.tenantHost
+  }
+  if (forwardedRequest.forwardedFor) {
+    headers['x-forwarded-for'] = forwardedRequest.forwardedFor
+  }
 
   const res = await fetch(buildUrl(path, opts.query), {
     method: opts.method ?? 'GET',
@@ -88,13 +127,32 @@ export async function apiFetch<T>(
     signal: AbortSignal.timeout(8000),
   })
 
-  const data = await res.json().catch(() => null)
+  const payload = await res.json().catch(() => null)
 
   if (!res.ok) {
+    const structuredError =
+      payload?.error && typeof payload.error === 'object'
+        ? payload.error
+        : undefined
     const message =
-      (data && (data.error || data.message)) || 'Erro ao comunicar com a API.'
-    throw new ApiError(res.status, message, data?.issues)
+      structuredError?.message ??
+      (typeof payload?.error === 'string' ? payload.error : payload?.message) ??
+      'Erro ao comunicar com a API.'
+    throw new ApiError(
+      res.status,
+      message,
+      structuredError?.issues ?? payload?.issues,
+    )
   }
 
-  return data as T
+  if (
+    payload &&
+    typeof payload === 'object' &&
+    'meta' in payload &&
+    'data' in payload
+  ) {
+    return (payload as ApiEnvelope<T>).data
+  }
+  // Compatibilidade temporária para um API_URL ainda apontando ao legado.
+  return payload as T
 }

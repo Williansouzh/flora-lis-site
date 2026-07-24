@@ -22,6 +22,12 @@ export class TenantResolverMiddleware implements NestMiddleware {
     _res: Response,
     next: NextFunction,
   ): Promise<void> {
+    // Liveness precisa continuar respondendo mesmo quando o Mongo está fora.
+    // Readiness faz o ping explicitamente no próprio controller.
+    if (/^\/api(?:\/v1)?\/health(?:\/(?:live|ready))?$/.test(req.path)) {
+      return next();
+    }
+
     const host =
       (req.headers['x-tenant-host'] as string | undefined) ?? req.headers.host ?? '';
 

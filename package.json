@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "api:types:generate": "node scripts/generate-api-types.mjs",
+    "api:types:check": "node scripts/generate-api-types.mjs --check",
     "test:e2e:web": "playwright test",
     "test:e2e:web:ui": "playwright test --ui",
     "test:e2e:stack": "node scripts/start-e2e-stack.mjs"
@@ -29,6 +31,7 @@
     "react-hook-form": "^7.80.0",
     "recharts": "^3.9.1",
     "server-only": "^0.0.1",
+    "sharp": "0.35.0",
     "swr": "^2.4.2",
     "tailwind-merge": "^3.3.1",
     "tw-animate-css": "^1.4.0",
@@ -48,6 +51,7 @@
     "eslint-config-next": "16.2.11",
     "postcss": "^8.5.22",
     "mongodb-memory-server": "^11.2.0",
+    "openapi-typescript": "^7.13.0",
     "shadcn": "^4.14.0",
     "tailwindcss": "^4.2.0",
     "typescript": "5.7.3"

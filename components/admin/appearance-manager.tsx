@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
+import { adminFetch } from '@/lib/api/admin-fetch'
 import { ImageUploadField } from '@/components/admin/image-upload-field'
 import {
   CORNER_STYLES,
@@ -135,7 +136,7 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
     setError(null)
     setSuccess(false)
     try {
-      const res = await fetch('/api/admin/settings', {
+      const res = await adminFetch('/api/admin/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ theme, homeSections: sections }),

@@ -1,14 +1,25 @@
 import { NextResponse } from 'next/server'
 import { withAdminSession } from '@/lib/api/route-helpers'
-import { ALLOWED_IMAGE_TYPES, MAX_UPLOAD_BYTES } from '@/lib/uploads'
-import { saveImage } from '@/lib/storage'
+import { normalizeImageUpload, InvalidImageUploadError } from '@/lib/image-upload'
+import { MAX_UPLOAD_BYTES } from '@/lib/upload-config'
+import { saveImage, UploadQuotaExceededError } from '@/lib/storage'
 
 /**
  * Upload de imagem de produto (somente admin). Recebe o arquivo via multipart,
- * valida tipo/tamanho, grava no S3 (se configurado) ou no filesystem local,
- * e devolve a URL pública pronta para o campo `images` do produto.
+ * decodifica/reencoda, grava no storage isolado por tenant e devolve a URL.
  */
-export const POST = withAdminSession(async ({ request }) => {
+export const POST = withAdminSession(async ({ request, session }) => {
+  const declaredLength = Number(request.headers.get('content-length'))
+  if (
+    Number.isFinite(declaredLength) &&
+    declaredLength > MAX_UPLOAD_BYTES + 64 * 1024
+  ) {
+    return NextResponse.json(
+      { error: 'Envio muito grande (imagem máxima de 5 MB).' },
+      { status: 413 },
+    )
+  }
+
   let form: FormData
   try {
     form = await request.formData()
@@ -21,18 +32,36 @@ export const POST = withAdminSession(async ({ request }) => {
     return NextResponse.json({ error: 'Nenhum arquivo enviado.' }, { status: 400 })
   }
 
-  const ext = ALLOWED_IMAGE_TYPES[file.type]
-  if (!ext) {
-    return NextResponse.json(
-      { error: 'Formato não suportado. Use JPG, PNG, WebP, AVIF ou GIF.' },
-      { status: 415 },
-    )
-  }
   if (file.size > MAX_UPLOAD_BYTES) {
     return NextResponse.json({ error: 'Imagem muito grande (máximo 5 MB).' }, { status: 413 })
   }
+  if (!session.tenantId) {
+    return NextResponse.json(
+      { error: 'Sessão sem loja vinculada para armazenar a imagem.' },
+      { status: 403 },
+    )
+  }
 
-  const buffer = Buffer.from(await file.arrayBuffer())
-  const url = await saveImage(buffer, file.type, ext)
-  return NextResponse.json({ url }, { status: 201 })
+  try {
+    const source = Buffer.from(await file.arrayBuffer())
+    const normalized = await normalizeImageUpload(source)
+    const url = await saveImage(normalized.buffer, session.tenantId)
+    return NextResponse.json(
+      {
+        url,
+        width: normalized.width,
+        height: normalized.height,
+        frames: normalized.frames,
+      },
+      { status: 201 },
+    )
+  } catch (error) {
+    if (error instanceof InvalidImageUploadError) {
+      return NextResponse.json({ error: error.message }, { status: error.status })
+    }
+    if (error instanceof UploadQuotaExceededError) {
+      return NextResponse.json({ error: error.message }, { status: 507 })
+    }
+    throw error
+  }
 })

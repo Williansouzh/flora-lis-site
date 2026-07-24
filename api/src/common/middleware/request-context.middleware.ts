@@ -16,7 +16,11 @@ const UNOBSERVED_PATHS = new Set([
   '/api/health',
   '/api/health/live',
   '/api/health/ready',
+  '/api/v1/health',
+  '/api/v1/health/live',
+  '/api/v1/health/ready',
   '/api/operations/metrics',
+  '/api/v1/operations/metrics',
 ]);
 
 @Injectable()

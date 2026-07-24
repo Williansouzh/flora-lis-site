@@ -19,9 +19,19 @@ Atualizado em 2026-07-23.
 - Chamadas ao Mercado Pago têm timeout de oito segundos.
 - Checkout aceita chave idempotente gerada pelo navegador; retries concorrentes
   retornam o mesmo pedido.
+- A criação da cobrança possui estado, tentativas, lease e backoff persistidos;
+  retry do navegador ou worker retoma o mesmo pedido e a mesma operação no
+  gateway.
+- Mercado Pago configurado falha fechado por padrão. Pix direto só é usado
+  quando a loja habilita explicitamente a contingência e possui chave Pix.
+- O trilho efetivo, a ativação da contingência e o motivo sanitizado ficam
+  visíveis no pedido, na auditoria e nas métricas operacionais.
 - Último uso de cupom é conquistado por atualização atômica.
 - JWT de usuário de loja falha fechado quando nenhum tenant é resolvido.
-- Mutações administrativas no BFF rejeitam `Origin` de outro host.
+- Mutações administrativas no BFF rejeitam `Origin` de outro host e exigem
+  token CSRF double-submit, host-only e vinculado à sessão do painel.
+- O seed em produção exige habilitação explícita, conta não-demo e senha forte;
+  o Compose de produção não fornece mais credenciais administrativas padrão.
 - Analytics só carrega após aceite; é possível recusar e retirar a escolha.
 - Páginas de privacidade foram criadas para lojas e plataforma.
 - Índices de pedidos por tenant/data/status e idempotência foram adicionados.
@@ -56,16 +66,19 @@ Atualizado em 2026-07-23.
 
 ## Evidência automatizada
 
-- API unit: 20 testes passando.
-- API e2e: 82 testes passando.
+- API unit: 25 testes passando.
+- API e2e: 84 testes passando.
 - Browser E2E/a11y: 4 cenários passando.
 - Inclui concorrência de cancelamento, cupom, idempotência e reconciliação de
-  webhook, deduplicação da inbox, reembolso integral, retry manual e recuperação
-  automática após falha transitória, persistência da outbox e retomada por
-  etapa sem ledger duplicado, teto de paginação e exportação CSV incremental.
+  webhook, deduplicação da inbox, reembolso integral, inicialização retomável
+  da cobrança, fallback apenas por política explícita, retry manual e
+  recuperação automática após falha transitória, persistência da outbox e
+  retomada por etapa sem ledger duplicado, teto de paginação e exportação CSV
+  incremental.
 - Web type-check, lint e build passando.
 - Playwright cobre checkout real, login administrativo e WCAG A/AA em cinco
-  superfícies, incluindo viewport móvel.
+  superfícies, incluindo viewport móvel, e comprova 403 para mutação
+  autenticada sem token CSRF.
 - API lint e build passando.
 - Validação de shell do workflow e imagens do Compose passando.
 
@@ -82,6 +95,7 @@ O schema adiciona campos e índices compatíveis com documentos antigos. Antes d
 publicar, valide a criação do índice parcial
 `{ tenantId: 1, idempotencyKey: 1 }`, do índice único da inbox
 `{ tenantId: 1, providerPaymentId: 1 }`, do índice de reconciliação e do índice
-de recuperação de reembolsos, do índice único da outbox e de
-`stockmovements.sourceKey` em staging. Confirme também que o Mongo está como
-replica set PRIMARY. Faça backup antes de qualquer migração operacional.
+de recuperação de inicialização de pagamentos e reembolsos, do índice único da
+outbox e de `stockmovements.sourceKey` em staging. Confirme também que o Mongo
+está como replica set PRIMARY. Faça backup antes de qualquer migração
+operacional.

@@ -172,6 +172,7 @@ export interface AppSettings {
   deliveryFee?: number
   alertEmails?: string
   paymentGateway?: PaymentGateway
+  mercadoPagoOfflineFallbackEnabled?: boolean
   /** Chave Pix DA LOJA — vazia = loja ainda não configurou o recebimento. */
   pixKey?: string
   pixReceiverName?: string

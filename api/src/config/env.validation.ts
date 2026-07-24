@@ -23,6 +23,25 @@ export const envValidationSchema = Joi.object({
   JWT_ADMIN_EXPIRES_IN: Joi.string().default('8h'),
   JWT_CUSTOMER_EXPIRES_IN: Joi.string().default('7d'),
   CORS_ORIGIN: Joi.string().default('http://localhost:3000'),
+  TRUST_PROXY: Joi.string()
+    .custom((value: string, helpers) => {
+      const entries = value
+        .split(',')
+        .map((entry) => entry.trim().toLowerCase())
+        .filter(Boolean);
+      if (
+        entries.length === 0 ||
+        entries.some((entry) => ['true', '*', 'all'].includes(entry))
+      ) {
+        return helpers.error('any.invalid');
+      }
+      return value;
+    })
+    .default('loopback,linklocal,uniquelocal')
+    .messages({
+      'any.invalid':
+        'TRUST_PROXY deve listar proxies/sub-redes explícitos; true, all e * são inseguros.',
+    }),
   SEED_ADMIN_EMAIL: Joi.string().email().default('admin@floraelis.com.br'),
   SEED_ADMIN_PASSWORD: Joi.string().min(6).default('flora2026'),
   // A chave Pix é POR LOJA (Settings do tenant) — não existe chave global:

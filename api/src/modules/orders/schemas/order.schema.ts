@@ -24,6 +24,18 @@ export const PAYMENT_STATUSES = [
 ] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
+export const PAYMENT_RAILS = ['mercadopago', 'pix_offline'] as const;
+export type PaymentRail = (typeof PAYMENT_RAILS)[number];
+
+export const PAYMENT_INITIALIZATION_STATUSES = [
+  'pending',
+  'processing',
+  'ready',
+  'failed',
+] as const;
+export type PaymentInitializationStatus =
+  (typeof PAYMENT_INITIALIZATION_STATUSES)[number];
+
 export const REFUND_STATUSES = [
   'not_required',
   'processing',
@@ -37,6 +49,7 @@ export const PAYMENT_RECONCILIATION_ISSUES = [
   'payment_failed_after_fulfillment_started',
   'refund_failed',
   'refund_completed_order_not_cancelled',
+  'payment_initialization_failed',
 ] as const;
 export type PaymentReconciliationIssue =
   (typeof PAYMENT_RECONCILIATION_ISSUES)[number];
@@ -210,6 +223,35 @@ export class Order {
   })
   paymentStatus: PaymentStatus;
 
+  /** Trilho que efetivamente gerou a instrução de pagamento. */
+  @Prop({ type: String, enum: PAYMENT_RAILS, default: null, index: true })
+  paymentRail: PaymentRail | null;
+
+  /** Saga retomável entre pedido persistido e instrução Pix disponível. */
+  @Prop({
+    required: true,
+    enum: PAYMENT_INITIALIZATION_STATUSES,
+    default: 'pending',
+    index: true,
+  })
+  paymentInitializationStatus: PaymentInitializationStatus;
+
+  @Prop({ required: true, min: 0, default: 0 })
+  paymentInitializationAttempts: number;
+
+  @Prop({ type: Date, default: null })
+  paymentInitializationLeaseUntil: Date | null;
+
+  @Prop({ type: Date, default: null })
+  paymentInitializationNextAttemptAt: Date | null;
+
+  @Prop({ type: String, default: '', maxlength: 500 })
+  paymentInitializationLastError: string;
+
+  /** O trilho mudou de MP para Pix direto por política explícita da loja. */
+  @Prop({ required: true, default: false, index: true })
+  paymentFallbackUsed: boolean;
+
   /** Divergência que exige ação humana (confirmação, contato ou reembolso). */
   @Prop({
     type: String,
@@ -280,6 +322,12 @@ tenantScoped(OrderSchema);
 OrderSchema.index({ tenantId: 1, createdAt: -1 });
 OrderSchema.index({ tenantId: 1, status: 1, createdAt: -1 });
 OrderSchema.index({ tenantId: 1, paymentStatus: 1, paymentLastCheckedAt: 1 });
+OrderSchema.index({
+  tenantId: 1,
+  paymentInitializationStatus: 1,
+  paymentInitializationNextAttemptAt: 1,
+  paymentInitializationLeaseUntil: 1,
+});
 OrderSchema.index({
   tenantId: 1,
   refundStatus: 1,

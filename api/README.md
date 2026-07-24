@@ -21,9 +21,10 @@ pnpm seed                     # popula catálogo, pedidos demo, clientes e o adm
 pnpm start:dev
 ```
 
-- API: `http://localhost:4000/api`
+- API: `http://localhost:4000/api/v1`
 - Swagger: `http://localhost:4000/api/docs`
-- Health: `http://localhost:4000/api/health`
+- OpenAPI JSON: `http://localhost:4000/api/openapi/v1.json`
+- Health: `http://localhost:4000/api/v1/health`
 
 ### Subir tudo com Docker
 
@@ -72,20 +73,20 @@ Mongoose do domínio (mesma filosofia de Repository Pattern do frontend).
 
 | Método | Rota | Acesso |
 | --- | --- | --- |
-| POST | `/api/auth/admin/login` | público |
-| POST | `/api/auth/register` · `/api/auth/login` | público (cliente) |
-| GET | `/api/auth/me` | autenticado |
-| GET | `/api/products` · `/api/products/:slug` | público |
-| POST/PUT/DELETE | `/api/products/:id` | admin |
-| GET | `/api/events` · `/api/events/:slug` | público |
-| POST/PUT/DELETE | `/api/events/:id` | admin |
-| POST | `/api/events/:id/registrations` | público (rate-limited) |
-| GET | `/api/events/:id/registrations` | admin |
-| POST | `/api/orders` | público / cliente (login opcional) |
-| GET | `/api/orders` | admin |
-| GET | `/api/orders/me` | cliente |
-| GET | `/api/orders/:id?token=` | token público, dono ou admin |
-| PATCH | `/api/orders/:id/status` | admin |
+| POST | `/api/v1/auth/admin/login` | público |
+| POST | `/api/v1/auth/register` · `/api/v1/auth/login` | público (cliente) |
+| GET | `/api/v1/auth/me` | autenticado |
+| GET | `/api/v1/products` · `/api/v1/products/:slug` | público |
+| POST/PUT/DELETE | `/api/v1/products/:id` | admin |
+| GET | `/api/v1/events` · `/api/v1/events/:slug` | público |
+| POST/PUT/DELETE | `/api/v1/events/:id` | admin |
+| POST | `/api/v1/events/:id/registrations` | público (rate-limited) |
+| GET | `/api/v1/events/:id/registrations` | admin |
+| POST | `/api/v1/orders` | público / cliente (login opcional) |
+| GET | `/api/v1/orders` | admin |
+| GET | `/api/v1/orders/me` | cliente |
+| GET | `/api/v1/orders/:id?token=` | token público, dono ou admin |
+| PATCH | `/api/v1/orders/:id/status` | admin |
 
 ## Scripts
 
@@ -96,6 +97,8 @@ Mongoose do domínio (mesma filosofia de Repository Pattern do frontend).
 | `pnpm seed` | Popula o banco (idempotente) |
 | `pnpm test` | Testes unitários |
 | `pnpm test:e2e` | Testes e2e (MongoDB em memória) |
+| `pnpm openapi:generate` | Atualiza `openapi/v1.json` |
+| `pnpm openapi:check` | Falha se o contrato versionado estiver desatualizado |
 | `pnpm lint` | ESLint |
 
 ### Dados de demonstração

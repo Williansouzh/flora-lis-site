@@ -1,5 +1,11 @@
 import { withSentryConfig } from '@sentry/nextjs'
 
+const sentrySourceMapsEnabled = Boolean(
+  process.env.SENTRY_AUTH_TOKEN &&
+    process.env.SENTRY_ORG &&
+    process.env.SENTRY_PROJECT,
+)
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   allowedDevOrigins: ['127.0.0.1'],
@@ -16,11 +22,22 @@ const nextConfig = {
 }
 
 export default withSentryConfig(nextConfig, {
-  silent: true,
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
   authToken: process.env.SENTRY_AUTH_TOKEN,
-  // Skip source-map upload unless SENTRY_AUTH_TOKEN is explicitly set.
-  // This keeps local builds and CI (without the token) fast and error-free.
+  silent: !sentrySourceMapsEnabled,
+  telemetry: false,
   sourcemaps: {
-    disable: !process.env.SENTRY_AUTH_TOKEN,
+    // Upload só liga com o trio completo. Quando configurado, qualquer falha
+    // continua quebrando o build para não publicar uma release sem símbolos.
+    disable: !sentrySourceMapsEnabled,
+  },
+  release: {
+    name: process.env.SENTRY_RELEASE ?? process.env.GIT_SHA,
+  },
+  webpack: {
+    treeshake: {
+      removeDebugLogging: true,
+    },
   },
 })

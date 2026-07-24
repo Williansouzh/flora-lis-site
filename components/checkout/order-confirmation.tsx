@@ -30,7 +30,10 @@ export function OrderConfirmation({
   }, [clear])
 
   const whatsappUrl = buildWhatsAppUrl(order, store)
-  const hasPix = Boolean(order.pixCode || store.pixKey)
+  const hasPix = Boolean(
+    order.pixCode ||
+      (order.paymentRail !== 'mercadopago' && store.pixKey),
+  )
 
   function openWhatsApp() {
     if (!whatsappUrl) return
@@ -73,6 +76,20 @@ export function OrderConfirmation({
       {hasPix && (
         <section className="mt-8 rounded-xl border border-border bg-card p-6 text-left">
           <h2 className="font-serif text-xl text-vinho">Pagamento via Pix</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {order.paymentRail === 'mercadopago'
+              ? 'Cobrança processada pelo Mercado Pago, com confirmação automática.'
+              : 'Pix direto para a loja, com confirmação manual do comprovante.'}
+          </p>
+          {order.paymentFallbackUsed && (
+            <p
+              role="status"
+              className="mt-3 border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+            >
+              O Mercado Pago ficou indisponível e a loja ativou o Pix direto
+              como contingência. O valor e o pedido não mudaram.
+            </p>
+          )}
           {store.pixReceiverName && (
             <p className="mt-1 text-sm text-muted-foreground">
               Favorecido: {store.pixReceiverName}
@@ -100,7 +117,7 @@ export function OrderConfirmation({
             </div>
           ) : null}
 
-          {store.pixKey && (
+          {store.pixKey && order.paymentRail !== 'mercadopago' && (
             <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-rosa-claro/60 px-4 py-3">
               <div className="min-w-0">
                 <p className="text-xs uppercase tracking-wide text-muted-foreground">

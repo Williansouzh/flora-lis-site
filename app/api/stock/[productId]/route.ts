@@ -17,7 +17,7 @@ export const GET = withAdminSession<{ productId: string }>(async ({ context }) =
   return { ...movements, ...lots }
 })
 
-const ACTION_PATH: Record<string, string> = {
+const ACTION_PATH: Record<string, 'restock' | 'adjust' | 'loss'> = {
   restock: 'restock',
   adjust: 'adjust',
   loss: 'loss',

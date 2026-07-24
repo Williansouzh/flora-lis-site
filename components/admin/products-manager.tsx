@@ -11,12 +11,13 @@ import { Modal } from '@/components/ui/modal'
 import { ProductForm } from '@/components/admin/product-form'
 import { StockManager } from '@/components/admin/stock-manager'
 import { AdminPagination } from '@/components/admin/admin-pagination'
+import { adminFetch } from '@/lib/api/admin-fetch'
 import { formatCurrency, plural } from '@/lib/utils/format'
 import { CATEGORY_LABELS, type Product } from '@/types/product'
 import type { PaginatedProductsResult } from '@/lib/repositories/product.repository.api'
 import type { ProductFormValues } from '@/lib/validations/product'
 
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
+const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
 
 const DEFAULT_LOW_STOCK = 3
 const isLowStock = (p: Product) =>
@@ -148,7 +149,7 @@ export function ProductsManager({
     try {
       const url = editing ? `/api/products/${editing.id}` : '/api/products'
       const method = editing ? 'PUT' : 'POST'
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(values),
@@ -169,7 +170,7 @@ export function ProductsManager({
 
   async function handleDelete(product: Product) {
     if (!confirm(`Excluir "${product.name}"?`)) return
-    await fetch(`/api/products/${product.id}`, { method: 'DELETE' })
+    await adminFetch(`/api/products/${product.id}`, { method: 'DELETE' })
     await Promise.all([mutate(), mutateLowStock()])
   }
 

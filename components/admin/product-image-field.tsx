@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field-error'
+import { adminFetch } from '@/lib/api/admin-fetch'
 
 interface ProductImageFieldProps {
   value?: string
@@ -16,7 +17,7 @@ interface ProductImageFieldProps {
 /**
  * Campo de imagem do produto no admin. Faz **upload do arquivo** para a própria
  * aplicação (`POST /api/admin/upload`), que grava a imagem e devolve a URL
- * (`/uploads/<arquivo>`) — armazenada em `images`. Também aceita uma URL manual
+ * (`/uploads/<tenant>/<arquivo>`) — armazenada em `images`. Também aceita uma URL manual
  * como alternativa (ex.: imagens locais já existentes em `/images/...`).
  */
 export function ProductImageField({ value, onChange, error }: ProductImageFieldProps) {
@@ -30,7 +31,7 @@ export function ProductImageField({ value, onChange, error }: ProductImageFieldP
     try {
       const body = new FormData()
       body.append('file', file)
-      const res = await fetch('/api/admin/upload', { method: 'POST', body })
+      const res = await adminFetch('/api/admin/upload', { method: 'POST', body })
       const data = await res.json()
       if (!res.ok) {
         setUploadError(data.error ?? 'Falha no upload da imagem.')
@@ -84,7 +85,9 @@ export function ProductImageField({ value, onChange, error }: ProductImageFieldP
           )}
           {value ? 'Trocar imagem' : 'Enviar imagem'}
         </Button>
-        <span className="text-xs text-muted-foreground">JPG, PNG, WebP, AVIF ou GIF — até 5 MB.</span>
+        <span className="text-xs text-muted-foreground">
+          JPG, PNG, WebP, AVIF ou GIF — até 5 MB; convertido com segurança.
+        </span>
       </div>
 
       <div className="pt-1">

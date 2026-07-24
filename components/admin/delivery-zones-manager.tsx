@@ -10,8 +10,9 @@ import { Badge } from '@/components/ui/badge'
 import { formatCurrency } from '@/lib/utils/format'
 import type { DeliveryZone } from '@/lib/repositories/delivery-zone.repository.api'
 import { EmptyState } from '@/components/admin/empty-state'
+import { adminFetch } from '@/lib/api/admin-fetch'
 
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
+const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
 
 /** 1310100 → "01310-100" para exibição. */
 function numberToCep(value: number): string {
@@ -84,7 +85,7 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
     setError(null)
     try {
       const isEdit = form.id !== null
-      const res = await fetch(
+      const res = await adminFetch(
         isEdit ? `/api/admin/delivery-zones/${form.id}` : '/api/admin/delivery-zones',
         {
           method: isEdit ? 'PUT' : 'POST',
@@ -113,7 +114,9 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
 
   async function handleDelete(zone: DeliveryZone) {
     if (!window.confirm(`Remover a zona "${zone.name}"?`)) return
-    const res = await fetch(`/api/admin/delivery-zones/${zone.id}`, { method: 'DELETE' })
+    const res = await adminFetch(`/api/admin/delivery-zones/${zone.id}`, {
+      method: 'DELETE',
+    })
     if (res.ok || res.status === 204) {
       await mutate()
       if (form.id === zone.id) setForm(EMPTY_FORM)

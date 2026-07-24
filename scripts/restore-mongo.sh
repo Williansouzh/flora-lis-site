@@ -108,4 +108,4 @@ echo "[restore] Restaurando $ARCHIVE ..."
 echo "[restore] Subindo api e web..."
 "${COMPOSE[@]}" up -d api web
 
-echo "[restore] Concluído. Verifique /api/health/ready e uma loja real antes de liberar."
+echo "[restore] Concluído. Verifique /api/v1/health/ready e uma loja real antes de liberar."

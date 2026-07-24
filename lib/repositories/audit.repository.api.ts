@@ -6,6 +6,11 @@ export const AUDIT_ACTIONS = [
   'settings.pix_changed',
   'settings.gateway_changed',
   'order.status_changed',
+  'order.refund_succeeded',
+  'order.refund_failed',
+  'order.payment_fallback',
+  'order.payment_initialization_failed',
+  'order.payment_initialization_recovered',
   'product.created',
   'product.updated',
   'product.deleted',
@@ -24,6 +29,11 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   'settings.pix_changed': 'Chave Pix alterada',
   'settings.gateway_changed': 'Gateway de pagamento alterado',
   'order.status_changed': 'Status de pedido alterado',
+  'order.refund_succeeded': 'Reembolso confirmado',
+  'order.refund_failed': 'Reembolso falhou',
+  'order.payment_fallback': 'Contingência de pagamento ativada',
+  'order.payment_initialization_failed': 'Inicialização do pagamento falhou',
+  'order.payment_initialization_recovered': 'Inicialização do pagamento recuperada',
   'product.created': 'Produto criado',
   'product.updated': 'Produto atualizado',
   'product.deleted': 'Produto excluído',
@@ -40,6 +50,9 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
 export const SENSITIVE_ACTIONS: ReadonlySet<string> = new Set([
   'settings.pix_changed',
   'settings.gateway_changed',
+  'order.payment_fallback',
+  'order.payment_initialization_failed',
+  'order.refund_failed',
   'plan.changed',
 ])
 

@@ -1,13 +1,17 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import configuration from './config/configuration';
 import { envValidationSchema } from './config/env.validation';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { ApiEnvelopeInterceptor } from './common/interceptors/api-envelope.interceptor';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RequestContextMiddleware } from './common/middleware/request-context.middleware';
+import { rateLimitTracker } from './common/rate-limit/client-tracker';
+import { MongoThrottlerStorage } from './common/rate-limit/mongo-throttler.storage';
+import { RateLimitStorageModule } from './common/rate-limit/rate-limit-storage.module';
 import { RolesGuard } from './common/guards/roles.guard';
 import { DatabaseModule } from './modules/database/database.module';
 import { MailModule } from './modules/mail/mail.module';
@@ -40,10 +44,18 @@ import { ObservabilityModule } from './modules/observability/observability.modul
       validationOptions: { abortEarly: true },
     }),
     ScheduleModule.forRoot(),
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    DatabaseModule,
+    ThrottlerModule.forRootAsync({
+      imports: [RateLimitStorageModule],
+      inject: [MongoThrottlerStorage],
+      useFactory: (storage: MongoThrottlerStorage) => ({
+        throttlers: [{ ttl: 60_000, limit: 100, blockDuration: 60_000 }],
+        storage,
+        getTracker: (request) => rateLimitTracker(request),
+      }),
+    }),
     ObservabilityModule,
     MailModule,
-    DatabaseModule,
     TenantsModule,
     AuthModule,
     UsersModule,
@@ -66,6 +78,7 @@ import { ObservabilityModule } from './modules/observability/observability.modul
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_INTERCEPTOR, useClass: ApiEnvelopeInterceptor },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],
 })

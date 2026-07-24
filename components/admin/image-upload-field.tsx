@@ -5,6 +5,7 @@ import { LoaderCircle, UploadCloud, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
+import { adminFetch } from '@/lib/api/admin-fetch'
 
 interface ImageUploadFieldProps {
   label: string
@@ -29,7 +30,7 @@ export function ImageUploadField({ label, hint, value, onChange }: ImageUploadFi
     try {
       const body = new FormData()
       body.append('file', file)
-      const res = await fetch('/api/admin/upload', { method: 'POST', body })
+      const res = await adminFetch('/api/admin/upload', { method: 'POST', body })
       const data = await res.json()
       if (!res.ok) {
         setUploadError(data.error ?? 'Falha no upload da imagem.')
@@ -94,7 +95,9 @@ export function ImageUploadField({ label, hint, value, onChange }: ImageUploadFi
           )}
           {value ? 'Trocar imagem' : 'Enviar imagem'}
         </Button>
-        <span className="text-xs text-muted-foreground">JPG, PNG, WebP, AVIF ou GIF — até 5 MB.</span>
+        <span className="text-xs text-muted-foreground">
+          JPG, PNG, WebP, AVIF ou GIF — até 5 MB; convertido com segurança.
+        </span>
       </div>
 
       <div className="pt-1">

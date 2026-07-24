@@ -35,6 +35,7 @@ import {
   pickupPointSeeds,
   productSeeds,
 } from './seed-data';
+import { assertProductionSeedIsExplicit } from './seed-guard';
 
 type DemoCustomerSeed = {
   name: string;
@@ -347,6 +348,7 @@ function buildDemoOrders(params: {
  * Uso: `pnpm seed`.
  */
 async function seed() {
+  assertProductionSeedIsExplicit()
   const logger = new Logger('Seed');
   const app = await NestFactory.createApplicationContext(AppModule, {
     logger: ['error', 'warn'],

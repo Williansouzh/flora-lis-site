@@ -27,6 +27,7 @@ import { UpdateSettingsDto } from './dto/update-settings.dto';
 export const PRIVATE_SETTINGS_FIELDS = [
   'mercadoPagoAccessToken',
   'alertEmails',
+  'mercadoPagoOfflineFallbackEnabled',
 ] as const;
 
 export type PublicSettings = Omit<
@@ -174,6 +175,17 @@ export class SettingsService {
     if (dto.deliveryFee !== undefined) patch.deliveryFee = dto.deliveryFee;
     if (dto.alertEmails !== undefined) patch.alertEmails = dto.alertEmails;
     if (dto.paymentGateway !== undefined) patch.paymentGateway = dto.paymentGateway;
+    if (dto.mercadoPagoOfflineFallbackEnabled !== undefined) {
+      const current = await this.getSettings();
+      const effectivePixKey = dto.pixKey ?? current.pixKey;
+      if (dto.mercadoPagoOfflineFallbackEnabled && !effectivePixKey.trim()) {
+        throw new BadRequestException(
+          'Configure a chave Pix antes de habilitar o fallback offline.',
+        );
+      }
+      patch.mercadoPagoOfflineFallbackEnabled =
+        dto.mercadoPagoOfflineFallbackEnabled;
+    }
     if (dto.mercadoPagoAccessToken !== undefined) {
       const token = dto.mercadoPagoAccessToken.trim();
       patch.mercadoPagoAccessToken = token
@@ -215,7 +227,10 @@ export class SettingsService {
     const changed = Object.keys(patch);
     const touchedPix = changed.some((k) => k.startsWith('pix'));
     const touchedGateway = changed.some(
-      (k) => k === 'paymentGateway' || k === 'mercadoPagoAccessToken',
+      (k) =>
+        k === 'paymentGateway' ||
+        k === 'mercadoPagoAccessToken' ||
+        k === 'mercadoPagoOfflineFallbackEnabled',
     );
 
     await this.audit.record({

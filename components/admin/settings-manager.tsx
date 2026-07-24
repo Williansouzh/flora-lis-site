@@ -17,8 +17,9 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/select'
 import { formatCurrency } from '@/lib/utils/format'
 import type { AdminAppSettings } from '@/types/settings'
+import { adminFetch } from '@/lib/api/admin-fetch'
 
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
+const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
 
 export function SettingsManager({ initial }: { initial: AdminAppSettings }) {
   const { data, mutate } = useSWR<{ settings: AdminAppSettings }>(
@@ -50,6 +51,9 @@ export function SettingsManager({ initial }: { initial: AdminAppSettings }) {
   )
   const [mpToken, setMpToken] = useState('')
   const [removeMpToken, setRemoveMpToken] = useState(false)
+  const [mpOfflineFallback, setMpOfflineFallback] = useState(
+    settings.mercadoPagoOfflineFallbackEnabled ?? false,
+  )
   const [pixKey, setPixKey] = useState(settings.pixKey ?? '')
   const [pixReceiverName, setPixReceiverName] = useState(settings.pixReceiverName ?? '')
   const [pixCity, setPixCity] = useState(settings.pixCity ?? '')
@@ -83,7 +87,7 @@ export function SettingsManager({ initial }: { initial: AdminAppSettings }) {
     setError(null)
     setSuccess(false)
     try {
-      const res = await fetch('/api/admin/settings', {
+      const res = await adminFetch('/api/admin/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -91,6 +95,7 @@ export function SettingsManager({ initial }: { initial: AdminAppSettings }) {
           deliveryFee,
           alertEmails,
           paymentGateway,
+          mercadoPagoOfflineFallbackEnabled: mpOfflineFallback,
           ...(mpToken.trim()
             ? { mercadoPagoAccessToken: mpToken.trim() }
             : removeMpToken
@@ -379,6 +384,28 @@ export function SettingsManager({ initial }: { initial: AdminAppSettings }) {
               {removeMpToken && (
                 <p className="text-xs text-destructive">
                   O token será removido ao salvar.
+                </p>
+              )}
+              <label className="flex items-start gap-3 border-t border-dourado/30 pt-3 text-sm text-foreground">
+                <input
+                  type="checkbox"
+                  checked={mpOfflineFallback}
+                  onChange={(event) => {
+                    setMpOfflineFallback(event.target.checked)
+                    markChanged()
+                  }}
+                  className="mt-0.5 size-4 accent-bordo"
+                />
+                <span>
+                  <strong>Permitir Pix direto como contingência.</strong>{' '}
+                  Se o Mercado Pago falhar, o pedido usará a chave Pix da loja
+                  e exigirá confirmação manual. O cliente e o painel serão
+                  avisados.
+                </span>
+              </label>
+              {mpOfflineFallback && !pixKey.trim() && (
+                <p role="alert" className="text-xs text-destructive">
+                  Configure a chave Pix da loja para habilitar esta contingência.
                 </p>
               )}
             </div>

@@ -142,6 +142,14 @@ export class Settings {
   paymentGateway: PaymentGateway;
 
   /**
+   * Se o Mercado Pago estiver indisponível, autoriza gerar um Pix direto com
+   * a chave da loja. Desligado por padrão: trocar o trilho financeiro precisa
+   * ser uma decisão explícita do lojista.
+   */
+  @Prop({ required: true, default: false })
+  mercadoPagoOfflineFallbackEnabled: boolean;
+
+  /**
    * Chave Pix DA LOJA (CPF/CNPJ, email, telefone ou aleatória). O BR Code
    * "copia e cola" é gerado com ela — o pagamento cai na conta da loja.
    * Vazio = a loja ainda não configurou; nenhum código Pix é gerado.

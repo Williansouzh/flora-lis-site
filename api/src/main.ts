@@ -2,9 +2,13 @@ import * as Sentry from '@sentry/node';
 import { ConsoleLogger, Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { parseTrustedProxies } from './common/trusted-proxy';
+import { configureApiRouting } from './common/api-contract';
+import { buildOpenApiDocument } from './openapi';
 
 async function bootstrap() {
   const production = process.env.NODE_ENV === 'production';
@@ -26,12 +30,25 @@ async function bootstrap() {
     Logger.log('Sentry inicializado.', 'Bootstrap');
   }
 
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: applicationLogger,
   });
   const config = app.get(ConfigService);
+  const trustedProxies = parseTrustedProxies(
+    config.get<string>('trustedProxies') ??
+      'loopback,linklocal,uniquelocal',
+  );
 
-  app.setGlobalPrefix('api');
+  // A API só é exposta na rede interna. O Express descarta X-Forwarded-For
+  // vindo de peers fora desta allowlist e resolve `req.ip` até o primeiro hop
+  // não confiável.
+  app.set('trust proxy', trustedProxies);
+  Logger.log(
+    `Trusted proxies configurados: ${trustedProxies.join(', ')}`,
+    'Bootstrap',
+  );
+
+  configureApiRouting(app);
 
   app.use(helmet());
   app.enableCors({
@@ -60,19 +77,15 @@ async function bootstrap() {
       process.env.SWAGGER_ENABLED !== 'false');
 
   if (swaggerEnabled) {
-    const swaggerConfig = new DocumentBuilder()
-      .setTitle('Flora & Lis — API')
-      .setDescription('API da floricultura: produtos, eventos, pedidos e auth.')
-      .setVersion('1.0')
-      .addBearerAuth()
-      .build();
-    const document = SwaggerModule.createDocument(app, swaggerConfig);
-    SwaggerModule.setup('api/docs', app, document);
+    const document = buildOpenApiDocument(app);
+    SwaggerModule.setup('api/docs', app, document, {
+      jsonDocumentUrl: '/api/openapi/v1.json',
+    });
   }
 
   const port = config.get<number>('port') ?? 4000;
   await app.listen(port);
-  Logger.log(`API no ar em http://localhost:${port}/api`, 'Bootstrap');
+  Logger.log(`API no ar em http://localhost:${port}/api/v1`, 'Bootstrap');
   if (swaggerEnabled) {
     Logger.log(`Swagger em http://localhost:${port}/api/docs`, 'Bootstrap');
   }

@@ -88,15 +88,15 @@ while read -r DOMAIN; do
 
   # ── 3. server block do nginx ──────────────────────────────────────────────
   CONF="$CONF_DIR/$DOMAIN.conf"
-  if [[ ! -f "$CONF" ]]; then
-    log "escrevendo $CONF"
-    cat > "$CONF" <<NGINX
+  CANDIDATE=$(mktemp "$CONF_DIR/.${DOMAIN}.XXXXXX")
+  cat > "$CANDIDATE" <<NGINX
 # Gerado por scripts/sync-custom-domains.sh — não edite à mão.
 server {
     listen 80;
     listen [::]:80;
     server_name $DOMAIN;
 
+    include /etc/nginx/security-headers.conf;
     location /.well-known/acme-challenge/ { root /var/www/certbot; }
     location / { return 301 https://\$host\$request_uri; }
 }
@@ -112,6 +112,9 @@ server {
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 
+    include /etc/nginx/security-headers.conf;
+    add_header Strict-Transport-Security "max-age=15768000" always;
+
     client_max_body_size 8M;
 
     location / {
@@ -123,7 +126,7 @@ server {
         # para descobrir de qual floricultura é a request.
         proxy_set_header Host              \$host;
         proxy_set_header X-Real-IP         \$remote_addr;
-        proxy_set_header X-Forwarded-For   \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For   \$remote_addr;
         proxy_set_header X-Forwarded-Proto \$scheme;
         # Sobrescreve o que o cliente mandar: sem isto, um visitante poderia
         # forjar X-Forwarded-Host e ser roteado para outra loja.
@@ -132,7 +135,12 @@ server {
     }
 }
 NGINX
+  if [[ ! -f "$CONF" ]] || ! cmp -s "$CANDIDATE" "$CONF"; then
+    log "atualizando $CONF"
+    mv "$CANDIDATE" "$CONF"
     CHANGED=1
+  else
+    rm -f "$CANDIDATE"
   fi
 done <<< "$DOMAINS"
 

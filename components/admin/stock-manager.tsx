@@ -10,6 +10,7 @@ import { NativeSelect } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { formatCurrency, formatDateShort, formatDateTime } from '@/lib/utils/format'
 import type { Product } from '@/types/product'
+import { adminFetch } from '@/lib/api/admin-fetch'
 
 type MovementType = 'venda' | 'entrada' | 'ajuste' | 'perda'
 
@@ -48,7 +49,7 @@ const TYPE_VARIANT: Record<MovementType, 'rosa' | 'dourado' | 'vinho' | 'esgotad
   perda: 'esgotado',
 }
 
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
+const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
 
 /** Dias até a validade (negativo = vencido). */
 function daysUntil(iso: string): number {
@@ -114,7 +115,7 @@ export function StockManager({
               cost: cost ? Math.round(Number(cost)) : undefined,
             }
           : { action, quantity: n, note }
-      const res = await fetch(`/api/stock/${product.id}`, {
+      const res = await adminFetch(`/api/stock/${product.id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

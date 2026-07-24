@@ -58,6 +58,7 @@ export const PUT = withAdminSession(async ({ request }) => {
     deliveryFee,
     alertEmails,
     paymentGateway,
+    mercadoPagoOfflineFallbackEnabled,
     mercadoPagoAccessToken,
     pixKey,
     pixReceiverName,
@@ -81,6 +82,10 @@ export const PUT = withAdminSession(async ({ request }) => {
   }
   if (typeof alertEmails === 'string') patch.alertEmails = alertEmails
   if (paymentGateway === 'none' || paymentGateway === 'mercadopago') patch.paymentGateway = paymentGateway
+  if (typeof mercadoPagoOfflineFallbackEnabled === 'boolean') {
+    patch.mercadoPagoOfflineFallbackEnabled =
+      mercadoPagoOfflineFallbackEnabled
+  }
   if (typeof mercadoPagoAccessToken === 'string') patch.mercadoPagoAccessToken = mercadoPagoAccessToken
   if (typeof whatsappNumber === 'string') patch.whatsappNumber = whatsappNumber
   if (typeof deliveryTimeCutoffHour === 'number' && deliveryTimeCutoffHour >= 0 && deliveryTimeCutoffHour <= 23) {

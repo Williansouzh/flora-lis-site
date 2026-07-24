@@ -10,6 +10,11 @@ import {
   PasswordReset,
   PasswordResetSchema,
 } from './schemas/password-reset.schema';
+import {
+  AuthAttempt,
+  AuthAttemptSchema,
+} from './schemas/auth-attempt.schema';
+import { AuthAttemptService } from './auth-attempt.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
@@ -22,6 +27,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     MongooseModule.forFeature([
       { name: Otp.name, schema: OtpSchema },
       { name: PasswordReset.name, schema: PasswordResetSchema },
+      { name: AuthAttempt.name, schema: AuthAttemptSchema },
     ]),
     JwtModule.registerAsync({
       imports: [ConfigModule],
@@ -33,6 +39,6 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, AuthAttemptService, JwtStrategy],
 })
 export class AuthModule {}

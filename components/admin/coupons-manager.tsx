@@ -15,8 +15,9 @@ import type {
   CreateCouponInput,
   PaginatedCoupons,
 } from '@/lib/repositories/coupon.repository.api'
+import { adminFetch } from '@/lib/api/admin-fetch'
 
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
+const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
 
 const EMPTY_FORM: CreateCouponInput = {
   code: '',
@@ -50,7 +51,7 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
     setCreating(true)
     setError(null)
     try {
-      const res = await fetch('/api/admin/coupons', {
+      const res = await adminFetch('/api/admin/coupons', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -78,7 +79,7 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
   }
 
   async function toggleActive(c: Coupon) {
-    await fetch(`/api/admin/coupons/${c.id}`, {
+    await adminFetch(`/api/admin/coupons/${c.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ isActive: !c.isActive }),
@@ -88,7 +89,7 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
 
   async function remove(c: Coupon) {
     if (!confirm(`Excluir cupom "${c.code}"?`)) return
-    await fetch(`/api/admin/coupons/${c.id}`, { method: 'DELETE' })
+    await adminFetch(`/api/admin/coupons/${c.id}`, { method: 'DELETE' })
     await mutate()
   }
 

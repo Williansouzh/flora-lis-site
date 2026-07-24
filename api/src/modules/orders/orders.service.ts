@@ -8,6 +8,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Types } from 'mongoose';
@@ -28,6 +29,7 @@ import { PickupPointsService } from '../pickup-points/pickup-points.service';
 import { SettingsService } from '../settings/settings.service';
 import { DeliveryZonesService } from '../delivery-zones/delivery-zones.service';
 import { OutboxRepository } from '../outbox/outbox.repository';
+import { OperationalMetricsService } from '../observability/operational-metrics.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import {
   GiftCard,
@@ -58,6 +60,27 @@ const ORDER_STATUS_RANK: Partial<Record<OrderStatus, number>> = {
 };
 const REFUND_LEASE_MS = 60_000;
 const MAX_REFUND_BACKOFF_MS = 60 * 60_000;
+const PAYMENT_INITIALIZATION_LEASE_MS = 60_000;
+const MAX_PAYMENT_INITIALIZATION_BACKOFF_MS = 60 * 60_000;
+
+interface CheckoutPaymentConfig {
+  settings: {
+    paymentGateway?: string;
+    mercadoPagoOfflineFallbackEnabled?: boolean;
+    pixKey?: string;
+    pixReceiverName?: string;
+    pixCity?: string;
+  };
+  mercadoPagoAccessToken: string;
+}
+
+interface PixChargeResult {
+  pixCode: string;
+  gatewayPaymentId: string | null;
+  paymentRail: 'mercadopago' | 'pix_offline';
+  fallbackUsed: boolean;
+  fallbackReason?: string;
+}
 
 /**
  * Fontes permitidas para uma transição. Avanços podem pular etapas (a operação
@@ -92,6 +115,7 @@ export class OrdersService {
     private readonly audit: AuditService,
     private readonly outbox: OutboxRepository,
     private readonly config: ConfigService,
+    private readonly metrics: OperationalMetricsService,
   ) {}
 
   /**
@@ -110,7 +134,7 @@ export class OrdersService {
     }
     if (dto.idempotencyKey) {
       const existing = await this.repo.findByIdempotencyKey(dto.idempotencyKey);
-      if (existing) return existing;
+      if (existing) return this.initializePayment(existing, true);
     }
 
     // Resolve a forma de entrega ANTES de mexer no estoque (falha barata).
@@ -277,6 +301,7 @@ export class OrdersService {
               deliveryTimeWindow: dto.deliveryTimeWindow ?? null,
               paymentMethod: 'pix',
               paymentStatus: 'pending',
+              paymentInitializationStatus: 'pending',
               status: 'pendente',
               accessToken,
               // O pedido precisa existir ANTES da chamada externa. Um webhook
@@ -327,63 +352,139 @@ export class OrdersService {
       const raced = dto.idempotencyKey
         ? await this.repo.findByIdempotencyKey(dto.idempotencyKey)
         : null;
-      if (raced) return raced;
+      if (raced) return this.initializePayment(raced, true);
       throw err;
     }
 
-    /*
-     * A rede fica FORA da transação, mas agora o pedido já está durável. Se o
-     * gateway responder e o processo cair logo depois, o webhook encontra o
-     * pedido pelo accessToken; não existe mais cobrança órfã sem agregado.
-     */
-    const { pixCode, gatewayPaymentId } = await this.resolvePixCharge({
-      settings: {
-        paymentGateway: settings.paymentGateway,
-        mercadoPagoAccessToken,
-        pixKey: settings.pixKey,
-        pixReceiverName: settings.pixReceiverName,
-        pixCity: settings.pixCity,
-      },
-      amount: grandTotal,
-      accessToken,
-      customerName: dto.customerName,
-      customerEmail: dto.customerEmail ?? '',
+    return this.initializePayment(order, true, {
+      settings,
+      mercadoPagoAccessToken,
     });
-    const chargedOrder =
-      (await this.repo.updatePaymentDetails(
-        order.id,
-        pixCode,
-        gatewayPaymentId,
-      )) ?? order;
-    if (chargedOrder === order && (pixCode || gatewayPaymentId)) {
-      // Não devolve 500: o pedido/estoque já foram confirmados. O webhook
-      // ainda pode reconciliar o gateway, e o erro fica visível na operação.
-      this.logger.error(
-        `Pedido ${order.id}: não foi possível persistir os dados de pagamento.`,
-      );
-    }
-
-    return chargedOrder;
   }
 
   /**
-   * Código Pix do pedido: via Mercado Pago quando a loja configurou o gateway,
-   * senão BR Code offline com a chave DA LOJA. Sem chave configurada devolve
-   * vazio — gerar com chave de fallback faria o pagamento cair na conta errada.
+   * Toma um lease antes da rede e persiste o resultado. O ID idempotente do MP
+   * é derivado do accessToken, então browser, cron e outra instância podem
+   * retomar a mesma saga sem criar cobranças distintas.
+   */
+  private async initializePayment(
+    order: OrderDocument,
+    force: boolean,
+    paymentConfig?: CheckoutPaymentConfig,
+  ): Promise<OrderDocument> {
+    if (
+      order.paymentInitializationStatus === 'ready' ||
+      Boolean(order.pixCode || order.gatewayPaymentId)
+    ) {
+      return order;
+    }
+
+    const claimed = await this.repo.claimPaymentInitialization(
+      order.id,
+      new Date(Date.now() + PAYMENT_INITIALIZATION_LEASE_MS),
+      force,
+    );
+    if (!claimed) {
+      const current = await this.repo.findById(order.id);
+      if (
+        current &&
+        (current.paymentInitializationStatus === 'ready' ||
+          Boolean(current.pixCode || current.gatewayPaymentId))
+      ) {
+        return current;
+      }
+      throw new ServiceUnavailableException(
+        'O pagamento deste pedido já está sendo preparado. Tente novamente em instantes.',
+      );
+    }
+
+    try {
+      const config =
+        paymentConfig ?? (await this.settingsService.getCheckoutSettings());
+      const result = await this.resolvePixCharge({
+        settings: config.settings,
+        mercadoPagoAccessToken: config.mercadoPagoAccessToken,
+        amount: claimed.total,
+        accessToken: claimed.accessToken,
+        customerName: claimed.customerName,
+        customerEmail: claimed.customerEmail ?? '',
+      });
+      const completed = await this.repo.completePaymentInitialization(
+        claimed.id,
+        result,
+      );
+      if (!completed) {
+        throw new Error(
+          'A instrução de pagamento foi criada, mas não pôde ser persistida.',
+        );
+      }
+
+      if (result.fallbackUsed) {
+        this.metrics.paymentFallbackUsed();
+        this.logger.error(
+          `Pedido ${claimed.id}: contingência Pix offline ativada (${result.fallbackReason ?? 'falha no gateway'}).`,
+        );
+        await this.audit.record({
+          action: 'order.payment_fallback',
+          entity: 'order',
+          entityId: claimed.id,
+          changedFields: ['paymentRail', 'paymentFallbackUsed'],
+          summary:
+            'Mercado Pago indisponível; política da loja ativou Pix direto com confirmação manual.',
+        });
+      } else if (claimed.paymentInitializationAttempts > 1) {
+        this.metrics.paymentInitializationRecovered();
+        await this.audit.record({
+          action: 'order.payment_initialization_recovered',
+          entity: 'order',
+          entityId: claimed.id,
+          changedFields: ['paymentInitializationStatus', 'paymentRail'],
+          summary: 'Inicialização do pagamento recuperada por retry idempotente.',
+        });
+      }
+      return completed;
+    } catch (error) {
+      const message = this.safePaymentInitializationError(error);
+      const delay = Math.min(
+        30_000 *
+          2 ** Math.max(0, claimed.paymentInitializationAttempts - 1),
+        MAX_PAYMENT_INITIALIZATION_BACKOFF_MS,
+      );
+      await this.repo.failPaymentInitialization(
+        claimed.id,
+        message,
+        new Date(Date.now() + delay),
+      );
+      this.metrics.paymentInitializationFailed();
+      this.logger.error(
+        `Pedido ${claimed.id}: inicialização do pagamento falhou: ${message}`,
+      );
+      await this.audit.record({
+        action: 'order.payment_initialization_failed',
+        entity: 'order',
+        entityId: claimed.id,
+        changedFields: ['paymentInitializationStatus'],
+        summary: `Cobrança não criada; retry automático agendado. Motivo: ${message}`,
+      });
+      throw new BadGatewayException(
+        'O pedido foi reservado, mas o pagamento não pôde ser preparado. Tente finalizar novamente; a cobrança não será duplicada.',
+      );
+    }
+  }
+
+  /**
+   * Código Pix do pedido: via Mercado Pago quando configurado; caso contrário,
+   * BR Code com a chave da loja. A troca MP → Pix direto só ocorre quando a
+   * política de contingência foi habilitada explicitamente.
    */
   private async resolvePixCharge(input: {
-    settings: {
-      paymentGateway?: string;
-      mercadoPagoAccessToken?: string;
-      pixKey?: string;
-      pixReceiverName?: string;
-      pixCity?: string;
-    };
+    settings: CheckoutPaymentConfig['settings'];
+    mercadoPagoAccessToken: string;
     amount: number;
     accessToken: string;
     customerName: string;
     customerEmail: string;
-  }): Promise<{ pixCode: string; gatewayPaymentId: string | null }> {
+  }): Promise<PixChargeResult> {
     const { settings, amount, accessToken } = input;
 
     const buildOfflinePix = (): string => {
@@ -398,11 +499,20 @@ export class OrdersService {
       return brcode;
     };
 
-    const mpToken = settings.mercadoPagoAccessToken ?? '';
-    const useMp = settings.paymentGateway === 'mercadopago' && Boolean(mpToken);
-    if (!useMp) return { pixCode: buildOfflinePix(), gatewayPaymentId: null };
+    if (settings.paymentGateway !== 'mercadopago') {
+      return {
+        pixCode: buildOfflinePix(),
+        gatewayPaymentId: null,
+        paymentRail: 'pix_offline',
+        fallbackUsed: false,
+      };
+    }
 
     try {
+      const mpToken = input.mercadoPagoAccessToken;
+      if (!mpToken) {
+        throw new Error('Credencial do Mercado Pago não está configurada.');
+      }
       const tenant = currentTenant();
       const apiPublicUrl = this.config.get<string>('apiPublicUrl') ?? '';
       const mpResult = await this.mp.createPixPayment(mpToken, {
@@ -416,11 +526,53 @@ export class OrdersService {
             ? `${apiPublicUrl}/payments/webhook?tenant=${tenant.slug}`
             : undefined,
       });
-      return { pixCode: mpResult.pixCode, gatewayPaymentId: mpResult.paymentId };
-    } catch {
-      // Fallback silencioso para BR Code offline se o MP falhar.
-      return { pixCode: buildOfflinePix(), gatewayPaymentId: null };
+      if (!mpResult.pixCode || !mpResult.paymentId) {
+        throw new Error('Mercado Pago respondeu sem instrução Pix completa.');
+      }
+      return {
+        pixCode: mpResult.pixCode,
+        gatewayPaymentId: mpResult.paymentId,
+        paymentRail: 'mercadopago',
+        fallbackUsed: false,
+      };
+    } catch (error) {
+      const reason = this.safePaymentInitializationError(error);
+      if (settings.mercadoPagoOfflineFallbackEnabled) {
+        const pixCode = buildOfflinePix();
+        if (pixCode) {
+          return {
+            pixCode,
+            gatewayPaymentId: null,
+            paymentRail: 'pix_offline',
+            fallbackUsed: true,
+            fallbackReason: reason,
+          };
+        }
+      }
+      throw error;
     }
+  }
+
+  /** Cron/operador retoma inicializações falhas ou leases abandonados. */
+  async recoverPaymentInitializations(limit = 25): Promise<void> {
+    const due = await this.repo.findPaymentInitializationsDue(limit);
+    for (const order of due) {
+      try {
+        await this.initializePayment(order, false);
+      } catch (error) {
+        this.logger.warn(
+          `Recuperação de pagamento ${order.id}: ${this.safePaymentInitializationError(error)}`,
+        );
+      }
+    }
+  }
+
+  private safePaymentInitializationError(error: unknown): string {
+    const message =
+      error instanceof Error
+        ? error.message
+        : 'Erro desconhecido ao preparar pagamento.';
+    return message.replace(/Bearer\s+\S+/gi, 'Bearer [redacted]').slice(0, 500);
   }
 
   findAll(): Promise<OrderDocument[]> {

@@ -8,6 +8,7 @@ import {
   Order,
   OrderDocument,
   OrderStatus,
+  PaymentRail,
   PaymentReconciliationIssue,
   PaymentStatus,
 } from './schemas/order.schema';
@@ -180,6 +181,149 @@ export class OrdersRepository {
 
   findByIdempotencyKey(key: string): Promise<OrderDocument | null> {
     return this.model.findOne({ idempotencyKey: key }).exec();
+  }
+
+  /** Toma a saga de criação da cobrança com lease entre múltiplas instâncias. */
+  claimPaymentInitialization(
+    id: string,
+    leaseUntil: Date,
+    force = false,
+  ): Promise<OrderDocument | null> {
+    const now = new Date();
+    const due = force
+      ? []
+      : [
+          {
+            $or: [
+              { paymentInitializationNextAttemptAt: null },
+              { paymentInitializationNextAttemptAt: { $exists: false } },
+              { paymentInitializationNextAttemptAt: { $lte: now } },
+            ],
+          },
+        ];
+    return this.model
+      .findOneAndUpdate(
+        {
+          _id: id,
+          $and: [
+            {
+              $or: [
+                { paymentInitializationStatus: 'pending' },
+                { paymentInitializationStatus: 'failed' },
+                { paymentInitializationStatus: { $exists: false } },
+                {
+                  paymentInitializationStatus: 'processing',
+                  paymentInitializationLeaseUntil: { $lte: now },
+                },
+              ],
+            },
+            {
+              $or: [
+                { pixCode: '' },
+                { pixCode: null },
+                { pixCode: { $exists: false } },
+              ],
+            },
+            {
+              $or: [
+                { gatewayPaymentId: null },
+                { gatewayPaymentId: '' },
+                { gatewayPaymentId: { $exists: false } },
+              ],
+            },
+            ...due,
+          ],
+        },
+        {
+          $set: {
+            paymentInitializationStatus: 'processing',
+            paymentInitializationLeaseUntil: leaseUntil,
+            paymentInitializationNextAttemptAt: null,
+          },
+          $inc: { paymentInitializationAttempts: 1 },
+        },
+        { new: true },
+      )
+      .exec();
+  }
+
+  completePaymentInitialization(
+    id: string,
+    input: {
+      pixCode: string;
+      gatewayPaymentId: string | null;
+      paymentRail: PaymentRail;
+      fallbackUsed: boolean;
+      fallbackReason?: string;
+    },
+  ): Promise<OrderDocument | null> {
+    return this.model
+      .findOneAndUpdate(
+        { _id: id, paymentInitializationStatus: 'processing' },
+        {
+          $set: {
+            pixCode: input.pixCode,
+            gatewayPaymentId: input.gatewayPaymentId,
+            paymentRail: input.paymentRail,
+            paymentFallbackUsed: input.fallbackUsed,
+            paymentInitializationStatus: 'ready',
+            paymentInitializationLeaseUntil: null,
+            paymentInitializationNextAttemptAt: null,
+            paymentInitializationLastError: input.fallbackReason ?? '',
+            paymentReconciliationIssue: null,
+          },
+        },
+        { new: true },
+      )
+      .exec();
+  }
+
+  failPaymentInitialization(
+    id: string,
+    message: string,
+    nextAttemptAt: Date,
+  ): Promise<OrderDocument | null> {
+    return this.model
+      .findOneAndUpdate(
+        { _id: id, paymentInitializationStatus: 'processing' },
+        {
+          $set: {
+            paymentInitializationStatus: 'failed',
+            paymentInitializationLeaseUntil: null,
+            paymentInitializationNextAttemptAt: nextAttemptAt,
+            paymentInitializationLastError: message,
+            paymentReconciliationIssue: 'payment_initialization_failed',
+          },
+        },
+        { new: true },
+      )
+      .exec();
+  }
+
+  /** Inicializações interrompidas ou falhas cujo backoff venceu. */
+  findPaymentInitializationsDue(limit = 25): Promise<OrderDocument[]> {
+    const now = new Date();
+    const stalePending = new Date(now.getTime() - 30_000);
+    return this.model
+      .find({
+        $or: [
+          {
+            paymentInitializationStatus: 'pending',
+            createdAt: { $lte: stalePending },
+          },
+          {
+            paymentInitializationStatus: 'failed',
+            paymentInitializationNextAttemptAt: { $lte: now },
+          },
+          {
+            paymentInitializationStatus: 'processing',
+            paymentInitializationLeaseUntil: { $lte: now },
+          },
+        ],
+      })
+      .sort({ paymentInitializationNextAttemptAt: 1, createdAt: 1 })
+      .limit(limit)
+      .exec();
   }
 
   /**
@@ -407,21 +551,6 @@ export class OrdersRepository {
         },
         { $set: { paymentStatus, gatewayPaymentId } },
         { new: false, session },
-      )
-      .exec();
-  }
-
-  /** Persiste os dados devolvidos pelo gateway depois que o pedido já existe. */
-  updatePaymentDetails(
-    id: string,
-    pixCode: string,
-    gatewayPaymentId: string | null,
-  ): Promise<OrderDocument | null> {
-    return this.model
-      .findByIdAndUpdate(
-        id,
-        { $set: { pixCode, gatewayPaymentId } },
-        { new: true },
       )
       .exec();
   }
