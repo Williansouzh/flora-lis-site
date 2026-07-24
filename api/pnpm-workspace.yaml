@@ -1,7 +1,20 @@
-# Configurações do pnpm (a partir do pnpm 11, settings ficam aqui).
+# Configurações do pnpm (a partir do pnpm 11, settings ficam aqui em vez de no
+# campo "pnpm" do package.json).
+
+# Correções transitivas de segurança ainda não incorporadas pelos pacotes pais.
+overrides:
+  # js-yaml 5.0.0–5.2.1: parsing exponencial (DoS) em flow collections.
+  # Puxado por @nestjs/swagger. Escopado à faixa 5.x para não tocar no
+  # js-yaml 3.x (jest/istanbul) nem 4.x. Remover quando o swagger subir.
+  # GHSA-pm4m-ph32-ghv5
+  'js-yaml@5': '^5.2.2'
+
 # Decisão explícita sobre scripts de build na instalação:
 #   mongodb-memory-server → baixa o binário do mongod (necessário aos testes e2e)
 #   @scarf/scarf          → telemetria; não executamos.
 allowBuilds:
   '@scarf/scarf': false
   mongodb-memory-server: true
+
+minimumReleaseAgeExclude:
+  - js-yaml@5.2.2
