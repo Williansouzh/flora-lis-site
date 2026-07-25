@@ -9,8 +9,14 @@ interface ColorFieldProps {
   onChange: (value: string) => void
 }
 
+const HEX = /^#[0-9a-fA-F]{6}$/
+
 /** Par seletor-de-cor + campo hex, com o mesmo valor nos dois. */
 export function ColorField({ id, label, hint, value, onChange }: ColorFieldProps) {
+  // O <input type="color"> só aceita #rrggbb — alimentar o texto livre digitado
+  // (ex.: hex incompleto) faz o navegador emitir um warning. Damos um valor
+  // sempre válido ao seletor; o campo de texto continua sendo a fonte da verdade.
+  const swatch = HEX.test(value) ? value : '#000000'
   return (
     <div>
       <Label htmlFor={id}>{label}</Label>
@@ -19,7 +25,7 @@ export function ColorField({ id, label, hint, value, onChange }: ColorFieldProps
         <input
           id={id}
           type="color"
-          value={value}
+          value={swatch}
           onChange={(e) => onChange(e.target.value)}
           className="size-10 cursor-pointer rounded-md border border-border bg-background p-1"
         />

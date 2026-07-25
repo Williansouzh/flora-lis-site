@@ -21,9 +21,15 @@ function normalizeRoute(raw: unknown): string {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  // Lê como texto primeiro: beacons abortados na navegação chegam com corpo
+  // vazio/truncado, e `request.json()` num corpo vazio LANÇA (poluindo o log
+  // do servidor mesmo quando capturado). Corpo vazio = descarte silencioso.
+  const raw = await request.text().catch(() => '')
+  if (!raw.trim()) return new NextResponse(null, { status: 204 })
+
   let body: Record<string, unknown>
   try {
-    body = (await request.json()) as Record<string, unknown>
+    body = JSON.parse(raw) as Record<string, unknown>
   } catch {
     return new NextResponse(null, { status: 204 })
   }
