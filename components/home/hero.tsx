@@ -14,6 +14,9 @@ interface HeroProps {
   storeName?: string
   /** Frase curta do painel Aparência ("Floricultura artesanal · Desde 2019"). */
   eyebrow?: string
+  /** Sobrescreve o botão principal (usado pela campanha ativa). */
+  ctaLabel?: string
+  ctaHref?: string
 }
 
 const DEFAULT_TITLE = 'Flores que traduzem o que as palavras não alcançam'
@@ -40,6 +43,8 @@ export function Hero({
   style = 'padrao',
   storeName,
   eyebrow,
+  ctaLabel,
+  ctaHref,
 }: HeroProps) {
   const heading = title?.trim() || DEFAULT_TITLE
   const description = subtitle?.trim() || DEFAULT_SUBTITLE
@@ -61,7 +66,7 @@ export function Hero({
             <p className="max-w-md text-sm leading-[1.8] text-muted-foreground text-pretty">
               {description}
             </p>
-            <HeroCta variant="dark" />
+            <HeroCta variant="dark" ctaLabel={ctaLabel} ctaHref={ctaHref} />
           </div>
 
           <ScrollReveal
@@ -124,7 +129,7 @@ export function Hero({
             className="hero-in"
             style={{ '--delay': '1200ms' } as React.CSSProperties}
           >
-            <HeroCta variant="light" />
+            <HeroCta variant="light" ctaLabel={ctaLabel} ctaHref={ctaHref} />
           </div>
         </div>
       </div>
@@ -146,8 +151,18 @@ export function Hero({
  * `dark` = sobre fundo claro (botão vinho). Em ambos o preenchimento do hover
  * sobe de baixo via `.btn-fill`.
  */
-function HeroCta({ variant }: { variant: 'light' | 'dark' }) {
+function HeroCta({
+  variant,
+  ctaLabel,
+  ctaHref,
+}: {
+  variant: 'light' | 'dark'
+  ctaLabel?: string
+  ctaHref?: string
+}) {
   const light = variant === 'light'
+  const primaryHref = ctaHref?.trim() || '/produtos'
+  const primaryLabel = ctaLabel?.trim() || 'Explorar coleção'
   return (
     /*
      * No hero imersivo (`light`) o conteúdo é centralizado. No mobile os dois
@@ -166,7 +181,7 @@ function HeroCta({ variant }: { variant: 'light' | 'dark' }) {
     >
       <Magnetic>
       <Link
-        href="/produtos"
+        href={primaryHref}
         style={{ '--fill': 'var(--vinho)' } as React.CSSProperties}
         className={
           light
@@ -174,7 +189,7 @@ function HeroCta({ variant }: { variant: 'light' | 'dark' }) {
             : 'btn-fill group inline-flex items-center gap-3 bg-vinho px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-creme transition-colors duration-500 ease-editorial'
         }
       >
-        Explorar coleção
+        {primaryLabel}
         <ArrowRight
           className="size-3.5 transition-transform duration-300 ease-editorial group-hover:translate-x-1"
           strokeWidth={1.5}

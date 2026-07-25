@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { ClientSession, FilterQuery, Model } from 'mongoose';
+import { ClientSession, FilterQuery, Model, Types } from 'mongoose';
 import { SAFETY_LIST_LIMIT } from 'src/common/collection-limits';
 import { ApiEntity, toApiEntity } from 'src/common/schema.helpers';
 import {
@@ -80,6 +80,28 @@ export class ProductsRepository {
   /** Leitura pública por slug — sem `cost`. */
   findBySlug(slug: string): Promise<ProductDocument | null> {
     return this.model.findOne({ slug }).select('-cost').exec();
+  }
+
+  /**
+   * Produtos públicos por lista de IDs (coleção de campanha). Sem `cost`, só
+   * ativos, e preservando a ORDEM curada pelo lojista (o Mongo não garante).
+   */
+  async findManyByIds(ids: string[]): Promise<ProductDocument[]> {
+    if (!ids.length) return [];
+    const valid = ids.filter((id) => Types.ObjectId.isValid(id));
+    const docs = await this.model
+      .find({ _id: { $in: valid }, isActive: true })
+      .select('-cost')
+      .exec();
+    const byId = new Map<string, ProductDocument>(
+      docs.map((d) => [String(d._id), d]),
+    );
+    const ordered: ProductDocument[] = [];
+    for (const id of ids) {
+      const doc = byId.get(id);
+      if (doc) ordered.push(doc);
+    }
+    return ordered;
   }
 
   create(data: Partial<Product>): Promise<ProductDocument> {

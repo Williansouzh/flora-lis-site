@@ -242,6 +242,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista as campanhas da loja (admin). */
+        get: operations["Campaigns_findAll"];
+        put?: never;
+        /** Cria uma campanha (admin). */
+        post: operations["Campaigns_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalhe de uma campanha (admin). */
+        get: operations["Campaigns_findOne"];
+        /** Atualiza uma campanha (admin). */
+        put: operations["Campaigns_update"];
+        post?: never;
+        /** Remove uma campanha (admin). */
+        delete: operations["Campaigns_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Campanha ativa da loja (ou vazio). */
+        get: operations["Campaigns_active"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/slug/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Campanha pública por slug (só se ativa). */
+        get: operations["Campaigns_bySlug"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coupons": {
         parameters: {
             query?: never;
@@ -1449,6 +1520,29 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
+        CreateCampaignDto: {
+            /** @example #c67b6a */
+            accentColor?: string;
+            announcementText?: string;
+            collectionTitle?: string;
+            ctaHref?: string;
+            ctaLabel?: string;
+            /** @example 2026-05-11T23:59:59.000Z */
+            endsAt: string;
+            heroImage?: string;
+            heroSubtitle?: string;
+            heroTitle?: string;
+            /** @example Dia das Mães 2026 */
+            name: string;
+            /** @description IDs de produtos curados. */
+            productIds?: string[];
+            published?: boolean;
+            showCountdown?: boolean;
+            /** @description Slug da landing (derivado do nome se vazio). */
+            slug?: string;
+            /** @example 2026-05-01T00:00:00.000Z */
+            startsAt: string;
+        };
         CreateCouponDto: {
             /** @example FLORES10 */
             code: string;
@@ -1750,6 +1844,29 @@ export interface components {
             tagline?: string;
         };
         SubjectContactDto: Record<string, unknown>;
+        UpdateCampaignDto: {
+            /** @example #c67b6a */
+            accentColor?: string;
+            announcementText?: string;
+            collectionTitle?: string;
+            ctaHref?: string;
+            ctaLabel?: string;
+            /** @example 2026-05-11T23:59:59.000Z */
+            endsAt?: string;
+            heroImage?: string;
+            heroSubtitle?: string;
+            heroTitle?: string;
+            /** @example Dia das Mães 2026 */
+            name?: string;
+            /** @description IDs de produtos curados. */
+            productIds?: string[];
+            published?: boolean;
+            showCountdown?: boolean;
+            /** @description Slug da landing (derivado do nome se vazio). */
+            slug?: string;
+            /** @example 2026-05-01T00:00:00.000Z */
+            startsAt?: string;
+        };
         UpdateCouponDto: {
             expiresAt?: Record<string, unknown>;
             isActive?: boolean;
@@ -2282,6 +2399,183 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Campaigns_findAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Campaigns_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCampaignDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Campaigns_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Campaigns_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCampaignDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Campaigns_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Campaigns_active: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Campaigns_bySlug: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

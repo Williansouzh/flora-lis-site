@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   LogOut,
   MapPin,
+  Megaphone,
   Package,
   Palette,
   ScrollText,
@@ -45,6 +46,7 @@ const GROUPS = [
     title: 'Sua loja',
     links: [
       { href: '/admin/aparencia', label: 'Aparência', icon: Palette },
+      { href: '/admin/campanhas', label: 'Campanhas', icon: Megaphone },
       { href: '/admin/eventos', label: 'Eventos', icon: CalendarDays },
       { href: '/admin/cupons', label: 'Cupons', icon: Tag },
       { href: '/admin/entregas', label: 'Zonas de entrega', icon: Truck },

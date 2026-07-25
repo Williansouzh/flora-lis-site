@@ -1023,6 +1023,140 @@ describe('Flora & Lis API (e2e)', () => {
   });
 
   /*
+   * Campanhas sazonais: uma campanha publicada dentro da janela veste a vitrine
+   * (GET /campaigns/active) com os produtos curados; rascunho ou fora da janela
+   * NÃO aparece. O estado é calculado na leitura (sem cron).
+   */
+  describe('campanhas sazonais', () => {
+    const HOST = 'loja-campanha.floraelis.com.br';
+    let token: string;
+    let productId: string;
+
+    beforeAll(async () => {
+      await http
+        .post('/api/tenants/signup')
+        .send({
+          storeName: 'Loja Campanha',
+          slug: 'loja-campanha',
+          adminName: 'Dona Campanha',
+          email: 'campanha@example.com',
+          password: 'senhaForte123',
+        })
+        .expect(201);
+      const login = await http
+        .post('/api/auth/admin/login')
+        .set('x-tenant-host', HOST)
+        .send({ email: 'campanha@example.com', password: 'senhaForte123' })
+        .expect(200);
+      token = login.body.accessToken;
+
+      const product = await http
+        .post('/api/products')
+        .set('x-tenant-host', HOST)
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          name: 'Buquê da Mamãe',
+          shortDescription: 'Resumo suficientemente longo.',
+          description: 'Descrição suficientemente longa do produto.',
+          category: 'buques',
+          price: 9900,
+          images: ['/img.png'],
+          stock: 10,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+      productId = product.body.product.id;
+    });
+
+    const DAY = 24 * 60 * 60 * 1000;
+
+    it('campanha publicada e dentro da janela veste a vitrine com os produtos', async () => {
+      await http
+        .post('/api/campaigns')
+        .set('x-tenant-host', HOST)
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          name: 'Dia das Mães 2026',
+          published: true,
+          startsAt: new Date(Date.now() - DAY).toISOString(),
+          endsAt: new Date(Date.now() + DAY).toISOString(),
+          heroTitle: 'Para a mãe que floresce o mundo',
+          accentColor: '#c67b6a',
+          collectionTitle: 'Presentes para o Dia das Mães',
+          productIds: [productId],
+        })
+        .expect(201);
+
+      const active = await http
+        .get('/api/campaigns/active')
+        .set('x-tenant-host', HOST)
+        .expect(200);
+      expect(active.body.campaign).not.toBeNull();
+      expect(active.body.campaign.name).toBe('Dia das Mães 2026');
+      expect(active.body.campaign.state).toBe('active');
+      expect(active.body.campaign.isActiveNow).toBe(true);
+      expect(active.body.products).toHaveLength(1);
+      expect(active.body.products[0].id).toBe(productId);
+      // A landing pública por slug resolve enquanto ativa.
+      const slug = active.body.campaign.slug;
+      await http
+        .get(`/api/campaigns/slug/${slug}`)
+        .set('x-tenant-host', HOST)
+        .expect(200);
+    });
+
+    it('rascunho e campanha fora da janela NÃO vestem a vitrine', async () => {
+      // Rascunho dentro da janela.
+      await http
+        .post('/api/campaigns')
+        .set('x-tenant-host', HOST)
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          name: 'Rascunho',
+          published: false,
+          startsAt: new Date(Date.now() - DAY).toISOString(),
+          endsAt: new Date(Date.now() + DAY).toISOString(),
+        })
+        .expect(201);
+      // Publicada, mas só no futuro.
+      const future = await http
+        .post('/api/campaigns')
+        .set('x-tenant-host', HOST)
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          name: 'Namorados Futuro',
+          published: true,
+          startsAt: new Date(Date.now() + DAY).toISOString(),
+          endsAt: new Date(Date.now() + 2 * DAY).toISOString(),
+        })
+        .expect(201);
+      expect(future.body.campaign.state).toBe('scheduled');
+      expect(future.body.campaign.isActiveNow).toBe(false);
+
+      // A campanha ativa continua sendo a de Mães (a única no ar agora).
+      const active = await http
+        .get('/api/campaigns/active')
+        .set('x-tenant-host', HOST)
+        .expect(200);
+      expect(active.body.campaign.name).toBe('Dia das Mães 2026');
+    });
+
+    it('rejeita término anterior ao início (400)', async () => {
+      await http
+        .post('/api/campaigns')
+        .set('x-tenant-host', HOST)
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          name: 'Datas invertidas',
+          startsAt: new Date(Date.now() + DAY).toISOString(),
+          endsAt: new Date(Date.now()).toISOString(),
+        })
+        .expect(400);
+    });
+  });
+
+  /*
    * Ciclo de vida do plano: teste gratuito e régua de inadimplência. O que
    * importa aqui é o plano EFETIVO — o campo `plan` reflete só o que foi pago,
    * e todo o resto do sistema (limites, gateway, domínio próprio) consome o

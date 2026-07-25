@@ -6,8 +6,13 @@ import { CartDrawer } from '@/components/cart/cart-drawer'
 import { WhatsAppButton } from '@/components/site/whatsapp-button'
 import { CookieConsent } from '@/components/site/cookie-consent'
 import { StoreThemeStyle } from '@/components/site/store-theme-style'
+import { AnnouncementBar } from '@/components/site/announcement-bar'
 import { RouteTransition } from '@/components/layout/route-transition'
-import { settingsRepository, tenantRepository } from '@/lib/repositories'
+import {
+  campaignRepository,
+  settingsRepository,
+  tenantRepository,
+} from '@/lib/repositories'
 import { STORE_NAME } from '@/lib/constants'
 
 /** Título/OG/favicon por loja — sobrepõe o metadata estático do layout raiz. */
@@ -29,18 +34,26 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {
-  const [settings, store] = await Promise.all([
+  const [settings, store, active] = await Promise.all([
     settingsRepository.get().catch(() => null),
     tenantRepository.current().catch(() => null),
+    campaignRepository.active().catch(() => null),
   ])
 
   const storeName = store?.name ?? STORE_NAME
   const theme = settings?.theme
-  const announcement = theme?.announcementText?.trim()
+  const campaign = active?.campaign ?? null
+
+  // A campanha ativa veste a faixa e o accent; sem campanha, vale o tema.
+  const announcement =
+    campaign?.announcementText?.trim() || theme?.announcementText?.trim() || ''
+  const countdownTo =
+    campaign?.showCountdown && campaign?.endsAt ? campaign.endsAt : undefined
+  const accentOverride = campaign?.accentColor || undefined
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <StoreThemeStyle theme={theme} />
+      <StoreThemeStyle theme={theme} accentOverride={accentOverride} />
       {/* Salta a navegação: primeiro alvo do Tab, visível só quando focado. */}
       <a
         href="#conteudo"
@@ -48,11 +61,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       >
         Ir para o conteúdo
       </a>
-      {announcement && (
-        <p className="bg-vinho px-4 py-2 text-center text-sm text-primary-foreground">
-          {announcement}
-        </p>
-      )}
+      <AnnouncementBar text={announcement} countdownTo={countdownTo} />
       <SiteHeader
         storeName={storeName}
         logoUrl={theme?.logoUrl}

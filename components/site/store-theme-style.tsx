@@ -11,12 +11,30 @@ import { darken, isHexColor, lighten } from '@/lib/utils/color'
  * para manter a harmonia. Sem tema (ou com os defaults), nada é sobrescrito e
  * vale a paleta original do globals.css.
  */
-export function StoreThemeStyle({ theme }: { theme?: StoreTheme }) {
-  if (!theme) return null
+/** Emite as CSS vars do accent (dourado) a partir de uma cor hex. */
+function accentVars(accent: string): string[] {
+  return [
+    `--dourado:${accent}`,
+    `--dourado-claro:${lighten(accent, 0.6)}`,
+    `--accent:${accent}`,
+    `--ring:${accent}`,
+  ]
+}
+
+export function StoreThemeStyle({
+  theme,
+  accentOverride,
+}: {
+  theme?: StoreTheme
+  /** Cor da campanha ativa — sobrepõe o accent do tema (emitida por último). */
+  accentOverride?: string
+}) {
+  const hasOverride = isHexColor(accentOverride ?? '')
+  if (!theme && !hasOverride) return null
 
   const vars: string[] = []
 
-  if (isHexColor(theme.primaryColor)) {
+  if (theme && isHexColor(theme.primaryColor)) {
     const primary = theme.primaryColor
     vars.push(
       `--vinho:${primary}`,
@@ -28,14 +46,8 @@ export function StoreThemeStyle({ theme }: { theme?: StoreTheme }) {
     )
   }
 
-  if (isHexColor(theme.accentColor)) {
-    const accent = theme.accentColor
-    vars.push(
-      `--dourado:${accent}`,
-      `--dourado-claro:${lighten(accent, 0.6)}`,
-      `--accent:${accent}`,
-      `--ring:${accent}`,
-    )
+  if (theme && isHexColor(theme.accentColor)) {
+    vars.push(...accentVars(theme.accentColor))
   }
 
   /*
@@ -44,7 +56,7 @@ export function StoreThemeStyle({ theme }: { theme?: StoreTheme }) {
    * sobrescrever", o que fazia a loja que escolhia "Arredondado" de propósito
    * herdar silenciosamente o default da plataforma quando esse default mudava.
    */
-  if (theme.fontPreset) {
+  if (theme && theme.fontPreset) {
     const pair = FONT_PRESET_VARS[theme.fontPreset]
     if (pair) {
       vars.push(
@@ -56,12 +68,12 @@ export function StoreThemeStyle({ theme }: { theme?: StoreTheme }) {
   }
 
   // Cantos: um único token controla botões, cards e inputs.
-  if (theme.cornerStyle) {
+  if (theme && theme.cornerStyle) {
     const radius = CORNER_STYLE_RADIUS[theme.cornerStyle]
     if (radius) vars.push(`--radius:${radius}`)
   }
 
-  if (isHexColor(theme.backgroundColor)) {
+  if (theme && isHexColor(theme.backgroundColor)) {
     const bg = theme.backgroundColor
     vars.push(
       `--creme:${bg}`,
@@ -74,6 +86,11 @@ export function StoreThemeStyle({ theme }: { theme?: StoreTheme }) {
       `--primary-foreground:${bg}`,
     )
   }
+
+  // Accent da campanha por último: mesma especificidade, a última declaração
+  // no `:root{}` vence — então sobrepõe o accent do tema enquanto a campanha
+  // está no ar.
+  if (hasOverride && accentOverride) vars.push(...accentVars(accentOverride))
 
   if (vars.length === 0) return null
 

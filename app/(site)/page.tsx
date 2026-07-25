@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import {
+  campaignRepository,
   eventRepository,
   metricsRepository,
   productRepository,
@@ -9,6 +10,7 @@ import {
 import { mergeHomeSections, type HomeSectionKey } from '@/types/settings'
 import { STORE_NAME } from '@/lib/constants'
 import { Hero } from '@/components/home/hero'
+import { CampaignCollection } from '@/components/home/campaign-collection'
 import { Manifesto } from '@/components/home/manifesto'
 import { DailyPick } from '@/components/home/daily-pick'
 import { StoriesCarousel } from '@/components/home/stories-carousel'
@@ -21,18 +23,22 @@ import { Testimonials } from '@/components/home/testimonials'
 import { HomeCta } from '@/components/home/cta'
 
 export default async function HomePage() {
-  const [featured, allEvents, settings, store, stats, dailyPick] = await Promise.all([
-    productRepository.findAll({ onlyActive: true, onlyFeatured: true }).catch(() => []),
-    eventRepository.findAll(true).catch(() => []),
-    settingsRepository.get().catch(() => null),
-    tenantRepository.current().catch(() => null),
-    // Números da loja: falha aqui não pode derrubar a home — a seção some.
-    metricsRepository.getStorefrontStats().catch(() => null),
-    productRepository.dailyPick().catch(() => null),
-  ])
+  const [featured, allEvents, settings, store, stats, dailyPick, active] =
+    await Promise.all([
+      productRepository.findAll({ onlyActive: true, onlyFeatured: true }).catch(() => []),
+      eventRepository.findAll(true).catch(() => []),
+      settingsRepository.get().catch(() => null),
+      tenantRepository.current().catch(() => null),
+      // Números da loja: falha aqui não pode derrubar a home — a seção some.
+      metricsRepository.getStorefrontStats().catch(() => null),
+      productRepository.dailyPick().catch(() => null),
+      campaignRepository.active().catch(() => null),
+    ])
   const events = allEvents.slice(0, 3)
   const theme = settings?.theme
   const storeName = store?.name ?? STORE_NAME
+  const campaign = active?.campaign ?? null
+  const campaignProducts = active?.products ?? []
 
   // Ordem e visibilidade das seções vêm da configuração da loja (painel
   // "Aparência"), completadas com as seções lançadas depois do último salvamento.
@@ -40,13 +46,29 @@ export default async function HomePage() {
 
   const render: Record<HomeSectionKey, () => ReactNode> = {
     hero: () => (
-      <Hero
-        title={theme?.heroTitle}
-        subtitle={theme?.heroSubtitle}
-        image={theme?.heroImage}
-        style={theme?.heroStyle}
-        storeName={storeName}
-      />
+      <>
+        <Hero
+          title={campaign?.heroTitle || theme?.heroTitle}
+          subtitle={campaign?.heroSubtitle || theme?.heroSubtitle}
+          image={campaign?.heroImage || theme?.heroImage}
+          style={theme?.heroStyle}
+          storeName={storeName}
+          eyebrow={campaign?.name}
+          ctaLabel={campaign?.ctaLabel || undefined}
+          ctaHref={
+            campaign
+              ? campaign.ctaHref || `/campanha/${campaign.slug}`
+              : undefined
+          }
+        />
+        {campaign && (
+          <CampaignCollection
+            title={campaign.collectionTitle}
+            products={campaignProducts}
+            href={`/campanha/${campaign.slug}`}
+          />
+        )}
+      </>
     ),
     dailyPick: () => (dailyPick ? <DailyPick pick={dailyPick} /> : null),
     manifesto: () => <Manifesto author={storeName} />,
