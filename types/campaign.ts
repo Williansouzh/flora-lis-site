@@ -41,6 +41,15 @@ export interface ActiveCampaign {
   products: Product[]
 }
 
+/** Textos da campanha gerados pela IA a partir do nome/tema. */
+export interface CampaignCopy {
+  heroTitle: string
+  heroSubtitle: string
+  ctaLabel: string
+  announcementText: string
+  collectionTitle: string
+}
+
 /** Campos que o lojista envia ao criar/editar (o resto é derivado). */
 export type CampaignInput = Partial<
   Pick<

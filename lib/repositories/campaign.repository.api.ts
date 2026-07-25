@@ -1,5 +1,10 @@
 import { apiFetch, ApiError } from '@/lib/api/client'
-import type { ActiveCampaign, Campaign, CampaignInput } from '@/types/campaign'
+import type {
+  ActiveCampaign,
+  Campaign,
+  CampaignCopy,
+  CampaignInput,
+} from '@/types/campaign'
 
 /**
  * Acesso às campanhas via API NestJS. Leitura pública (`active`, `bySlug`) para
@@ -61,5 +66,14 @@ export class ApiCampaignRepository {
   async delete(id: string): Promise<boolean> {
     await apiFetch(`/campaigns/${id}`, { method: 'DELETE', auth: 'admin' })
     return true
+  }
+
+  /** Gera os textos da campanha por IA a partir do nome/tema. */
+  generateCopy(name: string): Promise<CampaignCopy> {
+    return apiFetch<CampaignCopy>('/campaigns/copy', {
+      method: 'POST',
+      body: { name },
+      auth: 'admin',
+    })
   }
 }

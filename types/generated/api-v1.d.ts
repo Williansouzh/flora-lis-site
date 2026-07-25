@@ -296,6 +296,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gera hero/faixa/coleção da campanha por IA. */
+        post: operations["Campaigns_generateCopy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/slug/{slug}": {
         parameters: {
             query?: never;
@@ -1705,6 +1722,10 @@ export interface components {
             /** @example dona@floricultura.com.br */
             email: string;
         };
+        GenerateCampaignCopyDto: {
+            /** @example Dia das Mães 2026 */
+            name: string;
+        };
         GiftCardDto: {
             /** @example João */
             from?: string;
@@ -2558,6 +2579,33 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Campaigns_generateCopy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateCampaignCopyDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {

@@ -9,17 +9,24 @@ import {
   Put,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { ADMIN_ROLES } from 'src/common/roles';
+import { currentTenant } from 'src/common/tenant-context';
+import { AiCopyService } from '../tenants/ai-copy.service';
 import { CampaignsService } from './campaigns.service';
 import { CreateCampaignDto } from './dto/create-campaign.dto';
+import { GenerateCampaignCopyDto } from './dto/generate-copy.dto';
 import { UpdateCampaignDto } from './dto/update-campaign.dto';
 
 @ApiTags('campaigns')
 @Controller('campaigns')
 export class CampaignsController {
-  constructor(private readonly service: CampaignsService) {}
+  constructor(
+    private readonly service: CampaignsService,
+    private readonly ai: AiCopyService,
+  ) {}
 
   /** Campanha que veste a vitrine agora (com produtos) — usada pela home. */
   @Get('active')
@@ -38,6 +45,20 @@ export class CampaignsController {
   }
 
   // ——— Admin ———
+
+  /** Gera textos da campanha por IA a partir do nome/tema. */
+  @Post('copy')
+  @Roles(...ADMIN_ROLES)
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Gera hero/faixa/coleção da campanha por IA.' })
+  async generateCopy(@Body() dto: GenerateCampaignCopyDto) {
+    return this.ai.generateCampaignCopy({
+      storeName: currentTenant()?.name ?? 'a loja',
+      campaignName: dto.name,
+    });
+  }
 
   @Get()
   @Roles(...ADMIN_ROLES)

@@ -2291,6 +2291,56 @@
         ]
       }
     },
+    "/api/v1/campaigns/copy": {
+      "post": {
+        "operationId": "Campaigns_generateCopy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateCampaignCopyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Gera hero/faixa/coleção da campanha por IA.",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
     "/api/v1/campaigns": {
       "get": {
         "operationId": "Campaigns_findAll",
@@ -5864,6 +5914,18 @@
         "required": [
           "name",
           "phone"
+        ]
+      },
+      "GenerateCampaignCopyDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Dia das Mães 2026"
+          }
+        },
+        "required": [
+          "name"
         ]
       },
       "CreateCampaignDto": {

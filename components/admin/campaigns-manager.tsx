@@ -9,6 +9,7 @@ import {
   Search,
   Sparkles,
   Trash2,
+  Wand2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { adminFetch } from '@/lib/api/admin-fetch'
@@ -119,9 +120,11 @@ function formFromCampaign(c: Campaign): FormState {
 export function CampaignsManager({
   initial,
   products,
+  aiCopyEnabled = false,
 }: {
   initial: Campaign[]
   products: Product[]
+  aiCopyEnabled?: boolean
 }) {
   const [campaigns, setCampaigns] = useState<Campaign[]>(initial)
   const [editing, setEditing] = useState<Campaign | 'new' | null>(null)
@@ -147,6 +150,7 @@ export function CampaignsManager({
       <CampaignForm
         campaign={editing === 'new' ? null : editing}
         products={products}
+        aiCopyEnabled={aiCopyEnabled}
         onCancel={() => setEditing(null)}
         onSaved={(saved) => {
           upsert(saved)
@@ -224,11 +228,13 @@ export function CampaignsManager({
 function CampaignForm({
   campaign,
   products,
+  aiCopyEnabled,
   onCancel,
   onSaved,
 }: {
   campaign: Campaign | null
   products: Product[]
+  aiCopyEnabled: boolean
   onCancel: () => void
   onSaved: (c: Campaign) => void
 }) {
@@ -236,10 +242,40 @@ function CampaignForm({
     campaign ? formFromCampaign(campaign) : emptyForm(),
   )
   const [saving, setSaving] = useState(false)
+  const [generating, setGenerating] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   function patch(p: Partial<FormState>) {
     setForm((f) => ({ ...f, ...p }))
+  }
+
+  async function generateCopy() {
+    if (form.name.trim().length < 2) {
+      setError('Dê um nome à campanha antes de gerar os textos.')
+      return
+    }
+    setGenerating(true)
+    setError(null)
+    try {
+      const res = await adminFetch('/api/admin/campaigns/copy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: form.name.trim() }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error ?? 'Não foi possível gerar os textos.')
+      patch({
+        heroTitle: data.heroTitle ?? form.heroTitle,
+        heroSubtitle: data.heroSubtitle ?? form.heroSubtitle,
+        ctaLabel: data.ctaLabel ?? form.ctaLabel,
+        announcementText: data.announcementText ?? form.announcementText,
+        collectionTitle: data.collectionTitle ?? form.collectionTitle,
+      })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erro inesperado.')
+    } finally {
+      setGenerating(false)
+    }
   }
 
   function applyTemplate(t: CampaignTemplate) {
@@ -338,6 +374,22 @@ function CampaignForm({
             ))}
           </div>
         </section>
+      )}
+
+      {aiCopyEnabled && (
+        <button
+          type="button"
+          onClick={generateCopy}
+          disabled={generating}
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-dourado/50 bg-dourado/5 px-4 py-2.5 text-sm font-medium text-bordo transition-colors hover:bg-dourado/10 disabled:opacity-60"
+        >
+          {generating ? (
+            <LoaderCircle className="size-4 animate-spin" />
+          ) : (
+            <Wand2 className="size-4 text-dourado" />
+          )}
+          Gerar hero, faixa e coleção com IA a partir do nome da campanha
+        </button>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">

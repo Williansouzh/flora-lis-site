@@ -1154,6 +1154,16 @@ describe('Flora & Lis API (e2e)', () => {
         })
         .expect(400);
     });
+
+    it('geração de textos da campanha por IA fica desligada sem credencial (503)', async () => {
+      // O ambiente de teste não define ANTHROPIC_API_KEY.
+      await http
+        .post('/api/campaigns/copy')
+        .set('x-tenant-host', HOST)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ name: 'Dia das Mães 2026' })
+        .expect(503);
+    });
   });
 
   /*

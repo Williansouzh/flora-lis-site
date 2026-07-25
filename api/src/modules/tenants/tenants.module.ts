@@ -32,6 +32,6 @@ import { AiCopyService } from './ai-copy.service';
     TenantPurgeService,
     AiCopyService,
   ],
-  exports: [TenantsService, CustomDomainService],
+  exports: [TenantsService, CustomDomainService, AiCopyService],
 })
 export class TenantsModule {}
