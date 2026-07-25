@@ -10,6 +10,8 @@ export interface PlanLimits {
   allowPaymentGateway: boolean;
   /** Pode apontar domínio próprio para a loja. */
   allowCustomDomain: boolean;
+  /** Teto de armazenamento de imagens, em bytes. */
+  maxStorageBytes: number;
 }
 
 export const PLAN_LIMITS: Record<TenantPlan, PlanLimits> = {
@@ -18,12 +20,14 @@ export const PLAN_LIMITS: Record<TenantPlan, PlanLimits> = {
     maxImagesPerProduct: 3,
     allowPaymentGateway: false,
     allowCustomDomain: false,
+    maxStorageBytes: 250 * 1024 * 1024, // 250 MB
   },
   pro: {
     maxProducts: null,
     maxImagesPerProduct: 8,
     allowPaymentGateway: true,
     allowCustomDomain: true,
+    maxStorageBytes: 5 * 1024 * 1024 * 1024, // 5 GB
   },
 };
 

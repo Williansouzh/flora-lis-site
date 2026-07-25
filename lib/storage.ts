@@ -37,14 +37,21 @@ if (s3Bucket) {
  * A quota check and write for a tenant are serialized inside this process.
  * Object prefixes/directories keep tenants isolated and make usage auditable.
  */
-export async function saveImage(buffer: Buffer, tenantId: string): Promise<string> {
+export async function saveImage(
+  buffer: Buffer,
+  tenantId: string,
+  /** Teto de armazenamento da loja (do plano). Default = quota global. */
+  quotaBytes: number = UPLOAD_QUOTA_BYTES,
+): Promise<string> {
   assertProductionUploadStorage()
   const tenant = tenantUploadSegment(tenantId)
+  // Nunca deixa o plano relaxar abaixo de um piso operacional mínimo.
+  const quota = Math.max(quotaBytes || 0, UPLOAD_QUOTA_BYTES)
   return withTenantLock(tenant, async () => {
     const usedBytes = s3 && s3Bucket
-      ? await s3Usage(`uploads/${tenant}/`)
+      ? await s3Usage(`uploads/${tenant}/`, quota)
       : await localUsage(path.join(UPLOADS_DIR, tenant))
-    if (usedBytes + buffer.length > UPLOAD_QUOTA_BYTES) {
+    if (usedBytes + buffer.length > quota) {
       throw new UploadQuotaExceededError()
     }
 
@@ -165,7 +172,10 @@ async function localUsage(directory: string): Promise<number> {
   return sizes.reduce((total, size) => total + size, 0)
 }
 
-async function s3Usage(prefix: string): Promise<number> {
+async function s3Usage(
+  prefix: string,
+  cap: number = UPLOAD_QUOTA_BYTES,
+): Promise<number> {
   if (!s3 || !s3Bucket) return 0
   let continuationToken: string | undefined
   let total = 0
@@ -181,7 +191,8 @@ async function s3Usage(prefix: string): Promise<number> {
       (sum, object) => sum + (object.Size ?? 0),
       0,
     )
-    if (total >= UPLOAD_QUOTA_BYTES) return total
+    // Uma vez acima do teto da loja, já dá para rejeitar — não precisa somar o resto.
+    if (total >= cap) return total
     continuationToken = page.IsTruncated
       ? page.NextContinuationToken
       : undefined

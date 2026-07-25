@@ -21,6 +21,7 @@ export interface PlanLimits {
   maxImagesPerProduct: number
   allowPaymentGateway: boolean
   allowCustomDomain: boolean
+  maxStorageBytes: number
 }
 
 /** Visão do próprio tenant no painel admin. */

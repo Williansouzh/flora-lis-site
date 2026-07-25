@@ -3,6 +3,7 @@ import { withAdminSession } from '@/lib/api/route-helpers'
 import { normalizeImageUpload, InvalidImageUploadError } from '@/lib/image-upload'
 import { MAX_UPLOAD_BYTES } from '@/lib/upload-config'
 import { saveImage, UploadQuotaExceededError } from '@/lib/storage'
+import { tenantRepository } from '@/lib/repositories'
 
 /**
  * Upload de imagem de produto (somente admin). Recebe o arquivo via multipart,
@@ -42,10 +43,16 @@ export const POST = withAdminSession(async ({ request, session }) => {
     )
   }
 
+  // Teto de armazenamento vem do plano da loja (funil de upgrade).
+  const quotaBytes = await tenantRepository
+    .me()
+    .then((t) => t.limits.maxStorageBytes)
+    .catch(() => undefined)
+
   try {
     const source = Buffer.from(await file.arrayBuffer())
     const normalized = await normalizeImageUpload(source)
-    const url = await saveImage(normalized.buffer, session.tenantId)
+    const url = await saveImage(normalized.buffer, session.tenantId, quotaBytes)
     return NextResponse.json(
       {
         url,
