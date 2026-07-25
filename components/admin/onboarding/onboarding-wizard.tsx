@@ -7,6 +7,7 @@ import {
   Check,
   LoaderCircle,
   Sparkles,
+  Wand2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { adminFetch } from '@/lib/api/admin-fetch'
@@ -87,6 +88,8 @@ interface OnboardingWizardProps {
   storeName: string
   /** Perfil já salvo (reexecução) — normalmente vazio no 1º acesso. */
   initialProfile?: StoreProfile
+  /** A plataforma pode gerar os textos do banner por IA. */
+  aiCopyEnabled?: boolean
 }
 
 /**
@@ -95,10 +98,15 @@ interface OnboardingWizardProps {
  * grava tema + seções + contato e marca `onboardingCompleted`, de modo que
  * cada loja nasça com uma cara própria em vez do default único.
  */
-export function OnboardingWizard({ storeName, initialProfile }: OnboardingWizardProps) {
+export function OnboardingWizard({
+  storeName,
+  initialProfile,
+  aiCopyEnabled,
+}: OnboardingWizardProps) {
   const [step, setStep] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [generatingCopy, setGeneratingCopy] = useState(false)
 
   // Descoberta.
   const [personality, setPersonality] = useState<StorePersonality | null>(
@@ -145,6 +153,36 @@ export function OnboardingWizard({ storeName, initialProfile }: OnboardingWizard
 
   function patchTheme(patch: Partial<StoreTheme>) {
     setTheme((t) => ({ ...t, ...patch }))
+  }
+
+  async function generateCopy() {
+    setGeneratingCopy(true)
+    setError(null)
+    try {
+      const res = await adminFetch('/api/admin/onboarding/copy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          personality: personality ?? undefined,
+          occasions: [...occasions],
+          goal: goal ?? undefined,
+          region: region.trim(),
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(data.error ?? 'Não foi possível gerar os textos.')
+      }
+      patchTheme({
+        heroTitle: data.heroTitle ?? theme.heroTitle,
+        heroSubtitle: data.heroSubtitle ?? theme.heroSubtitle,
+        tagline: data.tagline ?? theme.tagline,
+      })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erro inesperado.')
+    } finally {
+      setGeneratingCopy(false)
+    }
   }
 
   const canAdvance = step !== 0 || personality !== null
@@ -384,6 +422,21 @@ export function OnboardingWizard({ storeName, initialProfile }: OnboardingWizard
                 value={theme.logoUrl ?? ''}
                 onChange={(url) => patchTheme({ logoUrl: url })}
               />
+              {aiCopyEnabled && (
+                <button
+                  type="button"
+                  onClick={generateCopy}
+                  disabled={generatingCopy}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-dourado/50 bg-dourado/5 px-4 py-2 text-sm font-medium text-bordo transition-colors hover:bg-dourado/10 disabled:opacity-60"
+                >
+                  {generatingCopy ? (
+                    <LoaderCircle className="size-4 animate-spin" />
+                  ) : (
+                    <Wand2 className="size-4 text-dourado" />
+                  )}
+                  Gerar textos com IA a partir do meu perfil
+                </button>
+              )}
               <div>
                 <Label htmlFor="ob-tagline">Frase da marca</Label>
                 <Input

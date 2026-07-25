@@ -1,6 +1,13 @@
 import { apiFetch } from '@/lib/api/client'
 import type { StoreProfile } from '@/types/settings'
 
+/** Textos do banner gerados pela IA no onboarding. */
+export interface StoreCopy {
+  heroTitle: string
+  heroSubtitle: string
+  tagline: string
+}
+
 /** Dados públicos da loja atual (resolvida pelo host da request). */
 export interface StoreInfo {
   name: string
@@ -37,6 +44,8 @@ export interface TenantMe {
   onboardingCompleted: boolean
   /** Respostas da descoberta do onboarding (para prefill/reexecução). */
   profile: StoreProfile
+  /** A plataforma tem credencial de IA para gerar textos da vitrine. */
+  aiCopyEnabled: boolean
   limits: PlanLimits
   /** Consumo atual do plano (para a barra de uso no dashboard). */
   usage: { products: number }
@@ -146,6 +155,15 @@ export class ApiTenantRepository {
     return apiFetch<TenantMe>('/tenants/me', {
       method: 'PATCH',
       body: patch,
+      auth: 'admin',
+    })
+  }
+
+  /** Gera título/subtítulo/tagline da vitrine por IA a partir do perfil. */
+  generateOnboardingCopy(profile: StoreProfile): Promise<StoreCopy> {
+    return apiFetch<StoreCopy>('/tenants/me/onboarding/copy', {
+      method: 'POST',
+      body: profile,
       auth: 'admin',
     })
   }

@@ -975,6 +975,23 @@ describe('Flora & Lis API (e2e)', () => {
         .expect(400);
     });
 
+    it('geração de textos por IA fica desligada sem credencial (503)', async () => {
+      // O ambiente de teste não define ANTHROPIC_API_KEY.
+      const me = await http
+        .get('/api/tenants/me')
+        .set('x-tenant-host', HOST)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(me.body.aiCopyEnabled).toBe(false);
+
+      await http
+        .post('/api/tenants/me/onboarding/copy')
+        .set('x-tenant-host', HOST)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ personality: 'natural' })
+        .expect(503);
+    });
+
     it('a personalidade escolhida no cadastro semeia o perfil (onboarding segue pendente)', async () => {
       const SEEDED_HOST = 'flor-semeada.floraelis.com.br';
       await http

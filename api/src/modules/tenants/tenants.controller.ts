@@ -28,9 +28,11 @@ import { SignupTenantDto } from './dto/signup-tenant.dto';
 import {
   RequestDomainDto,
   ResetUserPasswordDto,
+  StoreProfileDto,
   UpdateMyTenantDto,
   UpdateTenantDto,
 } from './dto/update-tenant.dto';
+import { AiCopyService } from './ai-copy.service';
 import { PLAN_LABELS } from './plans';
 import { TRIAL_DAYS, type TenantDocument } from './schemas/tenant.schema';
 import { TenantsService } from './tenants.service';
@@ -47,6 +49,7 @@ export class TenantsController {
     private readonly domains: CustomDomainService,
     private readonly purge: TenantPurgeService,
     private readonly audit: AuditService,
+    private readonly ai: AiCopyService,
   ) {}
 
   /** Cria uma nova loja + admin master. Endpoint público da plataforma. */
@@ -128,7 +131,28 @@ export class TenantsController {
       // Consumo atual — o painel mostra "18 de 25 produtos" e sugere upgrade
       // ANTES de o lojista esbarrar no limite.
       usage: { products: await this.products.countAll() },
+      // O wizard só mostra o botão "gerar com IA" quando a plataforma tem a
+      // credencial configurada.
+      aiCopyEnabled: this.ai.enabled,
     };
+  }
+
+  /** Gera textos do banner por IA a partir do perfil (usado no onboarding). */
+  @Post('me/onboarding/copy')
+  @Roles('master')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Gera título/subtítulo/tagline da vitrine por IA.' })
+  async generateOnboardingCopy(@Body() dto: StoreProfileDto) {
+    const tenant = await this.requireCurrentTenant();
+    return this.ai.generateStoreCopy({
+      storeName: tenant.name,
+      personality: dto.personality ?? null,
+      occasions: dto.occasions ?? [],
+      goal: dto.goal ?? null,
+      region: dto.region ?? '',
+    });
   }
 
   /** Atualização da própria loja pelo admin (nome, domínio, onboarding). */

@@ -18,5 +18,11 @@ export default async function OnboardingPage() {
   const tenant = await tenantRepository.me()
   if (tenant.onboardingCompleted) redirect('/admin/dashboard')
 
-  return <OnboardingWizard storeName={tenant.name} initialProfile={tenant.profile} />
+  return (
+    <OnboardingWizard
+      storeName={tenant.name}
+      initialProfile={tenant.profile}
+      aiCopyEnabled={tenant.aiCopyEnabled}
+    />
+  )
 }

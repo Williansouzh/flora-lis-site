@@ -8,6 +8,7 @@ import { TenantsController } from './tenants.controller';
 import { TenantsService } from './tenants.service';
 import { CustomDomainService } from './custom-domain.service';
 import { TenantPurgeService } from './tenant-purge.service';
+import { AiCopyService } from './ai-copy.service';
 
 /**
  * Global: o TenantsService é usado pelo middleware de resolução (toda request)
@@ -29,6 +30,7 @@ import { TenantPurgeService } from './tenant-purge.service';
     TenantBootstrapService,
     CustomDomainService,
     TenantPurgeService,
+    AiCopyService,
   ],
   exports: [TenantsService, CustomDomainService],
 })
