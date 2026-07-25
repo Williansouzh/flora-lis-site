@@ -260,6 +260,45 @@ export class MailService {
     `);
   }
 
+  /** Boas-vindas logo após criar a loja. */
+  async sendWelcome(
+    to: string,
+    p: { name: string; storeName: string; setupUrl: string },
+  ): Promise<void> {
+    await this.send(to, `Bem-vinda à sua nova loja, ${p.storeName}! 🌸`, `
+      ${billingShell(`
+        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${p.name}</h1>
+        <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">
+          <strong>${p.storeName}</strong> já está no ar! Agora é deixar a loja
+          com a sua cara: escolha um visual, conte pra gente o que você vende e
+          cadastre seus primeiros produtos.
+        </p>
+        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
+          Preparamos um passo a passo rápido no seu painel — leva poucos minutos.
+        </p>
+        ${billingButton(p.setupUrl, 'Configurar minha loja')}
+      `)}
+    `);
+  }
+
+  /** Lembrete para quem criou a loja mas não concluiu a configuração. */
+  async sendOnboardingNudge(
+    to: string,
+    p: { name: string; storeName: string; setupUrl: string },
+  ): Promise<void> {
+    await this.send(to, `Falta pouco para ${p.storeName} vender online`, `
+      ${billingShell(`
+        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${p.name}</h1>
+        <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">
+          Notamos que <strong>${p.storeName}</strong> ainda não concluiu a
+          configuração inicial. Em poucos minutos você define o visual e cadastra
+          seus produtos — e a loja fica pronta para receber pedidos.
+        </p>
+        ${billingButton(p.setupUrl, 'Concluir a configuração')}
+      `)}
+    `);
+  }
+
   private async send(
     to: string,
     subject: string,

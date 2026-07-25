@@ -181,6 +181,7 @@ export class TenantsService {
         | 'planActivatedAt'
         | 'mpPreapprovalId'
         | 'onboardingCompleted'
+        | 'onboardingNudgedAt'
         | 'profile'
         | 'trialEndsAt'
         | 'pastDueSince'
@@ -246,6 +247,26 @@ export class TenantsService {
     return this.model
       .find({ plan: { $ne: 'pro' }, trialEndsAt: { $gt: new Date() } })
       .exec();
+  }
+
+  /**
+   * Lojas que criaram a conta há mais de `days` dias, não concluíram o
+   * onboarding e ainda não receberam o lembrete. Alvo do nudge de configuração.
+   */
+  listNeedingOnboardingNudge(days: number): Promise<TenantDocument[]> {
+    const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+    return this.model
+      .find({
+        status: 'active',
+        onboardingCompleted: false,
+        onboardingNudgedAt: null,
+        createdAt: { $lte: cutoff },
+      })
+      .exec();
+  }
+
+  async markOnboardingNudged(id: string): Promise<void> {
+    await this.update(id, { onboardingNudgedAt: new Date() });
   }
 
   limitsFor(plan: string): PlanLimits {

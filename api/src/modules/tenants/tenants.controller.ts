@@ -32,6 +32,8 @@ import {
   UpdateMyTenantDto,
   UpdateTenantDto,
 } from './dto/update-tenant.dto';
+import { ConfigService } from '@nestjs/config';
+import { MailService } from '../mail/mail.service';
 import { AiCopyService } from './ai-copy.service';
 import { PlanReconciliationService } from './plan-reconciliation.service';
 import { PLAN_LABELS } from './plans';
@@ -52,6 +54,8 @@ export class TenantsController {
     private readonly audit: AuditService,
     private readonly ai: AiCopyService,
     private readonly reconciliation: PlanReconciliationService,
+    private readonly mail: MailService,
+    private readonly config: ConfigService,
   ) {}
 
   /** Cria uma nova loja + admin master. Endpoint público da plataforma. */
@@ -88,6 +92,15 @@ export class TenantsController {
      * `effectivePlan`, então nada no billing precisa saber deste caso.
      */
     await this.tenants.startTrial(tenant.id as string, TRIAL_DAYS);
+
+    // Boas-vindas com o caminho para o wizard de configuração (não bloqueia o
+    // cadastro se o SMTP não estiver configurado ou falhar).
+    const platformDomain = this.config.get<string>('platformDomain') ?? 'floraelis.com.br';
+    await this.mail.sendWelcome(dto.email.toLowerCase().trim(), {
+      name: dto.adminName,
+      storeName: dto.storeName,
+      setupUrl: `https://${tenant.slug}.${platformDomain}/admin/comecar`,
+    });
 
     // Personalidade escolhida na landing semeia o perfil, para o wizard de
     // onboarding já abrir com o preset sugerido (o onboarding continua pendente).

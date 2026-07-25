@@ -122,6 +122,10 @@ export class Tenant {
   @Prop({ default: false })
   onboardingCompleted: boolean;
 
+  /** Quando enviamos o lembrete de onboarding (null = ainda não enviado). */
+  @Prop({ type: Date, default: null })
+  onboardingNudgedAt: Date | null;
+
   /** Respostas da descoberta do onboarding (personalidade, ocasiões, meta). */
   @Prop({ type: StoreProfileSchema, default: () => ({}) })
   profile: StoreProfile;

@@ -20,6 +20,9 @@ const NOTICE_DAYS = [0, 3, 6];
 /** Quantos dias antes do fim do teste gratuito sai o aviso. */
 const TRIAL_WARN_DAYS = [3, 1];
 
+/** Dias após a criação para lembrar quem não concluiu o onboarding. */
+const ONBOARDING_NUDGE_DAYS = 2;
+
 /**
  * Régua de cobrança (dunning) e ciclo de vida do teste gratuito.
  *
@@ -35,6 +38,7 @@ const TRIAL_WARN_DAYS = [3, 1];
 export class BillingDunningService {
   private readonly logger = new Logger(BillingDunningService.name);
   private readonly frontendUrl: string;
+  private readonly platformDomain: string;
 
   constructor(
     private readonly tenants: TenantsService,
@@ -45,12 +49,38 @@ export class BillingDunningService {
     config: ConfigService,
   ) {
     this.frontendUrl = config.get<string>('frontendUrl') ?? '';
+    this.platformDomain = config.get<string>('platformDomain') ?? 'floraelis.com.br';
   }
 
   @Cron(CronExpression.EVERY_DAY_AT_9AM)
   async run(): Promise<void> {
     await this.processPastDue();
     await this.processTrials();
+    await this.processOnboardingNudges();
+  }
+
+  /** Um lembrete, uma vez, para quem criou a loja e não terminou o setup. */
+  private async processOnboardingNudges(): Promise<void> {
+    const tenants = await this.tenants.listNeedingOnboardingNudge(
+      ONBOARDING_NUDGE_DAYS,
+    );
+    for (const tenant of tenants) {
+      try {
+        await this.notifyAdmins(tenant, (email, name) =>
+          this.mail.sendOnboardingNudge(email, {
+            name,
+            storeName: tenant.name,
+            setupUrl: this.setupUrl(tenant),
+          }),
+        );
+        await this.tenants.markOnboardingNudged(tenant.id as string);
+      } catch (err) {
+        this.logger.error(
+          `Falha ao enviar lembrete de onboarding da loja "${tenant.slug}"`,
+          err as Error,
+        );
+      }
+    }
   }
 
   /** Avisos e rebaixamento das lojas com cobrança falhando. */
@@ -154,5 +184,13 @@ export class BillingDunningService {
       ? `https://${tenant.customDomain}`
       : this.frontendUrl;
     return `${base}/admin/plano`;
+  }
+
+  /** Link para o wizard de configuração no subdomínio da loja. */
+  private setupUrl(tenant: TenantDocument): string {
+    const base = tenant.customDomain
+      ? `https://${tenant.customDomain}`
+      : `https://${tenant.slug}.${this.platformDomain}`;
+    return `${base}/admin/comecar`;
   }
 }

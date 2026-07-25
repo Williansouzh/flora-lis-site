@@ -1346,6 +1346,34 @@ describe('Flora & Lis API (e2e)', () => {
       expect(res.body.events[0].type).toBe('subscription_activated');
       expect(res.body.events[0].amountCents).toBe(9900);
     });
+
+    it('nudge de onboarding seleciona quem passou 2 dias sem concluir e não repete', async () => {
+      const tenantModel = app.get<Model<any>>(getModelToken('Tenant'));
+      const { TenantsService } = await import(
+        '../src/modules/tenants/tenants.service'
+      );
+      const tenants = app.get(TenantsService);
+
+      const t = await tenantModel.create({
+        name: 'Loja Nudge',
+        slug: 'loja-nudge',
+        status: 'active',
+        onboardingCompleted: false,
+      });
+      // createdAt é imutável sob timestamps — força pelo driver bruto.
+      await tenantModel.collection.updateOne(
+        { _id: t._id },
+        { $set: { createdAt: new Date(Date.now() - 3 * DAY) } },
+      );
+
+      const has = (list: any[]) =>
+        list.some((x) => String(x._id) === String(t._id));
+
+      expect(has(await tenants.listNeedingOnboardingNudge(2))).toBe(true);
+      await tenants.markOnboardingNudged(String(t._id));
+      // Já lembrada: não entra de novo (um lembrete, uma vez).
+      expect(has(await tenants.listNeedingOnboardingNudge(2))).toBe(false);
+    });
   });
 
   /*
