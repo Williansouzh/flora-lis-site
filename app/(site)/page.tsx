@@ -71,7 +71,7 @@ export default async function HomePage() {
       </>
     ),
     dailyPick: () => (dailyPick ? <DailyPick pick={dailyPick} /> : null),
-    manifesto: () => <Manifesto author={storeName} />,
+    manifesto: () => <Manifesto quote={theme?.manifestoText} author={storeName} />,
     collections: () => <Collections />,
     stats: () => (stats ? <Stats stats={stats} storeName={storeName} /> : null),
     featured: () => <FeaturedProducts products={featured.slice(0, 4)} />,
@@ -79,7 +79,13 @@ export default async function HomePage() {
     stories: () => <StoriesCarousel storeName={storeName} />,
     events: () => <EventsTeaser events={events} />,
     testimonials: () => <Testimonials />,
-    cta: () => <HomeCta storeName={storeName} />,
+    cta: () => (
+      <HomeCta
+        storeName={storeName}
+        title={theme?.ctaTitle}
+        subtitle={theme?.ctaSubtitle}
+      />
+    ),
   }
 
   return (

@@ -6286,6 +6286,18 @@
           },
           "footerAddress": {
             "type": "string"
+          },
+          "announcementBg": {
+            "type": "string"
+          },
+          "manifestoText": {
+            "type": "string"
+          },
+          "ctaTitle": {
+            "type": "string"
+          },
+          "ctaSubtitle": {
+            "type": "string"
           }
         }
       },

@@ -99,6 +99,14 @@ export interface StoreTheme {
   faviconUrl: string
   footerHours: string
   footerAddress: string
+  /** Cor de fundo da faixa de anúncio (hex). Vazio = usa a cor principal. */
+  announcementBg: string
+  /** Frase da seção "manifesto" da home. Vazio = texto padrão do template. */
+  manifestoText: string
+  /** Título da chamada final (CTA) da home. Vazio = padrão. */
+  ctaTitle: string
+  /** Subtítulo da chamada final (CTA) da home. Vazio = padrão. */
+  ctaSubtitle: string
 }
 
 /**

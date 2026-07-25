@@ -127,6 +127,30 @@ export class StoreThemeDto {
   @IsString()
   @MaxLength(200)
   footerAddress?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(7)
+  announcementBg?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(280)
+  manifestoText?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  ctaTitle?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  ctaSubtitle?: string;
 }
 
 export class HomeSectionDto {

@@ -1821,11 +1821,14 @@ export interface components {
         StoreThemeDto: {
             /** @example #c9974d */
             accentColor?: string;
+            announcementBg?: string;
             announcementText?: string;
             /** @example #fbf6f2 */
             backgroundColor?: string;
             /** @enum {string} */
             cornerStyle?: "romantico" | "suave" | "reto";
+            ctaSubtitle?: string;
+            ctaTitle?: string;
             facebookUrl?: string;
             faviconUrl?: string;
             /** @enum {string} */
@@ -1839,6 +1842,7 @@ export interface components {
             heroTitle?: string;
             instagramUrl?: string;
             logoUrl?: string;
+            manifestoText?: string;
             /** @example #7a2e3d */
             primaryColor?: string;
             tagline?: string;

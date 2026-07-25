@@ -26,6 +26,10 @@ const THEME_KEYS: (keyof StoreTheme)[] = [
   'faviconUrl',
   'footerHours',
   'footerAddress',
+  'announcementBg',
+  'manifestoText',
+  'ctaTitle',
+  'ctaSubtitle',
 ]
 
 /** Mantém apenas campos string conhecidos — a validação profunda (incluindo

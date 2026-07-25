@@ -25,6 +25,10 @@ const DEFAULT_THEME: StoreTheme = {
   faviconUrl: '',
   footerHours: '',
   footerAddress: '',
+  announcementBg: '',
+  manifestoText: '',
+  ctaTitle: '',
+  ctaSubtitle: '',
 }
 
 /**

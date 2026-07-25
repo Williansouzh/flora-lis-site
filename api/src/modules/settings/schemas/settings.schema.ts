@@ -90,6 +90,22 @@ export class StoreTheme {
   /** Endereço físico exibido no rodapé. */
   @Prop({ default: '' })
   footerAddress: string;
+
+  /** Cor de fundo da faixa de anúncio (hex). Vazio = usa a cor principal. */
+  @Prop({ default: '' })
+  announcementBg: string;
+
+  /** Frase da seção "manifesto" da home. Vazio = texto padrão do template. */
+  @Prop({ default: '' })
+  manifestoText: string;
+
+  /** Título da chamada final (CTA) da home. */
+  @Prop({ default: '' })
+  ctaTitle: string;
+
+  /** Subtítulo da chamada final (CTA) da home. */
+  @Prop({ default: '' })
+  ctaSubtitle: string;
 }
 const StoreThemeSchema = SchemaFactory.createForClass(StoreTheme);
 

@@ -129,6 +129,13 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
               maxLength={160}
             />
           </div>
+          <ColorField
+            id="announcement-bg"
+            label="Cor da barra de anúncio"
+            hint="Fundo da faixa. Vazio = cor principal da loja."
+            value={theme.announcementBg || '#5c1a2a'}
+            onChange={(v) => patchTheme({ announcementBg: v })}
+          />
         </section>
 
         {/* ─── Banner principal ─── */}
@@ -164,6 +171,46 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
             value={theme.heroImage}
             onChange={(url) => patchTheme({ heroImage: url })}
           />
+        </section>
+
+        {/* ─── Textos das seções ─── */}
+        <section className="rounded-xl border border-border bg-background p-6 space-y-4">
+          <h2 className="font-heading text-lg text-foreground">Textos das seções</h2>
+          <p className="text-xs text-texto-suave">
+            Personalize as frases das seções da home. Vazio = texto padrão.
+          </p>
+          <div>
+            <Label htmlFor="manifesto-text">Frase de marca (manifesto)</Label>
+            <Textarea
+              id="manifesto-text"
+              value={theme.manifestoText}
+              onChange={(e) => patchTheme({ manifestoText: e.target.value })}
+              rows={3}
+              maxLength={280}
+              placeholder="Não vendemos flores. Traduzimos o que não cabe em palavras…"
+            />
+          </div>
+          <div>
+            <Label htmlFor="cta-title">Título da chamada final</Label>
+            <Input
+              id="cta-title"
+              value={theme.ctaTitle}
+              onChange={(e) => patchTheme({ ctaTitle: e.target.value })}
+              placeholder="Faça de hoje um dia inesquecível"
+              maxLength={120}
+            />
+          </div>
+          <div>
+            <Label htmlFor="cta-subtitle">Subtítulo da chamada final</Label>
+            <Textarea
+              id="cta-subtitle"
+              value={theme.ctaSubtitle}
+              onChange={(e) => patchTheme({ ctaSubtitle: e.target.value })}
+              rows={2}
+              maxLength={200}
+              placeholder="Escolha o arranjo, escreva o cartão e diga o endereço…"
+            />
+          </div>
         </section>
 
         {/* ─── Contato e rodapé ─── */}

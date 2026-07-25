@@ -16,13 +16,18 @@ function remaining(target: number): string {
  * Faixa de anúncio no topo do site. Reaproveitada pela loja (texto do tema) e
  * pela campanha ativa (texto + contagem regressiva opcional até o término).
  */
+const HEX = /^#[0-9a-fA-F]{6}$/
+
 export function AnnouncementBar({
   text,
   countdownTo,
+  bg,
 }: {
   text: string
   /** ISO do fim da campanha — quando presente, mostra a contagem regressiva. */
   countdownTo?: string
+  /** Cor de fundo da faixa (hex). Vazio = cor principal do tema. */
+  bg?: string
 }) {
   const target = countdownTo ? new Date(countdownTo).getTime() : NaN
   const [left, setLeft] = useState('')
@@ -37,8 +42,13 @@ export function AnnouncementBar({
 
   if (!text.trim()) return null
 
+  const style = bg && HEX.test(bg) ? { backgroundColor: bg } : undefined
+
   return (
-    <p className="bg-vinho px-4 py-2 text-center text-sm text-primary-foreground">
+    <p
+      className="bg-vinho px-4 py-2 text-center text-sm text-primary-foreground"
+      style={style}
+    >
       {text}
       {left && <span className="ml-2 font-medium text-dourado-claro">termina em {left}</span>}
     </p>

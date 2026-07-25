@@ -61,7 +61,11 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       >
         Ir para o conteúdo
       </a>
-      <AnnouncementBar text={announcement} countdownTo={countdownTo} />
+      <AnnouncementBar
+        text={announcement}
+        countdownTo={countdownTo}
+        bg={theme?.announcementBg}
+      />
       <SiteHeader
         storeName={storeName}
         logoUrl={theme?.logoUrl}
