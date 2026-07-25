@@ -5,8 +5,20 @@ import { AlertTriangle, Check, Gem, LoaderCircle, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { formatCurrency } from '@/lib/utils/format'
-import type { BillingStatus } from '@/lib/repositories/tenant.repository.api'
+import type {
+  BillingEvent,
+  BillingEventType,
+  BillingStatus,
+} from '@/lib/repositories/tenant.repository.api'
 import { adminFetch } from '@/lib/api/admin-fetch'
+
+const EVENT_META: Record<BillingEventType, { label: string; tone: string }> = {
+  subscription_activated: { label: 'Assinatura ativada', tone: 'text-green-700' },
+  payment_recovered: { label: 'Pagamento regularizado', tone: 'text-green-700' },
+  payment_failed: { label: 'Cobrança falhou', tone: 'text-amber-700' },
+  subscription_canceled: { label: 'Assinatura cancelada', tone: 'text-texto-suave' },
+  downgraded: { label: 'Rebaixada para o Grátis', tone: 'text-destructive' },
+}
 
 interface FeatureRow {
   label: string
@@ -74,7 +86,13 @@ function BillingBanner({ status }: { status: BillingStatus }) {
 }
 
 /** Página "Plano": assinatura, upgrade e cancelamento self-service. */
-export function PlanManager({ status }: { status: BillingStatus }) {
+export function PlanManager({
+  status,
+  history = [],
+}: {
+  status: BillingStatus
+  history?: BillingEvent[]
+}) {
   const [loading, setLoading] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -204,6 +222,41 @@ export function PlanManager({ status }: { status: BillingStatus }) {
           )}
           {error && <p className="text-sm text-destructive">{error}</p>}
         </div>
+      )}
+
+      {history.length > 0 && (
+        <section className="rounded-xl border border-border bg-background p-6">
+          <h2 className="font-heading text-lg text-foreground">
+            Histórico de cobrança
+          </h2>
+          <ul className="mt-4 divide-y divide-border">
+            {history.map((ev) => {
+              const meta = EVENT_META[ev.type]
+              return (
+                <li
+                  key={ev.id}
+                  className="flex items-center justify-between gap-4 py-3 text-sm"
+                >
+                  <span className="flex items-center gap-3">
+                    <span className={`font-medium ${meta.tone}`}>{meta.label}</span>
+                    <span className="text-texto-suave">
+                      {new Date(ev.createdAt).toLocaleDateString('pt-BR', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </span>
+                  </span>
+                  {ev.amountCents != null && (
+                    <span className="font-medium text-foreground">
+                      {formatCurrency(ev.amountCents)}
+                    </span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
       )}
     </div>
   )

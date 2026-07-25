@@ -70,6 +70,21 @@ export interface BillingStatus {
   graceDaysLeft: number | null
 }
 
+export type BillingEventType =
+  | 'subscription_activated'
+  | 'payment_recovered'
+  | 'payment_failed'
+  | 'subscription_canceled'
+  | 'downgraded'
+
+/** Linha do histórico de cobrança da loja. */
+export interface BillingEvent {
+  id: string
+  type: BillingEventType
+  amountCents: number | null
+  createdAt: string
+}
+
 /** Instruções de DNS para ativar o domínio próprio. */
 export interface DomainInstructions {
   domain: string | null
@@ -191,6 +206,14 @@ export class ApiTenantRepository {
 
   async removeDomain(): Promise<void> {
     await apiFetch('/tenants/me/domain', { method: 'DELETE', auth: 'admin' })
+  }
+
+  async billingHistory(): Promise<BillingEvent[]> {
+    const { events } = await apiFetch<{ events: BillingEvent[] }>(
+      '/billing/history',
+      { auth: 'admin' },
+    )
+    return events
   }
 
   billingStatus(): Promise<BillingStatus> {

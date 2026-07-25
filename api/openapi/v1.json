@@ -1432,6 +1432,164 @@
         ]
       }
     },
+    "/api/v1/settings": {
+      "get": {
+        "operationId": "Settings_getSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "summary": "Retorna as configurações públicas da loja.",
+        "tags": [
+          "settings"
+        ]
+      },
+      "put": {
+        "operationId": "Settings_updateSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Atualiza as configurações da loja (admin).",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/admin": {
+      "get": {
+        "operationId": "Settings_getAdminSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retorna configurações administrativas sem expor o token MP.",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/daily-pick": {
+      "get": {
+        "operationId": "DailyPick_current",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "summary": "Arranjo do dia e o prazo real para pedir.",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
     "/api/v1/auth/admin/login": {
       "post": {
         "operationId": "Auth_loginAdmin",
@@ -3607,164 +3765,6 @@
         ]
       }
     },
-    "/api/v1/settings": {
-      "get": {
-        "operationId": "Settings_getSettings",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {},
-                    "meta": {
-                      "$ref": "#/components/schemas/ApiResponseMeta"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/ApiErrorResponse"
-          }
-        },
-        "summary": "Retorna as configurações públicas da loja.",
-        "tags": [
-          "settings"
-        ]
-      },
-      "put": {
-        "operationId": "Settings_updateSettings",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateSettingsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {},
-                    "meta": {
-                      "$ref": "#/components/schemas/ApiResponseMeta"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/ApiErrorResponse"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Atualiza as configurações da loja (admin).",
-        "tags": [
-          "settings"
-        ]
-      }
-    },
-    "/api/v1/settings/admin": {
-      "get": {
-        "operationId": "Settings_getAdminSettings",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {},
-                    "meta": {
-                      "$ref": "#/components/schemas/ApiResponseMeta"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/ApiErrorResponse"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retorna configurações administrativas sem expor o token MP.",
-        "tags": [
-          "settings"
-        ]
-      }
-    },
-    "/api/v1/daily-pick": {
-      "get": {
-        "operationId": "DailyPick_current",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {},
-                    "meta": {
-                      "$ref": "#/components/schemas/ApiResponseMeta"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/ApiErrorResponse"
-          }
-        },
-        "summary": "Arranjo do dia e o prazo real para pedir.",
-        "tags": [
-          "settings"
-        ]
-      }
-    },
     "/api/v1/pickup-points": {
       "get": {
         "operationId": "PickupPoints_findActive",
@@ -5163,6 +5163,46 @@
         ]
       }
     },
+    "/api/v1/billing/history": {
+      "get": {
+        "operationId": "Billing_history",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Histórico de cobrança da loja.",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/api/v1/billing/upgrade": {
       "post": {
         "operationId": "Billing_upgrade",
@@ -5949,6 +5989,225 @@
           }
         }
       },
+      "StoreThemeDto": {
+        "type": "object",
+        "properties": {
+          "primaryColor": {
+            "type": "string",
+            "example": "#7a2e3d"
+          },
+          "accentColor": {
+            "type": "string",
+            "example": "#c9974d"
+          },
+          "backgroundColor": {
+            "type": "string",
+            "example": "#fbf6f2"
+          },
+          "logoUrl": {
+            "type": "string"
+          },
+          "tagline": {
+            "type": "string"
+          },
+          "heroTitle": {
+            "type": "string"
+          },
+          "heroSubtitle": {
+            "type": "string"
+          },
+          "heroImage": {
+            "type": "string"
+          },
+          "instagramUrl": {
+            "type": "string"
+          },
+          "facebookUrl": {
+            "type": "string"
+          },
+          "fontPreset": {
+            "type": "string",
+            "enum": [
+              "romantico",
+              "elegante",
+              "moderno",
+              "classico"
+            ]
+          },
+          "cornerStyle": {
+            "type": "string",
+            "enum": [
+              "romantico",
+              "suave",
+              "reto"
+            ]
+          },
+          "heroStyle": {
+            "type": "string",
+            "enum": [
+              "padrao",
+              "imersivo"
+            ]
+          },
+          "announcementText": {
+            "type": "string"
+          },
+          "faviconUrl": {
+            "type": "string"
+          },
+          "footerHours": {
+            "type": "string"
+          },
+          "footerAddress": {
+            "type": "string"
+          },
+          "announcementBg": {
+            "type": "string"
+          },
+          "manifestoText": {
+            "type": "string"
+          },
+          "ctaTitle": {
+            "type": "string"
+          },
+          "ctaSubtitle": {
+            "type": "string"
+          }
+        }
+      },
+      "HomeSectionDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "hero",
+              "dailyPick",
+              "manifesto",
+              "collections",
+              "stats",
+              "featured",
+              "process",
+              "stories",
+              "events",
+              "testimonials",
+              "cta"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "enabled"
+        ]
+      },
+      "SavedThemeStyleDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "SavedThemeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "style": {
+            "$ref": "#/components/schemas/SavedThemeStyleDto"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "style"
+        ]
+      },
+      "UpdateSettingsDto": {
+        "type": "object",
+        "properties": {
+          "giftCardPrice": {
+            "type": "number",
+            "description": "Preço do cartão com mensagem em centavos",
+            "example": 590
+          },
+          "deliveryFee": {
+            "type": "number",
+            "description": "Taxa de entrega em centavos. 0 = grátis.",
+            "example": 1500
+          },
+          "alertEmails": {
+            "type": "string",
+            "description": "Emails dos admins para alertas (separados por vírgula)."
+          },
+          "paymentGateway": {
+            "type": "string",
+            "enum": [
+              "none",
+              "mercadopago"
+            ],
+            "description": "Gateway de pagamento ativo."
+          },
+          "mercadoPagoOfflineFallbackEnabled": {
+            "type": "boolean",
+            "description": "Autoriza Pix direto da loja quando o Mercado Pago estiver indisponível."
+          },
+          "mercadoPagoAccessToken": {
+            "type": "string",
+            "description": "Access Token do Mercado Pago (admin-only)."
+          },
+          "pixKey": {
+            "type": "string",
+            "description": "Chave Pix da loja (CPF/CNPJ, email, telefone ou aleatória)."
+          },
+          "pixReceiverName": {
+            "type": "string",
+            "description": "Nome do recebedor do Pix."
+          },
+          "pixCity": {
+            "type": "string",
+            "description": "Cidade do recebedor do Pix."
+          },
+          "whatsappNumber": {
+            "type": "string",
+            "description": "Número WhatsApp da loja (ex: 5511999999999)."
+          },
+          "deliveryTimeCutoffHour": {
+            "type": "number",
+            "description": "Hora limite para entrega no mesmo dia (0–23).",
+            "example": 16
+          },
+          "dailyPickProductId": {
+            "type": "string",
+            "description": "Produto do \"arranjo do dia\" (vazio remove)."
+          },
+          "theme": {
+            "description": "Identidade visual da loja.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoreThemeDto"
+              }
+            ]
+          },
+          "homeSections": {
+            "description": "Ordem e visibilidade das seções da home.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeSectionDto"
+            }
+          },
+          "savedThemes": {
+            "description": "Temas salvos pela loja.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedThemeDto"
+            }
+          }
+        }
+      },
       "LoginDto": {
         "type": "object",
         "properties": {
@@ -6557,225 +6816,6 @@
         "required": [
           "quantity"
         ]
-      },
-      "StoreThemeDto": {
-        "type": "object",
-        "properties": {
-          "primaryColor": {
-            "type": "string",
-            "example": "#7a2e3d"
-          },
-          "accentColor": {
-            "type": "string",
-            "example": "#c9974d"
-          },
-          "backgroundColor": {
-            "type": "string",
-            "example": "#fbf6f2"
-          },
-          "logoUrl": {
-            "type": "string"
-          },
-          "tagline": {
-            "type": "string"
-          },
-          "heroTitle": {
-            "type": "string"
-          },
-          "heroSubtitle": {
-            "type": "string"
-          },
-          "heroImage": {
-            "type": "string"
-          },
-          "instagramUrl": {
-            "type": "string"
-          },
-          "facebookUrl": {
-            "type": "string"
-          },
-          "fontPreset": {
-            "type": "string",
-            "enum": [
-              "romantico",
-              "elegante",
-              "moderno",
-              "classico"
-            ]
-          },
-          "cornerStyle": {
-            "type": "string",
-            "enum": [
-              "romantico",
-              "suave",
-              "reto"
-            ]
-          },
-          "heroStyle": {
-            "type": "string",
-            "enum": [
-              "padrao",
-              "imersivo"
-            ]
-          },
-          "announcementText": {
-            "type": "string"
-          },
-          "faviconUrl": {
-            "type": "string"
-          },
-          "footerHours": {
-            "type": "string"
-          },
-          "footerAddress": {
-            "type": "string"
-          },
-          "announcementBg": {
-            "type": "string"
-          },
-          "manifestoText": {
-            "type": "string"
-          },
-          "ctaTitle": {
-            "type": "string"
-          },
-          "ctaSubtitle": {
-            "type": "string"
-          }
-        }
-      },
-      "HomeSectionDto": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "enum": [
-              "hero",
-              "dailyPick",
-              "manifesto",
-              "collections",
-              "stats",
-              "featured",
-              "process",
-              "stories",
-              "events",
-              "testimonials",
-              "cta"
-            ]
-          },
-          "enabled": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "key",
-          "enabled"
-        ]
-      },
-      "SavedThemeStyleDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "SavedThemeDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "style": {
-            "$ref": "#/components/schemas/SavedThemeStyleDto"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "style"
-        ]
-      },
-      "UpdateSettingsDto": {
-        "type": "object",
-        "properties": {
-          "giftCardPrice": {
-            "type": "number",
-            "description": "Preço do cartão com mensagem em centavos",
-            "example": 590
-          },
-          "deliveryFee": {
-            "type": "number",
-            "description": "Taxa de entrega em centavos. 0 = grátis.",
-            "example": 1500
-          },
-          "alertEmails": {
-            "type": "string",
-            "description": "Emails dos admins para alertas (separados por vírgula)."
-          },
-          "paymentGateway": {
-            "type": "string",
-            "enum": [
-              "none",
-              "mercadopago"
-            ],
-            "description": "Gateway de pagamento ativo."
-          },
-          "mercadoPagoOfflineFallbackEnabled": {
-            "type": "boolean",
-            "description": "Autoriza Pix direto da loja quando o Mercado Pago estiver indisponível."
-          },
-          "mercadoPagoAccessToken": {
-            "type": "string",
-            "description": "Access Token do Mercado Pago (admin-only)."
-          },
-          "pixKey": {
-            "type": "string",
-            "description": "Chave Pix da loja (CPF/CNPJ, email, telefone ou aleatória)."
-          },
-          "pixReceiverName": {
-            "type": "string",
-            "description": "Nome do recebedor do Pix."
-          },
-          "pixCity": {
-            "type": "string",
-            "description": "Cidade do recebedor do Pix."
-          },
-          "whatsappNumber": {
-            "type": "string",
-            "description": "Número WhatsApp da loja (ex: 5511999999999)."
-          },
-          "deliveryTimeCutoffHour": {
-            "type": "number",
-            "description": "Hora limite para entrega no mesmo dia (0–23).",
-            "example": 16
-          },
-          "dailyPickProductId": {
-            "type": "string",
-            "description": "Produto do \"arranjo do dia\" (vazio remove)."
-          },
-          "theme": {
-            "description": "Identidade visual da loja.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/StoreThemeDto"
-              }
-            ]
-          },
-          "homeSections": {
-            "description": "Ordem e visibilidade das seções da home.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/HomeSectionDto"
-            }
-          },
-          "savedThemes": {
-            "description": "Temas salvos pela loja.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SavedThemeDto"
-            }
-          }
-        }
       },
       "CreatePickupPointDto": {
         "type": "object",

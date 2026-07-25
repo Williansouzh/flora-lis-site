@@ -33,6 +33,14 @@ export class BillingController {
     return this.billing.getStatus();
   }
 
+  @Get('history')
+  @Roles('master', 'gerente')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Histórico de cobrança da loja.' })
+  history() {
+    return this.billing.history();
+  }
+
   @Post('upgrade')
   @Roles('master')
   @ApiBearerAuth()

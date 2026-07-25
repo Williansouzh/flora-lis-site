@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { currentTenant } from 'src/common/tenant-context';
 import { TenantsService } from '../tenants/tenants.service';
 import { PlanReconciliationService } from '../tenants/plan-reconciliation.service';
+import { BillingEventService } from './billing-event.service';
 import { PLAN_LABELS, PLAN_LIMITS } from '../tenants/plans';
 import { DUNNING_GRACE_DAYS } from '../tenants/schemas/tenant.schema';
 
@@ -34,6 +35,7 @@ export class BillingService {
   constructor(
     private readonly tenants: TenantsService,
     private readonly reconciliation: PlanReconciliationService,
+    private readonly events: BillingEventService,
     config: ConfigService,
   ) {
     this.platformToken = config.get<string>('platformMpAccessToken');
@@ -174,6 +176,7 @@ export class BillingService {
 
     await this.tenants.setPlan(tenant.id as string, 'free', null);
     await this.reconciliation.reconcileToFree(tenant);
+    await this.events.record(tenant, 'subscription_canceled');
     this.logger.log(`Loja "${tenant.slug}" cancelou a assinatura Profissional.`);
   }
 
@@ -204,10 +207,12 @@ export class BillingService {
     if (data.status === 'authorized') {
       if (tenant.plan !== 'pro') {
         await this.tenants.setPlan(tenant.id as string, 'pro', preapprovalId);
+        await this.events.record(tenant, 'subscription_activated', this.proPlanPrice);
         this.logger.log(`Loja "${tenant.slug}" ativou o plano Profissional.`);
       } else if (tenant.pastDueSince) {
         // Pagamento voltou a passar dentro da graça — encerra a inadimplência.
         await this.tenants.clearPastDue(tenant.id as string);
+        await this.events.record(tenant, 'payment_recovered', this.proPlanPrice);
         this.logger.log(`Loja "${tenant.slug}" regularizou a assinatura.`);
       }
       return;
@@ -226,10 +231,16 @@ export class BillingService {
       !tenant.pastDueSince
     ) {
       await this.tenants.markPastDue(tenant.id as string);
+      await this.events.record(tenant, 'payment_failed');
       this.logger.warn(
         `Loja "${tenant.slug}": assinatura ${data.status} — início do período de graça.`,
       );
     }
+  }
+
+  /** Histórico de cobrança da loja atual (página Plano). */
+  async history() {
+    return { events: await this.events.list() };
   }
 
   private async requireTenant() {

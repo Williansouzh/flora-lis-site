@@ -1326,6 +1326,26 @@ describe('Flora & Lis API (e2e)', () => {
         .expect(200);
       expect(settings.body.settings.paymentGateway).toBe('none');
     });
+
+    it('histórico de cobrança lista os eventos da loja (escopado)', async () => {
+      const tenantModel = app.get<Model<any>>(getModelToken('Tenant'));
+      const eventModel = app.get<Model<any>>(getModelToken('BillingEvent'));
+      const tenant = await tenantModel.findById(tenantId);
+      const { runWithTenant, tenantStoreOf } = await import(
+        '../src/common/tenant-context'
+      );
+      await runWithTenant(tenantStoreOf(tenant), () =>
+        eventModel.create({ type: 'subscription_activated', amountCents: 9900 }),
+      );
+
+      const res = await http
+        .get('/api/billing/history')
+        .set('x-tenant-host', HOST)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body.events[0].type).toBe('subscription_activated');
+      expect(res.body.events[0].amountCents).toBe(9900);
+    });
   });
 
   /*
