@@ -2,9 +2,12 @@ import { useState } from 'react'
 import { adminFetch } from '@/lib/api/admin-fetch'
 import {
   mergeHomeSections,
+  themeStyleOf,
   type AppSettings,
   type HomeSection,
+  type SavedTheme,
   type StoreTheme,
+  type ThemeStyle,
 } from '@/types/settings'
 
 const DEFAULT_THEME: StoreTheme = {
@@ -44,6 +47,9 @@ export function useAppearance(initial: AppSettings) {
   const [sections, setSections] = useState<HomeSection[]>(
     mergeHomeSections(initial.homeSections),
   )
+  const [savedThemes, setSavedThemes] = useState<SavedTheme[]>(
+    initial.savedThemes ?? [],
+  )
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
@@ -51,6 +57,49 @@ export function useAppearance(initial: AppSettings) {
   function patchTheme(patch: Partial<StoreTheme>) {
     setTheme((t) => ({ ...t, ...patch }))
     setSuccess(false)
+  }
+
+  /** Aplica um estilo (preset ou tema salvo) sem tocar no conteúdo da loja. */
+  function applyStyle(style: ThemeStyle) {
+    patchTheme(style)
+  }
+
+  /** Persiste a lista de temas salvos (imediato, não espera o "Salvar"). */
+  async function persistSavedThemes(next: SavedTheme[]): Promise<boolean> {
+    setError(null)
+    try {
+      const res = await adminFetch('/api/admin/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ savedThemes: next }),
+      })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(body.error ?? 'Erro ao salvar o tema.')
+      }
+      setSavedThemes(next)
+      return true
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erro inesperado.')
+      return false
+    }
+  }
+
+  /** Salva o estilo ATUAL como um tema nomeado. */
+  function saveCurrentTheme(name: string): Promise<boolean> {
+    const entry: SavedTheme = {
+      id:
+        typeof crypto !== 'undefined' && 'randomUUID' in crypto
+          ? crypto.randomUUID()
+          : String(Date.now()),
+      name: name.trim().slice(0, 60),
+      style: themeStyleOf(theme),
+    }
+    return persistSavedThemes([...savedThemes, entry])
+  }
+
+  function deleteTheme(id: string): Promise<boolean> {
+    return persistSavedThemes(savedThemes.filter((t) => t.id !== id))
   }
 
   function moveSection(index: number, delta: -1 | 1) {
@@ -105,6 +154,10 @@ export function useAppearance(initial: AppSettings) {
     sections,
     moveSection,
     toggleSection,
+    savedThemes,
+    applyStyle,
+    saveCurrentTheme,
+    deleteTheme,
     saving,
     error,
     success,

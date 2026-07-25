@@ -135,6 +135,37 @@ export class HomeSection {
 }
 const HomeSectionSchema = SchemaFactory.createForClass(HomeSection);
 
+/** Estilo visual salvo (tema da galeria "Meus temas"). Só cores/fonte/cantos. */
+@Schema({ _id: false })
+export class SavedThemeStyle {
+  @Prop({ default: '' })
+  primaryColor: string;
+  @Prop({ default: '' })
+  accentColor: string;
+  @Prop({ default: '' })
+  backgroundColor: string;
+  @Prop({ default: '' })
+  fontPreset: string;
+  @Prop({ default: '' })
+  cornerStyle: string;
+  @Prop({ default: '' })
+  heroStyle: string;
+  @Prop({ default: '' })
+  announcementBg: string;
+}
+const SavedThemeStyleSchema = SchemaFactory.createForClass(SavedThemeStyle);
+
+@Schema({ _id: false })
+export class SavedTheme {
+  @Prop({ required: true })
+  id: string;
+  @Prop({ required: true })
+  name: string;
+  @Prop({ type: SavedThemeStyleSchema, default: () => ({}) })
+  style: SavedThemeStyle;
+}
+const SavedThemeSchema = SchemaFactory.createForClass(SavedTheme);
+
 export const DEFAULT_HOME_SECTIONS: HomeSection[] = HOME_SECTION_KEYS.map(
   (key) => ({ key, enabled: true }),
 );
@@ -211,6 +242,9 @@ export class Settings {
   /** Ordem e visibilidade das seções da home. */
   @Prop({ type: [HomeSectionSchema], default: () => DEFAULT_HOME_SECTIONS })
   homeSections: HomeSection[];
+
+  @Prop({ type: [SavedThemeSchema], default: [] })
+  savedThemes: SavedTheme[];
 }
 
 export const SettingsSchema = SchemaFactory.createForClass(Settings);

@@ -12,6 +12,7 @@ import {
   MaxLength,
   Max,
   Min,
+  MinLength,
   ValidateNested,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -163,6 +164,35 @@ export class HomeSectionDto {
   enabled: boolean;
 }
 
+/** Estilo visual salvo (cores/fonte/cantos/hero/faixa). Strings livres. */
+export class SavedThemeStyleDto {
+  @IsOptional() @IsString() @MaxLength(7) primaryColor?: string;
+  @IsOptional() @IsString() @MaxLength(7) accentColor?: string;
+  @IsOptional() @IsString() @MaxLength(7) backgroundColor?: string;
+  @IsOptional() @IsString() @MaxLength(20) fontPreset?: string;
+  @IsOptional() @IsString() @MaxLength(20) cornerStyle?: string;
+  @IsOptional() @IsString() @MaxLength(20) heroStyle?: string;
+  @IsOptional() @IsString() @MaxLength(7) announcementBg?: string;
+}
+
+export class SavedThemeDto {
+  @ApiProperty()
+  @IsString()
+  @MaxLength(60)
+  id: string;
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  name: string;
+
+  @ApiProperty({ type: SavedThemeStyleDto })
+  @ValidateNested()
+  @Type(() => SavedThemeStyleDto)
+  style: SavedThemeStyleDto;
+}
+
 export class UpdateSettingsDto {
   @ApiPropertyOptional({ description: 'Preço do cartão com mensagem em centavos', example: 590 })
   @IsOptional()
@@ -252,4 +282,12 @@ export class UpdateSettingsDto {
   @ValidateNested({ each: true })
   @Type(() => HomeSectionDto)
   homeSections?: HomeSectionDto[];
+
+  @ApiPropertyOptional({ type: [SavedThemeDto], description: 'Temas salvos pela loja.' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(24)
+  @ValidateNested({ each: true })
+  @Type(() => SavedThemeDto)
+  savedThemes?: SavedThemeDto[];
 }

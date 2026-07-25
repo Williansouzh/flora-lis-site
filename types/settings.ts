@@ -242,6 +242,43 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
 }
 
 /**
+ * "Estilo" de um tema = os campos VISUAIS do StoreTheme (cores/fonte/cantos/
+ * hero/faixa), sem o conteúdo (logo, textos, hero image). É o que um preset ou
+ * um tema salvo aplica; o conteúdo da loja fica intacto.
+ */
+export const THEME_STYLE_KEYS = [
+  'primaryColor',
+  'accentColor',
+  'backgroundColor',
+  'fontPreset',
+  'cornerStyle',
+  'heroStyle',
+  'announcementBg',
+] as const
+export type ThemeStyleKey = (typeof THEME_STYLE_KEYS)[number]
+export type ThemeStyle = Pick<StoreTheme, ThemeStyleKey>
+
+/** Extrai só o estilo de um tema completo (para salvar/comparar). */
+export function themeStyleOf(theme: Partial<StoreTheme>): ThemeStyle {
+  return {
+    primaryColor: theme.primaryColor ?? '',
+    accentColor: theme.accentColor ?? '',
+    backgroundColor: theme.backgroundColor ?? '',
+    fontPreset: theme.fontPreset ?? 'romantico',
+    cornerStyle: theme.cornerStyle ?? 'reto',
+    heroStyle: theme.heroStyle ?? 'imersivo',
+    announcementBg: theme.announcementBg ?? '',
+  }
+}
+
+/** Tema salvo pela loja (galeria "Meus temas" em Aparência). */
+export interface SavedTheme {
+  id: string
+  name: string
+  style: ThemeStyle
+}
+
+/**
  * Perfil da loja coletado na fase de descoberta do onboarding. As respostas
  * NÃO ficam só guardadas: acionam preset, seções da home e contato.
  */
@@ -402,6 +439,8 @@ export interface AppSettings {
   dailyPickProductId?: string
   theme?: StoreTheme
   homeSections?: HomeSection[]
+  /** Temas salvos pela loja para reaplicar depois. */
+  savedThemes?: SavedTheme[]
 }
 
 /** Indica a credencial configurada sem transportar o segredo ao navegador. */

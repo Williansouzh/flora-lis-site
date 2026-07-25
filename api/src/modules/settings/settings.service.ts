@@ -212,6 +212,8 @@ export class SettingsService {
       patch.homeSections = dto.homeSections;
     }
 
+    if (dto.savedThemes !== undefined) patch.savedThemes = dto.savedThemes;
+
     const updated = await this.model.findOneAndUpdate(
       {},
       { $set: patch },

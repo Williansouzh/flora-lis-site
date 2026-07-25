@@ -1815,6 +1815,12 @@ export interface components {
              */
             quantity: number;
         };
+        SavedThemeDto: {
+            id: string;
+            name: string;
+            style: components["schemas"]["SavedThemeStyleDto"];
+        };
+        SavedThemeStyleDto: Record<string, unknown>;
         SignupTenantDto: {
             /** @example Maria Silva */
             adminName: string;
@@ -2047,6 +2053,8 @@ export interface components {
             pixKey?: string;
             /** @description Nome do recebedor do Pix. */
             pixReceiverName?: string;
+            /** @description Temas salvos pela loja. */
+            savedThemes?: components["schemas"]["SavedThemeDto"][];
             /** @description Identidade visual da loja. */
             theme?: components["schemas"]["StoreThemeDto"];
             /** @description Número WhatsApp da loja (ex: 5511999999999). */

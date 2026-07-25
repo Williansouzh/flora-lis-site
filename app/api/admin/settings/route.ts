@@ -1,8 +1,8 @@
 import { settingsRepository } from '@/lib/repositories'
 import { ApiError } from '@/lib/api/client'
 import { readJson, withAdminSession } from '@/lib/api/route-helpers'
-import type { HomeSection, StoreTheme } from '@/types/settings'
-import { HOME_SECTION_KEYS } from '@/types/settings'
+import type { HomeSection, SavedTheme, StoreTheme, ThemeStyle } from '@/types/settings'
+import { HOME_SECTION_KEYS, THEME_STYLE_KEYS } from '@/types/settings'
 
 export const GET = withAdminSession(async () => ({
   settings: await settingsRepository.getAdmin(),
@@ -44,6 +44,23 @@ function sanitizeTheme(input: unknown): Partial<StoreTheme> | undefined {
   return Object.keys(theme).length > 0 ? (theme as Partial<StoreTheme>) : undefined
 }
 
+/** Mantém id/name/style (só os campos de estilo conhecidos, como strings). */
+function sanitizeSavedThemes(input: unknown): SavedTheme[] | undefined {
+  if (!Array.isArray(input)) return undefined
+  const themes: SavedTheme[] = []
+  for (const item of input) {
+    const raw = item as Record<string, unknown>
+    if (typeof raw?.id !== 'string' || typeof raw?.name !== 'string') return undefined
+    const rawStyle = (raw.style ?? {}) as Record<string, unknown>
+    const style = {} as Record<string, string>
+    for (const key of THEME_STYLE_KEYS) {
+      if (typeof rawStyle[key] === 'string') style[key] = rawStyle[key] as string
+    }
+    themes.push({ id: raw.id, name: raw.name, style: style as unknown as ThemeStyle })
+  }
+  return themes
+}
+
 function sanitizeHomeSections(input: unknown): HomeSection[] | undefined {
   if (!Array.isArray(input)) return undefined
   const sections: HomeSection[] = []
@@ -72,6 +89,7 @@ export const PUT = withAdminSession(async ({ request }) => {
     dailyPickProductId,
     theme,
     homeSections,
+    savedThemes,
   } = (await readJson(request)) as Record<string, unknown>
 
   const patch: Parameters<typeof settingsRepository.update>[0] = {}
@@ -105,6 +123,11 @@ export const PUT = withAdminSession(async ({ request }) => {
   if (sanitizedTheme) patch.theme = sanitizedTheme as StoreTheme
   const sanitizedSections = sanitizeHomeSections(homeSections)
   if (sanitizedSections) patch.homeSections = sanitizedSections
+  // `savedThemes` pode chegar como [] (remover o último) — trata undefined à parte.
+  if (savedThemes !== undefined) {
+    const sanitized = sanitizeSavedThemes(savedThemes)
+    if (sanitized) patch.savedThemes = sanitized
+  }
 
   if (Object.keys(patch).length === 0) {
     throw new ApiError(422, 'Nenhum campo válido para atualizar.')

@@ -15,6 +15,7 @@ import {
   HeroStylePicker,
 } from './appearance/style-pickers'
 import { useAppearance } from './appearance/use-appearance'
+import { ThemesPanel } from './appearance/themes-panel'
 
 /**
  * Página "Aparência": identidade visual (cores, logo, hero, redes) e as seções
@@ -28,6 +29,10 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
     sections,
     moveSection,
     toggleSection,
+    savedThemes,
+    applyStyle,
+    saveCurrentTheme,
+    deleteTheme,
     saving,
     error,
     success,
@@ -47,6 +52,15 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
       </header>
 
       <div className="space-y-6">
+        {/* ─── Temas prontos + meus temas ─── */}
+        <ThemesPanel
+          theme={theme}
+          savedThemes={savedThemes}
+          onApply={applyStyle}
+          onSave={saveCurrentTheme}
+          onDelete={deleteTheme}
+        />
+
         {/* ─── Cores ─── */}
         <section className="rounded-xl border border-border bg-background p-6 space-y-4">
           <h2 className="font-heading text-lg text-foreground">Cores da loja</h2>

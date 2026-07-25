@@ -6391,6 +6391,29 @@
           "enabled"
         ]
       },
+      "SavedThemeStyleDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "SavedThemeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "style": {
+            "$ref": "#/components/schemas/SavedThemeStyleDto"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "style"
+        ]
+      },
       "UpdateSettingsDto": {
         "type": "object",
         "properties": {
@@ -6462,6 +6485,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/HomeSectionDto"
+            }
+          },
+          "savedThemes": {
+            "description": "Temas salvos pela loja.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedThemeDto"
             }
           }
         }
