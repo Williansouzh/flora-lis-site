@@ -13,13 +13,15 @@ import {
   settingsRepository,
   tenantRepository,
 } from '@/lib/repositories'
+import { getTenantHost } from '@/lib/api/public-cache'
 import { STORE_NAME } from '@/lib/constants'
 
 /** Título/OG/favicon por loja — sobrepõe o metadata estático do layout raiz. */
 export async function generateMetadata(): Promise<Metadata> {
+  const host = await getTenantHost()
   const [store, settings] = await Promise.all([
-    tenantRepository.current().catch(() => null),
-    settingsRepository.get().catch(() => null),
+    tenantRepository.currentCached(host).catch(() => null),
+    settingsRepository.getCached(host).catch(() => null),
   ])
   if (!store) return {}
   const faviconUrl = settings?.theme?.faviconUrl?.trim()
@@ -34,10 +36,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {
+  const host = await getTenantHost()
   const [settings, store, active] = await Promise.all([
-    settingsRepository.get().catch(() => null),
-    tenantRepository.current().catch(() => null),
-    campaignRepository.active().catch(() => null),
+    settingsRepository.getCached(host).catch(() => null),
+    tenantRepository.currentCached(host).catch(() => null),
+    campaignRepository.activeCached(host).catch(() => null),
   ])
 
   const storeName = store?.name ?? STORE_NAME

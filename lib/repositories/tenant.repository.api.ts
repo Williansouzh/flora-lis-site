@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api/client'
+import { cachedGet, storeTag } from '@/lib/api/public-cache'
 import type { StoreProfile } from '@/types/settings'
 
 /** Textos do banner gerados pela IA no onboarding. */
@@ -165,6 +166,11 @@ export class ApiTenantRepository {
   /** Loja atual pelo host — usado pelo storefront (nome, slug). */
   current(): Promise<StoreInfo> {
     return apiFetch<StoreInfo>('/tenants/current')
+  }
+
+  /** Loja atual, cacheada por tenant (storefront). */
+  currentCached(host: string): Promise<StoreInfo> {
+    return cachedGet<StoreInfo>('/tenants/current', host, storeTag(host))
   }
 
   /** Superadmin: obtém um token de suporte para entrar como uma loja. */

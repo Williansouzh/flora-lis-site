@@ -8,6 +8,7 @@ import {
   tenantRepository,
 } from '@/lib/repositories'
 import { mergeHomeSections, type HomeSectionKey } from '@/types/settings'
+import { getTenantHost } from '@/lib/api/public-cache'
 import { STORE_NAME } from '@/lib/constants'
 import { Hero } from '@/components/home/hero'
 import { CampaignCollection } from '@/components/home/campaign-collection'
@@ -23,16 +24,17 @@ import { Testimonials } from '@/components/home/testimonials'
 import { HomeCta } from '@/components/home/cta'
 
 export default async function HomePage() {
+  const host = await getTenantHost()
   const [featured, allEvents, settings, store, stats, dailyPick, active] =
     await Promise.all([
       productRepository.findAll({ onlyActive: true, onlyFeatured: true }).catch(() => []),
       eventRepository.findAll(true).catch(() => []),
-      settingsRepository.get().catch(() => null),
-      tenantRepository.current().catch(() => null),
+      settingsRepository.getCached(host).catch(() => null),
+      tenantRepository.currentCached(host).catch(() => null),
       // Números da loja: falha aqui não pode derrubar a home — a seção some.
       metricsRepository.getStorefrontStats().catch(() => null),
       productRepository.dailyPick().catch(() => null),
-      campaignRepository.active().catch(() => null),
+      campaignRepository.activeCached(host).catch(() => null),
     ])
   const events = allEvents.slice(0, 3)
   const theme = settings?.theme

@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api/client'
+import { cachedGet, storeTag } from '@/lib/api/public-cache'
 import type { AdminAppSettings, AppSettings } from '@/types/settings'
 
 // Re-export para compatibilidade com importadores server-side existentes.
@@ -15,6 +16,16 @@ export { HOME_SECTION_KEYS, HOME_SECTION_LABELS } from '@/types/settings'
 export class ApiSettingsRepository {
   async get(): Promise<AppSettings> {
     const { settings } = await apiFetch<{ settings: AppSettings }>('/settings')
+    return settings
+  }
+
+  /** Leitura cacheada por tenant (storefront). `host` explícito na chave. */
+  async getCached(host: string): Promise<AppSettings> {
+    const { settings } = await cachedGet<{ settings: AppSettings }>(
+      '/settings',
+      host,
+      storeTag(host),
+    )
     return settings
   }
 

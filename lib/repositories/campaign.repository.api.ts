@@ -1,4 +1,5 @@
 import { apiFetch, ApiError } from '@/lib/api/client'
+import { cachedGet, campaignTag } from '@/lib/api/public-cache'
 import type {
   ActiveCampaign,
   Campaign,
@@ -14,6 +15,11 @@ export class ApiCampaignRepository {
   /** Campanha que está no ar agora + produtos curados (storefront). */
   active(): Promise<ActiveCampaign> {
     return apiFetch<ActiveCampaign>('/campaigns/active')
+  }
+
+  /** Campanha ativa, cacheada por tenant (storefront). */
+  activeCached(host: string): Promise<ActiveCampaign> {
+    return cachedGet<ActiveCampaign>('/campaigns/active', host, campaignTag(host))
   }
 
   /** Landing pública por slug — 404 se não estiver ativa. */

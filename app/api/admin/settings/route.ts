@@ -1,5 +1,7 @@
+import { revalidateTag } from 'next/cache'
 import { settingsRepository } from '@/lib/repositories'
 import { ApiError } from '@/lib/api/client'
+import { getTenantHost, storeTag } from '@/lib/api/public-cache'
 import { readJson, withAdminSession } from '@/lib/api/route-helpers'
 import type { HomeSection, SavedTheme, StoreTheme, ThemeStyle } from '@/types/settings'
 import { HOME_SECTION_KEYS, THEME_STYLE_KEYS } from '@/types/settings'
@@ -133,5 +135,9 @@ export const PUT = withAdminSession(async ({ request }) => {
     throw new ApiError(422, 'Nenhum campo válido para atualizar.')
   }
 
-  return { settings: await settingsRepository.update(patch) }
+  const settings = await settingsRepository.update(patch)
+  // Propaga a mudança de aparência para a vitrine imediatamente (o TTL do
+  // cache é só a rede de segurança).
+  revalidateTag(storeTag(await getTenantHost()), 'max')
+  return { settings }
 })

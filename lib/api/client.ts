@@ -56,6 +56,16 @@ interface ApiFetchOptions {
   auth?: 'admin' | 'customer'
   /** Token explícito (sobrepõe `auth`). */
   token?: string
+  /**
+   * Host do tenant passado EXPLICITAMENTE (em vez de ler `headers()`). Usado
+   * pelas leituras públicas cacheadas: dentro de `unstable_cache` não se pode
+   * ler `headers()`, então o chamador resolve o host uma vez e passa aqui.
+   *
+   * O `fetch` continua `no-store` — o cache por tenant é do `unstable_cache`
+   * (com o host na chave). NUNCA cachear no nível do fetch: a chave do Next não
+   * inclui este header e serviria dados de uma loja para outra.
+   */
+  host?: string
 }
 
 async function resolveToken(opts: ApiFetchOptions): Promise<string | undefined> {
@@ -106,9 +116,13 @@ export async function apiFetch<T>(
   path: ApiV1RequestPath,
   opts: ApiFetchOptions = {},
 ): Promise<T> {
+  // Com host explícito NÃO lemos `headers()` — permite rodar dentro de
+  // `unstable_cache` (leitura pública cacheada, sem dados de request).
   const [token, forwardedRequest] = await Promise.all([
     resolveToken(opts),
-    resolveForwardedRequest(),
+    opts.host !== undefined
+      ? Promise.resolve({ tenantHost: opts.host, forwardedFor: undefined })
+      : resolveForwardedRequest(),
   ])
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (token) headers.Authorization = `Bearer ${token}`
