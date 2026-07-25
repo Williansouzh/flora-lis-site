@@ -34,6 +34,29 @@ export class OrdersRepository {
     return order;
   }
 
+  /**
+   * Pedidos "abandonados": criados antes de `cutoff`, ainda não pagos, com
+   * e-mail do cliente e sem lembrete enviado. Roda no contexto do tenant.
+   */
+  findAbandonedUnpaid(cutoff: Date): Promise<OrderDocument[]> {
+    return this.model
+      .find({
+        paymentStatus: 'pending',
+        recoveryEmailSentAt: null,
+        customerEmail: { $nin: [null, ''] },
+        createdAt: { $lte: cutoff },
+      })
+      .sort({ createdAt: 1 })
+      .limit(SAFETY_LIST_LIMIT)
+      .exec();
+  }
+
+  async markRecoverySent(id: string): Promise<void> {
+    await this.model
+      .updateOne({ _id: id }, { $set: { recoveryEmailSentAt: new Date() } })
+      .exec();
+  }
+
   findAll(): Promise<OrderDocument[]> {
     return this.model
       .find()

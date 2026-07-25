@@ -281,6 +281,24 @@ export class MailService {
     `);
   }
 
+  /** Lembrete de pagamento para um pedido não pago (carrinho abandonado). */
+  async sendCartRecovery(
+    to: string,
+    p: { name: string; storeName: string; orderUrl: string },
+  ): Promise<void> {
+    await this.send(to, `Seu pedido em ${p.storeName} está te esperando 🌸`, `
+      ${billingShell(`
+        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${p.name}</h1>
+        <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">
+          Vimos que você começou um pedido em <strong>${p.storeName}</strong> mas
+          o pagamento ainda não foi concluído. As flores certas fazem toda a
+          diferença — que tal finalizar agora?
+        </p>
+        ${billingButton(p.orderUrl, 'Concluir meu pedido')}
+      `)}
+    `);
+  }
+
   /** Lembrete para quem criou a loja mas não concluiu a configuração. */
   async sendOnboardingNudge(
     to: string,

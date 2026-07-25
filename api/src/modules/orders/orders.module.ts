@@ -24,6 +24,7 @@ import {
 import { Order, OrderSchema } from './schemas/order.schema';
 import { OrdersController } from './orders.controller';
 import { OrdersRepository } from './orders.repository';
+import { AbandonedOrderService } from './abandoned-order.service';
 import { CheckoutService } from './checkout.service';
 import { PaymentInitializationService } from './payment-initialization.service';
 import { OrderRefundService } from './order-refund.service';
@@ -63,6 +64,7 @@ import { OrderQueryService } from './order-query.service';
     OutboxWorkerService,
     PaymentWebhookService,
     TransactionRunner,
+    AbandonedOrderService,
   ],
 })
 export class OrdersModule {}

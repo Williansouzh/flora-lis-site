@@ -306,6 +306,10 @@ export class Order {
   @Prop({ required: true, index: true })
   accessToken: string;
 
+  /** Quando enviamos o lembrete de pagamento (recuperação). null = não enviado. */
+  @Prop({ type: Date, default: null })
+  recoveryEmailSentAt: Date | null;
+
   /** BR Code PIX ("copia e cola") com o valor do pedido embutido. */
   @Prop({ default: '' })
   pixCode: string;

@@ -1422,6 +1422,140 @@ describe('Flora & Lis API (e2e)', () => {
   });
 
   /*
+   * Recuperação de carrinho abandonado: um pedido não pago há algumas horas,
+   * com e-mail do cliente, entra na fila do lembrete — uma vez só.
+   */
+  describe('recuperação de pedido não pago', () => {
+    const HOST = 'loja-abandono.floraelis.com.br';
+    let token: string;
+    let productId: string;
+    let tenantId: string;
+
+    beforeAll(async () => {
+      const tenantModel = app.get<Model<any>>(getModelToken('Tenant'));
+      const adminUserModel = app.get<Model<any>>(getModelToken('AdminUser'));
+      const bcrypt = await import('bcryptjs');
+      const { runWithTenant, tenantStoreOf } = await import(
+        '../src/common/tenant-context'
+      );
+      const tenant = await tenantModel.create({
+        name: 'Loja Abandono',
+        slug: 'loja-abandono',
+        plan: 'free',
+      });
+      tenantId = String(tenant._id);
+      const passwordHash = await bcrypt.hash('senhaForte123', 10);
+      await runWithTenant(tenantStoreOf(tenant), () =>
+        adminUserModel.create({
+          name: 'Dona Abandono',
+          email: 'abandono-admin@example.com',
+          passwordHash,
+          role: 'master',
+        }),
+      );
+      const login = await http
+        .post('/api/auth/admin/login')
+        .set('x-tenant-host', HOST)
+        .send({ email: 'abandono-admin@example.com', password: 'senhaForte123' })
+        .expect(200);
+      token = login.body.accessToken;
+
+      const product = await http
+        .post('/api/products')
+        .set('x-tenant-host', HOST)
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          name: 'Buquê Abandonado',
+          shortDescription: 'Resumo suficientemente longo.',
+          description: 'Descrição suficientemente longa do produto.',
+          category: 'buques',
+          price: 8000,
+          images: ['/img.png'],
+          stock: 5,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+      productId = product.body.product.id;
+    });
+
+    it('seleciona pedido pendente antigo com e-mail e não repete', async () => {
+      const created = await http
+        .post('/api/orders')
+        .set('x-tenant-host', HOST)
+        .send({
+          customerName: 'Cliente Abandono',
+          customerPhone: '(11) 90000-0000',
+          customerEmail: 'abandono@example.com',
+          address: {
+            recipientName: 'Quem Recebe',
+            street: 'Rua A',
+            number: '1',
+            neighborhood: 'Centro',
+            city: 'São Paulo',
+            state: 'SP',
+            zipCode: '01000-000',
+          },
+          items: [{ productId, quantity: 1 }],
+        })
+        .expect(201);
+      const orderId = created.body.order.id;
+
+      const orderModel = app.get<Model<any>>(getModelToken('Order'));
+      const tenantModel = app.get<Model<any>>(getModelToken('Tenant'));
+      const tenant = await tenantModel.findById(tenantId);
+      const { runWithTenant, tenantStoreOf } = await import(
+        '../src/common/tenant-context'
+      );
+      // Order é tenant-scoped: busca dentro do contexto (exec() dispara a query
+      // AINDA no contexto — sem exec() a Query preguiçosa rodaria fora dele).
+      const doc = await runWithTenant(tenantStoreOf(tenant), () =>
+        orderModel.findById(orderId).exec(),
+      );
+      // Força pendente + criado há 4h (createdAt é imutável → driver bruto).
+      await orderModel.collection.updateOne(
+        { _id: doc._id },
+        {
+          $set: {
+            createdAt: new Date(Date.now() - 4 * 60 * 60 * 1000),
+            paymentStatus: 'pending',
+            recoveryEmailSentAt: null,
+          },
+        },
+      );
+
+      const { OrdersRepository } = await import(
+        '../src/modules/orders/orders.repository'
+      );
+      const repo = app.get(OrdersRepository);
+      const cutoff = new Date(Date.now() - 60 * 60 * 1000); // 1h atrás
+      const has = (list: any[]) =>
+        list.some((o) => String(o._id) === String(doc._id));
+
+      expect(
+        has(
+          await runWithTenant(tenantStoreOf(tenant), () =>
+            repo.findAbandonedUnpaid(cutoff),
+          ),
+        ),
+      ).toBe(true);
+
+      await runWithTenant(tenantStoreOf(tenant), () =>
+        repo.markRecoverySent(String(doc._id)),
+      );
+
+      // Já lembrado: sai da fila.
+      expect(
+        has(
+          await runWithTenant(tenantStoreOf(tenant), () =>
+            repo.findAbandonedUnpaid(cutoff),
+          ),
+        ),
+      ).toBe(false);
+    });
+  });
+
+  /*
    * Ciclo de vida do plano: teste gratuito e régua de inadimplência. O que
    * importa aqui é o plano EFETIVO — o campo `plan` reflete só o que foi pago,
    * e todo o resto do sistema (limites, gateway, domínio próprio) consome o
