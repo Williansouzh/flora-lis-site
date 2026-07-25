@@ -1,11 +1,14 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEmail,
+  IsIn,
+  IsOptional,
   IsString,
   Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { STORE_PERSONALITIES } from './update-tenant.dto';
 
 export class SignupTenantDto {
   @ApiProperty({ example: 'Floricultura Jardim Secreto' })
@@ -39,4 +42,10 @@ export class SignupTenantDto {
   @MinLength(8, { message: 'A senha deve ter no mínimo 8 caracteres.' })
   @MaxLength(72)
   password: string;
+
+  /** Personalidade escolhida na landing — pré-preenche o wizard de onboarding. */
+  @ApiPropertyOptional({ enum: STORE_PERSONALITIES })
+  @IsOptional()
+  @IsIn(STORE_PERSONALITIES)
+  personality?: (typeof STORE_PERSONALITIES)[number];
 }

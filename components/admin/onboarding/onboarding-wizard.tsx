@@ -113,10 +113,13 @@ export function OnboardingWizard({ storeName, initialProfile }: OnboardingWizard
   const [region, setRegion] = useState(initialProfile?.region ?? '')
   const [whatsapp, setWhatsapp] = useState('')
 
-  // Personalização.
-  const [preset, setPreset] = useState<ThemePreset>('editorial')
+  // Personalização — se a personalidade veio do cadastro, já abre no preset dela.
+  const initialPreset = initialProfile?.personality
+    ? PERSONALITY_TO_PRESET[initialProfile.personality]
+    : 'editorial'
+  const [preset, setPreset] = useState<ThemePreset>(initialPreset)
   const [theme, setTheme] = useState<Partial<StoreTheme>>(
-    themeFromPreset('editorial', {}),
+    themeFromPreset(initialPreset, {}),
   )
 
   function choosePersonality(p: StorePersonality) {

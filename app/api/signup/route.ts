@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { tenantRepository } from '@/lib/repositories'
 import { ApiError } from '@/lib/api/client'
+import { STORE_PERSONALITIES } from '@/types/settings'
 
 const signupSchema = z.object({
   storeName: z.string().min(2, 'Informe o nome da loja.').max(80),
@@ -13,6 +14,7 @@ const signupSchema = z.object({
   adminName: z.string().min(2, 'Informe seu nome.').max(80),
   email: z.string().email('Email inválido.'),
   password: z.string().min(8, 'A senha deve ter no mínimo 8 caracteres.').max(72),
+  personality: z.enum(STORE_PERSONALITIES).optional(),
 })
 
 /** Cadastro público de nova loja (tenant) na plataforma. */

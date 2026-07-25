@@ -7,6 +7,11 @@ import { formatCurrency } from '@/lib/utils/format'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  STORE_PERSONALITIES,
+  STORE_PERSONALITY_LABELS,
+  type StorePersonality,
+} from '@/types/settings'
 
 /** "Jardim da Maria" → "jardim-da-maria". */
 function suggestSlug(name: string): string {
@@ -31,6 +36,7 @@ interface FormState {
   adminName: string
   email: string
   password: string
+  personality: StorePersonality | null
 }
 
 const EMPTY: FormState = {
@@ -40,6 +46,7 @@ const EMPTY: FormState = {
   adminName: '',
   email: '',
   password: '',
+  personality: null,
 }
 
 interface StoreSignupFormProps {
@@ -93,6 +100,7 @@ export function StoreSignupForm({
           adminName: form.adminName.trim(),
           email: form.email.trim(),
           password: form.password,
+          ...(form.personality ? { personality: form.personality } : {}),
         }),
       })
       const data = await res.json()
@@ -236,6 +244,33 @@ export function StoreSignupForm({
             className="flex-1"
           />
           <span className="text-sm text-texto-suave">.{platformDomain}</span>
+        </div>
+      </div>
+
+      <div>
+        <Label>Estilo da sua loja (opcional)</Label>
+        <p className="mb-1.5 text-xs text-texto-suave">
+          Já começamos a deixar sua loja com a sua cara — dá para ajustar tudo depois.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {STORE_PERSONALITIES.map((p) => (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={form.personality === p}
+              onClick={() =>
+                patch({ personality: form.personality === p ? null : p })
+              }
+              className={cn(
+                'rounded-full border px-3 py-1 text-xs transition-colors',
+                form.personality === p
+                  ? 'border-vinho bg-rosa-suave/50 text-vinho'
+                  : 'border-border text-texto-suave hover:border-vinho/50',
+              )}
+            >
+              {STORE_PERSONALITY_LABELS[p]}
+            </button>
+          ))}
         </div>
       </div>
 

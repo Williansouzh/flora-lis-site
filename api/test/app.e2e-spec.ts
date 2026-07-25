@@ -974,6 +974,35 @@ describe('Flora & Lis API (e2e)', () => {
         .send({ profile: { personality: 'inexistente' } })
         .expect(400);
     });
+
+    it('a personalidade escolhida no cadastro semeia o perfil (onboarding segue pendente)', async () => {
+      const SEEDED_HOST = 'flor-semeada.floraelis.com.br';
+      await http
+        .post('/api/tenants/signup')
+        .send({
+          storeName: 'Flor Semeada',
+          slug: 'flor-semeada',
+          adminName: 'Dona Flor',
+          email: 'semeada@example.com',
+          password: 'senhaForte123',
+          personality: 'moderna',
+        })
+        .expect(201);
+
+      const login = await http
+        .post('/api/auth/admin/login')
+        .set('x-tenant-host', SEEDED_HOST)
+        .send({ email: 'semeada@example.com', password: 'senhaForte123' })
+        .expect(200);
+
+      const res = await http
+        .get('/api/tenants/me')
+        .set('x-tenant-host', SEEDED_HOST)
+        .set('Authorization', `Bearer ${login.body.accessToken}`)
+        .expect(200);
+      expect(res.body.profile.personality).toBe('moderna');
+      expect(res.body.onboardingCompleted).toBe(false);
+    });
   });
 
   /*

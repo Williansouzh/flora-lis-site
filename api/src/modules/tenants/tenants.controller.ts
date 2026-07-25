@@ -83,6 +83,20 @@ export class TenantsController {
      * `effectivePlan`, então nada no billing precisa saber deste caso.
      */
     await this.tenants.startTrial(tenant.id as string, TRIAL_DAYS);
+
+    // Personalidade escolhida na landing semeia o perfil, para o wizard de
+    // onboarding já abrir com o preset sugerido (o onboarding continua pendente).
+    if (dto.personality) {
+      await this.tenants.update(tenant.id as string, {
+        profile: {
+          personality: dto.personality,
+          occasions: [],
+          goal: null,
+          region: '',
+        },
+      });
+    }
+
     const withTrial =
       (await this.tenants.findById(tenant.id as string)) ?? tenant;
 

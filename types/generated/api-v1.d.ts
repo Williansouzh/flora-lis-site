@@ -1689,6 +1689,8 @@ export interface components {
             /** @example maria@jardimsecreto.com.br */
             email: string;
             password: string;
+            /** @enum {string} */
+            personality?: "romantica" | "sofisticada" | "natural" | "moderna" | "vibrante";
             /**
              * @description Endereço da loja: {slug}.plataforma — minúsculas, números e hífens.
              * @example jardim-secreto

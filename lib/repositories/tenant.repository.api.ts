@@ -254,6 +254,7 @@ export class ApiTenantRepository {
     adminName: string
     email: string
     password: string
+    personality?: StoreProfile['personality']
   }): Promise<{ tenant: StoreInfo }> {
     return apiFetch<{ tenant: StoreInfo }>('/tenants/signup', {
       method: 'POST',

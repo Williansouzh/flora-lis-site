@@ -4930,6 +4930,16 @@
           "password": {
             "type": "string",
             "minLength": 8
+          },
+          "personality": {
+            "type": "string",
+            "enum": [
+              "romantica",
+              "sofisticada",
+              "natural",
+              "moderna",
+              "vibrante"
+            ]
           }
         },
         "required": [
