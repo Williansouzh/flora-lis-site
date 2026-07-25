@@ -41,6 +41,7 @@ export class TenantsService {
   private readonly cache = new Map<string, CacheEntry>();
   private readonly platformDomain: string;
   private readonly defaultSlug: string;
+  private readonly proPlanPrice: number;
 
   constructor(
     @InjectModel(Tenant.name) private readonly model: Model<TenantDocument>,
@@ -49,6 +50,7 @@ export class TenantsService {
   ) {
     this.platformDomain = (config.get<string>('platformDomain') ?? '').toLowerCase();
     this.defaultSlug = config.get<string>('defaultTenantSlug') ?? 'flora-lis';
+    this.proPlanPrice = config.get<number>('proPlanPrice') ?? 9900;
   }
 
   /**
@@ -325,13 +327,38 @@ export class TenantsService {
     tenants: number;
     proTenants: number;
     orders: number;
+    /** Lojas em teste gratuito (funil de conversão). */
+    trials: number;
+    /** Lojas com cobrança falhando (risco de churn). */
+    pastDue: number;
+    /** Lojas criadas nos últimos 30 dias. */
+    newLast30d: number;
+    /** Receita recorrente mensal estimada, em centavos (pro × preço). */
+    mrrCents: number;
   }> {
-    const [tenants, proTenants, orders] = await Promise.all([
-      this.model.countDocuments(),
-      this.model.countDocuments({ plan: 'pro' }),
-      this.connection.collection('orders').countDocuments(),
-    ]);
-    return { tenants, proTenants, orders };
+    const now = new Date();
+    const cutoff30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const [tenants, proTenants, orders, trials, pastDue, newLast30d] =
+      await Promise.all([
+        this.model.countDocuments(),
+        this.model.countDocuments({ plan: 'pro' }),
+        this.connection.collection('orders').countDocuments(),
+        this.model.countDocuments({
+          plan: { $ne: 'pro' },
+          trialEndsAt: { $gt: now },
+        }),
+        this.model.countDocuments({ pastDueSince: { $ne: null }, plan: 'pro' }),
+        this.model.countDocuments({ createdAt: { $gte: cutoff30 } }),
+      ]);
+    return {
+      tenants,
+      proTenants,
+      orders,
+      trials,
+      pastDue,
+      newLast30d,
+      mrrCents: proTenants * this.proPlanPrice,
+    };
   }
 
   private assertSlugAllowed(slug: string): void {

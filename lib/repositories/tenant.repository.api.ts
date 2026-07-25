@@ -126,6 +126,10 @@ export interface PaginatedPlatformTenants {
     tenants: number
     proTenants: number
     orders: number
+    trials: number
+    pastDue: number
+    newLast30d: number
+    mrrCents: number
   }
 }
 

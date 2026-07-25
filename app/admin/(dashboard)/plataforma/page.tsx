@@ -14,7 +14,15 @@ const EMPTY_RESULT: PaginatedPlatformTenants = {
   page: 1,
   limit: 20,
   pages: 0,
-  summary: { tenants: 0, proTenants: 0, orders: 0 },
+  summary: {
+    tenants: 0,
+    proTenants: 0,
+    orders: 0,
+    trials: 0,
+    pastDue: 0,
+    newLast30d: 0,
+    mrrCents: 0,
+  },
 }
 
 export default async function AdminPlatformPage() {

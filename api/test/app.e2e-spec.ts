@@ -2791,6 +2791,14 @@ describe('Flora & Lis API (e2e)', () => {
       expect(first.body.summary.orders).toBeGreaterThanOrEqual(
         first.body.tenants[0].stats.orders,
       );
+      // Métricas de negócio do painel de plataforma.
+      expect(typeof first.body.summary.mrrCents).toBe('number');
+      expect(first.body.summary.mrrCents).toBe(
+        first.body.summary.proTenants * 9900,
+      );
+      expect(typeof first.body.summary.trials).toBe('number');
+      expect(typeof first.body.summary.newLast30d).toBe('number');
+      expect(typeof first.body.summary.pastDue).toBe('number');
       expect(first.body.tenants[0].stats).toEqual({
         products: expect.any(Number),
         orders: expect.any(Number),

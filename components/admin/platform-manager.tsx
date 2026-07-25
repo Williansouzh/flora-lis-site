@@ -1,6 +1,6 @@
 'use client'
 
-import { plural } from '@/lib/utils/format'
+import { formatCurrency, plural } from '@/lib/utils/format'
 import { useState } from 'react'
 import useSWR from 'swr'
 import {
@@ -130,10 +130,14 @@ export function PlatformManager({
         </div>
       </header>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard label="MRR estimado" value={formatCurrency(summary.mrrCents)} />
         <StatCard label="Lojas" value={String(summary.tenants)} />
-        <StatCard label="No plano Profissional" value={String(summary.proTenants)} />
-        <StatCard label="Pedidos (todas as lojas)" value={String(summary.orders)} />
+        <StatCard label="No Profissional" value={String(summary.proTenants)} />
+        <StatCard label="Em teste gratuito" value={String(summary.trials)} />
+        <StatCard label="Novas (30 dias)" value={String(summary.newLast30d)} />
+        <StatCard label="Inadimplentes" value={String(summary.pastDue)} />
+        <StatCard label="Pedidos (todas)" value={String(summary.orders)} />
       </div>
 
       {error && (
