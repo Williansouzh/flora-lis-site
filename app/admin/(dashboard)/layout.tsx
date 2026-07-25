@@ -29,6 +29,7 @@ export default async function AdminLayout({
       userName={session.name}
       isSuperAdmin={session.role === 'superadmin'}
       isMaster={session.role === 'master' || session.role === 'superadmin'}
+      impersonating={Boolean(session.impersonatedBy)}
     >
       {children}
     </AdminShell>

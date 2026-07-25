@@ -155,10 +155,23 @@ export interface PlatformTenantPatch {
   customDomain?: string
 }
 
+export interface ImpersonateResult {
+  accessToken: string
+  storeUrl: string
+}
+
 export class ApiTenantRepository {
   /** Loja atual pelo host — usado pelo storefront (nome, slug). */
   current(): Promise<StoreInfo> {
     return apiFetch<StoreInfo>('/tenants/current')
+  }
+
+  /** Superadmin: obtém um token de suporte para entrar como uma loja. */
+  impersonate(tenantId: string): Promise<ImpersonateResult> {
+    return apiFetch<ImpersonateResult>(`/auth/admin/impersonate/${tenantId}`, {
+      method: 'POST',
+      auth: 'admin',
+    })
   }
 
   /** Loja atual com plano e limites — painel admin. */

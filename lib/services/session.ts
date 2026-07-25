@@ -40,6 +40,7 @@ export interface TokenPayload {
   email: string
   role: string
   tenantId?: string
+  impersonatedBy?: string
 }
 
 /** Verifica e decodifica qualquer token válido emitido pela API. */
@@ -56,6 +57,10 @@ export async function verifyToken(
       role: String(payload.role),
       tenantId:
         typeof payload.tenantId === 'string' ? payload.tenantId : undefined,
+      impersonatedBy:
+        typeof payload.impersonatedBy === 'string'
+          ? payload.impersonatedBy
+          : undefined,
     }
   } catch {
     return null
@@ -80,5 +85,6 @@ export async function verifySession(
     email: payload.email,
     role: payload.role as SessionPayload['role'],
     tenantId: payload.tenantId,
+    impersonatedBy: payload.impersonatedBy,
   }
 }

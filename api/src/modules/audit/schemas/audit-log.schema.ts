@@ -31,6 +31,7 @@ export const AUDIT_ACTIONS = [
   'domain.changed',
   'lgpd.export',
   'lgpd.erase',
+  'support.impersonate',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

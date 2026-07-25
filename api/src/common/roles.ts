@@ -18,6 +18,8 @@ export interface JwtPayload {
   tenantId?: string;
   /** Versão persistida da sessão administrativa; mudança revoga tokens antigos. */
   sessionVersion?: number;
+  /** ID do superadmin quando a sessão é de suporte (impersonation). */
+  impersonatedBy?: string;
 }
 
 /** Usuário autenticado anexado à request (`req.user`). */

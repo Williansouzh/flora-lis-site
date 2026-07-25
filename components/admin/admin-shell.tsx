@@ -2,8 +2,9 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
-import { Menu, X } from 'lucide-react'
+import { Menu, ShieldAlert, X } from 'lucide-react'
 import { AdminNav } from '@/components/admin/admin-nav'
+import { logoutAction } from '@/app/admin/actions'
 
 /**
  * Casca responsiva do painel admin: sidebar fixa no desktop e, no mobile, uma
@@ -13,11 +14,14 @@ export function AdminShell({
   userName,
   isSuperAdmin = false,
   isMaster = false,
+  impersonating = false,
   children,
 }: {
   userName: string
   isSuperAdmin?: boolean
   isMaster?: boolean
+  /** Sessão de suporte (superadmin entrou como a loja) — mostra a faixa. */
+  impersonating?: boolean
   children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
@@ -49,6 +53,22 @@ export function AdminShell({
       {/* Coluna principal (min-w-0 permite que tabelas largas rolem em vez de
           empurrar o layout para fora da viewport). */}
       <div className="flex min-w-0 flex-1 flex-col">
+        {impersonating && (
+          <div className="flex items-center justify-between gap-3 bg-amber-500 px-4 py-2 text-sm text-amber-950">
+            <span className="flex items-center gap-2 font-medium">
+              <ShieldAlert className="size-4" />
+              Modo suporte: você está navegando como esta loja.
+            </span>
+            <form action={logoutAction}>
+              <button
+                type="submit"
+                className="rounded-md bg-amber-950/10 px-3 py-1 font-medium hover:bg-amber-950/20"
+              >
+                Sair do modo suporte
+              </button>
+            </form>
+          </div>
+        )}
         {/* Top bar — mobile */}
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-background px-4 py-3 md:hidden">
           <p className="font-heading text-lg text-bordo">Flora &amp; Lis</p>

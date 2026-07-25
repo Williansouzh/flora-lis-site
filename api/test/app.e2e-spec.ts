@@ -1377,6 +1377,51 @@ describe('Flora & Lis API (e2e)', () => {
   });
 
   /*
+   * Impersonation de suporte: o superadmin obtém um token de MASTER de uma loja,
+   * escopado ao host dela (isolamento mantido) e auditado.
+   */
+  describe('impersonation (suporte)', () => {
+    const HOST = 'loja-campanha.floraelis.com.br';
+    let tenantId: string;
+
+    beforeAll(async () => {
+      const tenantModel = app.get<Model<any>>(getModelToken('Tenant'));
+      const t = await tenantModel.findOne({ slug: 'loja-campanha' });
+      tenantId = String(t._id);
+    });
+
+    it('superadmin entra como loja e o token só vale no host dela', async () => {
+      const res = await http
+        .post(`/api/auth/admin/impersonate/${tenantId}`)
+        .set('Authorization', `Bearer ${superAdminToken}`)
+        .expect(200);
+      expect(res.body.accessToken).toBeDefined();
+      expect(res.body.storeUrl).toContain('loja-campanha');
+
+      // Vale no host da loja alvo.
+      await http
+        .get('/api/tenants/me')
+        .set('x-tenant-host', HOST)
+        .set('Authorization', `Bearer ${res.body.accessToken}`)
+        .expect(200);
+
+      // Rejeitado no host de outra loja (isolamento preservado).
+      await http
+        .get('/api/tenants/me')
+        .set('x-tenant-host', 'loja-vizinha.floraelis.com.br')
+        .set('Authorization', `Bearer ${res.body.accessToken}`)
+        .expect(401);
+    });
+
+    it('master de loja NÃO pode impersonar (403)', async () => {
+      await http
+        .post(`/api/auth/admin/impersonate/${tenantId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(403);
+    });
+  });
+
+  /*
    * Ciclo de vida do plano: teste gratuito e régua de inadimplência. O que
    * importa aqui é o plano EFETIVO — o campo `plan` reflete só o que foi pago,
    * e todo o resto do sistema (limites, gateway, domínio próprio) consome o

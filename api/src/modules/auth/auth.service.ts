@@ -3,6 +3,7 @@ import {
   BadRequestException,
   Injectable,
   Logger,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -10,7 +11,9 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcryptjs';
-import type { JwtPayload, Role } from 'src/common/roles';
+import type { AuthenticatedUser, JwtPayload, Role } from 'src/common/roles';
+import { TenantsService } from '../tenants/tenants.service';
+import { AuditService } from '../audit/audit.service';
 import { UsersService } from '../users/users.service';
 import { CustomersService } from '../customers/customers.service';
 import { MailService } from '../mail/mail.service';
@@ -53,6 +56,8 @@ export class AuthService {
     private readonly config: ConfigService,
     private readonly mail: MailService,
     private readonly authAttempts: AuthAttemptService,
+    private readonly tenants: TenantsService,
+    private readonly audit: AuditService,
     @InjectModel(Otp.name) private readonly otpModel: Model<OtpDocument>,
     @InjectModel(PasswordReset.name)
     private readonly resetModel: Model<PasswordResetDocument>,
@@ -274,6 +279,56 @@ export class AuthService {
   async revokeAdminSessions(userId: string): Promise<void> {
     const revoked = await this.users.revokeSessions(userId);
     if (!revoked) throw new UnauthorizedException('Usuário não encontrado.');
+  }
+
+  /**
+   * Suporte "entra como loja": o superadmin recebe um token de MASTER daquela
+   * loja, curto (15min) e carimbado com `impersonatedBy`. A loja continua com
+   * sua isolação normal (o JwtStrategy valida o tenantId contra o host). Ação
+   * auditada — é um poder sensível.
+   */
+  async impersonate(
+    tenantId: string,
+    superadmin: AuthenticatedUser,
+    ip?: string,
+  ): Promise<{ accessToken: string; storeUrl: string }> {
+    const tenant = await this.tenants.findById(tenantId);
+    if (!tenant) throw new NotFoundException('Loja não encontrada.');
+
+    const admins = await this.users.findAllByTenant(tenantId);
+    const master = admins.find((u) => u.role === 'master');
+    if (!master) {
+      throw new NotFoundException('A loja não tem um administrador master.');
+    }
+
+    const accessToken = await this.jwt.signAsync(
+      {
+        sub: master.id,
+        name: master.name,
+        email: master.email,
+        role: 'master',
+        tenantId,
+        sessionVersion: master.sessionVersion ?? 0,
+        impersonatedBy: superadmin.sub,
+      },
+      { expiresIn: '15m' },
+    );
+
+    await this.audit.record({
+      action: 'support.impersonate',
+      actor: superadmin,
+      ip,
+      entity: 'tenant',
+      entityId: tenantId,
+      summary: `Suporte entrou como a loja "${tenant.slug}"`,
+    });
+
+    const platformDomain =
+      this.config.get<string>('platformDomain') ?? 'floraelis.com.br';
+    const storeUrl = tenant.customDomain
+      ? `https://${tenant.customDomain}`
+      : `https://${tenant.slug}.${platformDomain}`;
+    return { accessToken, storeUrl };
   }
 
   private async buildResult(payload: JwtPayload, expiresIn: string): Promise<AuthResult> {

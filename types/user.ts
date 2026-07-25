@@ -7,4 +7,6 @@ export interface SessionPayload {
   email: string
   role: AdminRole
   tenantId?: string
+  /** Presente quando a sessão é de suporte (superadmin entrou como a loja). */
+  impersonatedBy?: string
 }

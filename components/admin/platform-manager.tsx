@@ -12,6 +12,7 @@ import {
   Gem,
   KeyRound,
   LoaderCircle,
+  LogIn,
   PauseCircle,
   PlayCircle,
   Sprout,
@@ -318,6 +319,22 @@ function TenantRow({
     ? `https://${tenant.customDomain}`
     : `https://${tenant.slug}.${platformDomain}`
 
+  /** Suporte: abre o painel da loja com uma sessão de impersonation. */
+  async function handleImpersonate() {
+    const res = await adminFetch(
+      `/api/admin/platform/tenants/${tenant.id}/impersonate`,
+      { method: 'POST' },
+    )
+    const data = await res.json().catch(() => ({}))
+    if (res.ok && data.accessToken && data.storeUrl) {
+      window.open(
+        `${data.storeUrl}/admin/entrar?t=${encodeURIComponent(data.accessToken)}`,
+        '_blank',
+        'noopener',
+      )
+    }
+  }
+
   return (
     <>
       <tr className="border-b border-border/60">
@@ -374,6 +391,10 @@ function TenantRow({
         <tr className="border-b border-border/60 bg-creme/50">
           <td colSpan={7} className="px-4 py-4">
             <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" size="sm" onClick={handleImpersonate}>
+                <LogIn className="size-3.5" />
+                Entrar como loja
+              </Button>
               <Button
                 variant="outline"
                 size="sm"

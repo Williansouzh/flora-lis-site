@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
@@ -87,6 +87,20 @@ export class AuthController {
   async revokeSessions(@CurrentUser() user: AuthenticatedUser) {
     await this.service.revokeAdminSessions(user.sub);
     return { ok: true };
+  }
+
+  /** Suporte: superadmin obtém um token de MASTER de uma loja (auditado). */
+  @Post('admin/impersonate/:tenantId')
+  @Roles('superadmin')
+  @ApiBearerAuth()
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Entra como uma loja (impersonation de suporte).' })
+  async impersonate(
+    @Param('tenantId') tenantId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    return this.service.impersonate(tenantId, user, req.ip);
   }
 
   @Post('register')
