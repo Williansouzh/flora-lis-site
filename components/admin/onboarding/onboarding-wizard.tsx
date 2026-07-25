@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   ArrowLeft,
   ArrowRight,
@@ -97,7 +96,6 @@ interface OnboardingWizardProps {
  * cada loja nasça com uma cara própria em vez do default único.
  */
 export function OnboardingWizard({ storeName, initialProfile }: OnboardingWizardProps) {
-  const router = useRouter()
   const [step, setStep] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -190,8 +188,10 @@ export function OnboardingWizard({ storeName, initialProfile }: OnboardingWizard
         throw new Error(body.error ?? 'Não foi possível concluir a configuração.')
       }
 
-      router.push('/admin/dashboard')
-      router.refresh()
+      // Navegação "dura": a página /comecar é um server component que também
+      // redireciona quando o onboarding conclui — um router.push aqui corre com
+      // esse redirect. Recarregar garante que o guard rode com o estado novo.
+      window.location.assign('/admin/dashboard')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro inesperado.')
       setSaving(false)
@@ -208,8 +208,10 @@ export function OnboardingWizard({ storeName, initialProfile }: OnboardingWizard
         body: JSON.stringify({ onboardingCompleted: true }),
       })
       if (!res.ok) throw new Error('Não foi possível pular agora.')
-      router.push('/admin/dashboard')
-      router.refresh()
+      // Navegação "dura": a página /comecar é um server component que também
+      // redireciona quando o onboarding conclui — um router.push aqui corre com
+      // esse redirect. Recarregar garante que o guard rode com o estado novo.
+      window.location.assign('/admin/dashboard')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro inesperado.')
       setSaving(false)
