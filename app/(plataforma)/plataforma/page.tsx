@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ArrowRight, Check } from 'lucide-react'
-import { tenantRepository } from '@/lib/repositories'
+import { showcaseRepository, tenantRepository } from '@/lib/repositories'
 import {
   PlatformCta,
   PlatformFaq,
@@ -9,6 +9,7 @@ import {
   PlatformSteps,
 } from '@/components/platform/platform-sections'
 import { DashboardPreview } from '@/components/platform/dashboard-preview'
+import { StoreShowcase } from '@/components/platform/store-showcase'
 import { PLATFORM_BASE } from '@/lib/platform-host'
 
 export const dynamic = 'force-dynamic'
@@ -20,7 +21,10 @@ export const dynamic = 'force-dynamic'
  */
 export default async function PlatformHomePage() {
   // Preço vem da API para não divergir do que o checkout de assinatura cobra.
-  const plans = await tenantRepository.publicPlans().catch(() => null)
+  const [plans, showcase] = await Promise.all([
+    tenantRepository.publicPlans().catch(() => null),
+    showcaseRepository.listPublic().catch(() => []),
+  ])
   const proPlanPrice = plans?.proPlanPrice ?? 9900
   const freeMaxProducts = plans?.plans.free.maxProducts ?? 25
 
@@ -80,6 +84,7 @@ export default async function PlatformHomePage() {
       </section>
 
       <PlatformFeatures />
+      <StoreShowcase items={showcase} />
       <PlatformSteps />
       <PlatformPlans
         proPlanPrice={proPlanPrice}

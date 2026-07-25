@@ -1167,6 +1167,64 @@ describe('Flora & Lis API (e2e)', () => {
   });
 
   /*
+   * Vitrine da plataforma (carrossel da landing): recurso GLOBAL, curado só
+   * pelo superadmin. Público lê os ativos; master de loja não gerencia.
+   */
+  describe('vitrine da plataforma (showcase)', () => {
+    it('superadmin cria e o público vê a vitrine ativa', async () => {
+      const created = await http
+        .post('/api/showcase')
+        .set('Authorization', `Bearer ${superAdminToken}`)
+        .send({
+          storeName: 'Loja Exemplo E2E',
+          imageUrl: '/uploads/exemplo.webp',
+          url: 'https://exemplo.floraelis.com.br',
+          order: 1,
+          active: true,
+        })
+        .expect(201);
+      expect(created.body.item.id).toBeDefined();
+
+      const pub = await http.get('/api/showcase').expect(200);
+      expect(
+        pub.body.items.some(
+          (i: { storeName: string }) => i.storeName === 'Loja Exemplo E2E',
+        ),
+      ).toBe(true);
+    });
+
+    it('master de loja NÃO pode gerenciar a vitrine (403)', async () => {
+      await http
+        .post('/api/showcase')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ storeName: 'X', imageUrl: '/uploads/x.webp' })
+        .expect(403);
+      await http
+        .get('/api/showcase/all')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(403);
+    });
+
+    it('item inativo não aparece no público', async () => {
+      await http
+        .post('/api/showcase')
+        .set('Authorization', `Bearer ${superAdminToken}`)
+        .send({
+          storeName: 'Loja Oculta E2E',
+          imageUrl: '/uploads/oculta.webp',
+          active: false,
+        })
+        .expect(201);
+      const pub = await http.get('/api/showcase').expect(200);
+      expect(
+        pub.body.items.some(
+          (i: { storeName: string }) => i.storeName === 'Loja Oculta E2E',
+        ),
+      ).toBe(false);
+    });
+  });
+
+  /*
    * Ciclo de vida do plano: teste gratuito e régua de inadimplência. O que
    * importa aqui é o plano EFETIVO — o campo `plan` reflete só o que foi pago,
    * e todo o resto do sistema (limites, gateway, domínio próprio) consome o

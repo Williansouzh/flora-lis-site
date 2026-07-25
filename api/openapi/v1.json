@@ -2582,6 +2582,235 @@
         ]
       }
     },
+    "/api/v1/showcase": {
+      "get": {
+        "operationId": "Showcase_findPublic",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "summary": "Vitrines de exemplo (landing da plataforma).",
+        "tags": [
+          "showcase"
+        ]
+      },
+      "post": {
+        "operationId": "Showcase_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShowcaseItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cria uma vitrine (superadmin).",
+        "tags": [
+          "showcase"
+        ]
+      }
+    },
+    "/api/v1/showcase/all": {
+      "get": {
+        "operationId": "Showcase_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Todas as vitrines (superadmin).",
+        "tags": [
+          "showcase"
+        ]
+      }
+    },
+    "/api/v1/showcase/{id}": {
+      "put": {
+        "operationId": "Showcase_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateShowcaseItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Atualiza uma vitrine (superadmin).",
+        "tags": [
+          "showcase"
+        ]
+      },
+      "delete": {
+        "operationId": "Showcase_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove uma vitrine (superadmin).",
+        "tags": [
+          "showcase"
+        ]
+      }
+    },
     "/api/v1/orders": {
       "post": {
         "operationId": "Orders_create",
@@ -6048,6 +6277,58 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "CreateShowcaseItemDto": {
+        "type": "object",
+        "properties": {
+          "storeName": {
+            "type": "string",
+            "example": "Floricultura Jardim Secreto"
+          },
+          "imageUrl": {
+            "type": "string",
+            "description": "URL da imagem (upload)."
+          },
+          "url": {
+            "type": "string",
+            "description": "Link para a loja."
+          },
+          "order": {
+            "type": "number",
+            "description": "Ordem no carrossel."
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "storeName",
+          "imageUrl"
+        ]
+      },
+      "UpdateShowcaseItemDto": {
+        "type": "object",
+        "properties": {
+          "storeName": {
+            "type": "string",
+            "example": "Floricultura Jardim Secreto"
+          },
+          "imageUrl": {
+            "type": "string",
+            "description": "URL da imagem (upload)."
+          },
+          "url": {
+            "type": "string",
+            "description": "Link para a loja."
+          },
+          "order": {
+            "type": "number",
+            "description": "Ordem no carrossel."
+          },
+          "active": {
+            "type": "boolean"
           }
         }
       },

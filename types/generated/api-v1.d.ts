@@ -1091,6 +1091,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/showcase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vitrines de exemplo (landing da plataforma). */
+        get: operations["Showcase_findPublic"];
+        put?: never;
+        /** Cria uma vitrine (superadmin). */
+        post: operations["Showcase_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/showcase/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Atualiza uma vitrine (superadmin). */
+        put: operations["Showcase_update"];
+        post?: never;
+        /** Remove uma vitrine (superadmin). */
+        delete: operations["Showcase_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/showcase/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todas as vitrines (superadmin). */
+        get: operations["Showcase_findAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stock/{productId}/adjust": {
         parameters: {
             query?: never;
@@ -1705,6 +1758,17 @@ export interface components {
             rating: number;
             text?: string;
         };
+        CreateShowcaseItemDto: {
+            active?: boolean;
+            /** @description URL da imagem (upload). */
+            imageUrl: string;
+            /** @description Ordem no carrossel. */
+            order?: number;
+            /** @example Floricultura Jardim Secreto */
+            storeName: string;
+            /** @description Link para a loja. */
+            url?: string;
+        };
         CreateTeamUserDto: {
             /** @example joao@floricultura.com.br */
             email: string;
@@ -2059,6 +2123,17 @@ export interface components {
             theme?: components["schemas"]["StoreThemeDto"];
             /** @description Número WhatsApp da loja (ex: 5511999999999). */
             whatsappNumber?: string;
+        };
+        UpdateShowcaseItemDto: {
+            active?: boolean;
+            /** @description URL da imagem (upload). */
+            imageUrl?: string;
+            /** @description Ordem no carrossel. */
+            order?: number;
+            /** @example Floricultura Jardim Secreto */
+            storeName?: string;
+            /** @description Link para a loja. */
+            url?: string;
         };
         UpdateTeamUserDto: {
             /** @description Nova senha (opcional). */
@@ -4132,6 +4207,133 @@ export interface operations {
         };
     };
     Settings_getAdminSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Showcase_findPublic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Showcase_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateShowcaseItemDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Showcase_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateShowcaseItemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Showcase_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Showcase_findAll: {
         parameters: {
             query?: never;
             header?: never;

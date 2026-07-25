@@ -21,6 +21,7 @@ import { CustomersModule } from './modules/customers/customers.module';
 import { ProductsModule } from './modules/products/products.module';
 import { EventsModule } from './modules/events/events.module';
 import { CampaignsModule } from './modules/campaigns/campaigns.module';
+import { ShowcaseModule } from './modules/showcase/showcase.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { PickupPointsModule } from './modules/pickup-points/pickup-points.module';
 import { SettingsModule } from './modules/settings/settings.module';
@@ -65,6 +66,7 @@ import { ObservabilityModule } from './modules/observability/observability.modul
     ProductsModule,
     EventsModule,
     CampaignsModule,
+    ShowcaseModule,
     OrdersModule,
     PickupPointsModule,
     SettingsModule,

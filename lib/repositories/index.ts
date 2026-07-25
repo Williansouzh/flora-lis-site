@@ -10,6 +10,7 @@ import { ApiDeliveryZoneRepository } from './delivery-zone.repository.api'
 import { ApiTeamRepository } from './team.repository.api'
 import { ApiAuditRepository } from './audit.repository.api'
 import { ApiCampaignRepository } from './campaign.repository.api'
+import { ApiShowcaseRepository } from './showcase.repository.api'
 import type {
   IEventRepository,
   IOrderRepository,
@@ -39,3 +40,4 @@ export const deliveryZoneRepository = new ApiDeliveryZoneRepository()
 export const teamRepository = new ApiTeamRepository()
 export const auditRepository = new ApiAuditRepository()
 export const campaignRepository = new ApiCampaignRepository()
+export const showcaseRepository = new ApiShowcaseRepository()
