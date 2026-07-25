@@ -5,6 +5,7 @@ import { tenantStoreOf, runWithTenant } from 'src/common/tenant-context';
 import { MailService } from '../mail/mail.service';
 import { UsersService } from '../users/users.service';
 import { TenantsService } from '../tenants/tenants.service';
+import { PlanReconciliationService } from '../tenants/plan-reconciliation.service';
 import {
   DUNNING_GRACE_DAYS,
   type TenantDocument,
@@ -38,6 +39,7 @@ export class BillingDunningService {
     private readonly tenants: TenantsService,
     private readonly users: UsersService,
     private readonly mail: MailService,
+    private readonly reconciliation: PlanReconciliationService,
     config: ConfigService,
   ) {
     this.frontendUrl = config.get<string>('frontendUrl') ?? '';
@@ -60,6 +62,7 @@ export class BillingDunningService {
 
         if (elapsedDays >= DUNNING_GRACE_DAYS) {
           await this.tenants.setPlan(tenant.id as string, 'free', null);
+          await this.reconciliation.reconcileToFree(tenant);
           await this.notifyAdmins(tenant, (email, name) =>
             this.mail.sendPlanDowngraded(email, {
               name,

@@ -33,6 +33,7 @@ import {
   UpdateTenantDto,
 } from './dto/update-tenant.dto';
 import { AiCopyService } from './ai-copy.service';
+import { PlanReconciliationService } from './plan-reconciliation.service';
 import { PLAN_LABELS } from './plans';
 import { TRIAL_DAYS, type TenantDocument } from './schemas/tenant.schema';
 import { TenantsService } from './tenants.service';
@@ -50,6 +51,7 @@ export class TenantsController {
     private readonly purge: TenantPurgeService,
     private readonly audit: AuditService,
     private readonly ai: AiCopyService,
+    private readonly reconciliation: PlanReconciliationService,
   ) {}
 
   /** Cria uma nova loja + admin master. Endpoint público da plataforma. */
@@ -360,6 +362,11 @@ export class TenantsController {
             }
         : {}),
     });
+    // Rebaixar para Grátis reconcilia o estado da loja (produtos, gateway,
+    // domínio) — mesmo furo que o downgrade por cobrança fecharia.
+    if (dto.plan === 'free' && updated.effectivePlan === 'free') {
+      await this.reconciliation.reconcileToFree(updated);
+    }
     return updated.toJSON();
   }
 

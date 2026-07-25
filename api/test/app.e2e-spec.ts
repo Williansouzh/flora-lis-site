@@ -1225,6 +1225,110 @@ describe('Flora & Lis API (e2e)', () => {
   });
 
   /*
+   * Reconciliação de downgrade: rebaixar pro→free desativa os produtos além do
+   * teto do Grátis e desliga o gateway de pagamento. Fecha o furo de plano.
+   */
+  describe('reconciliação de downgrade', () => {
+    const HOST = 'loja-downgrade.floraelis.com.br';
+    const DAY = 24 * 60 * 60 * 1000;
+    let token: string;
+    let tenantId: string;
+
+    beforeAll(async () => {
+      // Cria tenant + admin pelos models (não pelo /signup) para não consumir
+      // o teto de rate-limit de signup, que é compartilhado por toda a suíte.
+      const tenantModel = app.get<Model<any>>(getModelToken('Tenant'));
+      const adminUserModel = app.get<Model<any>>(getModelToken('AdminUser'));
+      const bcrypt = await import('bcryptjs');
+      const { runWithTenant, tenantStoreOf } = await import(
+        '../src/common/tenant-context'
+      );
+
+      const tenant = await tenantModel.create({
+        name: 'Loja Downgrade',
+        slug: 'loja-downgrade',
+        plan: 'free',
+        trialEndsAt: new Date(Date.now() + 10 * DAY), // trial → vale como pro
+      });
+      tenantId = String(tenant._id);
+      const passwordHash = await bcrypt.hash('senhaForte123', 10);
+      await runWithTenant(tenantStoreOf(tenant), () =>
+        adminUserModel.create({
+          name: 'Dona Down',
+          email: 'downgrade@example.com',
+          passwordHash,
+          role: 'master',
+        }),
+      );
+
+      const login = await http
+        .post('/api/auth/admin/login')
+        .set('x-tenant-host', HOST)
+        .send({ email: 'downgrade@example.com', password: 'senhaForte123' })
+        .expect(200);
+      token = login.body.accessToken;
+    });
+
+    it('pro→free desativa o excedente de produtos e desliga o gateway', async () => {
+      // Durante o teste gratuito a loja vale como pro: dá para passar do teto
+      // do Grátis (25) e ligar o gateway.
+      for (let i = 0; i < 27; i++) {
+        await http
+          .post('/api/products')
+          .set('x-tenant-host', HOST)
+          .set('Authorization', `Bearer ${token}`)
+          .send({
+            name: `Produto Down ${i}`,
+            shortDescription: 'Resumo suficientemente longo.',
+            description: 'Descrição suficientemente longa do produto.',
+            category: 'buques',
+            price: 5000,
+            images: ['/img.png'],
+            stock: 5,
+            isActive: true,
+            isFeatured: false,
+          })
+          .expect(201);
+      }
+      await http
+        .put('/api/settings')
+        .set('x-tenant-host', HOST)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ paymentGateway: 'mercadopago' })
+        .expect(200);
+
+      // Expira o teste gratuito para o plano efetivo realmente cair para free.
+      const tenantModel = app.get<Model<any>>(getModelToken('Tenant'));
+      await tenantModel.updateOne(
+        { _id: tenantId },
+        { $set: { plan: 'free', trialEndsAt: new Date(Date.now() - DAY) } },
+      );
+
+      // Superadmin rebaixa → dispara a reconciliação.
+      await http
+        .patch(`/api/tenants/${tenantId}`)
+        .set('Authorization', `Bearer ${superAdminToken}`)
+        .send({ plan: 'free' })
+        .expect(200);
+
+      // Sobram só 25 produtos ATIVOS após o downgrade.
+      const pub = await http
+        .get('/api/products?onlyActive=true&limit=100')
+        .set('x-tenant-host', HOST)
+        .expect(200);
+      expect(pub.body.total).toBe(25);
+
+      // E o gateway voltou para Pix manual.
+      const settings = await http
+        .get('/api/settings/admin')
+        .set('x-tenant-host', HOST)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(settings.body.settings.paymentGateway).toBe('none');
+    });
+  });
+
+  /*
    * Ciclo de vida do plano: teste gratuito e régua de inadimplência. O que
    * importa aqui é o plano EFETIVO — o campo `plan` reflete só o que foi pago,
    * e todo o resto do sistema (limites, gateway, domínio próprio) consome o

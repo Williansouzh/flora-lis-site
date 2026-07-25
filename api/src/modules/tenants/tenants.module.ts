@@ -9,6 +9,8 @@ import { TenantsService } from './tenants.service';
 import { CustomDomainService } from './custom-domain.service';
 import { TenantPurgeService } from './tenant-purge.service';
 import { AiCopyService } from './ai-copy.service';
+import { PlanReconciliationService } from './plan-reconciliation.service';
+import { SettingsModule } from '../settings/settings.module';
 
 /**
  * Global: o TenantsService é usado pelo middleware de resolução (toda request)
@@ -23,6 +25,9 @@ import { AiCopyService } from './ai-copy.service';
     // Só para contar o catálogo em GET /tenants/me (uso do plano). Não há
     // ciclo: ProductsModule consome o TenantsService pelo escopo @Global.
     ProductsModule,
+    // Para a reconciliação de downgrade desligar o gateway. SettingsModule NÃO
+    // importa TenantsModule (usa o TenantsService @Global), então sem ciclo.
+    SettingsModule,
   ],
   controllers: [TenantsController],
   providers: [
@@ -31,7 +36,13 @@ import { AiCopyService } from './ai-copy.service';
     CustomDomainService,
     TenantPurgeService,
     AiCopyService,
+    PlanReconciliationService,
   ],
-  exports: [TenantsService, CustomDomainService, AiCopyService],
+  exports: [
+    TenantsService,
+    CustomDomainService,
+    AiCopyService,
+    PlanReconciliationService,
+  ],
 })
 export class TenantsModule {}

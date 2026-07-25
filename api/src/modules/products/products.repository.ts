@@ -104,6 +104,26 @@ export class ProductsRepository {
     return ordered;
   }
 
+  /**
+   * Reconciliação de downgrade: mantém ATIVOS os `keep` produtos mais recentes
+   * e desativa o excedente (não apaga). Roda no contexto do tenant. Retorna
+   * quantos foram desativados.
+   */
+  async deactivateExcess(keep: number): Promise<number> {
+    const active = await this.model
+      .find({ isActive: true })
+      .sort({ createdAt: -1, _id: -1 })
+      .select('_id')
+      .lean()
+      .exec();
+    if (active.length <= keep) return 0;
+    const excessIds = active.slice(keep).map((d) => d._id);
+    const res = await this.model
+      .updateMany({ _id: { $in: excessIds } }, { $set: { isActive: false } })
+      .exec();
+    return res.modifiedCount ?? excessIds.length;
+  }
+
   create(data: Partial<Product>): Promise<ProductDocument> {
     return this.model.create(data);
   }

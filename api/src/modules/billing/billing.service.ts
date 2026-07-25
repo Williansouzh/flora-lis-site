@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { currentTenant } from 'src/common/tenant-context';
 import { TenantsService } from '../tenants/tenants.service';
+import { PlanReconciliationService } from '../tenants/plan-reconciliation.service';
 import { PLAN_LABELS, PLAN_LIMITS } from '../tenants/plans';
 import { DUNNING_GRACE_DAYS } from '../tenants/schemas/tenant.schema';
 
@@ -32,6 +33,7 @@ export class BillingService {
 
   constructor(
     private readonly tenants: TenantsService,
+    private readonly reconciliation: PlanReconciliationService,
     config: ConfigService,
   ) {
     this.platformToken = config.get<string>('platformMpAccessToken');
@@ -171,6 +173,7 @@ export class BillingService {
     }
 
     await this.tenants.setPlan(tenant.id as string, 'free', null);
+    await this.reconciliation.reconcileToFree(tenant);
     this.logger.log(`Loja "${tenant.slug}" cancelou a assinatura Profissional.`);
   }
 
