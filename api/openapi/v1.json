@@ -4940,6 +4940,44 @@
           "password"
         ]
       },
+      "StoreProfileDto": {
+        "type": "object",
+        "properties": {
+          "personality": {
+            "type": "string",
+            "enum": [
+              "romantica",
+              "sofisticada",
+              "natural",
+              "moderna",
+              "vibrante"
+            ]
+          },
+          "occasions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "diaADia",
+                "casamentos",
+                "presentes",
+                "corporativo"
+              ]
+            }
+          },
+          "goal": {
+            "type": "string",
+            "enum": [
+              "venderEntregar",
+              "vitrineWhatsapp",
+              "agendaEventos"
+            ]
+          },
+          "region": {
+            "type": "string"
+          }
+        }
+      },
       "UpdateMyTenantDto": {
         "type": "object",
         "properties": {
@@ -4949,6 +4987,9 @@
           "onboardingCompleted": {
             "type": "boolean",
             "description": "Concluir o wizard de onboarding."
+          },
+          "profile": {
+            "$ref": "#/components/schemas/StoreProfileDto"
           }
         }
       },

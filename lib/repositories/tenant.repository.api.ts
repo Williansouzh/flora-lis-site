@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api/client'
+import type { StoreProfile } from '@/types/settings'
 
 /** Dados públicos da loja atual (resolvida pelo host da request). */
 export interface StoreInfo {
@@ -34,6 +35,8 @@ export interface TenantMe {
   pastDueSince: string | null
   planLabel: string
   onboardingCompleted: boolean
+  /** Respostas da descoberta do onboarding (para prefill/reexecução). */
+  profile: StoreProfile
   limits: PlanLimits
   /** Consumo atual do plano (para a barra de uso no dashboard). */
   usage: { products: number }
@@ -138,6 +141,7 @@ export class ApiTenantRepository {
   updateMe(patch: {
     name?: string
     onboardingCompleted?: boolean
+    profile?: StoreProfile
   }): Promise<TenantMe> {
     return apiFetch<TenantMe>('/tenants/me', {
       method: 'PATCH',

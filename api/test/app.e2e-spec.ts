@@ -891,6 +891,91 @@ describe('Flora & Lis API (e2e)', () => {
       expect(neighbor.body.product.name).toBe('Rosa da Vizinha');
     });
   });
+
+  /*
+   * Onboarding: o wizard de primeiro acesso grava o perfil da loja (descoberta)
+   * e marca `onboardingCompleted`. O perfil precisa persistir para o dashboard
+   * saber diferenciar a loja e para reexecutar a personalização depois.
+   */
+  describe('onboarding: perfil e conclusão', () => {
+    const HOST = 'atelie-onboarding.floraelis.com.br';
+    let token: string;
+
+    beforeAll(async () => {
+      await http
+        .post('/api/tenants/signup')
+        .send({
+          storeName: 'Ateliê Onboarding',
+          slug: 'atelie-onboarding',
+          adminName: 'Dona Ateliê',
+          email: 'onboarding@example.com',
+          password: 'senhaForte123',
+        })
+        .expect(201);
+
+      const login = await http
+        .post('/api/auth/admin/login')
+        .set('x-tenant-host', HOST)
+        .send({ email: 'onboarding@example.com', password: 'senhaForte123' })
+        .expect(200);
+      token = login.body.accessToken;
+    });
+
+    it('a loja nasce com onboarding pendente e perfil vazio', async () => {
+      const res = await http
+        .get('/api/tenants/me')
+        .set('x-tenant-host', HOST)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body.onboardingCompleted).toBe(false);
+      expect(res.body.profile).toEqual({
+        personality: null,
+        occasions: [],
+        goal: null,
+        region: '',
+      });
+    });
+
+    it('conclui o onboarding gravando o perfil da descoberta', async () => {
+      await http
+        .patch('/api/tenants/me')
+        .set('x-tenant-host', HOST)
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          onboardingCompleted: true,
+          profile: {
+            personality: 'natural',
+            occasions: ['casamentos', 'presentes'],
+            goal: 'venderEntregar',
+            region: 'Campinas — SP',
+          },
+        })
+        .expect(200);
+
+      const res = await http
+        .get('/api/tenants/me')
+        .set('x-tenant-host', HOST)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body.onboardingCompleted).toBe(true);
+      expect(res.body.profile).toEqual({
+        personality: 'natural',
+        occasions: ['casamentos', 'presentes'],
+        goal: 'venderEntregar',
+        region: 'Campinas — SP',
+      });
+    });
+
+    it('rejeita personalidade fora do conjunto permitido', async () => {
+      await http
+        .patch('/api/tenants/me')
+        .set('x-tenant-host', HOST)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ profile: { personality: 'inexistente' } })
+        .expect(400);
+    });
+  });
+
   /*
    * Ciclo de vida do plano: teste gratuito e régua de inadimplência. O que
    * importa aqui é o plano EFETIVO — o campo `plan` reflete só o que foi pago,

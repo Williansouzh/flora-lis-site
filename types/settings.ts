@@ -102,6 +102,200 @@ export interface StoreTheme {
 }
 
 /**
+ * Pacotes visuais curados (paleta + fontes + cantos + hero + textos-semente).
+ *
+ * São o mecanismo que impede que lojas nasçam idênticas: no onboarding a loja
+ * escolhe um preset e o bundle é PERSISTIDO no documento dela — o default do
+ * schema deixa de "vencer em silêncio" para todo mundo. Cada preset é
+ * deliberadamente distinto dos demais (paleta, tom e layout).
+ */
+export const THEME_PRESETS = [
+  'editorial',
+  'romantico',
+  'botanico',
+  'moderno',
+  'vibrante',
+] as const
+export type ThemePreset = (typeof THEME_PRESETS)[number]
+
+/** Campos do tema que um preset define (o resto — logo, redes — é da loja). */
+export type ThemePresetBundle = Pick<
+  StoreTheme,
+  | 'primaryColor'
+  | 'accentColor'
+  | 'backgroundColor'
+  | 'fontPreset'
+  | 'cornerStyle'
+  | 'heroStyle'
+>
+
+export interface ThemePresetDefinition {
+  id: ThemePreset
+  label: string
+  /** Uma linha que descreve a "cara" do preset (mostrada no card). */
+  description: string
+  bundle: ThemePresetBundle
+  /** Textos iniciais editáveis — evitam que o hero nasça vazio/igual. */
+  seed: { heroTitle: string; heroSubtitle: string; tagline: string }
+}
+
+export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition> = {
+  // Default histórico do sistema (marca Flora & Lis): pergaminho/vinho/dourado.
+  editorial: {
+    id: 'editorial',
+    label: 'Editorial',
+    description: 'Sofisticada e atemporal, como uma revista de decoração.',
+    bundle: {
+      primaryColor: '#5c1a2a',
+      accentColor: '#b8956a',
+      backgroundColor: '#f3ede4',
+      fontPreset: 'romantico',
+      cornerStyle: 'reto',
+      heroStyle: 'imersivo',
+    },
+    seed: {
+      heroTitle: 'Flores que contam histórias',
+      heroSubtitle: 'Arranjos autorais para os seus momentos especiais',
+      tagline: 'Floricultura & atelier',
+    },
+  },
+  romantico: {
+    id: 'romantico',
+    label: 'Romântico',
+    description: 'Delicada e afetuosa, perfeita para casamentos e presentes.',
+    bundle: {
+      primaryColor: '#8a3a4a',
+      accentColor: '#c67b6a',
+      backgroundColor: '#faf1ec',
+      fontPreset: 'elegante',
+      cornerStyle: 'romantico',
+      heroStyle: 'padrao',
+    },
+    seed: {
+      heroTitle: 'Feito com amor, entregue com carinho',
+      heroSubtitle: 'Buquês e arranjos para celebrar quem você ama',
+      tagline: 'Flores & afeto',
+    },
+  },
+  botanico: {
+    id: 'botanico',
+    label: 'Botânico',
+    description: 'Natural e orgânica, com plantas e tons de verde.',
+    bundle: {
+      primaryColor: '#3f4a34',
+      accentColor: '#a9843f',
+      backgroundColor: '#f4f2ea',
+      fontPreset: 'classico',
+      cornerStyle: 'suave',
+      heroStyle: 'imersivo',
+    },
+    seed: {
+      heroTitle: 'A natureza mais perto de você',
+      heroSubtitle: 'Plantas e arranjos que trazem vida para os ambientes',
+      tagline: 'Flores & plantas',
+    },
+  },
+  moderno: {
+    id: 'moderno',
+    label: 'Moderno',
+    description: 'Clean e urbana, com contraste forte e cantos suaves.',
+    bundle: {
+      primaryColor: '#2b2b2f',
+      accentColor: '#e0684f',
+      backgroundColor: '#f7f7f6',
+      fontPreset: 'moderno',
+      cornerStyle: 'suave',
+      heroStyle: 'padrao',
+    },
+    seed: {
+      heroTitle: 'Flores para a vida moderna',
+      heroSubtitle: 'Design floral com entrega rápida na sua cidade',
+      tagline: 'Estúdio floral',
+    },
+  },
+  vibrante: {
+    id: 'vibrante',
+    label: 'Vibrante',
+    description: 'Jovem e festiva, com cores quentes e alegres.',
+    bundle: {
+      primaryColor: '#a3235f',
+      accentColor: '#e8a13a',
+      backgroundColor: '#fbf4ea',
+      fontPreset: 'moderno',
+      cornerStyle: 'romantico',
+      heroStyle: 'imersivo',
+    },
+    seed: {
+      heroTitle: 'Cores que alegram o dia',
+      heroSubtitle: 'Arranjos vibrantes para presentear e comemorar',
+      tagline: 'Flores & festa',
+    },
+  },
+}
+
+/**
+ * Perfil da loja coletado na fase de descoberta do onboarding. As respostas
+ * NÃO ficam só guardadas: acionam preset, seções da home e contato.
+ */
+export const STORE_PERSONALITIES = [
+  'romantica',
+  'sofisticada',
+  'natural',
+  'moderna',
+  'vibrante',
+] as const
+export type StorePersonality = (typeof STORE_PERSONALITIES)[number]
+
+export const STORE_PERSONALITY_LABELS: Record<StorePersonality, string> = {
+  romantica: 'Romântica',
+  sofisticada: 'Sofisticada',
+  natural: 'Natural',
+  moderna: 'Moderna',
+  vibrante: 'Vibrante',
+}
+
+/** Cada personalidade pré-seleciona um preset (a loja pode trocar depois). */
+export const PERSONALITY_TO_PRESET: Record<StorePersonality, ThemePreset> = {
+  romantica: 'romantico',
+  sofisticada: 'editorial',
+  natural: 'botanico',
+  moderna: 'moderno',
+  vibrante: 'vibrante',
+}
+
+export const STORE_OCCASIONS = [
+  'diaADia',
+  'casamentos',
+  'presentes',
+  'corporativo',
+] as const
+export type StoreOccasion = (typeof STORE_OCCASIONS)[number]
+
+export const STORE_OCCASION_LABELS: Record<StoreOccasion, string> = {
+  diaADia: 'Buquês do dia a dia',
+  casamentos: 'Casamentos e eventos',
+  presentes: 'Presentes e datas comemorativas',
+  corporativo: 'Corporativo e assinaturas',
+}
+
+export const STORE_GOALS = ['venderEntregar', 'vitrineWhatsapp', 'agendaEventos'] as const
+export type StoreGoal = (typeof STORE_GOALS)[number]
+
+export const STORE_GOAL_LABELS: Record<StoreGoal, string> = {
+  venderEntregar: 'Vender e entregar online',
+  vitrineWhatsapp: 'Ser vitrine e fechar no WhatsApp',
+  agendaEventos: 'Divulgar agenda de eventos',
+}
+
+export interface StoreProfile {
+  personality?: StorePersonality
+  occasions?: StoreOccasion[]
+  goal?: StoreGoal
+  /** Região/cidade de atendimento (texto livre, alimenta o rodapé). */
+  region?: string
+}
+
+/**
  * Ordem PADRÃO das seções da home. Chaves novas podem ser acrescentadas ao fim
  * desta lista sem migração: `mergeHomeSections` completa a configuração já
  * salva de cada loja com o que estiver faltando (ver abaixo).
@@ -165,6 +359,23 @@ export function mergeHomeSections(saved?: HomeSection[]): HomeSection[] {
 export interface HomeSection {
   key: HomeSectionKey
   enabled: boolean
+}
+
+/**
+ * Deriva a visibilidade das seções da home a partir do perfil da loja. Hoje só
+ * "Eventos e workshops" é condicional (não faz sentido para quem não trabalha
+ * com casamentos/corporativo nem divulga agenda); as demais nascem ligadas.
+ */
+export function homeSectionsForProfile(profile?: StoreProfile): HomeSection[] {
+  const occasions = new Set(profile?.occasions ?? [])
+  const showEvents =
+    occasions.has('casamentos') ||
+    occasions.has('corporativo') ||
+    profile?.goal === 'agendaEventos'
+  return HOME_SECTION_KEYS.map((key) => ({
+    key,
+    enabled: key === 'events' ? showEvents : true,
+  }))
 }
 
 export interface AppSettings {

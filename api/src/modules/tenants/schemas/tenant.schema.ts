@@ -26,6 +26,27 @@ export interface TenantVirtuals {
 export type TenantDocument = HydratedDocument<Tenant> & TenantVirtuals;
 
 /**
+ * Respostas da fase de descoberta do onboarding. Guardadas para suporte e para
+ * reexecutar a personalização; os enums vivem em `types/settings.ts` (front) —
+ * aqui são String livres para não duplicar a lista dos dois lados.
+ */
+@Schema({ _id: false })
+export class StoreProfile {
+  @Prop({ type: String, default: null })
+  personality: string | null;
+
+  @Prop({ type: [String], default: [] })
+  occasions: string[];
+
+  @Prop({ type: String, default: null })
+  goal: string | null;
+
+  @Prop({ type: String, default: '' })
+  region: string;
+}
+const StoreProfileSchema = SchemaFactory.createForClass(StoreProfile);
+
+/**
  * Uma loja (floricultura) do SaaS. É a ÚNICA coleção de negócio sem escopo de
  * tenant — todas as demais carregam `tenantId` apontando para cá.
  * Resolução: `{slug}.{PLATFORM_DOMAIN}` ou `customDomain` exato.
@@ -100,6 +121,10 @@ export class Tenant {
   /** Marcado ao concluir o wizard de configuração inicial do painel. */
   @Prop({ default: false })
   onboardingCompleted: boolean;
+
+  /** Respostas da descoberta do onboarding (personalidade, ocasiões, meta). */
+  @Prop({ type: StoreProfileSchema, default: () => ({}) })
+  profile: StoreProfile;
 
   createdAt: Date;
 }

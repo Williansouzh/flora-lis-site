@@ -181,6 +181,7 @@ export class TenantsService {
         | 'planActivatedAt'
         | 'mpPreapprovalId'
         | 'onboardingCompleted'
+        | 'profile'
         | 'trialEndsAt'
         | 'pastDueSince'
         | 'dunningNoticesSent'

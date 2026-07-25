@@ -1697,6 +1697,14 @@ export interface components {
             /** @example Floricultura Jardim Secreto */
             storeName: string;
         };
+        StoreProfileDto: {
+            /** @enum {string} */
+            goal?: "venderEntregar" | "vitrineWhatsapp" | "agendaEventos";
+            occasions?: ("diaADia" | "casamentos" | "presentes" | "corporativo")[];
+            /** @enum {string} */
+            personality?: "romantica" | "sofisticada" | "natural" | "moderna" | "vibrante";
+            region?: string;
+        };
         StoreThemeDto: {
             /** @example #c9974d */
             accentColor?: string;
@@ -1774,6 +1782,7 @@ export interface components {
             name?: string;
             /** @description Concluir o wizard de onboarding. */
             onboardingCompleted?: boolean;
+            profile?: components["schemas"]["StoreProfileDto"];
         };
         UpdateOrderStatusDto: {
             /** @enum {string} */

@@ -130,6 +130,16 @@ export class TenantsController {
       ...(dto.onboardingCompleted !== undefined
         ? { onboardingCompleted: dto.onboardingCompleted }
         : {}),
+      ...(dto.profile !== undefined
+        ? {
+            profile: {
+              personality: dto.profile.personality ?? null,
+              occasions: dto.profile.occasions ?? [],
+              goal: dto.profile.goal ?? null,
+              region: dto.profile.region ?? '',
+            },
+          }
+        : {}),
     });
     return this.toSafeTenant(updated);
   }
@@ -383,6 +393,12 @@ export class TenantsController {
       trialEndsAt: tenant.trialEndsAt,
       pastDueSince: tenant.pastDueSince,
       onboardingCompleted: tenant.onboardingCompleted,
+      profile: {
+        personality: tenant.profile?.personality ?? null,
+        occasions: tenant.profile?.occasions ?? [],
+        goal: tenant.profile?.goal ?? null,
+        region: tenant.profile?.region ?? '',
+      },
     };
   }
 }

@@ -1,11 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
+  IsArray,
   IsBoolean,
   IsIn,
   IsOptional,
   IsString,
   MaxLength,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
 import {
   TENANT_PLANS,
@@ -13,6 +16,55 @@ import {
   type TenantPlan,
   type TenantStatus,
 } from '../schemas/tenant.schema';
+
+/**
+ * Enums do perfil de onboarding. Duplicados aqui (e não importados de
+ * `types/settings.ts`) porque a API é um pacote à parte do front — o schema
+ * guarda String livre, então divergir não quebra nada, só relaxa a validação.
+ */
+export const STORE_PERSONALITIES = [
+  'romantica',
+  'sofisticada',
+  'natural',
+  'moderna',
+  'vibrante',
+] as const;
+export const STORE_OCCASIONS = [
+  'diaADia',
+  'casamentos',
+  'presentes',
+  'corporativo',
+] as const;
+export const STORE_GOALS = [
+  'venderEntregar',
+  'vitrineWhatsapp',
+  'agendaEventos',
+] as const;
+
+/** Respostas da fase de descoberta do onboarding. */
+export class StoreProfileDto {
+  @ApiPropertyOptional({ enum: STORE_PERSONALITIES })
+  @IsOptional()
+  @IsIn(STORE_PERSONALITIES)
+  personality?: (typeof STORE_PERSONALITIES)[number];
+
+  @ApiPropertyOptional({ enum: STORE_OCCASIONS, isArray: true })
+  @IsOptional()
+  @IsArray()
+  @IsIn(STORE_OCCASIONS, { each: true })
+  occasions?: (typeof STORE_OCCASIONS)[number][];
+
+  @ApiPropertyOptional({ enum: STORE_GOALS })
+  @IsOptional()
+  @IsIn(STORE_GOALS)
+  goal?: (typeof STORE_GOALS)[number];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  region?: string;
+}
 
 /** Atualização de tenant pelo superadmin (gestão da plataforma). */
 export class UpdateTenantDto {
@@ -75,4 +127,10 @@ export class UpdateMyTenantDto {
   @IsOptional()
   @IsBoolean()
   onboardingCompleted?: boolean;
+
+  @ApiPropertyOptional({ type: StoreProfileDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => StoreProfileDto)
+  profile?: StoreProfileDto;
 }
