@@ -3,7 +3,9 @@
 overrides:
   # Correções transitivas de segurança ainda não incorporadas pelos pacotes
   # pais. Manter até Next/Sentry atualizarem seus próprios intervalos.
-  'brace-expansion@>=5.0.0 <5.0.7': 5.0.7
+  # CVE-2026-14257 (DoS): 5.x <=5.0.7 vulnerável; 5.0.8 corrige. Puxado via
+  # @sentry/nextjs > … > minimatch. Manter até o Sentry subir o intervalo.
+  'brace-expansion@>=5.0.0 <5.0.8': 5.0.8
   fast-uri: 3.1.4
   hono: 4.12.27
   postcss: 8.5.22
