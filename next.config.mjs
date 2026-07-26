@@ -10,6 +10,14 @@ const sentrySourceMapsEnabled = Boolean(
 const nextConfig = {
   allowedDevOrigins: ['127.0.0.1'],
   output: 'standalone',
+  // Sharp (validação/conversão de upload) carrega uma lib nativa (libvips) que
+  // vive num pacote irmão do binário `.node`. O trace do `output: standalone`
+  // traz o `.node` mas não o `.so`, e o `dlopen` falha em runtime (upload 500).
+  // Força TODOS os pacotes @img (sharp + libvips, qualquer plataforma/versão)
+  // para o trace da rota de upload. Glob por versão = à prova de bump.
+  outputFileTracingIncludes: {
+    '/api/admin/upload': ['./node_modules/.pnpm/@img+*/**/*'],
+  },
   images: {
     deviceSizes: [375, 640, 768, 1024, 1280, 1536],
     imageSizes: [64, 96, 128, 160, 256, 320],

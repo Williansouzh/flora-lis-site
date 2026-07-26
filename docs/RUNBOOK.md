@@ -1035,3 +1035,44 @@ correspondente no volume) são removidos automaticamente APÓS o banco
 confirmar. Se essa limpeza falhar, o banco já foi apagado e não é revertido: a
 resposta traz `uploadsDeleted: false`, a UI avisa e o prefixo deve ser
 removido manualmente do bucket.
+
+---
+
+## 23. Acesso de superadmin (gestão da plataforma)
+
+Não há rota de login separada: o superadmin entra pelo mesmo `/admin/login`. O
+que muda é o papel — ao logar com uma conta `superadmin`, o menu ganha a seção
+**Plataforma → Lojas** (`/admin/plataforma`) e as ações de `master`
+(ex.: `/admin/privacidade`).
+
+A conta **não existe por padrão**. É criada/sincronizada no boot da API a partir
+de duas variáveis de ambiente (ambas obrigatórias; sem elas, nada é criado):
+
+```bash
+# no .env de produção (/opt/flora-lis/.env)
+SUPERADMIN_EMAIL=voce@seudominio.com     # e-mail válido
+SUPERADMIN_PASSWORD=umaSenhaBemForte     # mínimo 8 caracteres
+```
+
+O `TenantBootstrapService.ensureSuperadmin` faz **upsert** no tenant padrão com
+`role: 'superadmin'` — a cada boot ele ressincroniza a senha com o `.env`. Isso
+também é o jeito de resetar um superadmin esquecido: troque `SUPERADMIN_PASSWORD`
+e recrie a API.
+
+Para aplicar sem esperar o próximo deploy (a API precisa reiniciar para rodar o
+boot):
+
+```bash
+cd /opt/flora-lis
+docker compose -f docker-compose.prod.yml --env-file .env --env-file .image-tags \
+  up -d --no-deps api
+docker logs flora-lis-api-1 --tail 20 | grep -i superadmin   # "Superadmin criado: ..."
+```
+
+Se o `up` reclamar de `denied` no GHCR (sessão sem login no registry), rode
+`docker login ghcr.io -u <usuário>` antes — a imagem da API já está local, é só
+o check de manifest. Ou deixe para o próximo deploy, que recria a API e cria a
+conta automaticamente.
+
+**Host importa:** o superadmin vive no tenant padrão, então logue no host da
+loja padrão (o domínio/plataforma), não no subdomínio de outra loja.
