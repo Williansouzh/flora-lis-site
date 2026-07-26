@@ -335,6 +335,60 @@ jobs:
             set -euo pipefail
             cd /opt/flora-lis
 
+            # Valida o .env do servidor ANTES de tocar em qualquer container.
+            # Espelha as regras que a API (Joi) e os entrypoints checam no boot,
+            # para falhar aqui com mensagem clara em vez de crash-loop + rollback
+            # confuso. Já derrubou o boot 3x (encryption key com aspere, S3
+            # faltando, SUPERADMIN_PASSWORD curto). Nada foi alterado se reprovar.
+            ev() { grep -E "^$1=" .env 2>/dev/null | tail -1 | sed "s/^$1=//"; }
+            env_errors=0
+            require() {
+              if [ -z "$(ev "$1")" ]; then
+                echo "::error::.env: $1 é obrigatório e está ausente/vazio."
+                env_errors=1
+              fi
+            }
+            require MONGODB_URI
+            require AUTH_SECRET
+            require CORS_ORIGIN
+            require SETTINGS_ENCRYPTION_KEY
+            require S3_BUCKET
+            require S3_BASE_URL
+
+            auth_secret="$(ev AUTH_SECRET)"
+            if [ -n "$auth_secret" ] && [ "${#auth_secret}" -lt 32 ]; then
+              echo "::error::.env: AUTH_SECRET deve ter >= 32 caracteres (tem ${#auth_secret})."
+              env_errors=1
+            fi
+            base_url="$(ev S3_BASE_URL)"
+            if [ -n "$base_url" ] && ! printf '%s' "$base_url" | grep -qE '^https://'; then
+              echo "::error::.env: S3_BASE_URL deve ser uma URL https."
+              env_errors=1
+            fi
+            su_email="$(ev SUPERADMIN_EMAIL)"; su_pass="$(ev SUPERADMIN_PASSWORD)"
+            if [ -n "$su_pass" ] && [ "${#su_pass}" -lt 8 ]; then
+              echo "::error::.env: SUPERADMIN_PASSWORD deve ter >= 8 caracteres (tem ${#su_pass})."
+              env_errors=1
+            fi
+            if [ -n "$su_email" ] && ! printf '%s' "$su_email" | grep -qE '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'; then
+              echo "::error::.env: SUPERADMIN_EMAIL não parece um e-mail válido."
+              env_errors=1
+            fi
+            if { [ -n "$su_email" ] && [ -z "$su_pass" ]; } || { [ -z "$su_email" ] && [ -n "$su_pass" ]; }; then
+              echo "::error::.env: SUPERADMIN_EMAIL e SUPERADMIN_PASSWORD devem vir juntos (ou nenhum)."
+              env_errors=1
+            fi
+            aws_id="$(ev AWS_ACCESS_KEY_ID)"; aws_secret="$(ev AWS_SECRET_ACCESS_KEY)"
+            if { [ -n "$aws_id" ] && [ -z "$aws_secret" ]; } || { [ -z "$aws_id" ] && [ -n "$aws_secret" ]; }; then
+              echo "::error::.env: AWS_ACCESS_KEY_ID e AWS_SECRET_ACCESS_KEY devem vir juntos."
+              env_errors=1
+            fi
+            if [ "$env_errors" -ne 0 ]; then
+              echo "::error::Validação do .env falhou. Corrija /opt/flora-lis/.env e reimplante — nada foi alterado."
+              exit 1
+            fi
+            echo ".env validado: obrigatórias presentes e no formato esperado."
+
             # Autentica no GHCR para garantir que o pull não falhe por token expirado.
             echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
 

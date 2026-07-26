@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Image from 'next/image'
+import { SmartImage } from '@/components/ui/smart-image'
 import { GalleryHorizontal, LoaderCircle, Plus, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { adminFetch } from '@/lib/api/admin-fetch'
@@ -108,7 +108,7 @@ export function ShowcaseManager({ initial }: { initial: ShowcaseItem[] }) {
               className="overflow-hidden rounded-xl border border-border bg-background"
             >
               <div className="relative aspect-[4/3] bg-secondary">
-                <Image
+                <SmartImage
                   src={item.imageUrl}
                   alt={item.storeName}
                   fill

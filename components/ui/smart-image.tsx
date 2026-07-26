@@ -55,10 +55,13 @@ export function SmartImage({
   blurDataURL,
   ...rest
 }: SmartImageProps) {
-  // SVG (placeholders de template) não passa pelo otimizador do next/image —
-  // renderiza como <img> same-origin. Uploads de usuário são sempre WebP, então
-  // nenhum SVG de terceiros chega aqui. `fill` vira posicionamento absoluto.
-  if (src.endsWith('.svg')) {
+  // Renderiza como <img> same-origin (fora do otimizador do next/image):
+  //  - SVG: placeholders de template (uploads de usuário são sempre WebP, então
+  //    nenhum SVG de terceiros chega aqui);
+  //  - /uploads/*: a rota faz redirect 302 para o CDN/S3, e o otimizador do
+  //    Next NÃO segue redirect (retorna 400). O <img> deixa o navegador seguir
+  //    o redirect até o objeto público no S3. `fill` vira posição absoluta.
+  if (src.endsWith('.svg') || src.startsWith('/uploads/')) {
     const fill = 'fill' in rest && rest.fill
     return (
       <img

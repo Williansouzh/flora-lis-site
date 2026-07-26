@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import useSWR from 'swr'
-import Image from 'next/image'
+import { SmartImage } from '@/components/ui/smart-image'
 import { LoaderCircle, Star } from 'lucide-react'
 import type { Review } from '@/types/review'
 import { Button } from '@/components/ui/button'
@@ -183,7 +183,7 @@ export function ProductReviews({ productId }: { productId: string }) {
               {r.text && <p className="mt-2 text-sm text-foreground">{r.text}</p>}
               {r.photoUrl && (
                 <div className="mt-3 overflow-hidden rounded-lg">
-                  <Image
+                  <SmartImage
                     src={r.photoUrl}
                     alt="Foto da avaliação"
                     width={300}
