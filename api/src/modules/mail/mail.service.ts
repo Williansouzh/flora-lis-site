@@ -1,17 +1,21 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
 import { currentTenant } from 'src/common/tenant-context';
+import { MailQueue, type MailMessage } from './mail.queue';
 
 @Injectable()
-export class MailService {
+export class MailService implements OnModuleInit {
   private readonly logger = new Logger(MailService.name);
   private transporter: Transporter | null = null;
   private readonly from: string;
   private readonly enabled: boolean;
 
-  constructor(private readonly config: ConfigService) {
+  constructor(
+    private readonly config: ConfigService,
+    private readonly queue: MailQueue,
+  ) {
     const host = this.config.get<string>('smtpHost');
     this.from = this.config.get<string>('smtpFrom') ?? 'Flora & Lis <noreply@floraelis.com.br>';
     this.enabled = !!host;
@@ -35,6 +39,15 @@ export class MailService {
   /** True quando o SMTP está configurado e os emails serão realmente enviados. */
   get isEnabled(): boolean {
     return this.enabled;
+  }
+
+  onModuleInit(): void {
+    // O worker entrega com throwOnFailure=true para que uma falha rejeite o job
+    // e o BullMQ reprograme o retry (o backoff é da própria fila).
+    if (this.queue.isEnabled) {
+      this.queue.process((message) => this.deliver(message, true));
+      this.logger.log('Envio de e-mail em segundo plano (fila) ativo.');
+    }
   }
 
   /**
@@ -317,6 +330,14 @@ export class MailService {
     `);
   }
 
+  /**
+   * Renderiza o remetente (com o contexto de tenant do chamador) e despacha.
+   *
+   * `throwOnFailure=true` (e-mails transacionais do outbox) exige entrega
+   * SÍNCRONA: o chamador acopla o próprio retry ao resultado. Os demais (avisos
+   * em massa dos crons) vão para a fila quando ela existe — assim um SMTP lento
+   * não segura o loop do cron. Se o enfileiramento falhar, cai no envio inline.
+   */
   private async send(
     to: string,
     subject: string,
@@ -324,10 +345,34 @@ export class MailService {
     throwOnFailure = false,
   ): Promise<void> {
     if (!this.enabled || !this.transporter) return;
+    const message: MailMessage = { from: this.buildFrom(), to, subject, html };
+
+    if (!throwOnFailure && this.queue.isEnabled) {
+      try {
+        await this.queue.add(message);
+        return;
+      } catch (err) {
+        this.logger.warn(
+          `Fila de e-mail indisponível, enviando inline: ${
+            err instanceof Error ? err.message : 'erro desconhecido'
+          }`,
+        );
+      }
+    }
+
+    await this.deliver(message, throwOnFailure);
+  }
+
+  /** Entrega efetiva via SMTP. Usada inline e pelo worker da fila. */
+  private async deliver(
+    message: MailMessage,
+    throwOnFailure = false,
+  ): Promise<void> {
+    if (!this.transporter) return;
     try {
-      await this.transporter.sendMail({ from: this.buildFrom(), to, subject, html });
+      await this.transporter.sendMail(message);
     } catch (err) {
-      this.logger.error(`Falha ao enviar email para ${to}`, err as Error);
+      this.logger.error(`Falha ao enviar email para ${message.to}`, err as Error);
       if (throwOnFailure) throw err;
     }
   }
