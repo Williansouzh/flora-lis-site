@@ -39,6 +39,7 @@ import { DeliveryZonesModule } from './modules/delivery-zones/delivery-zones.mod
 import { AuditModule } from './modules/audit/audit.module';
 import { PrivacyModule } from './modules/privacy/privacy.module';
 import { ObservabilityModule } from './modules/observability/observability.module';
+import { StorageModule } from './modules/storage/storage.module';
 
 @Module({
   imports: [
@@ -75,6 +76,7 @@ import { ObservabilityModule } from './modules/observability/observability.modul
     PickupPointsModule,
     SettingsModule,
     StockModule,
+    StorageModule,
     MetricsModule,
     HealthModule,
     CouponsModule,

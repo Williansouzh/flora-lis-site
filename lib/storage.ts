@@ -14,6 +14,7 @@ import {
   UPLOAD_QUOTA_BYTES,
 } from './upload-config'
 import { UPLOADS_DIR } from './uploads'
+import { storageRepository } from './repositories/storage.repository.api'
 
 const s3Bucket = process.env.S3_BUCKET
 const s3Region = process.env.S3_REGION ?? process.env.AWS_REGION ?? 'us-east-1'
@@ -34,53 +35,73 @@ if (s3Bucket) {
 }
 
 /**
- * A quota check and write for a tenant are serialized inside this process.
+ * A quota reservation and write for a tenant are serialized inside this process.
  * Object prefixes/directories keep tenants isolated and make usage auditable.
+ *
+ * A quota é reservada num contador atômico na API (O(1) por upload), em vez de
+ * listar todos os objetos do tenant a cada envio. O teto vem do plano da loja,
+ * resolvido no servidor. Se a escrita falhar depois da reserva, os bytes são
+ * devolvidos ao contador.
  */
 export async function saveImage(
   buffer: Buffer,
   tenantId: string,
-  /** Teto de armazenamento da loja (do plano). Default = quota global. */
-  quotaBytes: number = UPLOAD_QUOTA_BYTES,
 ): Promise<string> {
   assertProductionUploadStorage()
   const tenant = tenantUploadSegment(tenantId)
-  // Nunca deixa o plano relaxar abaixo de um piso operacional mínimo.
-  const quota = Math.max(quotaBytes || 0, UPLOAD_QUOTA_BYTES)
   return withTenantLock(tenant, async () => {
-    const usedBytes = s3 && s3Bucket
-      ? await s3Usage(`uploads/${tenant}/`, quota)
-      : await localUsage(path.join(UPLOADS_DIR, tenant))
-    if (usedBytes + buffer.length > quota) {
-      throw new UploadQuotaExceededError()
-    }
+    await reserveQuota(tenant, buffer.length)
+    try {
+      const filename = `${randomUUID()}.webp`
+      if (s3 && s3Bucket) {
+        const key = `uploads/${tenant}/${filename}`
+        await s3.send(
+          new PutObjectCommand({
+            Bucket: s3Bucket,
+            Key: key,
+            Body: buffer,
+            ContentLength: buffer.length,
+            ContentType: 'image/webp',
+            ContentDisposition: 'inline',
+            CacheControl: 'public, max-age=31536000, immutable',
+            ServerSideEncryption: 'AES256',
+            Metadata: { tenant },
+          }),
+        )
+        // A URL persistida permanece same-origin. A rota /uploads valida o path
+        // e redireciona ao CDN, sem liberar hosts arbitrários no next/image.
+        return `/uploads/${tenant}/${filename}`
+      }
 
-    const filename = `${randomUUID()}.webp`
-    if (s3 && s3Bucket) {
-      const key = `uploads/${tenant}/${filename}`
-      await s3.send(
-        new PutObjectCommand({
-          Bucket: s3Bucket,
-          Key: key,
-          Body: buffer,
-          ContentLength: buffer.length,
-          ContentType: 'image/webp',
-          ContentDisposition: 'inline',
-          CacheControl: 'public, max-age=31536000, immutable',
-          ServerSideEncryption: 'AES256',
-          Metadata: { tenant },
-        }),
-      )
-      // A URL persistida permanece same-origin. A rota /uploads valida o path
-      // e redireciona ao CDN, sem liberar hosts arbitrários no next/image.
+      const tenantDirectory = path.join(UPLOADS_DIR, tenant)
+      await mkdir(tenantDirectory, { recursive: true })
+      await writeFile(path.join(tenantDirectory, filename), buffer, { flag: 'wx' })
       return `/uploads/${tenant}/${filename}`
+    } catch (err) {
+      // A reserva já contou os bytes; a escrita falhou — devolve para não
+      // "vazar" quota. Best-effort: o teto do plano tolera pequena imprecisão.
+      await storageRepository.release(buffer.length).catch(() => {})
+      throw err
     }
-
-    const tenantDirectory = path.join(UPLOADS_DIR, tenant)
-    await mkdir(tenantDirectory, { recursive: true })
-    await writeFile(path.join(tenantDirectory, filename), buffer, { flag: 'wx' })
-    return `/uploads/${tenant}/${filename}`
   })
+}
+
+/**
+ * Reserva `bytes` no contador da API. Na primeira vez que a loja precisa do
+ * contador (`needs-init`), mede o uso real UMA vez (o scan caro que antes rodava
+ * a cada upload) e reenvia como semente.
+ */
+async function reserveQuota(tenant: string, bytes: number): Promise<void> {
+  const first = await storageRepository.reserve(bytes)
+  if (first.status === 'ok') return
+  if (first.status === 'exceeded') throw new UploadQuotaExceededError()
+
+  const usedBytes =
+    s3 && s3Bucket
+      ? await s3Usage(`uploads/${tenant}/`, Number.MAX_SAFE_INTEGER)
+      : await localUsage(path.join(UPLOADS_DIR, tenant))
+  const seeded = await storageRepository.reserve(bytes, usedBytes)
+  if (seeded.status !== 'ok') throw new UploadQuotaExceededError()
 }
 
 /**

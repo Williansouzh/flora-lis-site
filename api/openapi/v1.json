@@ -4534,6 +4534,106 @@
         ]
       }
     },
+    "/api/v1/storage/reserve": {
+      "post": {
+        "operationId": "Storage_reserve",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReserveStorageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reserva atômica de quota de storage para um upload.",
+        "tags": [
+          "storage"
+        ]
+      }
+    },
+    "/api/v1/storage/release": {
+      "post": {
+        "operationId": "Storage_release",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseStorageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Devolve bytes reservados quando o upload falha após a reserva.",
+        "tags": [
+          "storage"
+        ]
+      }
+    },
     "/api/v1/metrics": {
       "get": {
         "operationId": "Metrics_overview",
@@ -7073,6 +7173,34 @@
             "default": true
           }
         }
+      },
+      "ReserveStorageDto": {
+        "type": "object",
+        "properties": {
+          "bytes": {
+            "type": "number",
+            "description": "Bytes a reservar (tamanho do arquivo)."
+          },
+          "seedUsedBytes": {
+            "type": "number",
+            "description": "Uso real medido pelo BFF, enviado apenas quando a reserva anterior respondeu \"needs-init\" (semeia o contador uma única vez)."
+          }
+        },
+        "required": [
+          "bytes"
+        ]
+      },
+      "ReleaseStorageDto": {
+        "type": "object",
+        "properties": {
+          "bytes": {
+            "type": "number",
+            "description": "Bytes a devolver ao contador (rollback)."
+          }
+        },
+        "required": [
+          "bytes"
+        ]
       },
       "CreateReviewDto": {
         "type": "object",

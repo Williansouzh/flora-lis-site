@@ -1314,6 +1314,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storage/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Devolve bytes reservados quando o upload falha após a reserva. */
+        post: operations["Storage_release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/reserve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reserva atômica de quota de storage para um upload. */
+        post: operations["Storage_reserve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefront-stats": {
         parameters: {
             query?: never;
@@ -1882,9 +1916,19 @@ export interface components {
             /** @example (11) 99999-9999 */
             phone: string;
         };
+        ReleaseStorageDto: {
+            /** @description Bytes a devolver ao contador (rollback). */
+            bytes: number;
+        };
         RequestDomainDto: {
             /** @example www.minhaflora.com.br */
             domain: string;
+        };
+        ReserveStorageDto: {
+            /** @description Bytes a reservar (tamanho do arquivo). */
+            bytes: number;
+            /** @description Uso real medido pelo BFF, enviado apenas quando a reserva anterior respondeu "needs-init" (semeia o contador uma única vez). */
+            seedUsedBytes?: number;
         };
         ResetPasswordDto: {
             password: string;
@@ -4631,6 +4675,60 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Storage_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseStorageDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Storage_reserve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReserveStorageDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
