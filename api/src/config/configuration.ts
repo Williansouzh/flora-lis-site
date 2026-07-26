@@ -43,6 +43,12 @@ export interface AppConfig {
   // Superadmin da plataforma (criado no boot quando definido)
   superadminEmail: string | undefined;
   superadminPassword: string | undefined;
+  /**
+   * Redis (opcional). Sem ele, o cache de tenant continua em memória por
+   * réplica — correto para instância única. Com múltiplas réplicas, habilita a
+   * propagação de invalidação de cache entre elas via pub/sub.
+   */
+  redisUrl: string;
 }
 
 export default (): AppConfig => ({
@@ -87,4 +93,6 @@ export default (): AppConfig => ({
   // Superadmin
   superadminEmail: process.env.SUPERADMIN_EMAIL,
   superadminPassword: process.env.SUPERADMIN_PASSWORD,
+  // Redis (opcional)
+  redisUrl: process.env.REDIS_URL ?? '',
 });

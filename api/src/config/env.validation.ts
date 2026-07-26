@@ -77,4 +77,9 @@ export const envValidationSchema = Joi.object({
   // Superadmin da plataforma (os dois juntos criam o usuário no boot)
   SUPERADMIN_EMAIL: Joi.string().email().allow('').optional(),
   SUPERADMIN_PASSWORD: Joi.string().min(8).allow('').optional(),
+  // Redis (opcional — habilita invalidação de cache entre réplicas)
+  REDIS_URL: Joi.string()
+    .uri({ scheme: ['redis', 'rediss'] })
+    .allow('')
+    .optional(),
 });

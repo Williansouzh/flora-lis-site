@@ -13,6 +13,7 @@ import { rateLimitTracker } from './common/rate-limit/client-tracker';
 import { MongoThrottlerStorage } from './common/rate-limit/mongo-throttler.storage';
 import { RateLimitStorageModule } from './common/rate-limit/rate-limit-storage.module';
 import { CronLockModule } from './common/scheduling/cron-lock.module';
+import { RedisModule } from './common/redis/redis.module';
 import { RolesGuard } from './common/guards/roles.guard';
 import { DatabaseModule } from './modules/database/database.module';
 import { MailModule } from './modules/mail/mail.module';
@@ -48,6 +49,7 @@ import { ObservabilityModule } from './modules/observability/observability.modul
       validationOptions: { abortEarly: true },
     }),
     ScheduleModule.forRoot(),
+    RedisModule,
     CronLockModule,
     DatabaseModule,
     ThrottlerModule.forRootAsync({

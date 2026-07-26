@@ -2,15 +2,19 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  OnModuleInit,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
+import { CacheInvalidationBus } from 'src/common/redis/cache-invalidation.bus';
 import { ApiEntity, toApiEntity } from 'src/common/schema.helpers';
 import { Tenant, TenantDocument, type TenantPlan } from './schemas/tenant.schema';
 import { PLAN_LIMITS, type PlanLimits } from './plans';
 
 const CACHE_TTL_MS = 60_000;
+/** Canal pub/sub que sinaliza às demais réplicas para limpar o cache local. */
+const CACHE_CHANNEL = 'tenant:cache:invalidate';
 
 interface CacheEntry {
   tenant: TenantDocument | null;
@@ -32,12 +36,14 @@ const RESERVED_SLUGS = new Set([
 
 /**
  * Resolução e gestão de tenants. A resolução por host roda em TODA request
- * (middleware), então mantém um cache em memória com TTL curto — atualizações
- * de tenant invalidam o cache localmente (single-instance; ao escalar
- * horizontalmente, o TTL de 60s limita a janela de inconsistência).
+ * (middleware), então mantém um cache em memória com TTL curto — leitura local
+ * rápida, sem round-trip. Atualizações de tenant limpam o cache local e, quando
+ * há Redis, sinalizam às demais réplicas para limparem o delas (via pub/sub); o
+ * TTL de 60s é a rede de segurança. Sem Redis (instância única), o cache local
+ * já é coerente.
  */
 @Injectable()
-export class TenantsService {
+export class TenantsService implements OnModuleInit {
   private readonly cache = new Map<string, CacheEntry>();
   private readonly platformDomain: string;
   private readonly defaultSlug: string;
@@ -46,11 +52,24 @@ export class TenantsService {
   constructor(
     @InjectModel(Tenant.name) private readonly model: Model<TenantDocument>,
     @InjectConnection() private readonly connection: Connection,
+    private readonly cacheBus: CacheInvalidationBus,
     config: ConfigService,
   ) {
     this.platformDomain = (config.get<string>('platformDomain') ?? '').toLowerCase();
     this.defaultSlug = config.get<string>('defaultTenantSlug') ?? 'flora-lis';
     this.proPlanPrice = config.get<number>('proPlanPrice') ?? 9900;
+  }
+
+  async onModuleInit(): Promise<void> {
+    // Invalidação vinda de OUTRA réplica: limpa só o cache local (não republica,
+    // senão dois nós ecoariam a mensagem indefinidamente).
+    await this.cacheBus.subscribe(CACHE_CHANNEL, () => this.cache.clear());
+  }
+
+  /** Limpa o cache local e propaga a invalidação às demais réplicas. */
+  private invalidateCache(): void {
+    this.cache.clear();
+    this.cacheBus.publish(CACHE_CHANNEL);
   }
 
   /**
@@ -161,7 +180,7 @@ export class TenantsService {
       // O índice único é a verificação de disponibilidade: um findOne prévio
       // deixaria uma janela de corrida entre dois signups simultâneos.
       const tenant = await this.model.create({ name: data.name.trim(), slug });
-      this.cache.clear();
+      this.invalidateCache();
       return tenant;
     } catch (err) {
       if ((err as { code?: number }).code === 11000) {
@@ -201,7 +220,7 @@ export class TenantsService {
       .findByIdAndUpdate(id, { $set: patch }, { new: true, runValidators: true })
       .exec();
     if (!updated) throw new NotFoundException('Loja não encontrada.');
-    this.cache.clear();
+    this.invalidateCache();
     return updated;
   }
 
@@ -278,7 +297,7 @@ export class TenantsService {
   /** Remoção usada apenas na compensação do signup (admin falhou ao criar). */
   async remove(id: string): Promise<void> {
     await this.model.findByIdAndDelete(id).exec();
-    this.cache.clear();
+    this.invalidateCache();
   }
 
   /**
