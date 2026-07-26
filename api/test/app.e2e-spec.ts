@@ -2982,6 +2982,7 @@ describe('Flora & Lis API (e2e)', () => {
         products: expect.any(Number),
         orders: expect.any(Number),
         admins: expect.any(Number),
+        ordersThisMonth: expect.any(Number),
       });
       expect(first.body.tenants[0]).not.toHaveProperty('customDomainToken');
       expect(first.body.tenants[0]).not.toHaveProperty('mpPreapprovalId');

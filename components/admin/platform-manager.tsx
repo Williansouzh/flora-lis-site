@@ -138,6 +138,7 @@ export function PlatformManager({
         <StatCard label="Em teste gratuito" value={String(summary.trials)} />
         <StatCard label="Novas (30 dias)" value={String(summary.newLast30d)} />
         <StatCard label="Inadimplentes" value={String(summary.pastDue)} />
+        <StatCard label="Pedidos (mês)" value={String(summary.ordersThisMonth)} />
         <StatCard label="Pedidos (todas)" value={String(summary.orders)} />
       </div>
 
@@ -156,6 +157,7 @@ export function PlatformManager({
               <th className="px-4 py-3 font-medium">Status</th>
               <th className="px-4 py-3 font-medium">Produtos</th>
               <th className="px-4 py-3 font-medium">Pedidos</th>
+              <th className="px-4 py-3 font-medium">Pedidos (mês)</th>
               <th className="px-4 py-3 font-medium">Criada em</th>
               <th className="px-4 py-3" />
             </tr>
@@ -163,7 +165,7 @@ export function PlatformManager({
           <tbody>
             {isLoading && tenants.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-texto-suave">
+                <td colSpan={8} className="px-4 py-8 text-center text-texto-suave">
                   Carregando lojas…
                 </td>
               </tr>
@@ -369,6 +371,7 @@ function TenantRow({
         </td>
         <td className="px-4 py-3 text-texto-suave">{tenant.stats.products}</td>
         <td className="px-4 py-3 text-texto-suave">{tenant.stats.orders}</td>
+        <td className="px-4 py-3 text-texto-suave">{tenant.stats.ordersThisMonth}</td>
         <td className="px-4 py-3 text-texto-suave">
           {new Date(tenant.createdAt).toLocaleDateString('pt-BR')}
         </td>
@@ -389,7 +392,7 @@ function TenantRow({
       </tr>
       {expanded && (
         <tr className="border-b border-border/60 bg-creme/50">
-          <td colSpan={7} className="px-4 py-4">
+          <td colSpan={8} className="px-4 py-4">
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="outline" size="sm" onClick={handleImpersonate}>
                 <LogIn className="size-3.5" />

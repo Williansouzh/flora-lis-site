@@ -16,6 +16,7 @@ import {
 } from './appearance/style-pickers'
 import { useAppearance } from './appearance/use-appearance'
 import { ThemesPanel } from './appearance/themes-panel'
+import { TemplatesGallery } from './appearance/templates-gallery'
 
 /**
  * Página "Aparência": identidade visual (cores, logo, hero, redes) e as seções
@@ -31,6 +32,7 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
     toggleSection,
     savedThemes,
     applyStyle,
+    applyTemplate,
     saveCurrentTheme,
     deleteTheme,
     saving,
@@ -52,6 +54,9 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
       </header>
 
       <div className="space-y-6">
+        {/* ─── Templates prontos (loja inteira vestida de uma vez) ─── */}
+        <TemplatesGallery onApply={applyTemplate} />
+
         {/* ─── Temas prontos + meus temas ─── */}
         <ThemesPanel
           theme={theme}

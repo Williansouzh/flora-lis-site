@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" width="1200" height="1500" role="img" aria-label="Ilustração floral — template Vibrante">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf4ea"/>
+      <stop offset="1" stop-color="#e8a13a" stop-opacity="0.30"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1500" fill="url(#bg)"/>
+  <circle cx="830" cy="450" r="360" fill="#a3235f" opacity="0.10"/>
+  <circle cx="330" cy="1120" r="240" fill="#e8a13a" opacity="0.16"/>
+  <g fill="none" stroke="#a3235f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.85">
+    <path d="M600 1380 C600 1140 600 980 600 720"/>
+    <path d="M600 1130 C516 1090 466 1006 498 934 C582 966 622 1050 600 1130 Z"/>
+    <path d="M600 980 C692 950 764 878 742 796 C650 828 600 900 600 980 Z"/>
+    <g transform="translate(600 690)">
+      <path d="M0 -120 C44 -78 44 -34 0 0 C-44 -34 -44 -78 0 -120 Z"/>
+      <path d="M0 -120 C44 -78 44 -34 0 0 C-44 -34 -44 -78 0 -120 Z" transform="rotate(72)"/>
+      <path d="M0 -120 C44 -78 44 -34 0 0 C-44 -34 -44 -78 0 -120 Z" transform="rotate(144)"/>
+      <path d="M0 -120 C44 -78 44 -34 0 0 C-44 -34 -44 -78 0 -120 Z" transform="rotate(216)"/>
+      <path d="M0 -120 C44 -78 44 -34 0 0 C-44 -34 -44 -78 0 -120 Z" transform="rotate(288)"/>
+    </g>
+  </g>
+  <circle cx="600" cy="690" r="28" fill="#e8a13a"/>
+</svg>

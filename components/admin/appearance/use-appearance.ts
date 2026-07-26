@@ -2,11 +2,14 @@ import { useState } from 'react'
 import { adminFetch } from '@/lib/api/admin-fetch'
 import {
   mergeHomeSections,
+  templateHomeSections,
+  templateThemePatch,
   themeStyleOf,
   type AppSettings,
   type HomeSection,
   type SavedTheme,
   type StoreTheme,
+  type ThemePreset,
   type ThemeStyle,
 } from '@/types/settings'
 
@@ -62,6 +65,18 @@ export function useAppearance(initial: AppSettings) {
   /** Aplica um estilo (preset ou tema salvo) sem tocar no conteúdo da loja. */
   function applyStyle(style: ThemeStyle) {
     patchTheme(style)
+  }
+
+  /**
+   * Aplica um TEMPLATE completo: estilo + textos da home + foto de hero
+   * embutida + layout de seções. Preserva logo, favicon, redes e contato (a
+   * identidade própria da loja). Não persiste sozinho — o lojista revê e clica
+   * em "Salvar aparência".
+   */
+  function applyTemplate(id: ThemePreset) {
+    setTheme((t) => ({ ...t, ...templateThemePatch(id) }))
+    setSections(templateHomeSections(id))
+    setSuccess(false)
   }
 
   /** Persiste a lista de temas salvos (imediato, não espera o "Salvar"). */
@@ -156,6 +171,7 @@ export function useAppearance(initial: AppSettings) {
     toggleSection,
     savedThemes,
     applyStyle,
+    applyTemplate,
     saveCurrentTheme,
     deleteTheme,
     saving,

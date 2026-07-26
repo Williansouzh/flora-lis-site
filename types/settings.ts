@@ -145,6 +145,22 @@ export interface ThemePresetDefinition {
   bundle: ThemePresetBundle
   /** Textos iniciais editáveis — evitam que o hero nasça vazio/igual. */
   seed: { heroTitle: string; heroSubtitle: string; tagline: string }
+  // ——— Template completo (galeria "Templates prontos" em Aparência) ———
+  /**
+   * Foto de hero embutida. Placeholder SVG on-brand em `public/templates/`,
+   * SUBSTITUÍVEL: a loja troca pela própria foto (ou por um .jpg colocado no
+   * mesmo caminho). Aplicar o template escreve isto em `theme.heroImage`.
+   */
+  heroImage: string
+  /** Conteúdo editorial completo que o template aplica (além do estilo). */
+  content: {
+    manifestoText: string
+    ctaTitle: string
+    ctaSubtitle: string
+    announcementText: string
+  }
+  /** Seções da home habilitadas, na ordem; as demais entram desativadas. */
+  homeSections: HomeSectionKey[]
 }
 
 export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition> = {
@@ -166,6 +182,24 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
       heroSubtitle: 'Arranjos autorais para os seus momentos especiais',
       tagline: 'Floricultura & atelier',
     },
+    heroImage: '/templates/editorial/hero.svg',
+    content: {
+      manifestoText:
+        'Cada arranjo nasce como uma composição autoral, pensada nos detalhes para durar na memória.',
+      ctaTitle: 'Vamos criar algo memorável?',
+      ctaSubtitle: 'Conte o seu momento e receba uma proposta feita à mão.',
+      announcementText: 'Novos arranjos autorais toda semana.',
+    },
+    homeSections: [
+      'hero',
+      'manifesto',
+      'collections',
+      'featured',
+      'process',
+      'stories',
+      'testimonials',
+      'cta',
+    ],
   },
   romantico: {
     id: 'romantico',
@@ -184,6 +218,23 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
       heroSubtitle: 'Buquês e arranjos para celebrar quem você ama',
       tagline: 'Flores & afeto',
     },
+    heroImage: '/templates/romantico/hero.svg',
+    content: {
+      manifestoText:
+        'Feito à mão, com o cuidado de quem entende que flores dizem o que as palavras não alcançam.',
+      ctaTitle: 'Celebre quem você ama',
+      ctaSubtitle: 'Buquês e arranjos para pedidos, casamentos e datas especiais.',
+      announcementText: 'Frete grátis nos buquês acima de R$ 150 🌸',
+    },
+    homeSections: [
+      'hero',
+      'featured',
+      'manifesto',
+      'collections',
+      'testimonials',
+      'events',
+      'cta',
+    ],
   },
   botanico: {
     id: 'botanico',
@@ -202,6 +253,24 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
       heroSubtitle: 'Plantas e arranjos que trazem vida para os ambientes',
       tagline: 'Flores & plantas',
     },
+    heroImage: '/templates/botanico/hero.svg',
+    content: {
+      manifestoText:
+        'Plantas e flores que trazem a natureza para dentro de casa, com origem e cuidado.',
+      ctaTitle: 'Leve a natureza para o seu espaço',
+      ctaSubtitle:
+        'Arranjos e plantas selecionados, entregues com carinho na sua cidade.',
+      announcementText: 'Coleção de plantas de interior chegando 🌿',
+    },
+    homeSections: [
+      'hero',
+      'manifesto',
+      'collections',
+      'process',
+      'stories',
+      'featured',
+      'cta',
+    ],
   },
   moderno: {
     id: 'moderno',
@@ -220,6 +289,15 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
       heroSubtitle: 'Design floral com entrega rápida na sua cidade',
       tagline: 'Estúdio floral',
     },
+    heroImage: '/templates/moderno/hero.svg',
+    content: {
+      manifestoText:
+        'Design floral direto ao ponto: seleção enxuta, entrega rápida, zero complicação.',
+      ctaTitle: 'Flores na sua porta, sem complicação',
+      ctaSubtitle: 'Escolha, finalize e receba no mesmo dia.',
+      announcementText: 'Entrega no mesmo dia para pedidos até 16h ⚡',
+    },
+    homeSections: ['hero', 'featured', 'collections', 'stats', 'dailyPick', 'cta'],
   },
   vibrante: {
     id: 'vibrante',
@@ -238,6 +316,24 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
       heroSubtitle: 'Arranjos vibrantes para presentear e comemorar',
       tagline: 'Flores & festa',
     },
+    heroImage: '/templates/vibrante/hero.svg',
+    content: {
+      manifestoText:
+        'Cor, alegria e energia em cada arranjo — para transformar qualquer dia em comemoração.',
+      ctaTitle: 'Bora comemorar?',
+      ctaSubtitle: 'Arranjos vibrantes para presentear, decorar e festejar.',
+      announcementText: 'Promo da semana: buquês festivos com 15% 🎉',
+    },
+    homeSections: [
+      'hero',
+      'dailyPick',
+      'featured',
+      'collections',
+      'stats',
+      'testimonials',
+      'events',
+      'cta',
+    ],
   },
 }
 
@@ -421,6 +517,55 @@ export function homeSectionsForProfile(profile?: StoreProfile): HomeSection[] {
     key,
     enabled: key === 'events' ? showEvents : true,
   }))
+}
+
+// ——— Aplicação de um TEMPLATE completo (galeria em Aparência) ———
+
+/** Campos do StoreTheme que aplicar um template completo sobrescreve. */
+export type TemplateThemePatch = ThemePresetBundle &
+  Pick<
+    StoreTheme,
+    | 'heroTitle'
+    | 'heroSubtitle'
+    | 'tagline'
+    | 'heroImage'
+    | 'manifestoText'
+    | 'ctaTitle'
+    | 'ctaSubtitle'
+    | 'announcementText'
+  >
+
+/**
+ * Patch de tema de um template: estilo (bundle) + hero + textos-semente +
+ * conteúdo editorial + a foto embutida. NÃO toca em logo, favicon, redes,
+ * contato ou cores da faixa — o que é identidade própria da loja.
+ */
+export function templateThemePatch(id: ThemePreset): TemplateThemePatch {
+  const t = THEME_PRESET_DEFINITIONS[id]
+  return {
+    ...t.bundle,
+    heroTitle: t.seed.heroTitle,
+    heroSubtitle: t.seed.heroSubtitle,
+    tagline: t.seed.tagline,
+    heroImage: t.heroImage,
+    manifestoText: t.content.manifestoText,
+    ctaTitle: t.content.ctaTitle,
+    ctaSubtitle: t.content.ctaSubtitle,
+    announcementText: t.content.announcementText,
+  }
+}
+
+/** Layout de seções de um template: as listadas ligadas (na ordem), o resto desligado. */
+export function templateHomeSections(id: ThemePreset): HomeSection[] {
+  const enabled = THEME_PRESET_DEFINITIONS[id].homeSections
+  const enabledSet = new Set<string>(enabled)
+  return [
+    ...enabled.map((key) => ({ key, enabled: true })),
+    ...HOME_SECTION_KEYS.filter((key) => !enabledSet.has(key)).map((key) => ({
+      key,
+      enabled: false,
+    })),
+  ]
 }
 
 export interface AppSettings {

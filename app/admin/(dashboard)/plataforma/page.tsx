@@ -18,6 +18,7 @@ const EMPTY_RESULT: PaginatedPlatformTenants = {
     tenants: 0,
     proTenants: 0,
     orders: 0,
+    ordersThisMonth: 0,
     trials: 0,
     pastDue: 0,
     newLast30d: 0,

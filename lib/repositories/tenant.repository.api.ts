@@ -50,7 +50,7 @@ export interface TenantMe {
   aiCopyEnabled: boolean
   limits: PlanLimits
   /** Consumo atual do plano (para a barra de uso no dashboard). */
-  usage: { products: number }
+  usage: { products: number; ordersThisMonth: number }
 }
 
 export interface BillingStatus {
@@ -115,7 +115,7 @@ export interface PlatformTenant {
   planActivatedAt: string | null
   onboardingCompleted: boolean
   createdAt: string
-  stats: { products: number; orders: number; admins: number }
+  stats: { products: number; orders: number; admins: number; ordersThisMonth: number }
 }
 
 export interface PaginatedPlatformTenants {
@@ -128,6 +128,7 @@ export interface PaginatedPlatformTenants {
     tenants: number
     proTenants: number
     orders: number
+    ordersThisMonth: number
     trials: number
     pastDue: number
     newLast30d: number

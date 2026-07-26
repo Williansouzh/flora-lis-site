@@ -1,3 +1,5 @@
+/* eslint-disable @next/next/no-img-element -- SVG (placeholders de template)
+   é servido como <img> same-origin; usa-se next/image para o resto. */
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
 
@@ -53,6 +55,22 @@ export function SmartImage({
   blurDataURL,
   ...rest
 }: SmartImageProps) {
+  // SVG (placeholders de template) não passa pelo otimizador do next/image —
+  // renderiza como <img> same-origin. Uploads de usuário são sempre WebP, então
+  // nenhum SVG de terceiros chega aqui. `fill` vira posicionamento absoluto.
+  if (src.endsWith('.svg')) {
+    const fill = 'fill' in rest && rest.fill
+    return (
+      <img
+        src={src}
+        alt={alt}
+        loading={priority ? 'eager' : 'lazy'}
+        className={cn(fill && 'absolute inset-0 h-full w-full', className)}
+        {...(fill ? {} : { width: rest.width, height: rest.height })}
+      />
+    )
+  }
+
   const blurProps =
     blurDataURL === false
       ? {}

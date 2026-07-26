@@ -144,8 +144,14 @@ export class TenantsController {
       planLabel: PLAN_LABELS[tenant.effectivePlan],
       limits: this.tenants.limitsFor(tenant.effectivePlan),
       // Consumo atual — o painel mostra "18 de 25 produtos" e sugere upgrade
-      // ANTES de o lojista esbarrar no limite.
-      usage: { products: await this.products.countAll() },
+      // ANTES de o lojista esbarrar no limite. `ordersThisMonth` é a base de
+      // um futuro fair-use por pedidos/mês (por ora, só medição/visibilidade).
+      usage: {
+        products: await this.products.countAll(),
+        ordersThisMonth: await this.tenants.ordersThisMonthForTenant(
+          tenant.id as string,
+        ),
+      },
       // O wizard só mostra o botão "gerar com IA" quando a plataforma tem a
       // credencial configurada.
       aiCopyEnabled: this.ai.enabled,
@@ -335,6 +341,7 @@ export class TenantsController {
           products: 0,
           orders: 0,
           admins: 0,
+          ordersThisMonth: 0,
         },
       })),
       total,

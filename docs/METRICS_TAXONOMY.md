@@ -46,7 +46,9 @@ hoje, que sustentam limites de fair-use quando houver dados de willingness-to-pa
 
 - **Armazenamento:** quota por tenant já calculada (`saveImage` soma o prefixo
   `uploads/<id>/`; teto configurável, default 250 MB).
-- **Pedidos/mês:** contável por `order.created` e por `countsByTenant`.
+- **Pedidos/mês:** ✅ **medido** — `ordersThisMonth` por loja e total da
+  plataforma em `/admin/plataforma` (superadmin) e no `usage` de `/tenants/me`.
+  Base para um futuro fair-use por pedidos/mês. Ver `PACKAGING_ROADMAP.md`.
 - **Produtos:** `products.countAll()` por tenant (já exibido em `/tenants/me`).
 - **Domínios próprios:** exclusivo do pro (`customDomain` verificado).
 - **E-mails/notificações:** contável pela outbox (etapas de e-mail concluídas).

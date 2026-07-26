@@ -305,31 +305,53 @@ export class TenantsService implements OnModuleInit {
    * impede que abrir a plataforma varra estatísticas de todos os tenants.
    */
   async countsByTenant(tenantIds: string[]): Promise<
-    Map<string, { products: number; orders: number; admins: number }>
+    Map<
+      string,
+      { products: number; orders: number; admins: number; ordersThisMonth: number }
+    >
   > {
-    const counts = new Map<string, { products: number; orders: number; admins: number }>();
+    type Stats = {
+      products: number;
+      orders: number;
+      admins: number;
+      ordersThisMonth: number;
+    };
+    const counts = new Map<string, Stats>();
     if (tenantIds.length === 0) return counts;
     const ids = tenantIds.map((id) => new Types.ObjectId(id));
+    const monthStart = this.startOfCurrentMonth();
     const ensure = (id: string) => {
       let entry = counts.get(id);
       if (!entry) {
-        entry = { products: 0, orders: 0, admins: 0 };
+        entry = { products: 0, orders: 0, admins: 0, ordersThisMonth: 0 };
         counts.set(id, entry);
       }
       return entry;
     };
 
-    const collections = [
-      { name: 'products', key: 'products' as const },
-      { name: 'orders', key: 'orders' as const },
-      { name: 'adminusers', key: 'admins' as const },
+    // `ordersThisMonth` sai da MESMA coleção de orders, só com o recorte do
+    // mês corrente — é a métrica que sustenta um fair-use/quota de pedidos por
+    // mês (medição antes de precificar).
+    const aggregations: {
+      name: string;
+      key: keyof Stats;
+      extra: Record<string, unknown>;
+    }[] = [
+      { name: 'products', key: 'products', extra: {} },
+      { name: 'orders', key: 'orders', extra: {} },
+      { name: 'adminusers', key: 'admins', extra: {} },
+      {
+        name: 'orders',
+        key: 'ordersThisMonth',
+        extra: { createdAt: { $gte: monthStart } },
+      },
     ];
     await Promise.all(
-      collections.map(async ({ name, key }) => {
+      aggregations.map(async ({ name, key, extra }) => {
         const rows = await this.connection
           .collection(name)
           .aggregate<{ _id: Types.ObjectId | null; total: number }>([
-            { $match: { tenantId: { $in: ids } } },
+            { $match: { tenantId: { $in: ids }, ...extra } },
             { $group: { _id: '$tenantId', total: { $sum: 1 } } },
           ])
           .toArray();
@@ -341,11 +363,27 @@ export class TenantsService implements OnModuleInit {
     return counts;
   }
 
+  /** Pedidos da loja no mês corrente — alimenta o `usage` do painel da loja. */
+  async ordersThisMonthForTenant(tenantId: string): Promise<number> {
+    return this.connection.collection('orders').countDocuments({
+      tenantId: new Types.ObjectId(tenantId),
+      createdAt: { $gte: this.startOfCurrentMonth() },
+    });
+  }
+
+  /** Início do mês corrente em UTC — recorte comum das métricas de volume. */
+  private startOfCurrentMonth(): Date {
+    const now = new Date();
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  }
+
   /** Totais globais baratos para os cards, sem materializar documentos. */
   async platformSummary(): Promise<{
     tenants: number;
     proTenants: number;
     orders: number;
+    /** Pedidos em toda a plataforma no mês corrente (volume real). */
+    ordersThisMonth: number;
     /** Lojas em teste gratuito (funil de conversão). */
     trials: number;
     /** Lojas com cobrança falhando (risco de churn). */
@@ -357,11 +395,15 @@ export class TenantsService implements OnModuleInit {
   }> {
     const now = new Date();
     const cutoff30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const [tenants, proTenants, orders, trials, pastDue, newLast30d] =
+    const monthStart = this.startOfCurrentMonth();
+    const [tenants, proTenants, orders, ordersThisMonth, trials, pastDue, newLast30d] =
       await Promise.all([
         this.model.countDocuments(),
         this.model.countDocuments({ plan: 'pro' }),
         this.connection.collection('orders').countDocuments(),
+        this.connection
+          .collection('orders')
+          .countDocuments({ createdAt: { $gte: monthStart } }),
         this.model.countDocuments({
           plan: { $ne: 'pro' },
           trialEndsAt: { $gt: now },
@@ -373,6 +415,7 @@ export class TenantsService implements OnModuleInit {
       tenants,
       proTenants,
       orders,
+      ordersThisMonth,
       trials,
       pastDue,
       newLast30d,
