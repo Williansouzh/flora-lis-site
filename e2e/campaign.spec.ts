@@ -93,7 +93,12 @@ test('campanha publicada veste a home e abre a landing', async ({ page }) => {
     await adminApi(page, `/api/admin/campaigns/${campaign.id}`, 'DELETE')
   }
 
-  // Sem campanha ativa, a home volta ao normal (a faixa some).
-  await page.goto('/')
-  await expect(page.getByText(ANNOUNCE)).toHaveCount(0)
+  // Sem campanha ativa, a home volta ao normal (a faixa some). O storefront
+  // cacheia as leituras por tenant (TTL 30s + revalidateTag), então recarrega
+  // a home até o cache refletir a exclusão — `toHaveCount` sozinho não
+  // recarrega a página, e o timeout acima do TTL cobre a consistência eventual.
+  await expect(async () => {
+    await page.goto('/')
+    await expect(page.getByText(ANNOUNCE)).toHaveCount(0)
+  }).toPass({ timeout: 45_000 })
 })
