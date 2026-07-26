@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { CronLockService } from 'src/common/scheduling/cron-lock.service';
 import { tenantStoreOf, runWithTenant } from 'src/common/tenant-context';
 import { MailService } from '../mail/mail.service';
 import { UsersService } from '../users/users.service';
@@ -13,6 +14,10 @@ import {
 } from '../tenants/schemas/tenant.schema';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Nome e TTL do lease que serializa a régua entre réplicas da API. */
+const LOCK = 'billing:dunning';
+const LOCK_TTL_MS = 15 * 60_000;
 
 /** Em quais dias da inadimplência sai aviso (0 = no mesmo dia da falha). */
 const NOTICE_DAYS = [0, 3, 6];
@@ -46,17 +51,22 @@ export class BillingDunningService {
     private readonly mail: MailService,
     private readonly reconciliation: PlanReconciliationService,
     private readonly events: BillingEventService,
+    private readonly locks: CronLockService,
     config: ConfigService,
   ) {
     this.frontendUrl = config.get<string>('frontendUrl') ?? '';
     this.platformDomain = config.get<string>('platformDomain') ?? 'floraelis.com.br';
   }
 
+  // Lock distribuído: só uma réplica roda a régua por dia. Sem ele, avisos de
+  // trial (sem contador de idempotência) e o downgrade sairiam em duplicado.
   @Cron(CronExpression.EVERY_DAY_AT_9AM)
   async run(): Promise<void> {
-    await this.processPastDue();
-    await this.processTrials();
-    await this.processOnboardingNudges();
+    await this.locks.run(LOCK, LOCK_TTL_MS, async () => {
+      await this.processPastDue();
+      await this.processTrials();
+      await this.processOnboardingNudges();
+    });
   }
 
   /** Um lembrete, uma vez, para quem criou a loja e não terminou o setup. */

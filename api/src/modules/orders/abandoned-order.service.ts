@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { ConfigService } from '@nestjs/config';
+import { CronLockService } from 'src/common/scheduling/cron-lock.service';
 import { runWithTenant, tenantStoreOf } from 'src/common/tenant-context';
 import { MailService } from '../mail/mail.service';
 import { TenantsService } from '../tenants/tenants.service';
@@ -9,6 +10,10 @@ import { OrdersRepository } from './orders.repository';
 
 /** Horas após a criação para lembrar um pedido ainda não pago. */
 const ABANDONED_AFTER_HOURS = 3;
+
+/** Nome e TTL do lease que impede duas réplicas de mandar o mesmo lembrete. */
+const LOCK = 'orders:abandoned-recovery';
+const LOCK_TTL_MS = 15 * 60_000;
 
 /**
  * Recuperação de "carrinho abandonado": um pedido nasce `paymentStatus:pending`
@@ -25,14 +30,20 @@ export class AbandonedOrderService {
     private readonly orders: OrdersRepository,
     private readonly tenants: TenantsService,
     private readonly mail: MailService,
+    private readonly locks: CronLockService,
     config: ConfigService,
   ) {
     this.platformDomain =
       config.get<string>('platformDomain') ?? 'floraelis.com.br';
   }
 
+  // O lock garante um único envio por tick mesmo com a API em várias réplicas.
   @Cron(CronExpression.EVERY_HOUR)
   async recover(): Promise<void> {
+    await this.locks.run(LOCK, LOCK_TTL_MS, () => this.recoverAllTenants());
+  }
+
+  private async recoverAllTenants(): Promise<void> {
     const cutoff = new Date(Date.now() - ABANDONED_AFTER_HOURS * 60 * 60 * 1000);
     const tenants = await this.tenants.listActive();
     for (const tenant of tenants) {

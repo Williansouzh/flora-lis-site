@@ -12,6 +12,7 @@ import { RequestContextMiddleware } from './common/middleware/request-context.mi
 import { rateLimitTracker } from './common/rate-limit/client-tracker';
 import { MongoThrottlerStorage } from './common/rate-limit/mongo-throttler.storage';
 import { RateLimitStorageModule } from './common/rate-limit/rate-limit-storage.module';
+import { CronLockModule } from './common/scheduling/cron-lock.module';
 import { RolesGuard } from './common/guards/roles.guard';
 import { DatabaseModule } from './modules/database/database.module';
 import { MailModule } from './modules/mail/mail.module';
@@ -47,6 +48,7 @@ import { ObservabilityModule } from './modules/observability/observability.modul
       validationOptions: { abortEarly: true },
     }),
     ScheduleModule.forRoot(),
+    CronLockModule,
     DatabaseModule,
     ThrottlerModule.forRootAsync({
       imports: [RateLimitStorageModule],
