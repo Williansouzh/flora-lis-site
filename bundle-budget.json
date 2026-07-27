@@ -1,5 +1,7 @@
 {
-  "$comment": "Budgets de JS cliente (gzip). Subir qualquer teto é uma mudança DELIBERADA e revisável — o gate existe para tornar a regressão de bundle visível no PR, não para ser afrouxado no susto. Valores medidos em 2026-07-24: total 737 KB, maior chunk 168 KB. Folga proposital acima do atual.",
-  "totalClientJsKb": 850,
+  "$comment": "Budgets de JS cliente (gzip), medidos POR PÚBLICO — ver o cabeçalho de scripts/check-bundle-budget.mjs. Subir qualquer teto é uma mudança DELIBERADA e revisável: o gate existe para tornar a regressão visível no PR, não para ser afrouxado no susto. O teto da VITRINE protege Core Web Vitals e deve ser defendido com rigor; o do PAINEL é JS de sessão autenticada, aberto uma vez por lojista, e tem folga maior de propósito.",
+  "$measured": "2026-07-27, com .next limpo: vitrine 400.6 KB, painel 441.5 KB, maior chunk 167.9 KB. O número único anterior (850) somava também chunks ÓRFÃOS de builds antigos: inflava a cada build e escondeu ~40 KB de regressão real (dizia 737 KB quando a medida limpa já era 779 KB). Por isso a troca de metodologia.",
+  "storefrontKb": 440,
+  "adminExtraKb": 480,
   "largestChunkKb": 200
 }

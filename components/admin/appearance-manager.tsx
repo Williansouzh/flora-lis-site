@@ -1,6 +1,8 @@
 'use client'
 
-import { Palette } from 'lucide-react'
+import { useState } from 'react'
+import { Eye, Palette, SlidersHorizontal } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ImageUploadField } from '@/components/admin/image-upload-field'
@@ -23,6 +25,7 @@ import {
   ProductGridDensityPicker,
   paletteOf,
 } from './appearance/layout-pickers'
+import { PreviewPane } from './appearance/preview-pane'
 import { ToastStack, useToasts } from './appearance/toasts'
 import { DEFAULT_THEME, useAppearance } from './appearance/use-appearance'
 import { ThemesPanel } from './appearance/themes-panel'
@@ -52,6 +55,13 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
   } = useAppearance(initial)
 
   const { toasts, success, error, dismiss } = useToasts()
+
+  /*
+   * Abaixo de 1280px não cabem configuração e prévia lado a lado — vira aba.
+   * A partir daí as duas colunas convivem e este estado deixa de importar (o
+   * CSS mostra ambas), então não há JS medindo largura de tela.
+   */
+  const [tab, setTab] = useState<'config' | 'preview'>('config')
 
   // Os wireframes dos pickers são pintados com as cores atuais da loja.
   const palette = paletteOf(theme)
@@ -108,7 +118,32 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
         </div>
       </header>
 
-      <div className="space-y-6">
+      {/* Abas só onde falta largura para as duas colunas. */}
+      <div
+        className="flex gap-1 rounded-lg border border-border p-1 xl:hidden"
+        role="tablist"
+        aria-label="Configurar ou visualizar"
+      >
+        <TabButton
+          active={tab === 'config'}
+          onClick={() => setTab('config')}
+          icon={<SlidersHorizontal className="size-4" aria-hidden />}
+          label="Configurar"
+        />
+        <TabButton
+          active={tab === 'preview'}
+          onClick={() => setTab('preview')}
+          icon={<Eye className="size-4" aria-hidden />}
+          label="Prévia"
+        />
+      </div>
+
+      <div className="gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(28rem,38%)] xl:items-start">
+        <div
+          className={cn('space-y-6', tab !== 'config' && 'hidden xl:block')}
+          role="tabpanel"
+          aria-label="Configurar"
+        >
         {/* ─── Templates prontos (loja inteira vestida de uma vez) ─── */}
         <TemplatesGallery onApply={handleApplyTemplate} />
 
@@ -376,9 +411,56 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
             onToggle={toggleSection}
           />
         </section>
+        </div>
+
+        {/*
+          No desktop a prévia acompanha a rolagem da configuração — é o ponto
+          de olhar para o resultado enquanto se mexe num campo lá embaixo.
+        */}
+        <div
+          className={cn(
+            'xl:sticky xl:top-20 xl:h-[calc(100dvh-7rem)]',
+            tab !== 'preview' && 'hidden xl:block',
+            tab === 'preview' && 'h-[70dvh]',
+          )}
+          role="tabpanel"
+          aria-label="Prévia"
+        >
+          <PreviewPane draft={{ theme, sections }} />
+        </div>
       </div>
 
       <ToastStack toasts={toasts} onDismiss={dismiss} />
     </div>
+  )
+}
+
+function TabButton({
+  active,
+  onClick,
+  icon,
+  label,
+}: {
+  active: boolean
+  onClick: () => void
+  icon: React.ReactNode
+  label: string
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={cn(
+        'flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm transition-colors',
+        active
+          ? 'bg-rosa-suave/60 font-medium text-bordo'
+          : 'text-texto-suave hover:text-foreground',
+      )}
+    >
+      {icon}
+      {label}
+    </button>
   )
 }

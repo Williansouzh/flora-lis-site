@@ -152,6 +152,28 @@ O CI roda `pnpm budget:check` após o build do web: falha se o JS cliente
 deliberada — faça no mesmo PR que justifica o aumento, nunca para "destravar" o
 build.
 
+**A medição é por público** (desde 2026-07-27):
+
+| Teto | O que mede | Por quê |
+| --- | --- | --- |
+| `storefrontKb` | União dos chunks de todas as rotas públicas | É o que um visitante pode baixar navegando a loja — o número que move Core Web Vitals. Defenda com rigor. |
+| `adminExtraKb` | Chunks que só as rotas `/admin` trazem | JS de sessão autenticada, aberto uma vez por lojista. Folga maior de propósito. |
+| `largestChunkKb` | Maior arquivo isolado em uso | Impede que um único chunk domine o carregamento. |
+
+O gate lê `.next/diagnostics/route-bundle-stats.json` (emitido pelo build) para
+saber qual chunk pertence a qual rota. Duas consequências práticas:
+
+- **Chunk órfão não conta mais.** `.next/static/chunks` acumula arquivos de
+  builds anteriores. A versão antiga do gate somava a pasta inteira, então o
+  total crescia a cada build sem que nada tivesse piorado — foi assim que ~40 KB
+  de regressão real da vitrine passaram batido (o arquivo dizia 737 KB quando a
+  medida limpa já era 779 KB). Ainda assim, para comparar dois commits, rode
+  `rm -rf .next` antes de cada build: o cache muda o *chunking* e as medidas
+  ficam incomparáveis.
+- **Se o Next mudar o formato desse diagnóstico, o gate falha em vez de passar.**
+  A mensagem diz o que ajustar. Um gate que se desliga sozinho na atualização do
+  framework é pior que gate nenhum.
+
 ### Contrato e descontinuação da API
 
 Novos consumidores devem usar somente `/api/v1/*`. As rotas históricas
