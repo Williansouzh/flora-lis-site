@@ -71,18 +71,42 @@ export function PreviewCanvas({
   const [draft, setDraft] = useState<PreviewDraft | null>(null)
 
   useEffect(() => {
+    /*
+     * O "pronto" é REPETIDO até o rascunho chegar, e não anunciado uma vez.
+     *
+     * `postMessage` não tem confirmação: um READY emitido antes de o painel
+     * ter o listener no ar se perde em silêncio, e a prévia fica presa em
+     * "Carregando…" para sempre — sem erro no console, sem requisição
+     * falhando, sem nada a depurar. Reanunciar torna a ponte indiferente à
+     * ordem em que os dois lados montam.
+     */
+    let announcer: ReturnType<typeof setInterval> | null = null
+    const stopAnnouncing = () => {
+      if (announcer) {
+        clearInterval(announcer)
+        announcer = null
+      }
+    }
+
     function onMessage(event: MessageEvent) {
       // Mesma origem, sempre: o painel e a prévia moram no mesmo host.
       if (event.origin !== window.location.origin) return
       if (!isPreviewMessage(event.data)) return
+      stopAnnouncing()
       setDraft(event.data.draft)
     }
 
+    const announce = () =>
+      window.parent?.postMessage({ type: PREVIEW_READY }, window.location.origin)
+
     window.addEventListener('message', onMessage)
-    // Avisa que já pode receber: sem isto, um rascunho enviado antes de o
-    // iframe montar se perderia e a prévia abriria vazia.
-    window.parent?.postMessage({ type: PREVIEW_READY }, window.location.origin)
-    return () => window.removeEventListener('message', onMessage)
+    announce()
+    announcer = setInterval(announce, 500)
+
+    return () => {
+      stopAnnouncing()
+      window.removeEventListener('message', onMessage)
+    }
   }, [])
 
   if (!draft) {

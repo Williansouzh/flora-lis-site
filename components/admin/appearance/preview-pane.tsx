@@ -121,6 +121,9 @@ export function PreviewPane({ draft }: { draft: PreviewDraft }) {
           ref={frameRef}
           src="/admin/aparencia/preview"
           title="Prévia da sua loja"
+          // Segunda via do "pronto": se o READY do iframe se perder, o load
+          // ainda dispara o envio do rascunho.
+          onLoad={() => setReadyTick((n) => n + 1)}
           /*
             Sem `allow-top-navigation`: um clique num link da prévia navega o
             iframe, nunca a aba do painel. Não é isolamento de verdade — com

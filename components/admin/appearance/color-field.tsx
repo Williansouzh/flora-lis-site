@@ -73,15 +73,18 @@ export function ColorField({
       </div>
       <p className="mb-2 text-xs text-texto-suave">{hint}</p>
 
-      {/* gap-3 e 44px de alvo: com gap-2 o axe reprovava por target-size —
-          o seletor e o campo hex ficavam perto demais para o toque. */}
+      {/*
+        `shrink-0` no seletor: sem ele o flex espremia o input para 16px de
+        largura dentro da coluna estreita da grade de três — o axe reprovava
+        por target-size, e antes disso a amostra de cor já ficava deformada.
+      */}
       <div className="flex items-center gap-3">
         <input
           id={id}
           type="color"
           value={swatch}
           onChange={(e) => onChange(e.target.value)}
-          className="size-11 cursor-pointer rounded-md border border-border bg-background p-1"
+          className="size-11 shrink-0 cursor-pointer rounded-md border border-border bg-background p-1"
         />
         <Input
           aria-label={`${label} (hex)`}

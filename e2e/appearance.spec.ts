@@ -107,6 +107,16 @@ test('alavancas de layout chegam à vitrine e o indicador de não salvo funciona
     await expect(page.getByText('Tudo salvo')).toBeVisible()
 
     /*
+     * Confere a PERSISTÊNCIA antes de olhar a vitrine. Sem este passo, uma
+     * falha adiante seria ambígua: não daria para saber se o campo não foi
+     * gravado ou se a vitrine está servindo cache velho.
+     */
+    const persistido = await readSettings(page)
+    expect(persistido.theme.productGridColumns).toBe('4')
+    expect(persistido.theme.productCardStyle).toBe('border')
+    expect(persistido.theme.heroStyle).toBe('minimal')
+
+    /*
      * O que importa: a loja mudou de verdade. A vitrine é cacheada (TTL de 30s
      * com `revalidateTag` para propagação imediata), então o teste RECARREGA
      * até ver o novo valor — reexaminar o DOM de uma página já renderizada não
@@ -178,10 +188,19 @@ test('reordenar seções pela alça persiste após salvar', async ({ page }) => 
     const itens = page.getByRole('button', { name: /^Arrastar / })
     const nomeAntes = await itens.first().getAttribute('aria-label')
 
+    /*
+     * Pausa entre as teclas: o dnd-kit processa pegar/mover/soltar em ticks
+     * separados (cada passo recalcula os retângulos dos itens). Disparadas em
+     * sequência imediata, as três teclas chegam antes de o sensor concluir o
+     * passo anterior e o arrasto não sai do lugar — era o que fazia este teste
+     * reprovar um comportamento que funciona.
+     */
     const alca = itens.first()
     await alca.focus()
     await page.keyboard.press('Space')
+    await page.waitForTimeout(300)
     await page.keyboard.press('ArrowDown')
+    await page.waitForTimeout(300)
     await page.keyboard.press('Space')
 
     // Localiza a falha: se a lista não reordenou no DOM, o problema é o

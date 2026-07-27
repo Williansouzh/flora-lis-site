@@ -60,6 +60,16 @@ export function HomeSectionsEditor({
 
   return (
     <DndContext
+      /*
+       * `id` fixo por causa de SSR. Sem ele o dnd-kit numera os ids de
+       * acessibilidade com um contador de instância, que não bate entre o
+       * render do servidor e a hidratação: o `aria-describedby` saía
+       * "DndDescribedBy-0" no HTML e "DndDescribedBy-1" no cliente. O React
+       * avisa e NÃO corrige ("this won't be patched up") — o atributo fica
+       * apontando para um elemento que não existe, e o leitor de tela perde a
+       * instrução de como arrastar.
+       */
+      id="home-sections"
       sensors={sensors}
       collisionDetection={closestCenter}
       // A lista é vertical e fechada: sem os modificadores o item podia ser
