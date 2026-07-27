@@ -139,9 +139,30 @@ export function ThemesPanel({
         )}
 
         {savedThemes.length === 0 ? (
-          <p className="mt-4 text-sm text-texto-suave">
-            Nenhum tema salvo ainda.
-          </p>
+          /*
+            Estado vazio que ensina em vez de constatar. "Nenhum tema salvo"
+            não diz para que serve a lista — o caso de uso real é trocar a cara
+            da loja entre campanhas sem reconfigurar tudo à mão.
+          */
+          <div className="mt-4 rounded-lg border border-dashed border-border px-4 py-6 text-center">
+            <p className="text-sm text-foreground">
+              Salve combinações de cores e fontes para trocar entre campanhas
+            </p>
+            <p className="mx-auto mt-1 max-w-md text-xs text-texto-suave">
+              Monte o visual de Dia das Mães, salve como &ldquo;Mães&rdquo; e volte
+              ao de sempre com um clique quando a data passar.
+            </p>
+            {!naming && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-4"
+                onClick={() => setNaming(true)}
+              >
+                <Plus className="size-4" /> Salvar o visual atual
+              </Button>
+            )}
+          </div>
         ) : (
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {savedThemes.map((t) => (

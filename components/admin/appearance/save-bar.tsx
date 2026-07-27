@@ -1,0 +1,60 @@
+import { Circle, LoaderCircle } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+
+/**
+ * Barra de salvar sempre à mão: fixa no rodapé no celular, grudada no topo do
+ * conteúdo no desktop.
+ *
+ * A tela de Aparência é longa — com o botão só no fim, quem mexe nas cores
+ * (que ficam no começo) precisa rolar tudo para salvar, e no meio do caminho
+ * esquece que havia mexido. Daí também o indicador de alterações não salvas.
+ */
+export function SaveBar({
+  dirty,
+  saving,
+  onSave,
+}: {
+  dirty: boolean
+  saving: boolean
+  onSave: () => void
+}) {
+  return (
+    <div
+      className={cn(
+        'fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-4 py-3 backdrop-blur',
+        'md:sticky md:inset-x-auto md:bottom-auto md:top-0 md:-mx-8 md:border-b md:border-t-0 md:px-8',
+      )}
+    >
+      <div className="flex items-center justify-between gap-4">
+        <p
+          className="flex items-center gap-2 text-xs text-texto-suave"
+          role="status"
+        >
+          {dirty ? (
+            <>
+              <Circle
+                className="size-2 shrink-0 fill-amber-500 text-amber-500"
+                aria-hidden
+              />
+              Alterações não salvas
+            </>
+          ) : (
+            <>
+              <Circle
+                className="size-2 shrink-0 fill-green-600 text-green-600"
+                aria-hidden
+              />
+              Tudo salvo
+            </>
+          )}
+        </p>
+
+        <Button onClick={onSave} disabled={saving || !dirty}>
+          {saving && <LoaderCircle className="size-4 animate-spin" />}
+          Salvar aparência
+        </Button>
+      </div>
+    </div>
+  )
+}

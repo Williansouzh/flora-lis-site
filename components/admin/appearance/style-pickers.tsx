@@ -10,6 +10,15 @@ import {
   type StoreTheme,
 } from '@/types/settings'
 
+/**
+ * Amostra de texto dos pares de fonte. Uma frase real da loja, e não "Aa": o
+ * que decide entre dois pares é como eles tratam acentos, números e uma linha
+ * inteira de texto corrido — nada disso aparece em duas letras.
+ */
+const SAMPLE_TITLE = 'Arranjos Especiais'
+const SAMPLE_BODY =
+  'Buquês montados à mão no dia da entrega, com flores da estação.'
+
 /** Radiogroup dos pares de fonte, com amostra renderizada na própria fonte. */
 export function FontPresetPicker({
   value,
@@ -21,8 +30,11 @@ export function FontPresetPicker({
   return (
     <div>
       <Label>Par de fontes</Label>
+      <p className="mb-2 mt-1 text-xs text-texto-suave">
+        A primeira veste os títulos; a segunda, os textos.
+      </p>
       <div
-        className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-4"
+        className="mt-2 grid gap-2 sm:grid-cols-2"
         role="radiogroup"
         aria-label="Par de fontes"
       >
@@ -37,22 +49,28 @@ export function FontPresetPicker({
               aria-checked={selected}
               onClick={() => onChange(preset)}
               className={cn(
-                'rounded-lg border p-3 text-left transition-colors',
+                'rounded-lg border p-4 text-left transition-colors',
                 selected
-                  ? 'border-vinho bg-rosa-suave/50'
+                  ? 'border-vinho bg-rosa-suave/40'
                   : 'border-border hover:border-vinho/50',
               )}
             >
               <span
-                className="block text-2xl text-foreground"
-                style={{ fontFamily: pair.heading }}
+                className="block text-2xl leading-tight text-foreground"
+                style={{
+                  fontFamily: pair.heading,
+                  fontWeight: pair.headingWeight,
+                }}
               >
-                Aa
+                {SAMPLE_TITLE}
               </span>
               <span
-                className="block text-sm font-medium text-foreground"
+                className="mt-2 block text-xs leading-relaxed text-texto-suave"
                 style={{ fontFamily: pair.body }}
               >
+                {SAMPLE_BODY}
+              </span>
+              <span className="mt-3 block text-[0.6875rem] font-medium uppercase tracking-wider text-bordo">
                 {FONT_PRESET_LABELS[preset]}
               </span>
             </button>
@@ -63,24 +81,34 @@ export function FontPresetPicker({
   )
 }
 
-/** Radiogroup do estilo de cantos, com o raio aplicado no próprio botão. */
+/**
+ * Radiogroup do estilo de cantos, com um botão e um card de verdade
+ * desenhados no raio da opção — o raio é sutil demais para se julgar por nome.
+ */
 export function CornerStylePicker({
   value,
   onChange,
+  /** Cor principal da loja, para o botão da amostra. */
+  primaryColor,
 }: {
   value: StoreTheme['cornerStyle']
   onChange: (style: StoreTheme['cornerStyle']) => void
+  primaryColor: string
 }) {
   return (
     <div>
       <Label>Cantos</Label>
+      <p className="mb-2 mt-1 text-xs text-texto-suave">
+        Vale para botões, campos e chips. Fotos são sempre retas.
+      </p>
       <div
-        className="mt-2 flex flex-wrap gap-2"
+        className="mt-2 grid gap-2 sm:grid-cols-3"
         role="radiogroup"
         aria-label="Estilo dos cantos"
       >
         {CORNER_STYLES.map((style) => {
           const selected = value === style
+          const radius = CORNER_STYLE_RADIUS[style]
           return (
             <button
               key={style}
@@ -89,18 +117,32 @@ export function CornerStylePicker({
               aria-checked={selected}
               onClick={() => onChange(style)}
               className={cn(
-                'flex items-center gap-2 border px-4 py-2 text-sm font-medium transition-colors',
+                'flex flex-col gap-3 border p-3 text-left transition-colors',
                 selected
-                  ? 'border-vinho bg-rosa-suave/50 text-foreground'
+                  ? 'border-vinho bg-rosa-suave/40 text-foreground'
                   : 'border-border text-texto-suave hover:border-vinho/50',
               )}
-              style={{ borderRadius: CORNER_STYLE_RADIUS[style] }}
+              style={{ borderRadius: radius }}
             >
               <span
-                className="size-4 border-2 border-current"
-                style={{ borderRadius: CORNER_STYLE_RADIUS[style] }}
-              />
-              {CORNER_STYLE_LABELS[style]}
+                aria-hidden
+                className="flex items-center gap-2 bg-creme p-2"
+                style={{ borderRadius: radius }}
+              >
+                <span
+                  className="px-2.5 py-1 text-[0.5625rem] uppercase tracking-[0.12em] text-white"
+                  style={{ background: primaryColor, borderRadius: radius }}
+                >
+                  Comprar
+                </span>
+                <span
+                  className="h-6 flex-1 border border-border bg-background"
+                  style={{ borderRadius: radius }}
+                />
+              </span>
+              <span className="text-xs font-medium text-foreground">
+                {CORNER_STYLE_LABELS[style]}
+              </span>
             </button>
           )
         })}

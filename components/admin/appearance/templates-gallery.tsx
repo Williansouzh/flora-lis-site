@@ -1,8 +1,15 @@
 /* eslint-disable @next/next/no-img-element -- prévia usa o placeholder SVG
    same-origin do template, servido direto como <img>. */
-import { LayoutTemplate } from 'lucide-react'
+'use client'
+
+import { useState } from 'react'
+import { Check, LayoutTemplate, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Modal } from '@/components/ui/modal'
 import {
+  FONT_PRESET_LABELS,
+  HERO_STYLE_LABELS,
+  HOME_SECTION_LABELS,
   THEME_PRESET_DEFINITIONS,
   THEME_PRESETS,
   type ThemePreset,
@@ -18,17 +25,12 @@ export function TemplatesGallery({
 }: {
   onApply: (id: ThemePreset) => void
 }) {
-  function handleApply(id: ThemePreset) {
-    const t = THEME_PRESET_DEFINITIONS[id]
-    if (
-      window.confirm(
-        `Aplicar o template "${t.label}"? Isto substitui as cores, os textos da ` +
-          `home, a foto do banner e o layout das seções. Seu logo, redes e ` +
-          `contato ficam intactos — e você revê tudo antes de salvar.`,
-      )
-    ) {
-      onApply(id)
-    }
+  const [pending, setPending] = useState<ThemePreset | null>(null)
+
+  function confirm() {
+    if (!pending) return
+    onApply(pending)
+    setPending(null)
   }
 
   return (
@@ -87,7 +89,7 @@ export function TemplatesGallery({
                   variant="outline"
                   size="sm"
                   className="w-full"
-                  onClick={() => handleApply(id)}
+                  onClick={() => setPending(id)}
                 >
                   Usar este template
                 </Button>
@@ -96,6 +98,116 @@ export function TemplatesGallery({
           )
         })}
       </ul>
+
+      <ApplyTemplateDialog
+        preset={pending}
+        onCancel={() => setPending(null)}
+        onConfirm={confirm}
+      />
     </section>
+  )
+}
+
+/**
+ * Confirmação de aplicar template. Era um `window.confirm` com um parágrafo —
+ * que descrevia a troca em abstrato ("substitui as cores e os textos"). Aqui o
+ * lojista vê os valores concretos que vão entrar e o que fica intacto, que é a
+ * informação de que ele precisa para decidir.
+ */
+function ApplyTemplateDialog({
+  preset,
+  onCancel,
+  onConfirm,
+}: {
+  preset: ThemePreset | null
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  const t = preset ? THEME_PRESET_DEFINITIONS[preset] : null
+
+  return (
+    <Modal
+      open={Boolean(t)}
+      onClose={onCancel}
+      title={t ? `Aplicar o template “${t.label}”?` : ''}
+    >
+      {t && (
+        <div className="space-y-5">
+          <p className="text-sm text-texto-suave">
+            Isto <strong className="text-foreground">substitui</strong> a sua
+            configuração atual pelos valores abaixo. Nada é salvo agora — você
+            revê a tela e clica em &ldquo;Salvar aparência&rdquo;.
+          </p>
+
+          <div className="space-y-2 rounded-lg border border-border p-4">
+            <p className="text-xs font-medium uppercase tracking-wide text-bordo">
+              O que muda
+            </p>
+            <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+              <Row label="Cores">
+                <span className="inline-flex items-center gap-1.5">
+                  {[
+                    t.bundle.primaryColor,
+                    t.bundle.accentColor,
+                    t.bundle.backgroundColor,
+                  ].map((c) => (
+                    <span
+                      key={c}
+                      className="size-3.5 rounded-full border border-border"
+                      style={{ background: c }}
+                    />
+                  ))}
+                  <span className="font-mono text-xs text-texto-suave">
+                    {t.bundle.primaryColor}
+                  </span>
+                </span>
+              </Row>
+              <Row label="Fontes">{FONT_PRESET_LABELS[t.bundle.fontPreset]}</Row>
+              <Row label="Banner">{HERO_STYLE_LABELS[t.bundle.heroStyle]}</Row>
+              <Row label="Grade">{t.bundle.productGridColumns} colunas</Row>
+              <Row label="Textos da home">
+                Título, frase de marca e chamada final
+              </Row>
+              <Row label="Seções">
+                {t.homeSections.length} ligadas, nesta ordem:{' '}
+                <span className="text-texto-suave">
+                  {t.homeSections
+                    .slice(0, 4)
+                    .map((k) => HOME_SECTION_LABELS[k])
+                    .join(' · ')}
+                  {t.homeSections.length > 4 ? '…' : ''}
+                </span>
+              </Row>
+            </dl>
+          </div>
+
+          <p className="flex items-start gap-2 text-sm text-texto-suave">
+            <Check className="mt-0.5 size-4 shrink-0 text-green-700" aria-hidden />
+            <span>
+              Continuam intactos: logo, favicon, redes sociais, endereço,
+              horários e contato.
+            </span>
+          </p>
+
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onCancel}>
+              <X className="size-4" /> Cancelar
+            </Button>
+            <Button type="button" onClick={onConfirm}>
+              Aplicar template
+            </Button>
+          </div>
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs text-texto-suave">{label}</dt>
+      <dd className="text-foreground">{children}</dd>
+    </div>
   )
 }

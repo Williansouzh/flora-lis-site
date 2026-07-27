@@ -15,7 +15,8 @@ import {
   type ThemeStyle,
 } from '@/types/settings'
 
-const DEFAULT_THEME: StoreTheme = {
+/** Tema de fábrica. Exportado para o painel oferecer "restaurar padrão". */
+export const DEFAULT_THEME: StoreTheme = {
   primaryColor: '#5c1a2a',
   accentColor: '#b8956a',
   backgroundColor: '#f3ede4',
@@ -41,27 +42,53 @@ const DEFAULT_THEME: StoreTheme = {
 }
 
 /**
+ * Resultado de uma escrita. As telas avisam por toast, disparado no próprio
+ * handler — por isso o hook devolve o erro em vez de guardá-lo em estado: um
+ * `error` observado por efeito reapareceria a cada re-render.
+ */
+export interface SaveResult {
+  ok: boolean
+  error?: string
+}
+
+/** Retrato do que já está no servidor, para detectar alterações pendentes. */
+function snapshotOf(theme: StoreTheme, sections: HomeSection[]): string {
+  return JSON.stringify({ theme, sections })
+}
+
+function messageOf(e: unknown): string {
+  return e instanceof Error ? e.message : 'Erro inesperado.'
+}
+
+/**
  * Estado da página Aparência: tema, seções da home e o salvamento via
  * PUT /api/admin/settings. A apresentação (campos, pickers, lista) fica nos
  * componentes de `appearance/`.
  */
 export function useAppearance(initial: AppSettings) {
-  const [theme, setTheme] = useState<StoreTheme>(() =>
-    withLayoutDefaults({ ...DEFAULT_THEME, ...initial.theme }),
-  )
-  const [sections, setSections] = useState<HomeSection[]>(
-    mergeHomeSections(initial.homeSections),
-  )
+  const initialTheme = withLayoutDefaults({ ...DEFAULT_THEME, ...initial.theme })
+  const initialSections = mergeHomeSections(initial.homeSections)
+
+  const [theme, setTheme] = useState<StoreTheme>(initialTheme)
+  const [sections, setSections] = useState<HomeSection[]>(initialSections)
   const [savedThemes, setSavedThemes] = useState<SavedTheme[]>(
     initial.savedThemes ?? [],
   )
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState(false)
+  /*
+   * Estado persistido, como string. Comparar contra ele no render dá o "há
+   * alterações não salvas" sem efeito e sem duplicar o estado do formulário —
+   * o `mergeHomeSections`/`withLayoutDefaults` da carga entram nos dois lados,
+   * então abrir a tela nunca aparece como alteração pendente.
+   */
+  const [savedSnapshot, setSavedSnapshot] = useState(() =>
+    snapshotOf(initialTheme, initialSections),
+  )
+
+  const dirty = snapshotOf(theme, sections) !== savedSnapshot
 
   function patchTheme(patch: Partial<StoreTheme>) {
     setTheme((t) => ({ ...t, ...patch }))
-    setSuccess(false)
   }
 
   /**
@@ -82,12 +109,10 @@ export function useAppearance(initial: AppSettings) {
   function applyTemplate(id: ThemePreset) {
     setTheme((t) => ({ ...t, ...templateThemePatch(id) }))
     setSections(templateHomeSections(id))
-    setSuccess(false)
   }
 
   /** Persiste a lista de temas salvos (imediato, não espera o "Salvar"). */
-  async function persistSavedThemes(next: SavedTheme[]): Promise<boolean> {
-    setError(null)
+  async function persistSavedThemes(next: SavedTheme[]): Promise<SaveResult> {
     try {
       const res = await adminFetch('/api/admin/settings', {
         method: 'PUT',
@@ -99,15 +124,14 @@ export function useAppearance(initial: AppSettings) {
         throw new Error(body.error ?? 'Erro ao salvar o tema.')
       }
       setSavedThemes(next)
-      return true
+      return { ok: true }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erro inesperado.')
-      return false
+      return { ok: false, error: messageOf(e) }
     }
   }
 
   /** Salva o estilo ATUAL como um tema nomeado. */
-  function saveCurrentTheme(name: string): Promise<boolean> {
+  function saveCurrentTheme(name: string): Promise<SaveResult> {
     const entry: SavedTheme = {
       id:
         typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -119,7 +143,7 @@ export function useAppearance(initial: AppSettings) {
     return persistSavedThemes([...savedThemes, entry])
   }
 
-  function deleteTheme(id: string): Promise<boolean> {
+  function deleteTheme(id: string): Promise<SaveResult> {
     return persistSavedThemes(savedThemes.filter((t) => t.id !== id))
   }
 
@@ -131,26 +155,21 @@ export function useAppearance(initial: AppSettings) {
       ;[next[index], next[target]] = [next[target], next[index]]
       return next
     })
-    setSuccess(false)
   }
 
   function toggleSection(index: number) {
     setSections((list) =>
       list.map((s, i) => (i === index ? { ...s, enabled: !s.enabled } : s)),
     )
-    setSuccess(false)
   }
 
-  async function save() {
+  async function save(): Promise<SaveResult> {
     const colors = [theme.primaryColor, theme.accentColor, theme.backgroundColor]
     if (colors.some((c) => !/^#[0-9a-fA-F]{6}$/.test(c))) {
-      setError('Cores devem estar no formato #rrggbb.')
-      return
+      return { ok: false, error: 'Cores devem estar no formato #rrggbb.' }
     }
 
     setSaving(true)
-    setError(null)
-    setSuccess(false)
     try {
       const res = await adminFetch('/api/admin/settings', {
         method: 'PUT',
@@ -161,9 +180,11 @@ export function useAppearance(initial: AppSettings) {
         const body = await res.json().catch(() => ({}))
         throw new Error(body.error ?? 'Erro ao salvar a aparência.')
       }
-      setSuccess(true)
+      // O que acabou de subir passa a ser a referência do "tudo salvo".
+      setSavedSnapshot(snapshotOf(theme, sections))
+      return { ok: true }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erro inesperado.')
+      return { ok: false, error: messageOf(e) }
     } finally {
       setSaving(false)
     }
@@ -181,8 +202,7 @@ export function useAppearance(initial: AppSettings) {
     saveCurrentTheme,
     deleteTheme,
     saving,
-    error,
-    success,
+    dirty,
     save,
   }
 }

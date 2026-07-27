@@ -1,5 +1,10 @@
+import { AlertTriangle, RotateCcw } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { contrastRatio } from '@/lib/utils/color'
+
+/** O que a prévia desenha — cada cor afeta partes diferentes da vitrine. */
+export type ColorPreviewKind = 'primary' | 'accent' | 'background'
 
 interface ColorFieldProps {
   id: string
@@ -7,20 +12,67 @@ interface ColorFieldProps {
   hint: string
   value: string
   onChange: (value: string) => void
+  /** Valor de fábrica: habilita o "restaurar padrão". */
+  defaultValue?: string
+  /** Desenho da prévia. Sem isto, só o par seletor + hex. */
+  preview?: ColorPreviewKind
+  /**
+   * Verifica o contraste contra esta cor e avisa abaixo de 4.5:1. Use onde a
+   * cor recebe TEXTO por cima (a principal preenche botões com rótulo claro).
+   */
+  contrastAgainst?: string
 }
 
 const HEX = /^#[0-9a-fA-F]{6}$/
+/** Mínimo da WCAG AA para texto normal. */
+const MIN_CONTRAST = 4.5
 
-/** Par seletor-de-cor + campo hex, com o mesmo valor nos dois. */
-export function ColorField({ id, label, hint, value, onChange }: ColorFieldProps) {
+/**
+ * Par seletor-de-cor + campo hex, com prévia do que a cor afeta na vitrine,
+ * atalho para voltar ao padrão e aviso de contraste.
+ *
+ * A prévia existe porque "cor principal" não diz onde a cor aparece: o lojista
+ * escolhe um tom bonito no seletor e só descobre no site que o botão ficou
+ * ilegível. Aqui o botão está do lado do seletor, já pintado.
+ */
+export function ColorField({
+  id,
+  label,
+  hint,
+  value,
+  onChange,
+  defaultValue,
+  preview,
+  contrastAgainst,
+}: ColorFieldProps) {
   // O <input type="color"> só aceita #rrggbb — alimentar o texto livre digitado
   // (ex.: hex incompleto) faz o navegador emitir um warning. Damos um valor
   // sempre válido ao seletor; o campo de texto continua sendo a fonte da verdade.
-  const swatch = HEX.test(value) ? value : '#000000'
+  const valid = HEX.test(value)
+  const swatch = valid ? value : '#000000'
+  const canReset = Boolean(defaultValue) && value !== defaultValue
+
+  const ratio =
+    contrastAgainst && valid ? contrastRatio(value, contrastAgainst) : null
+  const lowContrast = ratio !== null && ratio < MIN_CONTRAST
+
   return (
     <div>
-      <Label htmlFor={id}>{label}</Label>
+      <div className="flex items-baseline justify-between gap-2">
+        <Label htmlFor={id}>{label}</Label>
+        {canReset && (
+          <button
+            type="button"
+            onClick={() => onChange(defaultValue as string)}
+            className="inline-flex items-center gap-1 text-[0.6875rem] text-texto-suave underline-offset-2 transition-colors hover:text-bordo hover:underline"
+          >
+            <RotateCcw className="size-3" aria-hidden />
+            Restaurar padrão
+          </button>
+        )}
+      </div>
       <p className="mb-2 text-xs text-texto-suave">{hint}</p>
+
       <div className="flex items-center gap-2">
         <input
           id={id}
@@ -38,6 +90,77 @@ export function ColorField({ id, label, hint, value, onChange }: ColorFieldProps
           maxLength={7}
         />
       </div>
+
+      {preview && valid && <ColorPreview kind={preview} color={value} />}
+
+      {lowContrast && (
+        <p
+          role="status"
+          className="mt-2 flex items-start gap-1.5 rounded-md bg-amber-50 px-2.5 py-2 text-[0.6875rem] leading-snug text-amber-900"
+        >
+          <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />
+          <span>
+            Contraste de {ratio?.toFixed(1)}:1 com o texto branco — abaixo dos{' '}
+            {MIN_CONTRAST}:1 recomendados. Escureça a cor para o rótulo dos
+            botões ficar legível.
+          </span>
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Amostra do que a cor veste: botão, link e texto — ou o fundo da página. */
+function ColorPreview({ kind, color }: { kind: ColorPreviewKind; color: string }) {
+  if (kind === 'background') {
+    return (
+      <div
+        className="mt-3 flex items-center gap-2 rounded-lg border border-border p-3"
+        style={{ background: color }}
+        aria-hidden
+      >
+        <span className="text-xs text-texto">Fundo das páginas</span>
+        <span
+          className="ml-auto rounded-sm border border-border/60 bg-white px-2 py-1 text-[0.625rem] text-texto-suave"
+        >
+          card
+        </span>
+      </div>
+    )
+  }
+
+  if (kind === 'accent') {
+    return (
+      <div
+        className="mt-3 flex items-center gap-3 rounded-lg border border-border bg-creme p-3"
+        aria-hidden
+      >
+        <span className="size-6 rounded-full" style={{ background: color }} />
+        <span className="text-xs italic" style={{ color }}>
+          Palavra em destaque
+        </span>
+        <span className="ml-auto block h-px w-10" style={{ background: color }} />
+      </div>
+    )
+  }
+
+  return (
+    <div
+      className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-creme p-3"
+      aria-hidden
+    >
+      <span
+        className="px-3 py-1.5 text-[0.625rem] uppercase tracking-[0.15em] text-white"
+        style={{ background: color }}
+      >
+        Comprar
+      </span>
+      <span className="text-xs underline underline-offset-2" style={{ color }}>
+        ver coleção
+      </span>
+      <span className="font-heading text-base" style={{ color }}>
+        Título
+      </span>
     </div>
   )
 }

@@ -39,3 +39,29 @@ export function lighten(hex: string, amount: number): string {
 export function isHexColor(value: string | undefined): value is string {
   return Boolean(value && /^#[0-9a-f]{6}$/i.test(value))
 }
+
+/** Luminância relativa (WCAG 2.1, §relative luminance). */
+function relativeLuminance(hex: string): number | null {
+  const rgb = parseHex(hex)
+  if (!rgb) return null
+  const [r, g, b] = rgb.map((c) => {
+    const s = c / 255
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/**
+ * Razão de contraste entre duas cores (1 a 21), pela fórmula da WCAG.
+ * `null` quando alguma das cores não é hex válido.
+ *
+ * Referência de leitura: 4.5 é o mínimo para texto normal (AA), 3 para texto
+ * grande. É o número que decide se o botão da loja tem rótulo legível.
+ */
+export function contrastRatio(a: string, b: string): number | null {
+  const la = relativeLuminance(a)
+  const lb = relativeLuminance(b)
+  if (la === null || lb === null) return null
+  const [light, dark] = la > lb ? [la, lb] : [lb, la]
+  return (light + 0.05) / (dark + 0.05)
+}

@@ -1,14 +1,20 @@
 'use client'
 
-import { LoaderCircle, Palette } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Palette } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { ImageUploadField } from '@/components/admin/image-upload-field'
-import type { AppSettings } from '@/types/settings'
+import {
+  THEME_PRESET_DEFINITIONS,
+  type AppSettings,
+  type ThemePreset,
+  type ThemeStyle,
+} from '@/types/settings'
+import { AccordionSection } from './appearance/accordion-section'
 import { ColorField } from './appearance/color-field'
+import { CountedField } from './appearance/counted-field'
 import { HomeSectionsEditor } from './appearance/home-sections-editor'
+import { SaveBar } from './appearance/save-bar'
 import { CornerStylePicker, FontPresetPicker } from './appearance/style-pickers'
 import {
   CardStylePicker,
@@ -17,14 +23,15 @@ import {
   ProductGridDensityPicker,
   paletteOf,
 } from './appearance/layout-pickers'
-import { useAppearance } from './appearance/use-appearance'
+import { ToastStack, useToasts } from './appearance/toasts'
+import { DEFAULT_THEME, useAppearance } from './appearance/use-appearance'
 import { ThemesPanel } from './appearance/themes-panel'
 import { TemplatesGallery } from './appearance/templates-gallery'
 
 /**
- * Página "Aparência": identidade visual (cores, logo, hero, redes) e as seções
- * da home (liga/desliga + reordenação). Estado e salvamento em
- * `appearance/use-appearance`; pickers e editor de seções em `appearance/`.
+ * Página "Aparência": identidade visual (cores, logo, hero, redes), o layout da
+ * vitrine e as seções da home. Estado e salvamento em
+ * `appearance/use-appearance`; pickers, campos e avisos em `appearance/`.
  */
 export function AppearanceManager({ initial }: { initial: AppSettings }) {
   const {
@@ -39,16 +46,57 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
     saveCurrentTheme,
     deleteTheme,
     saving,
-    error,
-    success,
+    dirty,
     save,
   } = useAppearance(initial)
+
+  const { toasts, success, error, dismiss } = useToasts()
 
   // Os wireframes dos pickers são pintados com as cores atuais da loja.
   const palette = paletteOf(theme)
 
+  /*
+   * Todo aviso sai daqui, no handler do evento — nunca de um efeito observando
+   * `success`/`error`. É o que impede toast repetido a cada re-render e mantém
+   * o React Compiler satisfeito.
+   */
+  async function handleSave() {
+    const result = await save()
+    if (result.ok) success('Aparência salva. As mudanças já estão no ar na sua loja.')
+    else error(result.error ?? 'Não foi possível salvar a aparência.')
+  }
+
+  function handleApplyTemplate(id: ThemePreset) {
+    applyTemplate(id)
+    success(
+      `Template “${THEME_PRESET_DEFINITIONS[id].label}” aplicado. Revise e clique em Salvar.`,
+    )
+  }
+
+  function handleApplyStyle(style: ThemeStyle) {
+    applyStyle(style)
+    success('Tema aplicado. Revise e clique em Salvar.')
+  }
+
+  async function handleSaveTheme(name: string): Promise<boolean> {
+    const result = await saveCurrentTheme(name)
+    if (result.ok) success(`Tema “${name}” salvo.`)
+    else error(result.error ?? 'Não foi possível salvar o tema.')
+    return result.ok
+  }
+
+  async function handleDeleteTheme(id: string): Promise<boolean> {
+    const result = await deleteTheme(id)
+    if (result.ok) success('Tema removido.')
+    else error(result.error ?? 'Não foi possível remover o tema.')
+    return result.ok
+  }
+
   return (
-    <div className="space-y-8">
+    // `pb-24` no mobile: espaço para a barra de salvar fixa não cobrir o fim.
+    <div className="space-y-8 pb-24 md:pb-0">
+      <SaveBar dirty={dirty} saving={saving} onSave={handleSave} />
+
       <header className="flex items-center gap-3">
         <Palette className="size-6 text-bordo" />
         <div>
@@ -61,15 +109,15 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
 
       <div className="space-y-6">
         {/* ─── Templates prontos (loja inteira vestida de uma vez) ─── */}
-        <TemplatesGallery onApply={applyTemplate} />
+        <TemplatesGallery onApply={handleApplyTemplate} />
 
         {/* ─── Temas prontos + meus temas ─── */}
         <ThemesPanel
           theme={theme}
           savedThemes={savedThemes}
-          onApply={applyStyle}
-          onSave={saveCurrentTheme}
-          onDelete={deleteTheme}
+          onApply={handleApplyStyle}
+          onSave={handleSaveTheme}
+          onDelete={handleDeleteTheme}
         />
 
         {/* ─── Cores ─── */}
@@ -79,29 +127,37 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
             <ColorField
               id="primary-color"
               label="Cor principal"
-              hint="Botões, títulos e links."
+              hint="Botões, títulos e links — o tom que define a marca."
               value={theme.primaryColor}
               onChange={(v) => patchTheme({ primaryColor: v })}
+              defaultValue={DEFAULT_THEME.primaryColor}
+              preview="primary"
+              /* Os botões da vitrine levam rótulo branco por cima desta cor. */
+              contrastAgainst="#ffffff"
             />
             <ColorField
               id="accent-color"
               label="Cor de destaque"
-              hint="Detalhes e realces."
+              hint="Detalhes, filetes e palavras em itálico nos títulos."
               value={theme.accentColor}
               onChange={(v) => patchTheme({ accentColor: v })}
+              defaultValue={DEFAULT_THEME.accentColor}
+              preview="accent"
             />
             <ColorField
               id="background-color"
               label="Cor de fundo"
-              hint="Fundo geral do site."
+              hint="Fundo das páginas. Tons claros mantêm o texto legível."
               value={theme.backgroundColor}
               onChange={(v) => patchTheme({ backgroundColor: v })}
+              defaultValue={DEFAULT_THEME.backgroundColor}
+              preview="background"
             />
           </div>
         </section>
 
         {/* ─── Tipografia e estilo ─── */}
-        <section className="rounded-xl border border-border bg-background p-6 space-y-5">
+        <section className="rounded-xl border border-border bg-background p-6 space-y-6">
           <h2 className="font-heading text-lg text-foreground">Tipografia e estilo</h2>
           <FontPresetPicker
             value={theme.fontPreset}
@@ -109,6 +165,7 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
           />
           <CornerStylePicker
             value={theme.cornerStyle}
+            primaryColor={palette.primary}
             onChange={(style) => patchTheme({ cornerStyle: style })}
           />
         </section>
@@ -128,75 +185,73 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
             value={theme.faviconUrl}
             onChange={(url) => patchTheme({ faviconUrl: url })}
           />
-          <div>
-            <Label htmlFor="tagline">Frase da loja</Label>
-            <p className="mb-2 text-xs text-texto-suave">
-              Aparece no rodapé, abaixo do nome.
-            </p>
-            <Input
-              id="tagline"
-              value={theme.tagline}
-              onChange={(e) => patchTheme({ tagline: e.target.value })}
-              placeholder="Flores que falam pelo coração."
-              maxLength={160}
-            />
-          </div>
-          <div>
-            <Label htmlFor="announcement">Barra de anúncio</Label>
-            <p className="mb-2 text-xs text-texto-suave">
-              Faixa no topo do site para promoções e avisos. Vazio = oculta.
-            </p>
-            <Input
-              id="announcement"
-              value={theme.announcementText}
-              onChange={(e) => patchTheme({ announcementText: e.target.value })}
-              placeholder="🌸 Frete grátis nas entregas acima de R$ 150!"
-              maxLength={160}
-            />
-          </div>
+          <CountedField
+            id="tagline"
+            label="Frase da loja"
+            hint="Aparece no cabeçalho e no rodapé, abaixo do nome."
+            value={theme.tagline}
+            onChange={(v) => patchTheme({ tagline: v })}
+            maxLength={160}
+            placeholder="Flores que falam pelo coração."
+          />
+          <CountedField
+            id="announcement"
+            label="Barra de anúncio"
+            hint="Faixa no topo do site para promoções e avisos. Vazio = oculta."
+            value={theme.announcementText}
+            onChange={(v) => patchTheme({ announcementText: v })}
+            maxLength={160}
+            placeholder="🌸 Frete grátis nas entregas acima de R$ 150!"
+          />
           <ColorField
             id="announcement-bg"
             label="Cor da barra de anúncio"
             hint="Fundo da faixa. Vazio = cor principal da loja."
-            value={theme.announcementBg || '#5c1a2a'}
+            value={theme.announcementBg || DEFAULT_THEME.primaryColor}
             onChange={(v) => patchTheme({ announcementBg: v })}
+            defaultValue={DEFAULT_THEME.primaryColor}
+            contrastAgainst="#ffffff"
           />
         </section>
 
         {/* ─── Banner principal ─── */}
-        <section className="rounded-xl border border-border bg-background p-6 space-y-4">
+        <section className="rounded-xl border border-border bg-background p-6 space-y-5">
           <h2 className="font-heading text-lg text-foreground">Banner principal (hero)</h2>
           <HeroStylePicker
             value={theme.heroStyle}
             palette={palette}
             onChange={(style) => patchTheme({ heroStyle: style })}
           />
-          <div>
-            <Label htmlFor="hero-title">Título</Label>
-            <Input
-              id="hero-title"
-              value={theme.heroTitle}
-              onChange={(e) => patchTheme({ heroTitle: e.target.value })}
-              placeholder="Flores que traduzem o que as palavras não alcançam"
-              maxLength={120}
-            />
-          </div>
-          <div>
-            <Label htmlFor="hero-subtitle">Subtítulo</Label>
-            <Input
-              id="hero-subtitle"
-              value={theme.heroSubtitle}
-              onChange={(e) => patchTheme({ heroSubtitle: e.target.value })}
-              placeholder="Buquês, arranjos e presentes criados à mão…"
-              maxLength={240}
-            />
-          </div>
-          <ImageUploadField
-            label="Imagem do banner"
-            hint="Foto vertical (4:5) com boa iluminação."
-            value={theme.heroImage}
-            onChange={(url) => patchTheme({ heroImage: url })}
+          <CountedField
+            id="hero-title"
+            label="Título"
+            value={theme.heroTitle}
+            onChange={(v) => patchTheme({ heroTitle: v })}
+            maxLength={120}
+            placeholder="Flores que traduzem o que as palavras não alcançam"
           />
+          <CountedField
+            id="hero-subtitle"
+            label="Subtítulo"
+            value={theme.heroSubtitle}
+            onChange={(v) => patchTheme({ heroSubtitle: v })}
+            maxLength={240}
+            placeholder="Buquês, arranjos e presentes criados à mão…"
+          />
+          {theme.heroStyle === 'minimal' ? (
+            <p className="rounded-lg border border-dashed border-border px-4 py-3 text-xs text-texto-suave">
+              O banner <strong>minimal</strong> não usa foto — ele mostra só o
+              texto sobre a cor principal. Troque o estilo acima para voltar a
+              exibir a imagem.
+            </p>
+          ) : (
+            <ImageUploadField
+              label="Imagem do banner"
+              hint="Foto vertical (4:5) com boa iluminação."
+              value={theme.heroImage}
+              onChange={(url) => patchTheme({ heroImage: url })}
+            />
+          )}
         </section>
 
         {/* ─── Layout da vitrine ─── */}
@@ -228,49 +283,44 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
           />
         </section>
 
-        {/* ─── Textos das seções ─── */}
-        <section className="rounded-xl border border-border bg-background p-6 space-y-4">
-          <h2 className="font-heading text-lg text-foreground">Textos das seções</h2>
-          <p className="text-xs text-texto-suave">
-            Personalize as frases das seções da home. Vazio = texto padrão.
-          </p>
-          <div>
-            <Label htmlFor="manifesto-text">Frase de marca (manifesto)</Label>
-            <Textarea
-              id="manifesto-text"
-              value={theme.manifestoText}
-              onChange={(e) => patchTheme({ manifestoText: e.target.value })}
-              rows={3}
-              maxLength={280}
-              placeholder="Não vendemos flores. Traduzimos o que não cabe em palavras…"
-            />
-          </div>
-          <div>
-            <Label htmlFor="cta-title">Título da chamada final</Label>
-            <Input
-              id="cta-title"
-              value={theme.ctaTitle}
-              onChange={(e) => patchTheme({ ctaTitle: e.target.value })}
-              placeholder="Faça de hoje um dia inesquecível"
-              maxLength={120}
-            />
-          </div>
-          <div>
-            <Label htmlFor="cta-subtitle">Subtítulo da chamada final</Label>
-            <Textarea
-              id="cta-subtitle"
-              value={theme.ctaSubtitle}
-              onChange={(e) => patchTheme({ ctaSubtitle: e.target.value })}
-              rows={2}
-              maxLength={200}
-              placeholder="Escolha o arranjo, escreva o cartão e diga o endereço…"
-            />
-          </div>
-        </section>
+        {/* ─── Textos das seções (recolhido: conteúdo que se escreve uma vez) ─── */}
+        <AccordionSection
+          title="Textos das seções"
+          hint="Frases da home. Deixe vazio para usar o texto padrão."
+        >
+          <CountedField
+            id="manifesto-text"
+            label="Frase de marca (manifesto)"
+            value={theme.manifestoText}
+            onChange={(v) => patchTheme({ manifestoText: v })}
+            maxLength={280}
+            rows={3}
+            placeholder="Não vendemos flores. Traduzimos o que não cabe em palavras…"
+          />
+          <CountedField
+            id="cta-title"
+            label="Título da chamada final"
+            value={theme.ctaTitle}
+            onChange={(v) => patchTheme({ ctaTitle: v })}
+            maxLength={120}
+            placeholder="Faça de hoje um dia inesquecível"
+          />
+          <CountedField
+            id="cta-subtitle"
+            label="Subtítulo da chamada final"
+            value={theme.ctaSubtitle}
+            onChange={(v) => patchTheme({ ctaSubtitle: v })}
+            maxLength={200}
+            rows={2}
+            placeholder="Escolha o arranjo, escreva o cartão e diga o endereço…"
+          />
+        </AccordionSection>
 
         {/* ─── Contato e rodapé ─── */}
-        <section className="rounded-xl border border-border bg-background p-6 space-y-4">
-          <h2 className="font-heading text-lg text-foreground">Contato e rodapé</h2>
+        <AccordionSection
+          title="Contato e rodapé"
+          hint="Redes sociais, endereço e horários exibidos no rodapé."
+        >
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               <Label htmlFor="instagram-url">Instagram</Label>
@@ -291,31 +341,25 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
               />
             </div>
           </div>
-          <div>
-            <Label htmlFor="footer-address">Endereço da loja</Label>
-            <Input
-              id="footer-address"
-              value={theme.footerAddress}
-              onChange={(e) => patchTheme({ footerAddress: e.target.value })}
-              placeholder="Rua das Flores, 123 — Centro, São Paulo/SP"
-              maxLength={200}
-            />
-          </div>
-          <div>
-            <Label htmlFor="footer-hours">Horário de funcionamento</Label>
-            <p className="mb-2 text-xs text-texto-suave">
-              Uma linha por período (ex.: &ldquo;Seg a Sex: 8h às 19h&rdquo;).
-            </p>
-            <Textarea
-              id="footer-hours"
-              rows={2}
-              value={theme.footerHours}
-              onChange={(e) => patchTheme({ footerHours: e.target.value })}
-              placeholder={'Seg a Sex: 8h às 19h\nSábado: 8h às 14h'}
-              maxLength={160}
-            />
-          </div>
-        </section>
+          <CountedField
+            id="footer-address"
+            label="Endereço da loja"
+            value={theme.footerAddress}
+            onChange={(v) => patchTheme({ footerAddress: v })}
+            maxLength={200}
+            placeholder="Rua das Flores, 123 — Centro, São Paulo/SP"
+          />
+          <CountedField
+            id="footer-hours"
+            label="Horário de funcionamento"
+            hint="Uma linha por período (ex.: “Seg a Sex: 8h às 19h”)."
+            value={theme.footerHours}
+            onChange={(v) => patchTheme({ footerHours: v })}
+            maxLength={160}
+            rows={2}
+            placeholder={'Seg a Sex: 8h às 19h\nSábado: 8h às 14h'}
+          />
+        </AccordionSection>
 
         {/* ─── Seções da home ─── */}
         <section className="rounded-xl border border-border bg-background p-6 space-y-4">
@@ -329,20 +373,9 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
             onToggle={toggleSection}
           />
         </section>
-
-        <div className="flex items-center gap-4">
-          <Button onClick={save} disabled={saving}>
-            {saving && <LoaderCircle className="size-4 animate-spin" />}
-            Salvar aparência
-          </Button>
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          {success && (
-            <p className="text-sm text-green-700">
-              Salvo. As mudanças já estão no ar na sua loja.
-            </p>
-          )}
-        </div>
       </div>
+
+      <ToastStack toasts={toasts} onDismiss={dismiss} />
     </div>
   )
 }
