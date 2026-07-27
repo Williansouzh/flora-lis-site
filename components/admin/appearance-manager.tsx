@@ -118,19 +118,21 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
         </div>
       </header>
 
-      {/* Abas só onde falta largura para as duas colunas. */}
-      <div
-        className="flex gap-1 rounded-lg border border-border p-1 xl:hidden"
-        role="tablist"
-        aria-label="Configurar ou visualizar"
-      >
-        <TabButton
+      {/*
+        Alternador só onde falta largura para as duas colunas. São botões de
+        alternância (`aria-pressed`), e não o padrão ARIA de abas: a partir de
+        1280px este seletor some e os DOIS painéis ficam visíveis — um
+        `tabpanel` sem `tab` correspondente seria semântica quebrada, além de
+        violação de acessibilidade.
+      */}
+      <div className="flex gap-1 rounded-lg border border-border p-1 xl:hidden">
+        <ViewToggle
           active={tab === 'config'}
           onClick={() => setTab('config')}
           icon={<SlidersHorizontal className="size-4" aria-hidden />}
           label="Configurar"
         />
-        <TabButton
+        <ViewToggle
           active={tab === 'preview'}
           onClick={() => setTab('preview')}
           icon={<Eye className="size-4" aria-hidden />}
@@ -139,11 +141,7 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
       </div>
 
       <div className="gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(28rem,38%)] xl:items-start">
-        <div
-          className={cn('space-y-6', tab !== 'config' && 'hidden xl:block')}
-          role="tabpanel"
-          aria-label="Configurar"
-        >
+        <div className={cn('space-y-6', tab !== 'config' && 'hidden xl:block')}>
         {/* ─── Templates prontos (loja inteira vestida de uma vez) ─── */}
         <TemplatesGallery onApply={handleApplyTemplate} />
 
@@ -423,8 +421,6 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
             tab !== 'preview' && 'hidden xl:block',
             tab === 'preview' && 'h-[70dvh]',
           )}
-          role="tabpanel"
-          aria-label="Prévia"
         >
           <PreviewPane draft={{ theme, sections }} />
         </div>
@@ -435,7 +431,7 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
   )
 }
 
-function TabButton({
+function ViewToggle({
   active,
   onClick,
   icon,
@@ -449,8 +445,7 @@ function TabButton({
   return (
     <button
       type="button"
-      role="tab"
-      aria-selected={active}
+      aria-pressed={active}
       onClick={onClick}
       className={cn(
         'flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm transition-colors',
