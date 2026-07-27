@@ -106,10 +106,27 @@ test('alavancas de layout chegam à vitrine e o indicador de não salvo funciona
     await expect(page.getByText('Aparência salva', { exact: false })).toBeVisible()
     await expect(page.getByText('Tudo salvo')).toBeVisible()
 
-    // O que importa: a loja mudou de verdade.
-    await page.goto('/')
+    /*
+     * O que importa: a loja mudou de verdade. A vitrine é cacheada (TTL de 30s
+     * com `revalidateTag` para propagação imediata), então o teste RECARREGA
+     * até ver o novo valor — reexaminar o DOM de uma página já renderizada não
+     * traria nada. O tempo até virar é medido de propósito: se só mudar depois
+     * de ~30s, quem propagou foi o TTL e o `revalidateTag` não está surtindo
+     * efeito — bug diferente do que este teste procura.
+     */
+    const começou = Date.now()
+    await expect
+      .poll(
+        async () => {
+          await page.goto('/', { waitUntil: 'domcontentloaded' })
+          return page.locator('[data-grid-cols]').getAttribute('data-grid-cols')
+        },
+        { timeout: 45_000, intervals: [1000, 2000, 3000] },
+      )
+      .toBe('4')
+    console.log(`[vitrine] refletiu a mudança em ${Date.now() - começou}ms`)
+
     const shell = page.locator('[data-grid-cols]')
-    await expect(shell).toHaveAttribute('data-grid-cols', '4')
     await expect(shell).toHaveAttribute('data-card-style', 'border')
     // O hero "minimal" não carrega foto — é a assinatura estrutural dele.
     await expect(page.locator('main').locator('section').first().locator('img')).toHaveCount(0)
@@ -158,11 +175,20 @@ test('reordenar seções pela alça persiste após salvar', async ({ page }) => 
      * e no Playwright ele é determinístico — `mouse.move` depende de o sensor
      * captar passos intermediários e falha de forma intermitente.
      */
-    const alca = page.getByRole('button', { name: /^Arrastar / }).first()
+    const itens = page.getByRole('button', { name: /^Arrastar / })
+    const nomeAntes = await itens.first().getAttribute('aria-label')
+
+    const alca = itens.first()
     await alca.focus()
     await page.keyboard.press('Space')
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Space')
+
+    // Localiza a falha: se a lista não reordenou no DOM, o problema é o
+    // arrasto — e não o salvamento nem a persistência.
+    await expect
+      .poll(() => itens.first().getAttribute('aria-label'), { timeout: 10_000 })
+      .not.toBe(nomeAntes)
 
     const saved = page.waitForResponse(
       (r) => r.url().endsWith('/api/admin/settings') && r.request().method() === 'PUT',

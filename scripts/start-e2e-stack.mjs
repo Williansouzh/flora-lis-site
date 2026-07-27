@@ -96,14 +96,32 @@ async function waitFor(
   throw new Error(`${label} não ficou disponível em ${timeoutMs}ms.`)
 }
 
+/**
+ * Teto por rota no aquecimento. Estourar isto derruba a stack INTEIRA (o
+ * `main` falha e chama `shutdown`), e a suíte então falha em bloco com
+ * `ERR_CONNECTION_REFUSED` — sintoma que não lembra em nada a causa. Como o
+ * número mede a velocidade do compilador na máquina, e não o produto, ele é
+ * ajustável: numa máquina carregada, `E2E_WARM_TIMEOUT_MS=180000`.
+ */
+const warmTimeoutMs = Number(process.env.E2E_WARM_TIMEOUT_MS ?? 90_000)
+
 async function warmWebRoutes() {
   // O Next dev compila cada segmento no primeiro acesso. Faça isso fora do
   // timeout individual dos testes para que a duração deles reflita o fluxo,
   // não a velocidade do runner ao compilar webpack.
   for (const path of ['/', '/produtos', '/admin/login', '/checkout']) {
-    const response = await fetch(`${webOrigin}${path}`, {
-      signal: AbortSignal.timeout(90_000),
-    })
+    let response
+    try {
+      response = await fetch(`${webOrigin}${path}`, {
+        signal: AbortSignal.timeout(warmTimeoutMs),
+      })
+    } catch (error) {
+      throw new Error(
+        `Warm-up da rota ${path} não respondeu em ${warmTimeoutMs}ms ` +
+          `(${error.name}). Numa máquina lenta, suba E2E_WARM_TIMEOUT_MS.`,
+        { cause: error },
+      )
+    }
     if (response.status >= 500) {
       throw new Error(
         `Warm-up da rota ${path} falhou com HTTP ${response.status}.`,

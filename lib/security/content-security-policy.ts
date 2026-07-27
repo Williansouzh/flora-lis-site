@@ -16,7 +16,25 @@ export function createCspNonce(): string {
   return btoa(binary)
 }
 
-export function buildContentSecurityPolicy(nonce: string): string {
+/**
+ * Opções de enquadramento. `allowSelfFraming` libera a página a embutir e ser
+ * embutida por documentos da MESMA origem — e só isso.
+ *
+ * Existe por causa da prévia da tela Aparência, que roda a vitrine num
+ * <iframe> para isolar o CSS da loja do CSS do painel. Não enfraquece a defesa
+ * contra clickjacking: o ataque exige que uma página do ATACANTE embuta a
+ * nossa, e cross-origin continua bloqueado. A liberação é aplicada apenas nas
+ * rotas /admin, que já estão atrás de autenticação; a vitrine pública
+ * permanece em 'none'/DENY.
+ */
+export interface FramingOptions {
+  allowSelfFraming?: boolean
+}
+
+export function buildContentSecurityPolicy(
+  nonce: string,
+  { allowSelfFraming = false }: FramingOptions = {},
+): string {
   const connectSources = new Set([
     "'self'",
     'https://vitals.vercel-insights.com',
@@ -48,8 +66,8 @@ export function buildContentSecurityPolicy(nonce: string): string {
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-src 'none'",
-    "frame-ancestors 'none'",
+    `frame-src ${allowSelfFraming ? "'self'" : "'none'"}`,
+    `frame-ancestors ${allowSelfFraming ? "'self'" : "'none'"}`,
   ]
   if (process.env.NODE_ENV === 'production') {
     directives.push('upgrade-insecure-requests')
@@ -66,10 +84,20 @@ export function applySecurityResponseHeaders(
   request: NextRequest,
   policy: string,
   mode: CspMode,
+  { allowSelfFraming = false }: FramingOptions = {},
 ): NextResponse {
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   response.headers.set('X-Content-Type-Options', 'nosniff')
-  response.headers.set('X-Frame-Options', 'DENY')
+  /*
+   * X-Frame-Options precisa acompanhar o `frame-ancestors`: ele é aplicado
+   * mesmo com a CSP em `off` (o padrão em desenvolvimento), e `DENY` sozinho já
+   * bloqueia o <iframe> da prévia. `SAMEORIGIN` mantém o bloqueio do que
+   * importa — enquadramento por outra origem.
+   */
+  response.headers.set(
+    'X-Frame-Options',
+    allowSelfFraming ? 'SAMEORIGIN' : 'DENY',
+  )
   response.headers.set('X-XSS-Protection', '0')
   response.headers.set('X-Permitted-Cross-Domain-Policies', 'none')
   response.headers.set('X-DNS-Prefetch-Control', 'off')

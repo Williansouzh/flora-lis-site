@@ -46,7 +46,13 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
   const cspMode = configuredCspMode()
   const nonce = createCspNonce()
-  const policy = buildContentSecurityPolicy(nonce)
+  /*
+   * Só o painel pode enquadrar a si mesmo: a tela Aparência mostra a prévia da
+   * loja num <iframe> para isolar o CSS da vitrine do CSS do admin. A vitrine
+   * pública segue proibida de ser enquadrada por quem quer que seja.
+   */
+  const framing = { allowSelfFraming: pathname.startsWith('/admin') }
+  const policy = buildContentSecurityPolicy(nonce, framing)
   const requestHeaders = new Headers(request.headers)
   requestHeaders.delete('x-nonce')
   requestHeaders.delete('content-security-policy')
@@ -73,6 +79,7 @@ export async function proxy(request: NextRequest) {
     request,
     policy,
     cspMode,
+    framing,
   )
 }
 

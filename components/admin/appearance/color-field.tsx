@@ -73,13 +73,15 @@ export function ColorField({
       </div>
       <p className="mb-2 text-xs text-texto-suave">{hint}</p>
 
-      <div className="flex items-center gap-2">
+      {/* gap-3 e 44px de alvo: com gap-2 o axe reprovava por target-size —
+          o seletor e o campo hex ficavam perto demais para o toque. */}
+      <div className="flex items-center gap-3">
         <input
           id={id}
           type="color"
           value={swatch}
           onChange={(e) => onChange(e.target.value)}
-          className="size-10 cursor-pointer rounded-md border border-border bg-background p-1"
+          className="size-11 cursor-pointer rounded-md border border-border bg-background p-1"
         />
         <Input
           aria-label={`${label} (hex)`}
@@ -130,16 +132,31 @@ function ColorPreview({ kind, color }: { kind: ColorPreviewKind; color: string }
   }
 
   if (kind === 'accent') {
+    /*
+     * A cor de destaque vai em SUPERFÍCIE (bolinha, filete, chip), nunca em
+     * texto pequeno colorido. Era assim antes e o axe reprovou com razão: um
+     * dourado claro sobre creme não chega a 4.5:1 — a amostra que deveria
+     * ajudar o lojista era ela própria ilegível.
+     */
     return (
-      <div
-        className="mt-3 flex items-center gap-3 rounded-lg border border-border bg-creme p-3"
-        aria-hidden
-      >
-        <span className="size-6 rounded-full" style={{ background: color }} />
-        <span className="text-xs italic" style={{ color }}>
-          Palavra em destaque
+      <div className="mt-3 flex items-center gap-3 rounded-lg border border-border bg-creme p-3">
+        <span
+          aria-hidden
+          className="size-6 shrink-0 rounded-full"
+          style={{ background: color }}
+        />
+        <span
+          aria-hidden
+          className="rounded-sm px-2 py-1 text-[0.625rem] font-medium uppercase tracking-wider text-tinta"
+          style={{ background: color }}
+        >
+          Novidade
         </span>
-        <span className="ml-auto block h-px w-10" style={{ background: color }} />
+        <span
+          aria-hidden
+          className="ml-auto block h-1 w-10 rounded-full"
+          style={{ background: color }}
+        />
       </div>
     )
   }
