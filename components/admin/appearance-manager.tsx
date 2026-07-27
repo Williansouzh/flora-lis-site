@@ -39,6 +39,7 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
     patchTheme,
     sections,
     moveSection,
+    reorderSection,
     toggleSection,
     savedThemes,
     applyStyle,
@@ -365,11 +366,13 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
         <section className="rounded-xl border border-border bg-background p-6 space-y-4">
           <h2 className="font-heading text-lg text-foreground">Seções da página inicial</h2>
           <p className="text-sm text-texto-suave">
-            Escolha o que aparece na home e em qual ordem.
+            Arraste pela alça para reordenar, ou use as setas. O olho riscado
+            esconde a seção da home.
           </p>
           <HomeSectionsEditor
             sections={sections}
             onMove={moveSection}
+            onReorder={reorderSection}
             onToggle={toggleSection}
           />
         </section>

@@ -157,6 +157,18 @@ export function useAppearance(initial: AppSettings) {
     })
   }
 
+  /** Move uma seção para uma posição específica (arrastar-e-soltar). */
+  function reorderSection(from: number, to: number) {
+    setSections((list) => {
+      if (from === to) return list
+      if (from < 0 || to < 0 || from >= list.length || to >= list.length) return list
+      const next = [...list]
+      const [moved] = next.splice(from, 1)
+      next.splice(to, 0, moved)
+      return next
+    })
+  }
+
   function toggleSection(index: number) {
     setSections((list) =>
       list.map((s, i) => (i === index ? { ...s, enabled: !s.enabled } : s)),
@@ -195,6 +207,7 @@ export function useAppearance(initial: AppSettings) {
     patchTheme,
     sections,
     moveSection,
+    reorderSection,
     toggleSection,
     savedThemes,
     applyStyle,
