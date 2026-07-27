@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" width="1200" height="1500" role="img" aria-label="Ilustração de orquídea — loja Orquidário Real">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6f2f7"/>
+      <stop offset="1" stop-color="#3d1f5c" stop-opacity="0.30"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1500" fill="url(#bg)"/>
+  <path d="M300 1350 L300 620 C300 454 434 320 600 320 C766 320 900 454 900 620 L900 1350"
+        fill="none" stroke="#d8c39a" stroke-width="5" opacity="0.85"/>
+  <circle cx="600" cy="640" r="250" fill="#3d1f5c" opacity="0.10"/>
+  <g fill="none" stroke="#3d1f5c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.88">
+    <path d="M600 1330 C600 1120 596 940 600 760"/>
+    <path d="M600 1140 C520 1108 476 1032 506 976 C586 1010 624 1082 600 1140 Z"/>
+    <g transform="translate(600 660)">
+      <path d="M0 -130 C56 -96 62 -30 0 6 C-62 -30 -56 -96 0 -130 Z"/>
+      <path d="M0 -130 C56 -96 62 -30 0 6 C-62 -30 -56 -96 0 -130 Z" transform="rotate(72)"/>
+      <path d="M0 -130 C56 -96 62 -30 0 6 C-62 -30 -56 -96 0 -130 Z" transform="rotate(144)"/>
+      <path d="M0 -130 C56 -96 62 -30 0 6 C-62 -30 -56 -96 0 -130 Z" transform="rotate(216)"/>
+      <path d="M0 -130 C56 -96 62 -30 0 6 C-62 -30 -56 -96 0 -130 Z" transform="rotate(288)"/>
+      <path d="M-46 34 C-16 78 16 78 46 34 C16 62 -16 62 -46 34 Z"/>
+    </g>
+  </g>
+  <circle cx="600" cy="660" r="28" fill="#d8c39a"/>
+  <circle cx="600" cy="660" r="12" fill="#3d1f5c"/>
+</svg>

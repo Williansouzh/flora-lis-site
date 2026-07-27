@@ -9,11 +9,14 @@ import { ImageUploadField } from '@/components/admin/image-upload-field'
 import type { AppSettings } from '@/types/settings'
 import { ColorField } from './appearance/color-field'
 import { HomeSectionsEditor } from './appearance/home-sections-editor'
+import { CornerStylePicker, FontPresetPicker } from './appearance/style-pickers'
 import {
-  CornerStylePicker,
-  FontPresetPicker,
+  CardStylePicker,
+  HeaderStylePicker,
   HeroStylePicker,
-} from './appearance/style-pickers'
+  ProductGridDensityPicker,
+  paletteOf,
+} from './appearance/layout-pickers'
 import { useAppearance } from './appearance/use-appearance'
 import { ThemesPanel } from './appearance/themes-panel'
 import { TemplatesGallery } from './appearance/templates-gallery'
@@ -40,6 +43,9 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
     success,
     save,
   } = useAppearance(initial)
+
+  // Os wireframes dos pickers são pintados com as cores atuais da loja.
+  const palette = paletteOf(theme)
 
   return (
     <div className="space-y-8">
@@ -162,6 +168,7 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
           <h2 className="font-heading text-lg text-foreground">Banner principal (hero)</h2>
           <HeroStylePicker
             value={theme.heroStyle}
+            palette={palette}
             onChange={(style) => patchTheme({ heroStyle: style })}
           />
           <div>
@@ -189,6 +196,35 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
             hint="Foto vertical (4:5) com boa iluminação."
             value={theme.heroImage}
             onChange={(url) => patchTheme({ heroImage: url })}
+          />
+        </section>
+
+        {/* ─── Layout da vitrine ─── */}
+        <section className="rounded-xl border border-border bg-background p-6 space-y-6">
+          <div>
+            <h2 className="font-heading text-lg text-foreground">Layout da vitrine</h2>
+            <p className="mt-1 text-xs text-texto-suave">
+              Como o cabeçalho e a lista de produtos se organizam na sua loja.
+            </p>
+          </div>
+          <HeaderStylePicker
+            logoPosition={theme.headerLogoPosition}
+            headerStyle={theme.headerStyle}
+            palette={palette}
+            onChangeLogoPosition={(position) =>
+              patchTheme({ headerLogoPosition: position })
+            }
+            onChangeHeaderStyle={(style) => patchTheme({ headerStyle: style })}
+          />
+          <ProductGridDensityPicker
+            value={theme.productGridColumns}
+            palette={palette}
+            onChange={(columns) => patchTheme({ productGridColumns: columns })}
+          />
+          <CardStylePicker
+            value={theme.productCardStyle}
+            palette={palette}
+            onChange={(style) => patchTheme({ productCardStyle: style })}
           />
         </section>
 

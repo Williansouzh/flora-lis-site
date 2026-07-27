@@ -16,9 +16,36 @@ export type FontPreset = (typeof FONT_PRESETS)[number];
 export const CORNER_STYLES = ['romantico', 'suave', 'reto'] as const;
 export type CornerStyle = (typeof CORNER_STYLES)[number];
 
-/** Layout do banner principal: lado a lado ou imagem imersiva de fundo. */
-export const HERO_STYLES = ['padrao', 'imersivo'] as const;
+/** Layout do banner principal. Ver `types/settings.ts` no app para os rótulos. */
+export const HERO_STYLES = [
+  'padrao',
+  'padrao_invertido',
+  'imersivo',
+  'minimal',
+  'lateral_duplo',
+] as const;
 export type HeroStyle = (typeof HERO_STYLES)[number];
+
+/** Colunas da grade de produtos no desktop (string: todo o tema é string). */
+export const PRODUCT_GRID_COLUMNS = ['2', '3', '4'] as const;
+export type ProductGridColumns = (typeof PRODUCT_GRID_COLUMNS)[number];
+
+/** Alinhamento do logo/nome no cabeçalho da loja. */
+export const HEADER_LOGO_POSITIONS = ['left', 'center'] as const;
+export type HeaderLogoPosition = (typeof HEADER_LOGO_POSITIONS)[number];
+
+/** Fundo do cabeçalho no topo da home (só vale sobre hero escuro). */
+export const HEADER_STYLES = ['transparent', 'solid'] as const;
+export type HeaderStyle = (typeof HEADER_STYLES)[number];
+
+/** Acabamento dos cards de produto na vitrine. */
+export const PRODUCT_CARD_STYLES = [
+  'clean',
+  'border',
+  'shadow',
+  'editorial',
+] as const;
+export type ProductCardStyle = (typeof PRODUCT_CARD_STYLES)[number];
 
 /**
  * Identidade visual da loja. Cores em hex — o storefront as injeta como CSS
@@ -106,6 +133,23 @@ export class StoreTheme {
   /** Subtítulo da chamada final (CTA) da home. */
   @Prop({ default: '' })
   ctaSubtitle: string;
+
+  // ——— Alavancas de layout da vitrine ———
+  /** Colunas da grade de produtos no desktop. */
+  @Prop({ enum: PRODUCT_GRID_COLUMNS, default: '3' })
+  productGridColumns: ProductGridColumns;
+
+  /** Alinhamento do logo/nome no cabeçalho. */
+  @Prop({ enum: HEADER_LOGO_POSITIONS, default: 'left' })
+  headerLogoPosition: HeaderLogoPosition;
+
+  /** Fundo do cabeçalho no topo da home. Default = comportamento histórico. */
+  @Prop({ enum: HEADER_STYLES, default: 'transparent' })
+  headerStyle: HeaderStyle;
+
+  /** Acabamento dos cards de produto. */
+  @Prop({ enum: PRODUCT_CARD_STYLES, default: 'clean' })
+  productCardStyle: ProductCardStyle;
 }
 const StoreThemeSchema = SchemaFactory.createForClass(StoreTheme);
 
@@ -152,6 +196,14 @@ export class SavedThemeStyle {
   heroStyle: string;
   @Prop({ default: '' })
   announcementBg: string;
+  @Prop({ default: '' })
+  productGridColumns: string;
+  @Prop({ default: '' })
+  headerLogoPosition: string;
+  @Prop({ default: '' })
+  headerStyle: string;
+  @Prop({ default: '' })
+  productCardStyle: string;
 }
 const SavedThemeStyleSchema = SchemaFactory.createForClass(SavedThemeStyle);
 

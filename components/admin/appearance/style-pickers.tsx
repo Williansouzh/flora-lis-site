@@ -7,8 +7,6 @@ import {
   FONT_PRESETS,
   FONT_PRESET_LABELS,
   FONT_PRESET_VARS,
-  HERO_STYLES,
-  HERO_STYLE_LABELS,
   type StoreTheme,
 } from '@/types/settings'
 
@@ -103,47 +101,6 @@ export function CornerStylePicker({
                 style={{ borderRadius: CORNER_STYLE_RADIUS[style] }}
               />
               {CORNER_STYLE_LABELS[style]}
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-/** Radiogroup do estilo do banner principal da home. */
-export function HeroStylePicker({
-  value,
-  onChange,
-}: {
-  value: StoreTheme['heroStyle']
-  onChange: (style: StoreTheme['heroStyle']) => void
-}) {
-  return (
-    <div>
-      <Label>Estilo do banner</Label>
-      <div
-        className="mt-2 flex flex-col gap-2 sm:flex-row"
-        role="radiogroup"
-        aria-label="Estilo do banner"
-      >
-        {HERO_STYLES.map((style) => {
-          const selected = value === style
-          return (
-            <button
-              key={style}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => onChange(style)}
-              className={cn(
-                'flex-1 rounded-lg border p-3 text-left text-sm transition-colors',
-                selected
-                  ? 'border-vinho bg-rosa-suave/50 text-foreground'
-                  : 'border-border text-texto-suave hover:border-vinho/50',
-              )}
-            >
-              {HERO_STYLE_LABELS[style]}
             </button>
           )
         })}

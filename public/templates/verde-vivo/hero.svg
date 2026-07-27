@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" width="1200" height="1500" role="img" aria-label="Ilustração de folhagem tropical — loja Verde Vivo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f2f8f4"/>
+      <stop offset="1" stop-color="#0f6b60" stop-opacity="0.30"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1500" fill="url(#bg)"/>
+  <circle cx="920" cy="360" r="230" fill="#e8722c" opacity="0.22"/>
+  <circle cx="280" cy="980" r="300" fill="#0f6b60" opacity="0.10"/>
+  <g fill="none" stroke="#0f6b60" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.85">
+    <path d="M600 1420 C600 1180 620 980 660 800"/>
+    <path d="M660 800 C520 780 400 660 420 520 C570 548 672 664 660 800 Z"/>
+    <path d="M640 980 C790 972 900 862 880 726 C736 758 636 856 640 980 Z"/>
+    <path d="M614 1180 C486 1190 392 1104 402 986 C528 1010 610 1082 614 1180 Z"/>
+    <path d="M540 634 L660 800 M760 852 L660 800 M500 1088 L614 1180"/>
+  </g>
+  <g fill="#e8722c" opacity="0.9">
+    <circle cx="700" cy="700" r="22"/>
+    <circle cx="760" cy="752" r="14"/>
+    <circle cx="648" cy="646" r="12"/>
+  </g>
+</svg>

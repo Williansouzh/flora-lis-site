@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" width="1200" height="1500" role="img" aria-label="Ilustração editorial de haste floral — loja Atelier Floral">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f5f4f1"/>
+      <stop offset="1" stop-color="#171717" stop-opacity="0.16"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1500" fill="url(#bg)"/>
+  <rect x="150" y="150" width="900" height="1200" fill="none" stroke="#171717" stroke-width="3" opacity="0.35"/>
+  <circle cx="600" cy="600" r="270" fill="none" stroke="#c2a24a" stroke-width="4" opacity="0.8"/>
+  <g fill="none" stroke="#171717" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.9">
+    <path d="M600 1290 C600 1080 600 860 600 640"/>
+    <path d="M600 1100 C528 1064 492 992 520 934 C592 966 624 1040 600 1100 Z"/>
+    <path d="M600 960 C674 930 712 862 690 804 C616 834 584 900 600 960 Z"/>
+    <g transform="translate(600 600)">
+      <path d="M0 -110 C40 -72 40 -32 0 0 C-40 -32 -40 -72 0 -110 Z"/>
+      <path d="M0 -110 C40 -72 40 -32 0 0 C-40 -32 -40 -72 0 -110 Z" transform="rotate(90)"/>
+      <path d="M0 -110 C40 -72 40 -32 0 0 C-40 -32 -40 -72 0 -110 Z" transform="rotate(180)"/>
+      <path d="M0 -110 C40 -72 40 -32 0 0 C-40 -32 -40 -72 0 -110 Z" transform="rotate(270)"/>
+    </g>
+  </g>
+  <circle cx="600" cy="600" r="22" fill="#c2a24a"/>
+</svg>

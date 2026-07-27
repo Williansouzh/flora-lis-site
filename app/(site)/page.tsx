@@ -7,7 +7,7 @@ import {
   settingsRepository,
   tenantRepository,
 } from '@/lib/repositories'
-import { mergeHomeSections, type HomeSectionKey } from '@/types/settings'
+import { layoutValue, mergeHomeSections, type HomeSectionKey } from '@/types/settings'
 import { getTenantHost } from '@/lib/api/public-cache'
 import { STORE_NAME } from '@/lib/constants'
 import { Hero } from '@/components/home/hero'
@@ -46,6 +46,13 @@ export default async function HomePage() {
   // "Aparência"), completadas com as seções lançadas depois do último salvamento.
   const sections = mergeHomeSections(settings?.homeSections)
 
+  /*
+   * Os destaques preenchem linhas CHEIAS na densidade escolhida pela loja:
+   * numa grade de 3 colunas, 4 cards deixariam um órfão sozinho na segunda
+   * linha — o tipo de detalhe que faz a home parecer quebrada.
+   */
+  const featuredCount = layoutValue(theme, 'productGridColumns') === '3' ? 3 : 4
+
   const render: Record<HomeSectionKey, () => ReactNode> = {
     hero: () => (
       <>
@@ -76,7 +83,7 @@ export default async function HomePage() {
     manifesto: () => <Manifesto quote={theme?.manifestoText} author={storeName} />,
     collections: () => <Collections />,
     stats: () => (stats ? <Stats stats={stats} storeName={storeName} /> : null),
-    featured: () => <FeaturedProducts products={featured.slice(0, 4)} />,
+    featured: () => <FeaturedProducts products={featured.slice(0, featuredCount)} />,
     process: () => <Process />,
     stories: () => <StoriesCarousel storeName={storeName} />,
     events: () => <EventsTeaser events={events} />,

@@ -72,12 +72,104 @@ export const CORNER_STYLE_RADIUS: Record<CornerStyle, string> = {
 }
 
 /** Layout do banner principal. */
-export const HERO_STYLES = ['padrao', 'imersivo'] as const
+export const HERO_STYLES = [
+  'padrao',
+  'padrao_invertido',
+  'imersivo',
+  'minimal',
+  'lateral_duplo',
+] as const
 export type HeroStyle = (typeof HERO_STYLES)[number]
 
 export const HERO_STYLE_LABELS: Record<HeroStyle, string> = {
-  padrao: 'Padrão (texto + foto lado a lado)',
-  imersivo: 'Imersivo (foto de fundo em tela cheia)',
+  padrao: 'Padrão',
+  padrao_invertido: 'Padrão invertido',
+  imersivo: 'Imersivo',
+  minimal: 'Minimal',
+  lateral_duplo: 'Lateral duplo',
+}
+
+export const HERO_STYLE_HINTS: Record<HeroStyle, string> = {
+  padrao: 'Texto à esquerda, foto à direita.',
+  padrao_invertido: 'Foto à esquerda, texto à direita.',
+  imersivo: 'Foto em tela cheia com texto centralizado por cima.',
+  minimal: 'Só texto sobre a cor principal — sem foto.',
+  lateral_duplo: 'Texto centralizado entre duas faixas laterais.',
+}
+
+/**
+ * O hero é escuro E passa POR BAIXO da barra fixa? Só nesses dois casos o
+ * cabeçalho transparente é legível: em qualquer outro layout o que está atrás
+ * da barra é o fundo claro da página, e o texto creme sumiria.
+ */
+export const HERO_STYLE_UNDER_HEADER: Record<HeroStyle, boolean> = {
+  padrao: false,
+  padrao_invertido: false,
+  imersivo: true,
+  minimal: true,
+  lateral_duplo: false,
+}
+
+/**
+ * Densidade da grade de produtos. String, e não número, porque TODO o
+ * `StoreTheme` trafega como string: o sanitizador do BFF
+ * (`app/api/admin/settings/route.ts`) descarta campos não-string e o schema do
+ * Mongo guarda strings. Um único campo numérico exigiria um caminho paralelo
+ * de validação só para ele.
+ */
+export const PRODUCT_GRID_COLUMNS = ['2', '3', '4'] as const
+export type ProductGridColumns = (typeof PRODUCT_GRID_COLUMNS)[number]
+
+export const PRODUCT_GRID_COLUMN_LABELS: Record<ProductGridColumns, string> = {
+  '2': '2 colunas',
+  '3': '3 colunas',
+  '4': '4 colunas',
+}
+
+export const PRODUCT_GRID_COLUMN_HINTS: Record<ProductGridColumns, string> = {
+  '2': 'Fotos grandes, catálogo curto.',
+  '3': 'Equilíbrio entre foto e quantidade.',
+  '4': 'Vitrine densa, para catálogos extensos.',
+}
+
+/** Posição do logo/nome no cabeçalho da loja. */
+export const HEADER_LOGO_POSITIONS = ['left', 'center'] as const
+export type HeaderLogoPosition = (typeof HEADER_LOGO_POSITIONS)[number]
+
+export const HEADER_LOGO_POSITION_LABELS: Record<HeaderLogoPosition, string> = {
+  left: 'Logo à esquerda',
+  center: 'Logo centralizado',
+}
+
+/**
+ * Fundo do cabeçalho no topo da home. `transparent` só vale sobre um hero
+ * escuro — com hero claro a barra fica sólida de qualquer forma, senão o texto
+ * creme sumiria no fundo creme.
+ */
+export const HEADER_STYLES = ['transparent', 'solid'] as const
+export type HeaderStyle = (typeof HEADER_STYLES)[number]
+
+export const HEADER_STYLE_LABELS: Record<HeaderStyle, string> = {
+  transparent: 'Transparente sobre o banner',
+  solid: 'Sempre sólido',
+}
+
+/** Acabamento dos cards de produto na vitrine. */
+export const PRODUCT_CARD_STYLES = ['clean', 'border', 'shadow', 'editorial'] as const
+export type ProductCardStyle = (typeof PRODUCT_CARD_STYLES)[number]
+
+export const PRODUCT_CARD_STYLE_LABELS: Record<ProductCardStyle, string> = {
+  clean: 'Limpo',
+  border: 'Com moldura',
+  shadow: 'Com sombra',
+  editorial: 'Editorial',
+}
+
+export const PRODUCT_CARD_STYLE_HINTS: Record<ProductCardStyle, string> = {
+  clean: 'Sem moldura: só foto e texto.',
+  border: 'Contorno fino de 1px em volta do card.',
+  shadow: 'Card elevado, que sobe no hover.',
+  editorial: 'Linha superior de destaque e texto recuado.',
 }
 
 /** Identidade visual da loja (SaaS multi-tenant). */
@@ -107,6 +199,57 @@ export interface StoreTheme {
   ctaTitle: string
   /** Subtítulo da chamada final (CTA) da home. Vazio = padrão. */
   ctaSubtitle: string
+  // ——— Alavancas de layout da vitrine ———
+  /** Colunas da grade de produtos no desktop. */
+  productGridColumns: ProductGridColumns
+  /** Alinhamento do logo/nome no cabeçalho. */
+  headerLogoPosition: HeaderLogoPosition
+  /** Fundo do cabeçalho no topo da home (sobre hero escuro). */
+  headerStyle: HeaderStyle
+  /** Acabamento dos cards de produto. */
+  productCardStyle: ProductCardStyle
+}
+
+/**
+ * Defaults das alavancas de layout. Existem porque lojas salvas ANTES destes
+ * campos não os têm no documento: o valor ausente precisa cair no
+ * comportamento histórico, não em `undefined` (mesma ideia do
+ * `mergeHomeSections`, aplicada a campos escalares).
+ */
+export const LAYOUT_DEFAULTS = {
+  productGridColumns: '3',
+  headerLogoPosition: 'left',
+  headerStyle: 'transparent',
+  productCardStyle: 'clean',
+} as const satisfies Pick<
+  StoreTheme,
+  'productGridColumns' | 'headerLogoPosition' | 'headerStyle' | 'productCardStyle'
+>
+
+/** Lê uma alavanca de layout do tema salvo, caindo no default histórico. */
+export function layoutValue<K extends keyof typeof LAYOUT_DEFAULTS>(
+  theme: Partial<StoreTheme> | undefined,
+  key: K,
+): (typeof LAYOUT_DEFAULTS)[K] {
+  const value = theme?.[key]
+  return (value || LAYOUT_DEFAULTS[key]) as (typeof LAYOUT_DEFAULTS)[K]
+}
+
+/**
+ * Completa as alavancas de layout ausentes OU vazias. Vazio importa: um tema
+ * salvo antes destes campos serializa `''`, e `''` sobrescreveria o default num
+ * spread simples — deixando a vitrine sem grade e sem estilo de card.
+ */
+export function withLayoutDefaults<T extends Partial<StoreTheme>>(
+  theme: T,
+): T & typeof LAYOUT_DEFAULTS {
+  return {
+    ...theme,
+    productGridColumns: layoutValue(theme, 'productGridColumns'),
+    headerLogoPosition: layoutValue(theme, 'headerLogoPosition'),
+    headerStyle: layoutValue(theme, 'headerStyle'),
+    productCardStyle: layoutValue(theme, 'productCardStyle'),
+  }
 }
 
 /**
@@ -135,6 +278,10 @@ export type ThemePresetBundle = Pick<
   | 'fontPreset'
   | 'cornerStyle'
   | 'heroStyle'
+  | 'productGridColumns'
+  | 'headerLogoPosition'
+  | 'headerStyle'
+  | 'productCardStyle'
 >
 
 export interface ThemePresetDefinition {
@@ -176,6 +323,10 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
       fontPreset: 'romantico',
       cornerStyle: 'reto',
       heroStyle: 'imersivo',
+      productGridColumns: '3',
+      headerLogoPosition: 'center',
+      headerStyle: 'transparent',
+      productCardStyle: 'editorial',
     },
     seed: {
       heroTitle: 'Flores que contam histórias',
@@ -212,6 +363,10 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
       fontPreset: 'elegante',
       cornerStyle: 'romantico',
       heroStyle: 'padrao',
+      productGridColumns: '2',
+      headerLogoPosition: 'center',
+      headerStyle: 'solid',
+      productCardStyle: 'shadow',
     },
     seed: {
       heroTitle: 'Feito com amor, entregue com carinho',
@@ -246,7 +401,11 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
       backgroundColor: '#f4f2ea',
       fontPreset: 'classico',
       cornerStyle: 'suave',
-      heroStyle: 'imersivo',
+      heroStyle: 'lateral_duplo',
+      productGridColumns: '3',
+      headerLogoPosition: 'left',
+      headerStyle: 'solid',
+      productCardStyle: 'border',
     },
     seed: {
       heroTitle: 'A natureza mais perto de você',
@@ -282,7 +441,11 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
       backgroundColor: '#f7f7f6',
       fontPreset: 'moderno',
       cornerStyle: 'suave',
-      heroStyle: 'padrao',
+      heroStyle: 'padrao_invertido',
+      productGridColumns: '4',
+      headerLogoPosition: 'left',
+      headerStyle: 'solid',
+      productCardStyle: 'clean',
     },
     seed: {
       heroTitle: 'Flores para a vida moderna',
@@ -310,6 +473,10 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
       fontPreset: 'moderno',
       cornerStyle: 'romantico',
       heroStyle: 'imersivo',
+      productGridColumns: '4',
+      headerLogoPosition: 'left',
+      headerStyle: 'transparent',
+      productCardStyle: 'shadow',
     },
     seed: {
       heroTitle: 'Cores que alegram o dia',
@@ -350,6 +517,10 @@ export const THEME_STYLE_KEYS = [
   'cornerStyle',
   'heroStyle',
   'announcementBg',
+  'productGridColumns',
+  'headerLogoPosition',
+  'headerStyle',
+  'productCardStyle',
 ] as const
 export type ThemeStyleKey = (typeof THEME_STYLE_KEYS)[number]
 export type ThemeStyle = Pick<StoreTheme, ThemeStyleKey>
@@ -364,6 +535,10 @@ export function themeStyleOf(theme: Partial<StoreTheme>): ThemeStyle {
     cornerStyle: theme.cornerStyle ?? 'reto',
     heroStyle: theme.heroStyle ?? 'imersivo',
     announcementBg: theme.announcementBg ?? '',
+    productGridColumns: layoutValue(theme, 'productGridColumns'),
+    headerLogoPosition: layoutValue(theme, 'headerLogoPosition'),
+    headerStyle: layoutValue(theme, 'headerStyle'),
+    productCardStyle: layoutValue(theme, 'productCardStyle'),
   }
 }
 

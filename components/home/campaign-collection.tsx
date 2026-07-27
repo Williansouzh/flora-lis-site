@@ -41,7 +41,7 @@ export function CampaignCollection({
           )}
         </ScrollReveal>
 
-        <ul className="mt-16 grid gap-x-8 gap-y-14 md:grid-cols-2 lg:grid-cols-4">
+        <ul className="product-grid mt-16 gap-x-8 gap-y-14">
           {products.map((product, index) => (
             <ScrollReveal as="li" key={product.id} delay={index * 100}>
               <ProductCard product={product} priority={index < 2} showFeaturedBadge={false} />

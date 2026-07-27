@@ -237,6 +237,93 @@
   .btn-fill:focus-visible::before {
     transform: translateY(0);
   }
+
+  /*
+    ── Alavancas de layout por loja (painel Aparência) ──────────────────────
+    Densidade da grade e acabamento do card são escolhas do lojista, mas o card
+    de produto aparece em home, coleções, busca, relacionados e campanha. Em
+    vez de arrastar props por todos esses caminhos, o layout da vitrine
+    (`app/(site)/layout.tsx`) publica a escolha como `data-grid-cols` /
+    `data-card-style` no contêiner e as regras moram aqui.
+
+    Fora da vitrine (admin, previews) não há atributo — vale o default abaixo.
+  */
+  .product-grid {
+    --cols-sm: 2;
+    --cols-md: 3;
+    --cols-lg: 3;
+    display: grid;
+    grid-template-columns: repeat(var(--cols-sm), minmax(0, 1fr));
+  }
+
+  /* 2 colunas = foto grande: no celular vira uma só, senão o card fica ilegível. */
+  [data-grid-cols='2'] .product-grid {
+    --cols-sm: 1;
+    --cols-md: 2;
+    --cols-lg: 2;
+  }
+  [data-grid-cols='3'] .product-grid {
+    --cols-sm: 2;
+    --cols-md: 3;
+    --cols-lg: 3;
+  }
+  /* 4 colunas só no desktop: em tablet 4 cards de 4:5 ficariam estreitos demais. */
+  [data-grid-cols='4'] .product-grid {
+    --cols-sm: 2;
+    --cols-md: 3;
+    --cols-lg: 4;
+  }
+
+  @media (min-width: 48rem) {
+    .product-grid {
+      grid-template-columns: repeat(var(--cols-md), minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 64rem) {
+    .product-grid {
+      grid-template-columns: repeat(var(--cols-lg), minmax(0, 1fr));
+    }
+  }
+
+  /*
+    Acabamento do card. Sem raio em nenhuma variante: a regra estrutural do
+    design system mantém foto e card retos mesmo nas lojas de cantos
+    arredondados (`--radius` governa controles, não mídia).
+  */
+  .product-card {
+    transition:
+      box-shadow 500ms var(--easing),
+      transform 500ms var(--easing);
+  }
+
+  [data-card-style='border'] .product-card {
+    border: 1px solid var(--border);
+    padding: 0.75rem;
+  }
+  [data-card-style='border'] .product-card:hover {
+    border-color: var(--vinho);
+  }
+
+  [data-card-style='shadow'] .product-card {
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--tinta) 6%, transparent),
+      0 10px 30px -18px color-mix(in srgb, var(--tinta) 45%, transparent);
+  }
+  [data-card-style='shadow'] .product-card:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 2px 4px color-mix(in srgb, var(--tinta) 8%, transparent),
+      0 18px 40px -20px color-mix(in srgb, var(--tinta) 55%, transparent);
+  }
+
+  /* Editorial: filete superior na cor da loja e texto recuado, como legenda. */
+  [data-card-style='editorial'] .product-card {
+    border-top: 1px solid var(--vinho);
+  }
+  [data-card-style='editorial'] .product-card .product-card__body {
+    padding-inline-start: 1rem;
+    border-inline-start: 1px solid var(--border);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -19,14 +19,22 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   CORNER_STYLES,
   FONT_PRESETS,
+  HEADER_LOGO_POSITIONS,
+  HEADER_STYLES,
   HERO_STYLES,
   HOME_SECTION_KEYS,
   PAYMENT_GATEWAYS,
+  PRODUCT_CARD_STYLES,
+  PRODUCT_GRID_COLUMNS,
   type CornerStyle,
   type FontPreset,
+  type HeaderLogoPosition,
+  type HeaderStyle,
   type HeroStyle,
   type HomeSectionKey,
   type PaymentGateway,
+  type ProductCardStyle,
+  type ProductGridColumns,
 } from '../schemas/settings.schema';
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
@@ -152,6 +160,26 @@ export class StoreThemeDto {
   @IsString()
   @MaxLength(200)
   ctaSubtitle?: string;
+
+  @ApiPropertyOptional({ enum: PRODUCT_GRID_COLUMNS })
+  @IsOptional()
+  @IsIn(PRODUCT_GRID_COLUMNS)
+  productGridColumns?: ProductGridColumns;
+
+  @ApiPropertyOptional({ enum: HEADER_LOGO_POSITIONS })
+  @IsOptional()
+  @IsIn(HEADER_LOGO_POSITIONS)
+  headerLogoPosition?: HeaderLogoPosition;
+
+  @ApiPropertyOptional({ enum: HEADER_STYLES })
+  @IsOptional()
+  @IsIn(HEADER_STYLES)
+  headerStyle?: HeaderStyle;
+
+  @ApiPropertyOptional({ enum: PRODUCT_CARD_STYLES })
+  @IsOptional()
+  @IsIn(PRODUCT_CARD_STYLES)
+  productCardStyle?: ProductCardStyle;
 }
 
 export class HomeSectionDto {
@@ -173,6 +201,10 @@ export class SavedThemeStyleDto {
   @IsOptional() @IsString() @MaxLength(20) cornerStyle?: string;
   @IsOptional() @IsString() @MaxLength(20) heroStyle?: string;
   @IsOptional() @IsString() @MaxLength(7) announcementBg?: string;
+  @IsOptional() @IsString() @MaxLength(2) productGridColumns?: string;
+  @IsOptional() @IsString() @MaxLength(10) headerLogoPosition?: string;
+  @IsOptional() @IsString() @MaxLength(12) headerStyle?: string;
+  @IsOptional() @IsString() @MaxLength(12) productCardStyle?: string;
 }
 
 export class SavedThemeDto {

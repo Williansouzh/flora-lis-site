@@ -24,7 +24,8 @@ export function ProductCard({
   const price = product.discountPrice ?? product.price
 
   return (
-    <article className="group relative flex h-full flex-col bg-background">
+    /* `product-card`: gancho do acabamento escolhido pela loja (ver globals.css). */
+    <article className="product-card group relative flex h-full flex-col bg-background">
       {/*
         O gatilho da visualização rápida é irmão do <Link>, não filho: <button>
         dentro de <a> é HTML inválido e quebra a navegação por teclado.
@@ -63,7 +64,7 @@ export function ProductCard({
         {!soldOut && <QuickView product={product} />}
       </div>
 
-      <div className="flex flex-1 flex-col gap-2 py-6">
+      <div className="product-card__body flex flex-1 flex-col gap-2 py-6">
         <span className="text-[0.625rem] uppercase tracking-[0.2em] text-texto-suave">
           {CATEGORY_LABELS[product.category]}
         </span>

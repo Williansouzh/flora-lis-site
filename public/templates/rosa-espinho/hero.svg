@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" width="1200" height="1500" role="img" aria-label="Ilustração de rosa com espinhos — loja Rosa &amp; Espinho">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7eef0"/>
+      <stop offset="1" stop-color="#4a1220" stop-opacity="0.28"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1500" fill="url(#bg)"/>
+  <circle cx="600" cy="520" r="330" fill="#4a1220" opacity="0.09"/>
+  <circle cx="240" cy="1210" r="180" fill="#d98fa3" opacity="0.30"/>
+  <g fill="none" stroke="#4a1220" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.85">
+    <path d="M600 1400 C600 1160 600 940 600 700"/>
+    <path d="M600 1180 L520 1120 M600 1060 L678 1002 M600 940 L524 884"/>
+    <path d="M600 1240 C512 1198 460 1108 496 1032 C584 1070 626 1160 600 1240 Z"/>
+    <path d="M600 1010 C692 976 762 894 736 812 C644 848 594 928 600 1010 Z"/>
+  </g>
+  <g transform="translate(600 560)" fill="none" stroke="#4a1220" stroke-width="7" stroke-linejoin="round">
+    <circle r="150" opacity="0.55"/>
+    <circle r="106" opacity="0.70"/>
+    <circle r="62" opacity="0.85"/>
+    <path d="M-150 0 C-96 -84 96 -84 150 0" opacity="0.6"/>
+    <path d="M-106 0 C-64 62 64 62 106 0" opacity="0.6"/>
+  </g>
+  <circle cx="600" cy="560" r="26" fill="#d98fa3"/>
+</svg>

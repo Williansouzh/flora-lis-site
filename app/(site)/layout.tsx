@@ -15,6 +15,7 @@ import {
 } from '@/lib/repositories'
 import { getTenantHost } from '@/lib/api/public-cache'
 import { STORE_NAME } from '@/lib/constants'
+import { HERO_STYLE_UNDER_HEADER, layoutValue } from '@/types/settings'
 
 /** Título/OG/favicon por loja — sobrepõe o metadata estático do layout raiz. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -53,9 +54,24 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   const countdownTo =
     campaign?.showCountdown && campaign?.endsAt ? campaign.endsAt : undefined
   const accentOverride = campaign?.accentColor || undefined
+  const isDarkHero = HERO_STYLE_UNDER_HEADER[theme?.heroStyle ?? 'imersivo'] ?? false
+
+  /*
+   * Grade e acabamento dos cards viajam como ATRIBUTOS no contêiner da vitrine,
+   * não como props. O card de produto aparece em home, coleções, busca,
+   * relacionados e campanha — passar prop por todos esses caminhos obrigaria
+   * cada página a buscar as settings só para repassá-las. As regras vivem em
+   * `globals.css`, junto do resto do design system.
+   */
+  const gridColumns = layoutValue(theme, 'productGridColumns')
+  const cardStyle = layoutValue(theme, 'productCardStyle')
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div
+      className="flex min-h-dvh flex-col"
+      data-grid-cols={gridColumns}
+      data-card-style={cardStyle}
+    >
       <StoreThemeStyle theme={theme} accentOverride={accentOverride} />
       {/* Salta a navegação: primeiro alvo do Tab, visível só quando focado. */}
       <a
@@ -73,7 +89,9 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         storeName={storeName}
         logoUrl={theme?.logoUrl}
         tagline={theme?.tagline}
-        overDarkHero={theme?.heroStyle === 'imersivo'}
+        overDarkHero={isDarkHero}
+        logoPosition={layoutValue(theme, 'headerLogoPosition')}
+        headerStyle={layoutValue(theme, 'headerStyle')}
       />
       {/*
         O cabeçalho é fixo, então o conteúdo precisa começar abaixo dele. O hero

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { adminFetch } from '@/lib/api/admin-fetch'
 import {
+  LAYOUT_DEFAULTS,
   mergeHomeSections,
   templateHomeSections,
   templateThemePatch,
   themeStyleOf,
+  withLayoutDefaults,
   type AppSettings,
   type HomeSection,
   type SavedTheme,
@@ -35,6 +37,7 @@ const DEFAULT_THEME: StoreTheme = {
   manifestoText: '',
   ctaTitle: '',
   ctaSubtitle: '',
+  ...LAYOUT_DEFAULTS,
 }
 
 /**
@@ -43,10 +46,9 @@ const DEFAULT_THEME: StoreTheme = {
  * componentes de `appearance/`.
  */
 export function useAppearance(initial: AppSettings) {
-  const [theme, setTheme] = useState<StoreTheme>({
-    ...DEFAULT_THEME,
-    ...initial.theme,
-  })
+  const [theme, setTheme] = useState<StoreTheme>(() =>
+    withLayoutDefaults({ ...DEFAULT_THEME, ...initial.theme }),
+  )
   const [sections, setSections] = useState<HomeSection[]>(
     mergeHomeSections(initial.homeSections),
   )
@@ -62,9 +64,13 @@ export function useAppearance(initial: AppSettings) {
     setSuccess(false)
   }
 
-  /** Aplica um estilo (preset ou tema salvo) sem tocar no conteúdo da loja. */
+  /**
+   * Aplica um estilo (preset ou tema salvo) sem tocar no conteúdo da loja.
+   * Temas gravados antes das alavancas de layout trazem esses campos vazios —
+   * `withLayoutDefaults` os resolve para o default, e não para `''`.
+   */
   function applyStyle(style: ThemeStyle) {
-    patchTheme(style)
+    patchTheme(withLayoutDefaults(style))
   }
 
   /**

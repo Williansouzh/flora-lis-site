@@ -2004,9 +2004,13 @@ export interface components {
             fontPreset?: "romantico" | "elegante" | "moderno" | "classico";
             footerAddress?: string;
             footerHours?: string;
+            /** @enum {string} */
+            headerLogoPosition?: "left" | "center";
+            /** @enum {string} */
+            headerStyle?: "transparent" | "solid";
             heroImage?: string;
             /** @enum {string} */
-            heroStyle?: "padrao" | "imersivo";
+            heroStyle?: "padrao" | "padrao_invertido" | "imersivo" | "minimal" | "lateral_duplo";
             heroSubtitle?: string;
             heroTitle?: string;
             instagramUrl?: string;
@@ -2014,6 +2018,10 @@ export interface components {
             manifestoText?: string;
             /** @example #7a2e3d */
             primaryColor?: string;
+            /** @enum {string} */
+            productCardStyle?: "clean" | "border" | "shadow" | "editorial";
+            /** @enum {string} */
+            productGridColumns?: "2" | "3" | "4";
             tagline?: string;
         };
         SubjectContactDto: Record<string, unknown>;

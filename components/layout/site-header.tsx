@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { STORE_NAME } from '@/lib/constants'
 import { SmartImage } from '@/components/ui/smart-image'
 import { selectTotalItems, useCartStore } from '@/store/cart-store'
+import type { HeaderLogoPosition, HeaderStyle } from '@/types/settings'
 
 const NAV_LINKS = [
   { href: '/', label: 'Início' },
@@ -42,6 +43,14 @@ interface SiteHeaderProps {
    * ("padrão"), texto creme sobre fundo creme seria invisível.
    */
   overDarkHero?: boolean
+  /** Alinhamento do logo/nome (painel Aparência). */
+  logoPosition?: HeaderLogoPosition
+  /**
+   * Preferência da loja para o fundo da barra. `solid` desliga a sobreposição
+   * transparente mesmo sobre um banner escuro — é a escolha de quem quer a
+   * navegação sempre legível em vez do efeito de imersão.
+   */
+  headerStyle?: HeaderStyle
 }
 
 export function SiteHeader({
@@ -49,6 +58,8 @@ export function SiteHeader({
   logoUrl,
   tagline,
   overDarkHero = false,
+  logoPosition = 'left',
+  headerStyle = 'transparent',
 }: SiteHeaderProps) {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -74,11 +85,18 @@ export function SiteHeader({
   }, [])
 
   /*
-   * Barra transparente só onde há foto escura atrás dela: topo da home, com o
-   * banner imersivo, antes de rolar. Em qualquer outro caso ela é sólida.
+   * Barra transparente só onde há foto escura atrás dela: topo da home, com um
+   * banner escuro, antes de rolar — e apenas se a loja não pediu barra sólida.
+   * Em qualquer outro caso ela é sólida.
    */
-  const overHero = overDarkHero && pathname === '/' && !scrolled && !mobileOpen
+  const overHero =
+    headerStyle === 'transparent' &&
+    overDarkHero &&
+    pathname === '/' &&
+    !scrolled &&
+    !mobileOpen
   const solid = !overHero
+  const centered = logoPosition === 'center'
 
   return (
     <header
@@ -89,19 +107,47 @@ export function SiteHeader({
           : 'border-b border-transparent py-6',
       )}
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 md:px-12">
+      {/*
+        Logo centralizado vira uma grade de três colunas para que ele fique no
+        centro ÓTICO da barra — com flex + justify-between ele só ficaria
+        centralizado por acidente, quando nav e ações tivessem a mesma largura.
+        A ordem do DOM (marca → navegação → ações) é preservada nos dois
+        arranjos; quem muda de lugar é a coluna, via `order`.
+      */}
+      <div
+        className={cn(
+          'mx-auto max-w-7xl items-center gap-6 px-6 md:px-12',
+          centered ? 'grid grid-cols-[1fr_auto_1fr]' : 'flex justify-between',
+        )}
+      >
         {logoUrl ? (
-          <Link href="/" className="relative block h-11 w-36" aria-label={storeName}>
+          <Link
+            href="/"
+            className={cn(
+              'relative block h-11 w-36',
+              centered && 'order-2 justify-self-center',
+            )}
+            aria-label={storeName}
+          >
             <SmartImage
               src={logoUrl}
               alt={storeName}
               fill
               sizes="144px"
-              className="object-contain object-left"
+              className={cn(
+                'object-contain',
+                centered ? 'object-center' : 'object-left',
+              )}
             />
           </Link>
         ) : (
-          <Link href="/" className="flex flex-col gap-1 leading-none">
+          <Link
+            href="/"
+            className={cn(
+              'flex flex-col gap-1 leading-none',
+              centered && 'order-2 items-center justify-self-center text-center',
+            )}
+          >
             <span
               className={cn(
                 'font-heading text-[1.375rem] font-light tracking-tight transition-colors duration-500 ease-editorial',
@@ -121,7 +167,13 @@ export function SiteHeader({
           </Link>
         )}
 
-        <nav className="hidden items-center gap-10 md:flex" aria-label="Principal">
+        <nav
+          className={cn(
+            'hidden items-center gap-10 md:flex',
+            centered && 'order-1 justify-self-start',
+          )}
+          aria-label="Principal"
+        >
           {NAV_LINKS.map((link) => {
             const active =
               link.href === '/' ? pathname === '/' : pathname.startsWith(link.href)
@@ -148,6 +200,7 @@ export function SiteHeader({
           className={cn(
             'flex items-center gap-1 transition-colors duration-500 ease-editorial',
             solid ? 'text-vinho' : 'text-creme',
+            centered && 'order-3 justify-self-end',
           )}
         >
           <Link

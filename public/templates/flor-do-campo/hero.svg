@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" width="1200" height="1500" role="img" aria-label="Ilustração de flores do campo — loja Flor do Campo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#faf5ec"/>
+      <stop offset="1" stop-color="#9c4a2a" stop-opacity="0.26"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1500" fill="url(#bg)"/>
+  <circle cx="880" cy="1120" r="260" fill="#7d8b5a" opacity="0.20"/>
+  <circle cx="320" cy="420" r="200" fill="#9c4a2a" opacity="0.14"/>
+  <g fill="none" stroke="#7d8b5a" stroke-width="6" stroke-linecap="round" opacity="0.75">
+    <path d="M300 1420 C300 1240 306 1120 320 1000"/>
+    <path d="M900 1420 C900 1260 892 1140 876 1030"/>
+    <path d="M320 1160 C252 1130 220 1072 244 1024 M876 1180 C944 1150 976 1092 952 1044"/>
+  </g>
+  <g fill="none" stroke="#9c4a2a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.88">
+    <path d="M600 1400 C600 1180 600 980 600 780"/>
+    <path d="M450 1400 C450 1220 456 1080 476 960"/>
+    <path d="M750 1400 C750 1220 744 1080 724 960"/>
+    <path d="M600 1170 C516 1136 470 1056 500 992 C584 1026 626 1104 600 1170 Z"/>
+  </g>
+  <g stroke="#9c4a2a" stroke-width="6" fill="none">
+    <g transform="translate(600 720)">
+      <ellipse rx="34" ry="76"/><ellipse rx="34" ry="76" transform="rotate(60)"/><ellipse rx="34" ry="76" transform="rotate(120)"/>
+    </g>
+    <g transform="translate(476 900) scale(0.66)">
+      <ellipse rx="34" ry="76"/><ellipse rx="34" ry="76" transform="rotate(60)"/><ellipse rx="34" ry="76" transform="rotate(120)"/>
+    </g>
+    <g transform="translate(724 900) scale(0.66)">
+      <ellipse rx="34" ry="76"/><ellipse rx="34" ry="76" transform="rotate(60)"/><ellipse rx="34" ry="76" transform="rotate(120)"/>
+    </g>
+  </g>
+  <g fill="#7d8b5a">
+    <circle cx="600" cy="720" r="24"/>
+    <circle cx="476" cy="900" r="16"/>
+    <circle cx="724" cy="900" r="16"/>
+  </g>
+</svg>

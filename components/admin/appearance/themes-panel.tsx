@@ -26,6 +26,10 @@ const PRESET_KEYS: (keyof ThemeStyle)[] = [
   'fontPreset',
   'cornerStyle',
   'heroStyle',
+  'productGridColumns',
+  'headerLogoPosition',
+  'headerStyle',
+  'productCardStyle',
 ]
 
 /** Estilo de um preset como ThemeStyle (bundle + announcementBg do tema atual). */

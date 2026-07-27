@@ -1076,3 +1076,65 @@ conta automaticamente.
 
 **Host importa:** o superadmin vive no tenant padrão, então logue no host da
 loja padrão (o domínio/plataforma), não no subdomínio de outra loja.
+
+---
+
+## 24. Lojas de demonstração (showcase de templates)
+
+`api/src/database/seed-showcase.ts` cria **cinco lojas propositalmente
+diferentes** — uma por template. Serve para demonstrar (a você, a um cliente ou
+num print) que o SaaS não entrega cinco vezes a mesma vitrine.
+
+| Loja | Slug | Cara |
+| --- | --- | --- |
+| Rosa & Espinho | `rosa-espinho` | Romântica sombria: vinho profundo + blush, banner imersivo, grade de 2, cards com sombra |
+| Verde Vivo | `verde-vivo` | Tropical: verde-água + laranja, banner invertido, grade de 4, cards limpos |
+| Atelier Floral | `atelier-floral` | Editorial: P&B + dourado, banner minimal (sem foto), grade de 3, cards editoriais |
+| Flor do Campo | `flor-do-campo` | Rústica: terracota + off-white, banner lateral duplo, cards com moldura |
+| Orquidário Real | `orquidario-real` | Luxo: roxo profundo + champagne, banner clássico, grade de 2, cards com sombra |
+
+```bash
+# Local, contra o Mongo de desenvolvimento:
+pnpm --filter flora-lis-api seed:showcase
+```
+
+Depois, cada loja atende em `{slug}.{PLATFORM_DOMAIN}` (precisa do wildcard de
+DNS — ver seção 6). Sem wildcard, use o painel do superadmin e a impersonação
+para entrar em cada uma.
+
+### O que o seed faz e o que ele apaga
+
+Para cada loja: faz **upsert** do tenant (nunca duplica), grava `settings`
+(tema + ordem das seções) e **apaga e recria** produtos e campanhas **daquela
+loja** — as queries são escopadas pelo plugin de tenant, então a loja principal
+não é tocada. Rodar duas vezes seguidas dá o mesmo resultado.
+
+Duas travas:
+
+1. O mesmo guard do seed normal (`assertProductionSeedIsExplicit`): em
+   `NODE_ENV=production` ele aborta sem `ALLOW_PRODUCTION_SEED=true` mais
+   `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` não-demo.
+2. Se algum slug do showcase coincidir com o `defaultTenantSlug`, o seed aborta
+   antes de escrever — senão o catálogo real da loja principal seria varrido.
+
+### Campanhas nascem agendadas (de propósito)
+
+Cada loja recebe uma campanha **publicada, mas com a janela no futuro**. Uma
+campanha ativa veste o hero e a faixa da home, o que esconderia justamente o
+template que se quer demonstrar. Para ver uma campanha no ar, entre no painel da
+loja e adiante a data de início.
+
+### Trocar os placeholders por fotos reais
+
+Os banners são ilustrações SVG on-brand em `public/templates/<slug>/hero.svg` —
+nenhuma foto é baixada nem hotlinkada (licença, e o `remotePatterns` do
+`next/image` bloquearia). Para colocar uma foto de verdade numa loja:
+
+1. Coloque o arquivo em `public/templates/<slug>/hero.jpg` (vertical, ~1200×1500).
+2. No painel **Aparência → Banner principal → Imagem do banner**, aponte para
+   `/templates/<slug>/hero.jpg`; ou faça upload direto pelo campo, que grava em
+   `/uploads/...`.
+
+O mesmo vale para os cinco templates de fábrica (`public/templates/editorial`,
+`romantico`, `botanico`, `moderno`, `vibrante`), usados pela galeria "Templates
+prontos".

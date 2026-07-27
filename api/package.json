@@ -10,6 +10,7 @@
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main.js",
     "seed": "ts-node -r tsconfig-paths/register src/database/seed.ts",
+    "seed:showcase": "ts-node -r tsconfig-paths/register src/database/seed-showcase.ts",
     "migrate": "ts-node -r tsconfig-paths/register src/database/migrate.ts",
     "migrate:status": "ts-node -r tsconfig-paths/register src/database/migrate.ts --status",
     "secrets:rotate": "ts-node -r tsconfig-paths/register src/database/rotate-settings-secrets.ts",

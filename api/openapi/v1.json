@@ -6195,7 +6195,10 @@
             "type": "string",
             "enum": [
               "padrao",
-              "imersivo"
+              "padrao_invertido",
+              "imersivo",
+              "minimal",
+              "lateral_duplo"
             ]
           },
           "announcementText": {
@@ -6221,6 +6224,37 @@
           },
           "ctaSubtitle": {
             "type": "string"
+          },
+          "productGridColumns": {
+            "type": "string",
+            "enum": [
+              "2",
+              "3",
+              "4"
+            ]
+          },
+          "headerLogoPosition": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center"
+            ]
+          },
+          "headerStyle": {
+            "type": "string",
+            "enum": [
+              "transparent",
+              "solid"
+            ]
+          },
+          "productCardStyle": {
+            "type": "string",
+            "enum": [
+              "clean",
+              "border",
+              "shadow",
+              "editorial"
+            ]
           }
         }
       },

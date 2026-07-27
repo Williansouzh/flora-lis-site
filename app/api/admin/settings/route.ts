@@ -32,6 +32,10 @@ const THEME_KEYS: (keyof StoreTheme)[] = [
   'manifestoText',
   'ctaTitle',
   'ctaSubtitle',
+  'productGridColumns',
+  'headerLogoPosition',
+  'headerStyle',
+  'productCardStyle',
 ]
 
 /** Mantém apenas campos string conhecidos — a validação profunda (incluindo

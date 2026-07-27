@@ -12,7 +12,8 @@ export function ProductGrid({ products }: { products: Product[] }) {
   }
 
   return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+    /* Colunas vêm de `data-grid-cols` no layout da vitrine (painel Aparência). */
+    <div className="product-grid gap-x-4 gap-y-8">
       {products.map((product, index) => (
         <div
           key={product.id}
