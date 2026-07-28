@@ -144,8 +144,20 @@
     font-weight: 300;
     line-height: 1.8;
   }
+  /*
+    Barra de rolagem fina, no tom da loja. `scrollbar-width`/`scrollbar-color`
+    são as propriedades padrão (Chrome/Edge 121+, Firefox, Safari 18.2+) e é de
+    propósito que não existe um bloco `::-webkit-scrollbar` aqui: se existisse,
+    ele venceria os padrões no Chrome e a barra passaria a ignorar o tema.
+    O polegar sai de --vinho, que `store-theme-style.tsx` sobrescreve por loja,
+    misturado com transparente para não competir com o conteúdo. Navegador que
+    não suporta apenas mostra a barra padrão — não há nada a quebrar.
+  */
   html {
     scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--vinho) 40%, transparent)
+      transparent;
   }
   /* Display serifado leve: o peso nunca passa de 500 neste design system. */
   h1,

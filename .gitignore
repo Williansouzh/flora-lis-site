@@ -7,6 +7,11 @@ __v0_jsx-dev-runtime.ts
 .vercel/
 
 # Environment variables
+# `.env` (sem sufixo) é o arquivo que o docker compose lê na raiz e onde as
+# credenciais de verdade acabam. O padrão anterior cobria só `.env*.local`,
+# então um `.env` entrava no commit sem ninguém notar. `.env.example`, que é
+# template sem segredo, continua versionado — o padrão abaixo não o alcança.
+.env
 .env*.local
 
 # Common ignores

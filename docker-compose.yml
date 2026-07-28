@@ -48,6 +48,12 @@ services:
       AUTH_SECRET: *auth-secret
       SETTINGS_ENCRYPTION_KEY: *settings-encryption-key
       CORS_ORIGIN: http://localhost:3000
+      # Superadmin da plataforma (gestão de TODAS as lojas). Os dois juntos
+      # criam/atualizam o usuário no boot; vazios, o boot só ignora. Mesma
+      # fiação do docker-compose.prod.yml — sem isto o .env da raiz não chega
+      # ao container e não há como abrir /admin/plataforma em dev.
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-}
     ports:
       - '4000:4000'
     healthcheck:
@@ -83,6 +89,17 @@ services:
       NEXT_PUBLIC_WHATSAPP_NUMBER: ${NEXT_PUBLIC_WHATSAPP_NUMBER:-5511999999999}
       NEXT_PUBLIC_PIX_KEY: ${NEXT_PUBLIC_PIX_KEY:-contato@floraelis.com.br}
       UPLOADS_DIR: /app/uploads
+      # S3 é OBRIGATÓRIO aqui porque este serviço roda com NODE_ENV=production,
+      # e `scripts/start-web-production.mjs` recusa subir sem bucket: uma
+      # instância que aceita upload e grava em disco efêmero perde as imagens no
+      # próximo restart, e o health check aprovaria isso em silêncio.
+      # Sem estas linhas o .env da raiz não chegava ao container e o web ficava
+      # em loop de restart. Mesma fiação do docker-compose.prod.yml.
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BASE_URL: ${S3_BASE_URL:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
     volumes:
       # Persiste as imagens enviadas pelo admin entre rebuilds/restarts.
       - uploads-data:/app/uploads
