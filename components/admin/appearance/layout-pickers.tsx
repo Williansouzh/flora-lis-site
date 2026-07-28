@@ -2,6 +2,9 @@ import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Label } from '@/components/ui/label'
 import {
+  CONTENT_DENSITIES,
+  CONTENT_DENSITY_HINTS,
+  CONTENT_DENSITY_LABELS,
   HEADER_LOGO_POSITIONS,
   HEADER_LOGO_POSITION_LABELS,
   HEADER_STYLES,
@@ -468,6 +471,62 @@ export function CardStylePicker({
           label={PRODUCT_CARD_STYLE_LABELS[style]}
           hint={PRODUCT_CARD_STYLE_HINTS[style]}
           preview={<CardPreview style={style} palette={palette} />}
+        />
+      ))}
+    </PickerGroup>
+  )
+}
+
+// ─────────────────────── Densidade de conteúdo ───────────────────────
+
+/** Três traços empilhados com o espaçamento real de cada densidade. */
+function DensityPreview({
+  density,
+  palette,
+}: {
+  density: StoreTheme['contentDensity']
+  palette: PickerPalette
+}) {
+  const gap = density === 'compact' ? 3 : density === 'balanced' ? 7 : 11
+  return (
+    <span
+      className="flex aspect-[16/10] flex-col items-center justify-center p-2"
+      style={{ background: palette.background, gap }}
+    >
+      {[60, 75, 50].map((w, i) => (
+        <span
+          key={i}
+          className="block rounded-[1px]"
+          style={{ width: `${w}%`, height: 3, background: palette.primary, opacity: 0.4 }}
+        />
+      ))}
+    </span>
+  )
+}
+
+export function ContentDensityPicker({
+  value,
+  palette,
+  onChange,
+}: {
+  value: StoreTheme['contentDensity']
+  palette: PickerPalette
+  onChange: (density: StoreTheme['contentDensity']) => void
+}) {
+  return (
+    <PickerGroup
+      label="Densidade de conteúdo"
+      hint="Respiro vertical entre as seções da home (manifesto, destaques, depoimentos…)."
+      className="grid-cols-3"
+    >
+      {CONTENT_DENSITIES.map((density) => (
+        <PickerOption
+          key={density}
+          selected={value === density}
+          onSelect={() => onChange(density)}
+          label={CONTENT_DENSITY_LABELS[density]}
+          hint={CONTENT_DENSITY_HINTS[density]}
+          preview={<DensityPreview density={density} palette={palette} />}
         />
       ))}
     </PickerGroup>

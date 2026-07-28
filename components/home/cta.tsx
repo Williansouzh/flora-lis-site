@@ -19,7 +19,7 @@ export function HomeCta({
   const customTitle = title?.trim()
   const customSubtitle = subtitle?.trim()
   return (
-    <section className="relative overflow-hidden bg-tinta py-32 md:py-40">
+    <section className="section-py relative overflow-hidden bg-tinta">
       <span
         aria-hidden
         className="pointer-events-none absolute left-1/2 top-1/2 h-[36rem] w-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,var(--vinho)_0%,transparent_70%)] opacity-25"

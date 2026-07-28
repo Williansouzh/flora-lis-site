@@ -183,6 +183,7 @@ function PreviewHome({
       className="flex min-h-dvh flex-col"
       data-grid-cols={gridColumns}
       data-card-style={layoutValue(theme, 'productCardStyle')}
+      data-density={layoutValue(theme, 'contentDensity')}
     >
       <StoreThemeStyle theme={theme} />
       <SiteHeader

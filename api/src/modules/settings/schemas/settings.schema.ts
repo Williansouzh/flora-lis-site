@@ -47,6 +47,10 @@ export const PRODUCT_CARD_STYLES = [
 ] as const;
 export type ProductCardStyle = (typeof PRODUCT_CARD_STYLES)[number];
 
+/** Respiro vertical das seções de conteúdo da home. */
+export const CONTENT_DENSITIES = ['airy', 'balanced', 'compact'] as const;
+export type ContentDensity = (typeof CONTENT_DENSITIES)[number];
+
 /**
  * Identidade visual da loja. Cores em hex — o storefront as injeta como CSS
  * variables sobre o design system. Defaults = paleta editorial da plataforma.
@@ -150,6 +154,10 @@ export class StoreTheme {
   /** Acabamento dos cards de produto. */
   @Prop({ enum: PRODUCT_CARD_STYLES, default: 'clean' })
   productCardStyle: ProductCardStyle;
+
+  /** Respiro vertical das seções de conteúdo da home. */
+  @Prop({ enum: CONTENT_DENSITIES, default: 'balanced' })
+  contentDensity: ContentDensity;
 }
 const StoreThemeSchema = SchemaFactory.createForClass(StoreTheme);
 
@@ -204,6 +212,8 @@ export class SavedThemeStyle {
   headerStyle: string;
   @Prop({ default: '' })
   productCardStyle: string;
+  @Prop({ default: '' })
+  contentDensity: string;
 }
 const SavedThemeStyleSchema = SchemaFactory.createForClass(SavedThemeStyle);
 

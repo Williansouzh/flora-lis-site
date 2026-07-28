@@ -46,7 +46,7 @@ export function Stats({ stats, storeName }: { stats: StorefrontStats; storeName?
   if (tiles.length < 2) return null
 
   return (
-    <section className="border-y border-border bg-creme-escuro py-24 md:py-28">
+    <section className="section-py border-y border-border bg-creme-escuro">
       <ScrollReveal className="mx-auto max-w-7xl px-6 md:px-12">
         <p className="eyebrow mb-14 text-center text-vinho">
           {storeName ? `A ${storeName} em números` : 'Em números'}

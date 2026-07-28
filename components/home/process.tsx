@@ -33,7 +33,7 @@ const STEPS = [
 
 export function Process() {
   return (
-    <section className="bg-tinta py-32 text-creme md:py-40">
+    <section className="section-py bg-tinta text-creme">
       <div className="mx-auto max-w-7xl px-6 md:px-12">
         <ScrollReveal className="flex max-w-2xl flex-col gap-5">
           <span className="eyebrow text-dourado-claro">Como fazemos</span>

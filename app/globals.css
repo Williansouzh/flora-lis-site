@@ -336,6 +336,42 @@
     padding-inline-start: 1rem;
     border-inline-start: 1px solid var(--border);
   }
+
+  /*
+    Densidade de conteúdo (painel Aparência): respiro vertical das seções de
+    CONTEÚDO da home — manifesto, coleções em destaque, processo, depoimentos,
+    CTA final, números da loja. Teasers mais leves (stories, eventos, arranjo
+    do dia) ficam de fora de propósito: são seções intencionalmente mais
+    enxutas, e empurrá-las para o mesmo ritmo confundiria a hierarquia visual
+    que elas já têm.
+
+    'balanced' (default) repete o valor que a MAIORIA dessas seções já usava
+    antes de esta alavanca existir (py-32 md:py-40) — então uma loja que nunca
+    tocou nisso não muda de aparência. Duas seções mais leves do grupo
+    (destaques e coleções, que usavam py-28/36, e números, que usava py-24/28)
+    ganham um respiro levemente maior no default: nunca encolhem, o que evita
+    qualquer sensação de "quebrou" para quem já tinha a loja no ar.
+  */
+  .section-py {
+    padding-block: var(--section-py, 8rem);
+  }
+  @media (min-width: 768px) {
+    .section-py {
+      padding-block: var(--section-py-lg, 10rem);
+    }
+  }
+  [data-density='compact'] {
+    --section-py: 4rem;
+    --section-py-lg: 6rem;
+  }
+  [data-density='balanced'] {
+    --section-py: 8rem;
+    --section-py-lg: 10rem;
+  }
+  [data-density='airy'] {
+    --section-py: 10rem;
+    --section-py-lg: 13rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -724,4 +760,42 @@
 }
 .checkout-page input[type='checkbox']:checked {
   animation: flora-check-pop 200ms var(--easing);
+}
+
+/*
+  Pulso do passo ATUAL no acompanhamento do pedido (OrderTracker). Fora de
+  `.checkout-page` porque a timeline também aparece em /meu-pedido, fora do
+  fluxo de checkout. `prefers-reduced-motion` zera a duração globalmente — o
+  anel simplesmente não pulsa, sem precisar de uma regra extra aqui.
+*/
+@keyframes flora-status-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--vinho) 35%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--vinho) 0%, transparent);
+  }
+}
+.status-pulse {
+  animation: flora-status-pulse 1800ms var(--easing) infinite;
+}
+
+/* Confete da confirmação de pedido (ConfettiBurst) — ver o componente. */
+.confetti-piece {
+  position: absolute;
+  top: -10px;
+  width: 8px;
+  height: 8px;
+  opacity: 0;
+  animation: flora-confetti-fall 1400ms var(--easing) forwards;
+}
+@keyframes flora-confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(220px) rotate(360deg);
+  }
 }

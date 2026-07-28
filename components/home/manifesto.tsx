@@ -16,7 +16,7 @@ const DEFAULT_QUOTE =
  */
 export function Manifesto({ quote, author }: ManifestoProps) {
   return (
-    <section className="bg-background py-32 md:py-40">
+    <section className="section-py bg-background">
       <ScrollReveal className="mx-auto flex max-w-3xl flex-col items-center px-6 text-center md:px-12">
         <span aria-hidden className="mb-10 block h-px w-10 bg-vinho" />
         <blockquote className="font-heading text-[clamp(1.75rem,4vw,2.75rem)] font-light italic leading-[1.35] text-texto text-balance">

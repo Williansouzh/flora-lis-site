@@ -20,6 +20,7 @@ import { SaveBar } from './appearance/save-bar'
 import { CornerStylePicker, FontPresetPicker } from './appearance/style-pickers'
 import {
   CardStylePicker,
+  ContentDensityPicker,
   HeaderStylePicker,
   HeroStylePicker,
   ProductGridDensityPicker,
@@ -293,9 +294,15 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
           <div>
             <h2 className="font-heading text-lg text-foreground">Layout da vitrine</h2>
             <p className="mt-1 text-xs text-texto-suave">
-              Como o cabeçalho e a lista de produtos se organizam na sua loja.
+              Como o cabeçalho, a lista de produtos e as seções da home se
+              organizam na sua loja.
             </p>
           </div>
+          <ContentDensityPicker
+            value={theme.contentDensity}
+            palette={palette}
+            onChange={(density) => patchTheme({ contentDensity: density })}
+          />
           <HeaderStylePicker
             logoPosition={theme.headerLogoPosition}
             headerStyle={theme.headerStyle}

@@ -1109,11 +1109,11 @@ num print) que o SaaS não entrega cinco vezes a mesma vitrine.
 
 | Loja | Slug | Cara |
 | --- | --- | --- |
-| Rosa & Espinho | `rosa-espinho` | Romântica sombria: vinho profundo + blush, banner imersivo, grade de 2, cards com sombra |
-| Verde Vivo | `verde-vivo` | Tropical: verde-água + laranja, banner invertido, grade de 4, cards limpos |
-| Atelier Floral | `atelier-floral` | Editorial: P&B + dourado, banner minimal (sem foto), grade de 3, cards editoriais |
-| Flor do Campo | `flor-do-campo` | Rústica: terracota + off-white, banner lateral duplo, cards com moldura |
-| Orquidário Real | `orquidario-real` | Luxo: roxo profundo + champagne, banner clássico, grade de 2, cards com sombra |
+| Rosa & Espinho | `rosa-espinho` | Romântica sombria: vinho profundo + blush, banner imersivo, grade de 2, cards com sombra, densidade compacta |
+| Verde Vivo | `verde-vivo` | Tropical: verde-água + laranja, banner invertido, grade de 4, cards limpos, densidade compacta |
+| Atelier Floral | `atelier-floral` | Editorial: P&B + dourado, banner minimal (sem foto), grade de 3, cards editoriais, densidade aérea |
+| Flor do Campo | `flor-do-campo` | Rústica: terracota + off-white, banner lateral duplo, cards com moldura, densidade equilibrada |
+| Orquidário Real | `orquidario-real` | Luxo: roxo profundo + champagne, banner clássico, grade de 2, cards com sombra, densidade aérea |
 
 ```bash
 # Local, contra o Mongo de desenvolvimento:

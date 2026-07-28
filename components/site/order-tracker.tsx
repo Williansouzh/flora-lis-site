@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Check, Circle, Clock, MessageCircle, Package, Truck } from 'lucide-react'
 import type { Order, OrderStatus } from '@/types/order'
 import { ORDER_STATUS_LABELS, DELIVERY_TIME_WINDOW_LABELS } from '@/types/order'
-import { formatCurrency, formatDate } from '@/lib/utils/format'
+import { formatCurrency, formatDate, formatDateTime } from '@/lib/utils/format'
 import { Button } from '@/components/ui/button'
 
 const STATUS_ORDER: OrderStatus[] = [
@@ -74,6 +74,11 @@ export function OrderTracker({
                       done || active
                         ? 'border-vinho bg-vinho text-white'
                         : 'border-border bg-background text-texto-suave'
+                    } ${
+                      // Pulso só no passo ATUAL — chama a atenção para "é aqui
+                      // que seu pedido está agora" sem animar os já concluídos.
+                      // `prefers-reduced-motion` zera a duração globalmente.
+                      active ? 'status-pulse' : ''
                     }`}
                   >
                     <Icon className="size-4" />
@@ -98,6 +103,16 @@ export function OrderTracker({
                   {active && (
                     <p className="mt-0.5 text-sm text-texto-suave">
                       {STATUS_DESCRIPTIONS[status]}
+                    </p>
+                  )}
+                  {/*
+                    Só o primeiro passo tem data real (`order.createdAt`): o
+                    pedido não guarda um carimbo por status, então mostrar
+                    horário nos demais seria inventar dado que não existe.
+                  */}
+                  {index === 0 && (done || active) && (
+                    <p className="mt-0.5 text-xs text-texto-suave">
+                      {formatDateTime(order.createdAt)}
                     </p>
                   )}
                 </div>

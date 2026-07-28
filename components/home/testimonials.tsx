@@ -23,7 +23,7 @@ export function Testimonials({
   location = 'Cliente desde 2021',
 }: TestimonialsProps) {
   return (
-    <section className="bg-creme-escuro py-32 md:py-40">
+    <section className="section-py bg-creme-escuro">
       <ScrollReveal className="mx-auto flex max-w-3xl flex-col items-center px-6 text-center md:px-12">
         <div
           className="flex gap-1.5"

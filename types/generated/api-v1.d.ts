@@ -1995,6 +1995,8 @@ export interface components {
             /** @example #fbf6f2 */
             backgroundColor?: string;
             /** @enum {string} */
+            contentDensity?: "airy" | "balanced" | "compact";
+            /** @enum {string} */
             cornerStyle?: "romantico" | "suave" | "reto";
             ctaSubtitle?: string;
             ctaTitle?: string;

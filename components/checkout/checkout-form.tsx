@@ -1,10 +1,23 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { HelpCircle, LoaderCircle, MapPin, Search, Store, Tag, X } from 'lucide-react'
+import {
+  Gift,
+  HelpCircle,
+  Lock,
+  MapPin,
+  MessageCircle,
+  LoaderCircle,
+  Search,
+  ShieldCheck,
+  Store,
+  Tag,
+  X,
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { checkoutSchema, type CheckoutFormValues } from '@/lib/validations/checkout'
 import { useCartStore, selectSubtotal } from '@/store/cart-store'
 import { useCheckoutUiStore } from '@/store/checkout-ui-store'
@@ -72,6 +85,8 @@ export function CheckoutForm({
   const deliveryMethod = useWatch({ control, name: 'deliveryMethod' })
   const giftCardEnabled = useWatch({ control, name: 'giftCardEnabled' })
   const pickupPointId = useWatch({ control, name: 'pickupPointId' })
+  const giftMessage = useWatch({ control, name: 'giftCard.message' }) ?? ''
+  const giftTo = useWatch({ control, name: 'giftCard.to' }) ?? ''
   const isPickup = deliveryMethod === 'retirada'
 
   useEffect(() => {
@@ -415,17 +430,47 @@ export function CheckoutForm({
 
       <fieldset className="flex flex-col gap-4">
         <legend className="font-serif text-xl text-vinho">Cartão com mensagem</legend>
-        <label className="flex items-center gap-3 text-sm">
-          <input type="checkbox" {...register('giftCardEnabled')} className="size-4" />
-          Incluir um cartão com mensagem
-          <span className="font-medium text-vinho">+ {formatCurrency(giftCardPrice)}</span>
+        {/* Mesmo tratamento visual dos cards de entrega/retirada acima — a
+            escolha "incluir cartão" tem o mesmo peso que a de método de envio,
+            então merece o mesmo destaque, não uma linha de checkbox solta. */}
+        <label
+          className={cn(
+            'flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors',
+            giftCardEnabled ? 'border-vinho bg-rosa-claro/40' : 'border-border',
+          )}
+        >
+          <input type="checkbox" {...register('giftCardEnabled')} className="mt-1 size-4" />
+          <span className="flex-1">
+            <span className="flex items-center gap-2 font-medium text-foreground">
+              <Gift className="size-4" /> Cartão com mensagem
+            </span>
+            <span className="mt-0.5 block text-sm text-muted-foreground">
+              Uma mensagem escrita à mão, entregue junto com o arranjo.
+            </span>
+          </span>
+          <span className="shrink-0 font-medium text-vinho">
+            + {formatCurrency(giftCardPrice)}
+          </span>
         </label>
         {giftCardEnabled && (
           <div className="flex flex-col gap-4 rounded-xl border border-border bg-rosa-claro/20 p-4">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="giftMessage">Mensagem</Label>
+              <div className="flex items-baseline justify-between gap-2">
+                <Label htmlFor="giftMessage">Mensagem</Label>
+                <span className="checkout-tabular text-xs text-muted-foreground">
+                  {giftMessage.length}/300
+                </span>
+              </div>
               <Textarea id="giftMessage" rows={3} maxLength={300} placeholder="Escreva uma mensagem carinhosa…" {...register('giftCard.message')} />
               <FieldError message={errors.giftCard?.message?.message} />
+              {/* Prévia: o que vai realmente no cartão, derivado do que a
+                  pessoa já digitou — nada inventado, só reflete o formulário. */}
+              {(giftTo.trim() || giftMessage.trim()) && (
+                <p className="mt-1 rounded-lg bg-rosa-claro/40 px-3 py-2 text-sm italic text-foreground">
+                  {giftTo.trim() && <>Para: {giftTo.trim()}. </>}
+                  {giftMessage.trim()}
+                </p>
+              )}
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
@@ -454,8 +499,9 @@ export function CheckoutForm({
         No desktop fica no fluxo; no mobile, uma cópia FIXA no rodapé o mantém
         sempre ao alcance (`safe-area-inset-bottom` respeita o notch/gesto).
       */}
-      <div className="hidden lg:block">
+      <div className="hidden flex-col gap-4 lg:flex">
         <SubmitButton loading={isSubmitting} />
+        <TrustSignals />
       </div>
 
       <div
@@ -480,6 +526,32 @@ function SubmitButton({ loading }: { loading: boolean }) {
       {loading && <LoaderCircle className="size-4 animate-spin" />}
       Revisar e gerar Pix
     </button>
+  )
+}
+
+/**
+ * Selos de confiança sob o CTA — só no desktop, em fluxo (o rodapé fixo do
+ * mobile já disputa altura com o teclado virtual, então não ganha estas
+ * linhas). Cada frase é uma garantia REAL do fluxo: nunca se pede cartão
+ * (é Pix), e a confirmação é sempre por WhatsApp — nada de "garantia de
+ * entrega" ou promessa que o código não sustenta.
+ */
+function TrustSignals() {
+  return (
+    <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
+      <li className="flex items-center gap-1.5">
+        <Lock className="size-3.5 shrink-0" strokeWidth={1.75} />
+        Pagamento via Pix
+      </li>
+      <li className="flex items-center gap-1.5">
+        <ShieldCheck className="size-3.5 shrink-0" strokeWidth={1.75} />
+        Nenhum cartão é solicitado
+      </li>
+      <li className="flex items-center gap-1.5">
+        <MessageCircle className="size-3.5 shrink-0" strokeWidth={1.75} />
+        Confirmação pelo WhatsApp
+      </li>
+    </ul>
   )
 }
 

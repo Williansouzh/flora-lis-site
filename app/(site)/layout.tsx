@@ -65,12 +65,14 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
    */
   const gridColumns = layoutValue(theme, 'productGridColumns')
   const cardStyle = layoutValue(theme, 'productCardStyle')
+  const density = layoutValue(theme, 'contentDensity')
 
   return (
     <div
       className="flex min-h-dvh flex-col"
       data-grid-cols={gridColumns}
       data-card-style={cardStyle}
+      data-density={density}
     >
       <StoreThemeStyle theme={theme} accentOverride={accentOverride} />
       {/* Salta a navegação: primeiro alvo do Tab, visível só quando focado. */}

@@ -21,7 +21,7 @@ export function CampaignCollection({
   const heading = title.trim() || 'Coleção da campanha'
 
   return (
-    <section className="bg-secondary py-28 md:py-36">
+    <section className="section-py bg-secondary">
       <div className="mx-auto max-w-7xl px-6 md:px-12">
         <ScrollReveal className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div className="flex flex-col gap-5">

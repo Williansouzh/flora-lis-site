@@ -17,6 +17,7 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  CONTENT_DENSITIES,
   CORNER_STYLES,
   FONT_PRESETS,
   HEADER_LOGO_POSITIONS,
@@ -26,6 +27,7 @@ import {
   PAYMENT_GATEWAYS,
   PRODUCT_CARD_STYLES,
   PRODUCT_GRID_COLUMNS,
+  type ContentDensity,
   type CornerStyle,
   type FontPreset,
   type HeaderLogoPosition,
@@ -180,6 +182,11 @@ export class StoreThemeDto {
   @IsOptional()
   @IsIn(PRODUCT_CARD_STYLES)
   productCardStyle?: ProductCardStyle;
+
+  @ApiPropertyOptional({ enum: CONTENT_DENSITIES })
+  @IsOptional()
+  @IsIn(CONTENT_DENSITIES)
+  contentDensity?: ContentDensity;
 }
 
 export class HomeSectionDto {
@@ -205,6 +212,7 @@ export class SavedThemeStyleDto {
   @IsOptional() @IsString() @MaxLength(10) headerLogoPosition?: string;
   @IsOptional() @IsString() @MaxLength(12) headerStyle?: string;
   @IsOptional() @IsString() @MaxLength(12) productCardStyle?: string;
+  @IsOptional() @IsString() @MaxLength(12) contentDensity?: string;
 }
 
 export class SavedThemeDto {

@@ -6255,6 +6255,14 @@
               "shadow",
               "editorial"
             ]
+          },
+          "contentDensity": {
+            "type": "string",
+            "enum": [
+              "airy",
+              "balanced",
+              "compact"
+            ]
           }
         }
       },

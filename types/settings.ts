@@ -172,6 +172,22 @@ export const PRODUCT_CARD_STYLE_HINTS: Record<ProductCardStyle, string> = {
   editorial: 'Linha superior de destaque e texto recuado.',
 }
 
+/** Respiro vertical das seções de conteúdo da home. */
+export const CONTENT_DENSITIES = ['airy', 'balanced', 'compact'] as const
+export type ContentDensity = (typeof CONTENT_DENSITIES)[number]
+
+export const CONTENT_DENSITY_LABELS: Record<ContentDensity, string> = {
+  airy: 'Aéreo',
+  balanced: 'Equilibrado',
+  compact: 'Compacto',
+}
+
+export const CONTENT_DENSITY_HINTS: Record<ContentDensity, string> = {
+  airy: 'Espaçamento generoso, ritmo de revista.',
+  balanced: 'O respiro padrão da vitrine.',
+  compact: 'Seções mais próximas, catálogo denso.',
+}
+
 /** Identidade visual da loja (SaaS multi-tenant). */
 export interface StoreTheme {
   primaryColor: string
@@ -208,6 +224,8 @@ export interface StoreTheme {
   headerStyle: HeaderStyle
   /** Acabamento dos cards de produto. */
   productCardStyle: ProductCardStyle
+  /** Respiro vertical das seções de conteúdo da home. */
+  contentDensity: ContentDensity
 }
 
 /**
@@ -221,9 +239,14 @@ export const LAYOUT_DEFAULTS = {
   headerLogoPosition: 'left',
   headerStyle: 'transparent',
   productCardStyle: 'clean',
+  contentDensity: 'balanced',
 } as const satisfies Pick<
   StoreTheme,
-  'productGridColumns' | 'headerLogoPosition' | 'headerStyle' | 'productCardStyle'
+  | 'productGridColumns'
+  | 'headerLogoPosition'
+  | 'headerStyle'
+  | 'productCardStyle'
+  | 'contentDensity'
 >
 
 /** Lê uma alavanca de layout do tema salvo, caindo no default histórico. */
@@ -249,6 +272,7 @@ export function withLayoutDefaults<T extends Partial<StoreTheme>>(
     headerLogoPosition: layoutValue(theme, 'headerLogoPosition'),
     headerStyle: layoutValue(theme, 'headerStyle'),
     productCardStyle: layoutValue(theme, 'productCardStyle'),
+    contentDensity: layoutValue(theme, 'contentDensity'),
   }
 }
 
@@ -282,6 +306,7 @@ export type ThemePresetBundle = Pick<
   | 'headerLogoPosition'
   | 'headerStyle'
   | 'productCardStyle'
+  | 'contentDensity'
 >
 
 export interface ThemePresetDefinition {
@@ -327,6 +352,7 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
       headerLogoPosition: 'center',
       headerStyle: 'transparent',
       productCardStyle: 'editorial',
+      contentDensity: 'airy',
     },
     seed: {
       heroTitle: 'Flores que contam histórias',
@@ -367,6 +393,7 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
       headerLogoPosition: 'center',
       headerStyle: 'solid',
       productCardStyle: 'shadow',
+      contentDensity: 'balanced',
     },
     seed: {
       heroTitle: 'Feito com amor, entregue com carinho',
@@ -406,6 +433,7 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
       headerLogoPosition: 'left',
       headerStyle: 'solid',
       productCardStyle: 'border',
+      contentDensity: 'balanced',
     },
     seed: {
       heroTitle: 'A natureza mais perto de você',
@@ -446,6 +474,7 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
       headerLogoPosition: 'left',
       headerStyle: 'solid',
       productCardStyle: 'clean',
+      contentDensity: 'compact',
     },
     seed: {
       heroTitle: 'Flores para a vida moderna',
@@ -477,6 +506,7 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
       headerLogoPosition: 'left',
       headerStyle: 'transparent',
       productCardStyle: 'shadow',
+      contentDensity: 'compact',
     },
     seed: {
       heroTitle: 'Cores que alegram o dia',
@@ -521,6 +551,7 @@ export const THEME_STYLE_KEYS = [
   'headerLogoPosition',
   'headerStyle',
   'productCardStyle',
+  'contentDensity',
 ] as const
 export type ThemeStyleKey = (typeof THEME_STYLE_KEYS)[number]
 export type ThemeStyle = Pick<StoreTheme, ThemeStyleKey>
@@ -539,6 +570,7 @@ export function themeStyleOf(theme: Partial<StoreTheme>): ThemeStyle {
     headerLogoPosition: layoutValue(theme, 'headerLogoPosition'),
     headerStyle: layoutValue(theme, 'headerStyle'),
     productCardStyle: layoutValue(theme, 'productCardStyle'),
+    contentDensity: layoutValue(theme, 'contentDensity'),
   }
 }
 

@@ -103,6 +103,7 @@ const STORES: ShowcaseStore[] = [
       headerLogoPosition: 'center',
       headerStyle: 'transparent',
       productCardStyle: 'shadow',
+      contentDensity: 'compact',
       tagline: 'Floricultura de autor',
       heroTitle: 'Beleza que também tem espinhos',
       heroSubtitle:
@@ -151,6 +152,7 @@ const STORES: ShowcaseStore[] = [
       headerLogoPosition: 'left',
       headerStyle: 'solid',
       productCardStyle: 'clean',
+      contentDensity: 'compact',
       tagline: 'Plantas & flores tropicais',
       heroTitle: 'A sua casa merece mais verde',
       heroSubtitle:
@@ -200,6 +202,7 @@ const STORES: ShowcaseStore[] = [
       headerLogoPosition: 'center',
       headerStyle: 'transparent',
       productCardStyle: 'editorial',
+      contentDensity: 'airy',
       tagline: 'Atelier de composição floral',
       heroTitle: 'Composição floral como ofício',
       heroSubtitle:
@@ -249,6 +252,7 @@ const STORES: ShowcaseStore[] = [
       headerLogoPosition: 'left',
       headerStyle: 'solid',
       productCardStyle: 'border',
+      contentDensity: 'balanced',
       tagline: 'Do campo para a sua mesa',
       heroTitle: 'Flores simples, colhidas perto',
       heroSubtitle:
@@ -298,6 +302,7 @@ const STORES: ShowcaseStore[] = [
       headerLogoPosition: 'center',
       headerStyle: 'solid',
       productCardStyle: 'shadow',
+      contentDensity: 'airy',
       tagline: 'Orquídeas raras & presentes',
       heroTitle: 'Orquídeas para quem já tem tudo',
       heroSubtitle:
