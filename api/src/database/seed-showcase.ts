@@ -1,8 +1,8 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
-import { getModelToken } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
+import { Collection, Connection, Model } from 'mongoose';
 import { AppModule } from '../app.module';
 import { enterTenant, tenantStoreOf } from '../common/tenant-context';
 import {
@@ -18,7 +18,19 @@ import {
 } from '../modules/settings/schemas/settings.schema';
 import { Tenant, TenantDocument } from '../modules/tenants/schemas/tenant.schema';
 import { extraProductSeeds, productSeeds } from './seed-data';
-import { assertProductionSeedIsExplicit } from './seed-guard';
+
+/**
+ * Marcador de execução ÚNICA. O deploy chama este seed sempre, mas ele só
+ * escreve dados na primeira vez: se o marcador existir, pula. Para re-semear
+ * (ex.: mudou o conjunto de lojas → bump para `showcase-v2`), troque o valor OU
+ * remova o documento de `seed_markers`.
+ */
+const SHOWCASE_MARKER = 'showcase-v1';
+
+interface SeedMarker {
+  _id: string;
+  seededAt: Date;
+}
 
 /**
  * Seed da VITRINE DE DEMONSTRAÇÃO: cinco lojas deliberadamente diferentes umas
@@ -360,14 +372,38 @@ function catalogFor(store: ShowcaseStore, offset: number): Partial<Product>[] {
 }
 
 async function seedShowcase() {
-  assertProductionSeedIsExplicit();
   const logger = new Logger('SeedShowcase');
+
+  /*
+   * Gate explícito de opt-in. O deploy invoca este passo incondicionalmente
+   * (como as migrações), então ele precisa se autopular onde não foi habilitado
+   * — evita criar lojas de demonstração num ambiente que não as quer. Este seed
+   * é SEGURO em produção (só toca os 5 slugs do showcase, aborta se colidirem
+   * com a loja padrão), por isso um flag simples substitui o bloqueio geral de
+   * seed em prod.
+   */
+  if (process.env.SEED_SHOWCASE !== 'true') {
+    logger.log('SEED_SHOWCASE != "true" — showcase não será semeado (pulando).');
+    return;
+  }
+
   const app = await NestFactory.createApplicationContext(AppModule, {
     logger: ['error', 'warn'],
   });
 
   try {
     const config = app.get(ConfigService);
+
+    // Coleção NÃO escopada por tenant: é um marcador de plataforma.
+    const markers = app
+      .get<Connection>(getConnectionToken())
+      .collection('seed_markers') as unknown as Collection<SeedMarker>;
+    if (await markers.findOne({ _id: SHOWCASE_MARKER })) {
+      logger.log(
+        `Showcase já semeado (marcador "${SHOWCASE_MARKER}" presente) — pulando.`,
+      );
+      return;
+    }
     const tenantModel = app.get<Model<TenantDocument>>(getModelToken(Tenant.name));
     const settingsModel = app.get<Model<SettingsDocument>>(
       getModelToken(Settings.name),
@@ -451,6 +487,9 @@ async function seedShowcase() {
       );
     }
 
+    // Marca como concluído só DEPOIS do sucesso: se algo falhar no meio, o
+    // marcador não é escrito e o próximo deploy tenta de novo.
+    await markers.insertOne({ _id: SHOWCASE_MARKER, seededAt: new Date() });
     logger.log(`${STORES.length} lojas de demonstração prontas. 🌸`);
   } catch (err) {
     new Logger('SeedShowcase').error('Falha no seed do showcase', err as Error);

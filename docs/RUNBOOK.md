@@ -1117,25 +1117,41 @@ num print) que o SaaS não entrega cinco vezes a mesma vitrine.
 
 ```bash
 # Local, contra o Mongo de desenvolvimento:
-pnpm --filter flora-lis-api seed:showcase
+SEED_SHOWCASE=true pnpm --filter flora-lis-api seed:showcase
 ```
 
 Depois, cada loja atende em `{slug}.{PLATFORM_DOMAIN}` (precisa do wildcard de
 DNS — ver seção 6). Sem wildcard, use o painel do superadmin e a impersonação
 para entrar em cada uma.
 
+### Roda no deploy, UMA vez
+
+O job `deploy` invoca `node dist/database/seed-showcase.js` logo após as
+migrações — mas ele só escreve dados **na primeira vez**:
+
+- **Gate `SEED_SHOWCASE`**: sem `SEED_SHOWCASE=true` no `.env`, o seed se
+  autopula (log e sai 0). Habilite em produção para que as lojas de demonstração
+  sejam criadas; deixe ausente onde não as quer.
+- **Marcador de execução única**: ao concluir com sucesso, grava
+  `{ _id: "showcase-v1" }` em `seed_markers`. Nas próximas execuções ele vê o
+  marcador e pula. Para re-semear (mudou o conjunto de lojas), remova o
+  documento **ou** faça bump do marcador no código para `showcase-v2`.
+- O passo **não aborta o deploy** se falhar (dado de demonstração não é
+  crítico) — emite `::warning::`.
+
 ### O que o seed faz e o que ele apaga
 
 Para cada loja: faz **upsert** do tenant (nunca duplica), grava `settings`
 (tema + ordem das seções) e **apaga e recria** produtos e campanhas **daquela
 loja** — as queries são escopadas pelo plugin de tenant, então a loja principal
-não é tocada. Rodar duas vezes seguidas dá o mesmo resultado.
+não é tocada. Com o marcador, isso só acontece na primeira execução.
 
-Duas travas:
+Duas travas de segurança:
 
-1. O mesmo guard do seed normal (`assertProductionSeedIsExplicit`): em
-   `NODE_ENV=production` ele aborta sem `ALLOW_PRODUCTION_SEED=true` mais
-   `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` não-demo.
+1. **Gate `SEED_SHOWCASE=true` + marcador** (acima): sem o flag não roda; com o
+   marcador presente, pula. Substitui o bloqueio geral de seed de produção — é
+   apropriado porque este seed só toca os 5 slugs do showcase, nunca dados
+   reais.
 2. Se algum slug do showcase coincidir com o `defaultTenantSlug`, o seed aborta
    antes de escrever — senão o catálogo real da loja principal seria varrido.
 
