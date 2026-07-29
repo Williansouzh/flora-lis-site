@@ -8,7 +8,6 @@ import { Model, Types } from 'mongoose';
 import { AppModule } from '../app.module';
 import { enterTenant, tenantStoreOf } from '../common/tenant-context';
 import { Tenant, TenantDocument } from '../modules/tenants/schemas/tenant.schema';
-import { Campaign, CampaignDocument } from '../modules/campaigns/schemas/campaign.schema';
 import { Customer, CustomerDocument } from '../modules/customers/schemas/customer.schema';
 import { Event, EventDocument } from '../modules/events/schemas/event.schema';
 import {
@@ -180,72 +179,6 @@ function inDays(days: number): Date {
 
 function futureIso(days: number): string {
   return inDays(days).toISOString();
-}
-
-/**
- * Três campanhas cobrindo os três estados reais do sistema (`CampaignState`):
- * ativa agora, agendada no futuro e encerrada no passado. As janelas são
- * relativas ao instante do seed — não datas fixas — para que "ativa agora"
- * continue ativa não importa quando o seed rodar (o mesmo motivo por trás de
- * `inDays`/`futureIso` para os pedidos de demonstração).
- *
- * Sem sobreposição de propósito: mais de uma campanha `isActiveNow` ao mesmo
- * tempo é uma situação real que o sistema resolve (a mais urgente vence — ver
- * `campaigns.service.ts`), mas não é o que este seed quer demonstrar.
- */
-function campaignSeeds(products: DemoProduct[]): Partial<Campaign>[] {
-  const heroImage = (id: string) => `/templates/${id}/hero.svg`;
-
-  return [
-    {
-      name: 'Coleção da Estação',
-      slug: 'colecao-da-estacao',
-      published: true,
-      startsAt: inDays(-4),
-      endsAt: inDays(10),
-      heroTitle: 'A coleção da estação chegou',
-      heroSubtitle: 'Arranjos selecionados para os próximos dias — enquanto durar a temporada.',
-      heroImage: heroImage('editorial'),
-      ctaLabel: 'Ver a coleção',
-      accentColor: '#c9704f',
-      announcementText: '🌸 Coleção da estação no ar — peças selecionadas por tempo limitado.',
-      showCountdown: true,
-      collectionTitle: 'Selecionados da coleção da estação',
-      productIds: products.slice(0, 4).map((p) => p.id),
-    },
-    {
-      name: 'Dia dos Namorados',
-      slug: 'dia-dos-namorados',
-      published: true,
-      startsAt: inDays(25),
-      endsAt: inDays(40),
-      heroTitle: 'Um presente que fala por você',
-      heroSubtitle: 'Reserve com antecedência o arranjo de Dia dos Namorados.',
-      heroImage: heroImage('romantico'),
-      ctaLabel: 'Reservar o meu',
-      accentColor: '#8a3a4a',
-      announcementText: '💌 Dia dos Namorados chegando — garanta o seu arranjo.',
-      showCountdown: true,
-      collectionTitle: 'Seleção Dia dos Namorados',
-      productIds: products.slice(4, 8).map((p) => p.id),
-    },
-    {
-      name: 'Dia das Mães',
-      slug: 'dia-das-maes',
-      published: true,
-      startsAt: inDays(-70),
-      endsAt: inDays(-56),
-      heroTitle: 'Para quem cuidou de tudo',
-      heroSubtitle: 'Arranjos especiais para celebrar as mães.',
-      heroImage: heroImage('botanico'),
-      ctaLabel: 'Ver a seleção',
-      accentColor: '#3f4a34',
-      announcementText: 'Dia das Mães: frete grátis nos arranjos da seleção 🌷',
-      showCountdown: false,
-      collectionTitle: 'Seleção Dia das Mães',
-      productIds: products.slice(8, 12).map((p) => p.id),
-    },
-  ];
 }
 
 function mulberry32(seed: number): () => number {
@@ -428,9 +361,6 @@ async function seed() {
     );
     const orderModel = app.get<Model<OrderDocument>>(getModelToken(Order.name));
     const eventModel = app.get<Model<EventDocument>>(getModelToken(Event.name));
-    const campaignModel = app.get<Model<CampaignDocument>>(
-      getModelToken(Campaign.name),
-    );
     const adminModel = app.get<Model<AdminUserDocument>>(
       getModelToken(AdminUser.name),
     );
@@ -620,12 +550,6 @@ async function seed() {
     await eventModel.deleteMany({});
     await eventModel.insertMany(eventSeeds);
     logger.log(`${eventSeeds.length} eventos inseridos.`);
-
-    await campaignModel.deleteMany({});
-    const insertedCampaigns = await campaignModel.insertMany(campaignSeeds(products));
-    logger.log(
-      `${insertedCampaigns.length} campanhas inseridas (ativa, agendada e encerrada).`,
-    );
 
     const email = config.get<string>('seedAdminEmail') as string;
     const existing = await adminModel.findOne({ email });
