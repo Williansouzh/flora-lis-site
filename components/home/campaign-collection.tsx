@@ -25,7 +25,14 @@ export function CampaignCollection({
       <div className="mx-auto max-w-7xl px-6 md:px-12">
         <ScrollReveal className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div className="flex flex-col gap-5">
-            <span className="eyebrow text-dourado">Campanha</span>
+            {/*
+              text-vinho, não text-dourado: é a convenção de TODO eyebrow
+              sobre fundo claro no projeto (hero padrão, destaques, arranjo do
+              dia). O dourado é pensado para ícones/acentos e, em texto de
+              10px sobre bg-secondary, fica abaixo de 4.5:1 — falha WCAG AA
+              com QUALQUER accentColor de campanha, não só uma cor específica.
+            */}
+            <span className="eyebrow text-vinho">Campanha</span>
             <h2 className="font-heading text-[clamp(2rem,4.5vw,3.25rem)] font-light text-texto text-balance">
               {heading}
             </h2>

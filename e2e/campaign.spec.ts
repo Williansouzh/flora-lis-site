@@ -73,9 +73,17 @@ test('campanha publicada veste a home e abre a landing', async ({ page }) => {
     .campaign
 
   try {
-    // A home fica "vestida": faixa, hero e coleção da campanha.
-    await page.goto('/')
-    await expect(page.getByText(ANNOUNCE)).toBeVisible({ timeout: 60_000 })
+    /*
+     * A home fica "vestida": faixa, hero e coleção da campanha. Mesma
+     * ressalva de cache do bloco abaixo: um único `goto` pode chegar ANTES de
+     * `revalidateTag` propagar, e como `toBeVisible` só reconsulta o DOM já
+     * carregado (não navega de novo), ficaria esperando um texto que nunca
+     * chegaria naquela carga específica. `toPass` recarrega a cada tentativa.
+     */
+    await expect(async () => {
+      await page.goto('/')
+      await expect(page.getByText(ANNOUNCE)).toBeVisible({ timeout: 5_000 })
+    }).toPass({ timeout: 60_000 })
     await expect(
       page.getByRole('heading', { name: new RegExp(HERO) }),
     ).toBeVisible()
