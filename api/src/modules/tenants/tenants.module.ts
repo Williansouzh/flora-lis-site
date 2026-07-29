@@ -10,6 +10,7 @@ import { CustomDomainService } from './custom-domain.service';
 import { TenantPurgeService } from './tenant-purge.service';
 import { AiCopyService } from './ai-copy.service';
 import { PlanReconciliationService } from './plan-reconciliation.service';
+import { GoLiveService } from './go-live.service';
 import { SettingsModule } from '../settings/settings.module';
 
 /**
@@ -37,6 +38,7 @@ import { SettingsModule } from '../settings/settings.module';
     TenantPurgeService,
     AiCopyService,
     PlanReconciliationService,
+    GoLiveService,
   ],
   exports: [
     TenantsService,

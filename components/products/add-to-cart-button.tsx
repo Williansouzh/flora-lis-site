@@ -6,6 +6,7 @@ import { Check, ShoppingBag } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { Product, ProductVariant } from '@/types/product'
 import { useCartStore } from '@/store/cart-store'
+import { trackFunnel } from '@/lib/analytics/funnel'
 
 interface AddToCartButtonProps {
   product: Product
@@ -87,6 +88,7 @@ export function AddToCartButton({
       },
       quantity,
     )
+    trackFunnel('add_to_cart')
     setAdded(true)
     setTimeout(() => setAdded(false), 1500)
   }

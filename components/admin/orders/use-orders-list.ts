@@ -111,5 +111,7 @@ export function useOrdersList(initial: PaginatedOrders) {
     setMaxReais,
     productImages,
     updateStatus,
+    /** Revalida a página após uma mutação (devolução/substituição). */
+    refresh: () => mutate(),
   }
 }

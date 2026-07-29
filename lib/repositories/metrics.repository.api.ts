@@ -15,6 +15,25 @@ export interface DailyRevenuePoint {
   orders: number
 }
 
+export type FunnelStageKey =
+  | 'view_product'
+  | 'add_to_cart'
+  | 'begin_checkout'
+  | 'purchase'
+
+export interface FunnelStage {
+  key: FunnelStageKey
+  label: string
+  count: number
+}
+
+export interface FunnelSummary {
+  days: number
+  stages: FunnelStage[]
+  conversion: number
+  gmv: number
+}
+
 /**
  * Leitura dos KPIs da API NestJS (rota protegida de admin). Mantém o mesmo
  * padrão de repositório do resto do app: a UI não conhece o transporte HTTP.
@@ -38,5 +57,12 @@ export class ApiMetricsRepository {
       query: { days: String(days) },
     })
     return data
+  }
+
+  getFunnel(days = 30): Promise<FunnelSummary> {
+    return apiFetch<FunnelSummary>('/metrics/funnel', {
+      auth: 'admin',
+      query: { days: String(days) },
+    })
   }
 }

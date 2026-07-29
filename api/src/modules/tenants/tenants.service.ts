@@ -203,6 +203,7 @@ export class TenantsService implements OnModuleInit {
         | 'mpPreapprovalId'
         | 'onboardingCompleted'
         | 'onboardingNudgedAt'
+        | 'goLiveAt'
         | 'profile'
         | 'trialEndsAt'
         | 'pastDueSince'

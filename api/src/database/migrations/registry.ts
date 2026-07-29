@@ -1,5 +1,6 @@
 import type { Migration } from './types';
 import indicesCriticos from './0001-indices-criticos-de-transacao';
+import backfillGoLive from './0002-backfill-golive';
 
 /**
  * Registro ordenado de TODAS as migrações. Novas migrações entram sempre no
@@ -7,4 +8,4 @@ import indicesCriticos from './0001-indices-criticos-de-transacao';
  * aplicadas em qualquer ambiente — o runner valida ids únicos e ordem
  * crescente e recusa um registry inconsistente.
  */
-export const migrations: Migration[] = [indicesCriticos];
+export const migrations: Migration[] = [indicesCriticos, backfillGoLive];

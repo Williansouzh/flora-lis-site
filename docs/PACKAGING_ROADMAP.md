@@ -55,15 +55,29 @@ Ou seja: Flora & Lis ≈ **Florist Website**. POS e Eventos são produtos **futu
 
 Enquanto há um produto, o eixo natural é **tier por uso/capacidade** — que é o
 que o código já suporta e o que a auditoria pede (medir pedidos/storage,
-fair-use, um tier de maior volume). Proposta:
+fair-use, um tier de maior volume).
 
-| | Grátis | Profissional | Avançado (novo) |
+**Limites em vigor hoje** (`api/src/modules/tenants/plans.ts`):
+
+| | Grátis | Profissional | Avançado (futuro) |
 |---|---|---|---|
-| Produtos | 25 | 500 (fair-use) | ilimitado |
+| Produtos | 25 | **5000** (fair-use) | ilimitado |
 | Storage | 250 MB | 5 GB | 20 GB |
-| Pedidos/mês | — | fair-use (ex.: 500) | alto/ilimitado |
+| Pedidos/mês | 100 (fair-use) | **5000** (fair-use) | alto/ilimitado |
 | Gateway + domínio | ❌ | ✅ | ✅ |
 | Suporte | comunidade | padrão | prioritário |
+
+**Política de enforcement (importante):**
+- **Produtos e storage** têm teto *duro* — negados na criação/upload
+  (`products.service.ts`, guard de storage). Bounded por construção.
+- **Pedidos/mês** é um teto de *fair-use medido*: contado e exposto em
+  `/tenants/me` (`usage.ordersThisMonth`) e no `/admin/plataforma`, mas **não
+  bloqueia o checkout do comprador** — barrar um buyer por causa do plano da
+  loja seria pior que o problema. Serve de sinal para conversa comercial /
+  tier maior. O `pro` deixou de ser "ilimitado" (custo sem teto): 5000 é folga
+  enorme para uma floricultura real, mas fecha o vetor de custo aberto que a
+  auditoria apontou.
+- `null` = sem teto, reservado para um futuro tier "Avançado" de alto volume.
 
 **Medição já implementada (pré-requisito):** pedidos/mês por loja e no total da
 plataforma estão visíveis para o superadmin em `/admin/plataforma` (cards
@@ -95,7 +109,11 @@ módulo (como o concorrente) passa a fazer sentido, com um bundle "Tudo em um":
 ## Próximos passos
 
 - [x] Medir pedidos/mês por loja (superadmin + payload da loja). **Feito.**
-- [ ] Observar volume real por 30–60 dias e definir o limite de fair-use.
-- [ ] Introduzir tier "Avançado" + fair-use no `plans.ts` e no guard de limites.
+- [x] Fechar o vetor de custo aberto: teto de fair-use em `plans.ts` (pro
+  passou de ilimitado → 5000 produtos / 5000 pedidos-mês). **Feito.**
+- [ ] Observar volume real por 30–60 dias; ajustar o teto de fair-use se lojas
+  reais chegarem perto (hoje folga grande de propósito).
+- [ ] Só se aparecer loja de alto volume: introduzir tier "Avançado"
+  (`maxOrdersPerMonth: null`) e cobrar por ele.
 - [ ] Descoberta de produto (entrevistas) para POS/Eventos antes de qualquer
       linha de código desses módulos.

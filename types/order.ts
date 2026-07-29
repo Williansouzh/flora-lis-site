@@ -90,6 +90,31 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   cancelado: 'Cancelado',
 }
 
+export const RESOLUTION_TYPES = ['refund', 'substitution'] as const
+export type ResolutionType = (typeof RESOLUTION_TYPES)[number]
+export type RefundMethod = 'gateway' | 'manual'
+
+/** Item afetado por uma resolução (devolvido, ou o substituto que entrou). */
+export interface ResolutionItem {
+  productId: string
+  name: string
+  quantity: number
+}
+
+/** Um ajuste pós-venda registrado no pedido (devolução ou substituição). */
+export interface OrderResolution {
+  type: ResolutionType
+  reason: string
+  amount: number
+  method?: RefundMethod | null
+  gatewayRefundId?: string | null
+  items: ResolutionItem[]
+  substitute?: ResolutionItem | null
+  restocked: boolean
+  createdBy?: string
+  createdAt: string
+}
+
 export interface Order {
   id: string
   items: OrderItem[]
@@ -130,6 +155,10 @@ export interface Order {
   refundNextAttemptAt?: string | null
   refundLastError?: string
   paymentReconciliationIssue?: PaymentReconciliationIssue | null
+  /** Total já reembolsado (parcial + integral), em centavos. */
+  refundedAmount?: number
+  /** Histórico de devoluções e substituições pós-venda. */
+  resolutions?: OrderResolution[]
   status: OrderStatus
   accessToken?: string
   createdAt: string

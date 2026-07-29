@@ -466,6 +466,9 @@ async function seed() {
           slug: defaultSlug,
           plan: 'pro',
           onboardingCompleted: true,
+          // Loja padrão nasce publicada (vitrine no ar). Cadastros reais entram
+          // em rascunho e publicam pelo gate de go-live.
+          goLiveAt: new Date(),
         },
       },
       { upsert: true, new: true, setDefaultsOnInsert: true },

@@ -16,6 +16,7 @@ import type { StockMetrics } from '@/types/metrics'
 import { RevenueChart } from '@/components/admin/revenue-chart'
 import { NextStepsCard } from '@/components/admin/next-steps-card'
 import { PlanUsageCard } from '@/components/admin/plan-usage-card'
+import { GoLiveCard } from '@/components/admin/go-live-card'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,11 +28,12 @@ const MOVEMENT_META: { key: keyof StockMetrics['movements']; label: string; colo
 ]
 
 export default async function DashboardPage() {
-  const [metrics, orders, chartData, tenant] = await Promise.all([
+  const [metrics, orders, chartData, tenant, goLive] = await Promise.all([
     metricsRepository.getOverview(30),
     orderRepository.findAll(),
     metricsRepository.getDailyRevenue(30),
     tenantRepository.me().catch(() => null),
+    tenantRepository.goLiveStatus().catch(() => null),
   ])
 
   const { sales, inventory, expiring, movements, ordersByStatus } = metrics
@@ -99,7 +101,8 @@ export default async function DashboardPage() {
         <p className="text-texto-suave">Indicadores dos últimos 30 dias.</p>
       </header>
 
-      {tenant && tenant.usage.products === 0 && <NextStepsCard />}
+      {goLive && <GoLiveCard initial={goLive} />}
+      {tenant && !goLive?.live && tenant.usage.products === 0 && <NextStepsCard />}
       {tenant && <PlanUsageCard tenant={tenant} />}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

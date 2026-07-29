@@ -113,4 +113,23 @@ export interface IOrderRepository {
   /** Leitura pública da página de sucesso, autorizada pelo token do pedido. */
   findPublic(id: string, token: string): Promise<Order | null>
   updateStatus(id: string, status: OrderStatus): Promise<Order | null>
+  /** Devolução com reembolso parcial (gateway ou manual) + retorno ao estoque. */
+  refund(id: string, body: PartialRefundBody): Promise<Order>
+  /** Substituição de um item do pedido. */
+  substitute(id: string, body: SubstitutionBody): Promise<Order>
+}
+
+export interface PartialRefundBody {
+  amount: number
+  reason: string
+  items?: { productId: string; quantity: number }[]
+  restock?: boolean
+}
+
+export interface SubstitutionBody {
+  originalProductId: string
+  substituteProductId: string
+  quantity: number
+  reason: string
+  restockOriginal?: boolean
 }

@@ -96,6 +96,7 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
                 setExpanded(expanded === order.id ? null : order.id)
               }
               onUpdateStatus={list.updateStatus}
+              onChanged={list.refresh}
               productImages={list.productImages}
             />
           ))}

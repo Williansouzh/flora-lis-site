@@ -199,6 +199,11 @@ export class ProductsRepository {
   countAll(): Promise<number> {
     return this.model.countDocuments({}).exec();
   }
+
+  /** Produtos ativos (visíveis na vitrine) — base do checklist de go-live. */
+  countActive(): Promise<number> {
+    return this.model.countDocuments({ isActive: true }).exec();
+  }
 }
 
 /**

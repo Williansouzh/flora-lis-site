@@ -230,6 +230,49 @@ export class MercadoPagoService {
     return this.assertRefundResult(data, expectedAmount);
   }
 
+  /**
+   * Reembolso PARCIAL: envia `{ amount }` no corpo (sem corpo, o MP faz
+   * reembolso integral). Operador-iniciado e síncrono — diferente da saga de
+   * cancelamento, aqui o erro sobe direto para quem clicou, que reavalia e
+   * tenta de novo. Não há caminho de auto-recuperação de "já reembolsado"
+   * (4296) porque parciais podem legitimamente se repetir com valores diferentes.
+   */
+  async refundPaymentPartial(
+    accessToken: string,
+    paymentId: string,
+    amount: number,
+    idempotencyKey: string,
+  ): Promise<MpRefundResult> {
+    const encodedId = encodeURIComponent(paymentId);
+    const res = await fetch(`${this.baseUrl}/v1/payments/${encodedId}/refunds`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+        'X-Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify({ amount: amount / 100 }),
+      signal: AbortSignal.timeout(8_000),
+    });
+    const data = (await res.json()) as {
+      id?: number | string;
+      status?: string;
+      amount?: number;
+      error?: string;
+      message?: string;
+      cause?: { code?: number | string; description?: string }[];
+    };
+    if (!res.ok) {
+      throw new Error(
+        data.message ??
+          data.error ??
+          data.cause?.[0]?.description ??
+          'Mercado Pago recusou o reembolso parcial.',
+      );
+    }
+    return this.assertRefundResult(data, amount);
+  }
+
   private async findConfirmedFullRefund(
     accessToken: string,
     paymentId: string,

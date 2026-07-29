@@ -13,6 +13,7 @@ import { ProductPurchase } from '@/components/products/product-purchase'
 import { ProductGrid } from '@/components/products/product-grid'
 import { SectionHeading } from '@/components/shared/section-heading'
 import { ProductReviews } from '@/components/site/product-reviews'
+import { FunnelTracker } from '@/components/site/funnel-tracker'
 
 interface Params {
   params: Promise<{ slug: string }>
@@ -68,6 +69,7 @@ export default async function ProdutoPage({ params }: Params) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-12">
+      <FunnelTracker event="view_product" key={product.id} />
       <script
         nonce={nonce}
         type="application/ld+json"

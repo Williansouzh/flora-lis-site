@@ -36,6 +36,7 @@ import { ConfigService } from '@nestjs/config';
 import { MailService } from '../mail/mail.service';
 import { AiCopyService } from './ai-copy.service';
 import { PlanReconciliationService } from './plan-reconciliation.service';
+import { GoLiveService } from './go-live.service';
 import { PLAN_LABELS } from './plans';
 import { TRIAL_DAYS, type TenantDocument } from './schemas/tenant.schema';
 import { TenantsService } from './tenants.service';
@@ -54,6 +55,7 @@ export class TenantsController {
     private readonly audit: AuditService,
     private readonly ai: AiCopyService,
     private readonly reconciliation: PlanReconciliationService,
+    private readonly goLive: GoLiveService,
     private readonly mail: MailService,
     private readonly config: ConfigService,
   ) {}
@@ -129,7 +131,9 @@ export class TenantsController {
     const ctx = currentTenant();
     const tenant = ctx ? await this.tenants.findById(ctx.tenantId) : null;
     if (!tenant) throw new NotFoundException('Loja não encontrada.');
-    return { name: tenant.name, slug: tenant.slug };
+    // `live` diz à vitrine se deve renderizar a loja ou a tela "em preparação":
+    // uma loja em rascunho (ainda não publicada) não aparece ao cliente.
+    return { name: tenant.name, slug: tenant.slug, live: tenant.isLive };
   }
 
   /** Dados da loja atual (painel admin): plano, limites, onboarding. */
@@ -201,6 +205,74 @@ export class TenantsController {
         : {}),
     });
     return this.toSafeTenant(updated);
+  }
+
+  // ——— Go-live (gate de publicação da vitrine) ———
+
+  /** Pré-voo de publicação: checklist recomputado + se já está no ar. */
+  @Get('me/go-live')
+  @Roles('master', 'gerente')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Checklist de pré-voo e estado de publicação da loja.' })
+  async goLiveStatus() {
+    const tenant = await this.requireCurrentTenant();
+    return this.goLive.status(tenant);
+  }
+
+  /** Publica a loja. Só passa quando o checklist obrigatório está cumprido. */
+  @Post('me/go-live')
+  @Roles('master')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Publica a loja (vitrine no ar) após o pré-voo.' })
+  async publish(@CurrentUser() user: AuthenticatedUser, @Ip() ip: string) {
+    const tenant = await this.requireCurrentTenant();
+
+    if (tenant.isLive) return this.goLive.status(tenant);
+
+    const status = await this.goLive.status(tenant);
+    if (!status.ready) {
+      throw new ForbiddenException(
+        'A loja ainda não cumpriu os itens obrigatórios para publicar.',
+      );
+    }
+
+    const updated = await this.tenants.update(tenant.id as string, {
+      goLiveAt: new Date(),
+    });
+    await this.audit.record({
+      action: 'tenant.published',
+      actor: user,
+      ip,
+      entity: 'tenant',
+      entityId: tenant.id as string,
+      summary: `Loja "${tenant.name}" publicada (vitrine no ar).`,
+    });
+    return this.goLive.status(updated);
+  }
+
+  /** Despublica: volta a loja para rascunho (vitrine em preparação). */
+  @Delete('me/go-live')
+  @Roles('master')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Despublica a loja (volta a rascunho).' })
+  async unpublish(@CurrentUser() user: AuthenticatedUser, @Ip() ip: string) {
+    const tenant = await this.requireCurrentTenant();
+
+    if (!tenant.goLiveAt) return this.goLive.status(tenant);
+
+    const updated = await this.tenants.update(tenant.id as string, {
+      goLiveAt: null,
+    });
+    await this.audit.record({
+      action: 'tenant.unpublished',
+      actor: user,
+      ip,
+      entity: 'tenant',
+      entityId: tenant.id as string,
+      summary: `Loja "${tenant.name}" despublicada (voltou a rascunho).`,
+    });
+    return this.goLive.status(updated);
   }
 
   // ——— Domínio próprio (posse comprovada por DNS antes de rotear) ———
@@ -458,6 +530,8 @@ export class TenantsController {
       trialEndsAt: tenant.trialEndsAt,
       pastDueSince: tenant.pastDueSince,
       onboardingCompleted: tenant.onboardingCompleted,
+      goLiveAt: tenant.goLiveAt ? tenant.goLiveAt.toISOString() : null,
+      live: tenant.isLive,
       profile: {
         personality: tenant.profile?.personality ?? null,
         occasions: tenant.profile?.occasions ?? [],

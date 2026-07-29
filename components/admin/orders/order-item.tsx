@@ -32,6 +32,7 @@ export function OrderItem({
   expanded,
   onToggle,
   onUpdateStatus,
+  onChanged,
   productImages,
 }: {
   order: PaginatedOrders['orders'][number]
@@ -39,6 +40,7 @@ export function OrderItem({
   expanded: boolean
   onToggle: () => void
   onUpdateStatus: (id: string, status: OrderStatus) => void
+  onChanged: () => void
   productImages: Record<string, string | undefined>
 }) {
   const next = NEXT_STATUS[order.status]
@@ -112,7 +114,7 @@ export function OrderItem({
           {actions}
         </div>
 
-        {expanded && <OrderDetails order={order} onUpdateStatus={onUpdateStatus} />}
+        {expanded && <OrderDetails order={order} onUpdateStatus={onUpdateStatus} onChanged={onChanged} />}
       </li>
     )
   }
@@ -183,7 +185,7 @@ export function OrderItem({
         </div>
       </div>
 
-      {expanded && <OrderDetails order={order} onUpdateStatus={onUpdateStatus} />}
+      {expanded && <OrderDetails order={order} onUpdateStatus={onUpdateStatus} onChanged={onChanged} />}
     </li>
   )
 }

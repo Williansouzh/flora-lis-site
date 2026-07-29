@@ -29,9 +29,9 @@ escopo aqui é a taxonomia + o que já é mensurável, não um datastore especul
 | Ativação | Onboarding concluído | ✅ | `tenant.onboardingCompleted` (booleano no schema). |
 | Ativação | Primeiro produto publicado | ✅ (derivável) | `products.countAll()` por tenant. |
 | Ativação | Primeira venda | ✅ (derivável) | Primeiro `order.created` do tenant (outbox/auditoria). |
-| Funil checkout | Ver produto | ❌ | Falta evento client-side (product view). |
-| Funil checkout | Adicionar ao carrinho | ❌ | Falta evento client-side (cart store). |
-| Funil checkout | Iniciar checkout | ❌ | Falta evento client-side (entrada em `/checkout`). |
+| Funil checkout | Ver produto | ✅ | `view_product` → `POST /metrics/funnel/track` → agregado diário `funneldaily`. |
+| Funil checkout | Adicionar ao carrinho | ✅ | `add_to_cart` (botão de adicionar) → `funneldaily`. |
+| Funil checkout | Iniciar checkout | ✅ | `begin_checkout` (montagem de `/checkout`) → `funneldaily`. |
 | Funil checkout | Pedido criado (GMV) | ✅ | `order.created` (outbox + `total`). GMV = soma de `total`. |
 | Funil checkout | Checkout falhou | ✅ | `order.payment_initialization_failed` / `payment_fallback` (auditoria + `OperationalMetricsService`). |
 | Retenção | Pedido recorrente | ✅ (derivável) | Pedidos por `customerId` ao longo do tempo. |
@@ -53,14 +53,24 @@ hoje, que sustentam limites de fair-use quando houver dados de willingness-to-pa
 - **Domínios próprios:** exclusivo do pro (`customDomain` verificado).
 - **E-mails/notificações:** contável pela outbox (etapas de e-mail concluídas).
 
-## O que falta (próximos passos, quando houver coletor/dashboard)
+## Funil de conversão (implementado)
 
-1. Decidir o destino da telemetria (armazenamento temporal + dashboard) — hoje
-   Web Vitals e contadores RED são log/local. Sem isso, novos eventos só
-   virariam mais logs.
-2. Instrumentar os 3 eventos client-side do funil (ver produto, adicionar ao
-   carrinho, iniciar checkout) reusando o padrão fire-and-forget do
-   `WebVitalsReporter` → um sink `/api/analytics` irmão do `/api/vitals`.
-3. Materializar rollups diários por tenant (GMV, conversão, ativação,
-   retenção) quando o volume justificar — evita varrer o histórico a cada
-   abertura de dashboard.
+Os 3 eventos client-side foram instrumentados e um dashboard os cruza com os
+pedidos reais:
+
+- **Coletor:** `trackFunnel()` (`lib/analytics/funnel.ts`) dispara `sendBeacon`
+  fire-and-forget → `POST /api/metrics/track` (BFF) → `POST /metrics/funnel/track`
+  (API). Anônimo/agregado — sem consentimento, igual aos Web Vitals.
+- **Armazenamento:** coleção `funneldaily` (`FunnelDaily`), um doc por
+  **tenant+dia+evento** incrementado com `$inc` (upsert atômico). Nunca guarda
+  evento individual — "tendência, não rastreamento de indivíduo".
+- **Dashboard:** `/admin/metricas` (`GET /metrics/funnel?days=`) mostra o funil
+  visita → carrinho → checkout → **pedido** (este vindo de `orders`, a fonte de
+  verdade do GMV), conversão ponta-a-ponta e receita do período.
+
+### O que ainda falta (quando o volume justificar)
+
+1. Materializar rollups diários dos demais sinais (ativação, retenção, coorte)
+   por tenant — evita varrer o histórico a cada abertura de dashboard.
+2. Breakdown por origem de aquisição (hoje só volume total do funil).
+3. Unificar Web Vitals (hoje só log) no mesmo armazenamento temporal.

@@ -6,6 +6,7 @@ import { CartDrawer } from '@/components/cart/cart-drawer'
 import { WhatsAppButton } from '@/components/site/whatsapp-button'
 import { CookieConsent } from '@/components/site/cookie-consent'
 import { StoreThemeStyle } from '@/components/site/store-theme-style'
+import { StoreComingSoon } from '@/components/site/store-coming-soon'
 import { AnnouncementBar } from '@/components/site/announcement-bar'
 import { RouteTransition } from '@/components/layout/route-transition'
 import {
@@ -45,6 +46,15 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   ])
 
   const storeName = store?.name ?? STORE_NAME
+
+  // Gate de go-live: loja em RASCUNHO (resolvida, mas não publicada) mostra
+  // "em preparação" no lugar da vitrine. Fail-open: se o tenant não resolveu
+  // (store null — host desconhecido ou API fora), NÃO bloqueia — tirar uma
+  // loja no ar do ar por um erro transitório seria pior que o problema.
+  if (store && !store.live) {
+    return <StoreComingSoon storeName={storeName} />
+  }
+
   const theme = settings?.theme
   const campaign = active?.campaign ?? null
 

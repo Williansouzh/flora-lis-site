@@ -1176,3 +1176,81 @@ nenhuma foto é baixada nem hotlinkada (licença, e o `remotePatterns` do
 O mesmo vale para os cinco templates de fábrica (`public/templates/editorial`,
 `romantico`, `botanico`, `moderno`, `vibrante`), usados pela galeria "Templates
 prontos".
+
+## 25. Gate de go-live (rascunho → publicada)
+
+Uma loja tem um estado de **publicação** separado do `status` de plataforma
+(`active`/`suspended`) e do `onboardingCompleted` (wizard de descoberta):
+
+- **Campo**: `Tenant.goLiveAt` (`Date | null`). `null` = **rascunho**.
+- **Virtual**: `isLive` = `status === 'active' && goLiveAt <= agora`.
+
+**O que o cliente vê**: enquanto a loja é rascunho, a vitrine pública
+(`app/(site)/layout.tsx`) renderiza `StoreComingSoon` ("em preparação") no lugar
+da loja. O gate é **fail-open**: se o tenant não resolve (host desconhecido ou
+API fora), NÃO bloqueia — não tira do ar uma loja publicada por erro transitório.
+O painel do lojista funciona normalmente em rascunho, para ele configurar.
+
+**Pré-voo (`GoLiveService`)**: o checklist é sempre **recomputado** dos dados
+reais (nunca guardado). Itens obrigatórios: identidade (`onboardingCompleted`),
+≥1 produto ativo, forma de recebimento (Pix **ou** gateway com token). WhatsApp
+é recomendado, não bloqueante. `POST /tenants/me/go-live` só publica quando o
+obrigatório está cumprido — a API recusa (`403`) caso contrário; o botão travado
+no painel é só conveniência.
+
+**Endpoints** (`/tenants/me/go-live`): `GET` devolve o checklist + estado;
+`POST` publica (auditoria `tenant.published`); `DELETE` volta a rascunho
+(`tenant.unpublished`). O route web (`app/api/admin/go-live`) revalida
+`storeTag(host)` para a vitrine sair do "em preparação" na hora.
+
+**Onde aparece**: card `GoLiveCard` no topo do dashboard. Publicada, vira uma
+faixa "Loja no ar" discreta com opção de despublicar.
+
+### Backfill e novas lojas
+
+- **Migração `0002-backfill-golive`**: publica toda loja pré-existente com
+  `goLiveAt = createdAt`, para o gate não tirar ninguém do ar no primeiro deploy.
+  Idempotente (só toca documentos sem o campo).
+- **Seeds**: a loja padrão (`seed.ts`) e as 5 de demonstração (`seed-showcase.ts`)
+  nascem publicadas (`goLiveAt = agora`).
+- **Cadastros reais** (signup) nascem em **rascunho** — precisam passar o pré-voo
+  e publicar.
+
+## 26. Devolução e substituição de pedidos
+
+Ajustes pós-venda ficam em `OrderResolutionService` (`api/.../orders`), separados
+da saga de reembolso do CANCELAMENTO (que é integral e assíncrona). Aqui é
+operador-iniciado e **síncrono**: o erro sobe direto para quem clicou no painel.
+
+- **Registro:** cada ação vira um item append-only em `order.resolutions`. Os
+  `order.items` originais **nunca** são mutados (integridade fiscal da venda) — a
+  resolução documenta o que mudou depois.
+- **Reembolso parcial** (`POST /orders/:id/resolutions/refund`): exige pagamento
+  aprovado; `refundedAmount` é incrementado de forma **atômica e condicional**
+  (`reserveRefundAmount` — `$expr` garante `refundedAmount + novo ≤ total`), então
+  dois operadores não ultrapassam o total. Rail Mercado Pago → chama
+  `refundPaymentPartial` (amount no corpo); Pix manual/sem gateway → registrado
+  como `manual` (a loja devolve o dinheiro; o sistema só concilia). Se o gateway
+  recusa, a reserva é desfeita (`releaseRefundAmount`). Itens marcados como
+  devolvidos podem voltar ao estoque (`restock`), best-effort.
+- **Substituição** (`POST /orders/:id/resolutions/substitution`): baixa o
+  substituto do estoque PRIMEIRO (aborta cedo se faltar); opcionalmente devolve o
+  original ao estoque. Sem mexer no total (a loja absorve a diferença — realidade
+  de floricultura).
+- **Auditoria:** `order.refund_partial` e `order.substitution`.
+- **Painel:** no detalhe do pedido (`OrderResolutions`) — histórico + formulários
+  de devolução e substituição.
+
+## 27. Métricas de conversão (funil da vitrine)
+
+Ver `docs/METRICS_TAXONOMY.md` para a taxonomia. Em resumo:
+
+- **Eventos** (`lib/analytics/funnel.ts` → `POST /api/metrics/track` → `POST
+  /metrics/funnel/track`): `view_product` (página de produto), `add_to_cart`
+  (botão de adicionar), `begin_checkout` (montagem de `/checkout`). `sendBeacon`
+  best-effort, anônimo — como os Web Vitals, **não** depende de consentimento.
+- **Armazenamento:** coleção `funneldaily`, agregada por **tenant+dia+evento**
+  (`$inc`, upsert atômico). Nunca guarda evento individual (sem PII).
+- **Dashboard:** `/admin/metricas` (`GET /metrics/funnel?days=7|30|90`) —
+  funil visita→carrinho→checkout→pedido, conversão e GMV. O estágio "pedido" vem
+  de `orders` (fonte de verdade), não de contador de evento.

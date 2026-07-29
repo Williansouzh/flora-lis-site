@@ -25,8 +25,10 @@ import { ADMIN_ROLES, type AuthenticatedUser } from 'src/common/roles';
 import { CheckoutService } from './checkout.service';
 import { OrderQueryService } from './order-query.service';
 import { OrderStatusService } from './order-status.service';
+import { OrderResolutionService } from './order-resolution.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
+import { PartialRefundDto, SubstitutionDto } from './dto/resolve-order.dto';
 import { QueryOrdersDto } from './dto/query-orders.dto';
 
 const CHECKOUT_RATE_LIMIT = process.env.NODE_ENV === 'test' ? 1_000 : 30;
@@ -38,6 +40,7 @@ export class OrdersController {
     private readonly checkout: CheckoutService,
     private readonly queries: OrderQueryService,
     private readonly status: OrderStatusService,
+    private readonly resolutions: OrderResolutionService,
   ) {}
 
   /**
@@ -140,6 +143,38 @@ export class OrdersController {
     @Ip() ip: string,
   ) {
     const order = await this.status.updateStatus(id, dto.status, user, ip);
+    return { order };
+  }
+
+  /** Devolução: reembolso parcial (gateway ou manual) + retorno ao estoque. */
+  @Post(':id/resolutions/refund')
+  @Roles(...ADMIN_ROLES)
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Registra uma devolução com reembolso parcial (admin).' })
+  async refund(
+    @Param('id') id: string,
+    @Body() dto: PartialRefundDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Ip() ip: string,
+  ) {
+    const order = await this.resolutions.refund(id, dto, user, ip);
+    return { order };
+  }
+
+  /** Substituição de item (baixa o substituto; opcionalmente devolve o original). */
+  @Post(':id/resolutions/substitution')
+  @Roles(...ADMIN_ROLES)
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Registra a substituição de um item do pedido (admin).' })
+  async substitute(
+    @Param('id') id: string,
+    @Body() dto: SubstitutionDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Ip() ip: string,
+  ) {
+    const order = await this.resolutions.substitute(id, dto, user, ip);
     return { order };
   }
 }

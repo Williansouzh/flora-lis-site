@@ -1,8 +1,19 @@
 import type { Order, OrderStatus } from '@/types/order'
 import { apiFetch, ApiError } from '@/lib/api/client'
-import type { IOrderRepository, OrdersQuery, PaginatedOrders } from './types'
+import type {
+  IOrderRepository,
+  OrdersQuery,
+  PaginatedOrders,
+  PartialRefundBody,
+  SubstitutionBody,
+} from './types'
 
-export type { OrdersQuery, PaginatedOrders } from './types'
+export type {
+  OrdersQuery,
+  PaginatedOrders,
+  PartialRefundBody,
+  SubstitutionBody,
+} from './types'
 
 export class ApiOrderRepository implements IOrderRepository {
   async findAll(): Promise<Order[]> {
@@ -64,5 +75,23 @@ export class ApiOrderRepository implements IOrderRepository {
       if (err instanceof ApiError && err.status === 404) return null
       throw err
     }
+  }
+
+  /** Devolução: reembolso parcial (gateway/manual) + retorno opcional ao estoque. */
+  async refund(id: string, body: PartialRefundBody): Promise<Order> {
+    const { order } = await apiFetch<{ order: Order }>(
+      `/orders/${id}/resolutions/refund`,
+      { method: 'POST', body, auth: 'admin' },
+    )
+    return order
+  }
+
+  /** Substituição de um item do pedido. */
+  async substitute(id: string, body: SubstitutionBody): Promise<Order> {
+    const { order } = await apiFetch<{ order: Order }>(
+      `/orders/${id}/resolutions/substitution`,
+      { method: 'POST', body, auth: 'admin' },
+    )
+    return order
   }
 }

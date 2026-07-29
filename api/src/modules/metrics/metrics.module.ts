@@ -8,9 +8,15 @@ import {
 } from '../stock/schemas/stock-movement.schema';
 import { StockLot, StockLotSchema } from '../stock/schemas/stock-lot.schema';
 import { Review, ReviewSchema } from '../reviews/schemas/review.schema';
+import {
+  FunnelDaily,
+  FunnelDailySchema,
+} from './schemas/funnel-daily.schema';
 import { MetricsController } from './metrics.controller';
 import { StorefrontStatsController } from './storefront-stats.controller';
+import { FunnelController } from './funnel.controller';
 import { MetricsService } from './metrics.service';
+import { FunnelService } from './funnel.service';
 
 /**
  * KPIs de leitura — registra os models que agrega (Order, Product, lotes e
@@ -24,9 +30,10 @@ import { MetricsService } from './metrics.service';
       { name: StockMovement.name, schema: StockMovementSchema },
       { name: StockLot.name, schema: StockLotSchema },
       { name: Review.name, schema: ReviewSchema },
+      { name: FunnelDaily.name, schema: FunnelDailySchema },
     ]),
   ],
-  controllers: [MetricsController, StorefrontStatsController],
-  providers: [MetricsService],
+  controllers: [MetricsController, StorefrontStatsController, FunnelController],
+  providers: [MetricsService, FunnelService],
 })
 export class MetricsModule {}

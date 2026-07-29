@@ -83,6 +83,73 @@ export class OrderItem {
 }
 const OrderItemSchema = SchemaFactory.createForClass(OrderItem);
 
+export const RESOLUTION_TYPES = ['refund', 'substitution'] as const;
+export type ResolutionType = (typeof RESOLUTION_TYPES)[number];
+
+export const REFUND_METHODS = ['gateway', 'manual'] as const;
+export type RefundMethod = (typeof REFUND_METHODS)[number];
+
+/** Item afetado por uma resolução (devolvido, ou o substituto que entrou). */
+@Schema({ _id: false })
+export class ResolutionItem {
+  @Prop({ required: true })
+  productId: string;
+
+  @Prop({ required: true })
+  name: string;
+
+  @Prop({ required: true, min: 1 })
+  quantity: number;
+}
+const ResolutionItemSchema = SchemaFactory.createForClass(ResolutionItem);
+
+/**
+ * Registro append-only de um ajuste pós-venda: devolução (reembolso parcial,
+ * com ou sem retorno ao estoque) ou substituição (troca de item — realidade de
+ * floricultura). Os `items` originais do pedido NÃO são mutados: eles são o
+ * registro fiscal da venda; a resolução documenta o que mudou depois.
+ */
+@Schema({ _id: true })
+export class OrderResolution {
+  @Prop({ required: true, enum: RESOLUTION_TYPES })
+  type: ResolutionType;
+
+  @Prop({ required: true, maxlength: 500 })
+  reason: string;
+
+  /** Valor reembolsado em centavos (0 para substituição sem devolução de dinheiro). */
+  @Prop({ required: true, min: 0, default: 0 })
+  amount: number;
+
+  /** Como o dinheiro voltou: `gateway` (MP) ou `manual` (loja via Pix). */
+  @Prop({ type: String, enum: REFUND_METHODS, default: null })
+  method: RefundMethod | null;
+
+  /** Identificador do reembolso no gateway (quando `method === 'gateway'`). */
+  @Prop({ type: String, default: null })
+  gatewayRefundId: string | null;
+
+  /** Itens devolvidos (refund) ou o item retirado (substitution). */
+  @Prop({ type: [ResolutionItemSchema], default: [] })
+  items: ResolutionItem[];
+
+  /** Item que ENTROU no lugar (só substituição). */
+  @Prop({ type: ResolutionItemSchema, default: null })
+  substitute: ResolutionItem | null;
+
+  /** Os itens de `items` voltaram ao estoque? */
+  @Prop({ required: true, default: false })
+  restocked: boolean;
+
+  /** E-mail do operador que registrou a resolução. */
+  @Prop({ default: '' })
+  createdBy: string;
+
+  @Prop({ type: Date, default: Date.now })
+  createdAt: Date;
+}
+const OrderResolutionSchema = SchemaFactory.createForClass(OrderResolution);
+
 @Schema({ _id: false })
 export class DeliveryAddress {
   @Prop({ required: true })
@@ -299,6 +366,18 @@ export class Order {
 
   @Prop({ type: String, default: '', maxlength: 500 })
   refundLastError: string;
+
+  /**
+   * Total já reembolsado em centavos (parcial + integral), acumulado. Guarda o
+   * teto de novas devoluções: `refundedAmount + novo ≤ total`. O incremento é
+   * atômico e condicional no repositório — nunca reembolsa acima do pedido.
+   */
+  @Prop({ required: true, min: 0, default: 0 })
+  refundedAmount: number;
+
+  /** Histórico append-only de devoluções e substituições pós-venda. */
+  @Prop({ type: [OrderResolutionSchema], default: [] })
+  resolutions: OrderResolution[];
 
   @Prop({ required: true, enum: ORDER_STATUSES, default: 'pendente', index: true })
   status: OrderStatus;

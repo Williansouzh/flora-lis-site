@@ -3,6 +3,7 @@ import { CheckoutForm } from '@/components/checkout/checkout-form'
 import { CheckoutSummary } from '@/components/checkout/checkout-summary'
 import { CheckoutUpsell } from '@/components/checkout/checkout-upsell'
 import { pickupPointRepository, productRepository, settingsRepository } from '@/lib/repositories'
+import { FunnelTracker } from '@/components/site/funnel-tracker'
 
 export const metadata: Metadata = {
   title: 'Finalizar pedido',
@@ -22,6 +23,7 @@ export default async function CheckoutPage() {
     // `checkout-page`: escopo do refinamento premium (globals.css). O padding
     // inferior extra no mobile abre espaço para o botão fixo no rodapé.
     <div className="checkout-page min-h-dvh">
+      <FunnelTracker event="begin_checkout" />
       <div className="mx-auto max-w-6xl px-4 py-12 pb-28 sm:py-14 lg:pb-14">
         <header className="mb-4">
           <h1 className="font-serif text-3xl font-light text-vinho text-balance sm:text-4xl">

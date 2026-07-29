@@ -6,6 +6,7 @@ import {
   cancelConfirmation,
 } from './order-status-meta'
 import { PaymentReconciliationAlert } from './payment-reconciliation-alert'
+import { OrderResolutions } from './order-resolutions'
 
 /**
  * Detalhe expandido de um pedido: itens, entrega/retirada, cartão, alertas
@@ -15,9 +16,11 @@ import { PaymentReconciliationAlert } from './payment-reconciliation-alert'
 export function OrderDetails({
   order,
   onUpdateStatus,
+  onChanged,
 }: {
   order: Order
   onUpdateStatus: (id: string, status: OrderStatus) => void
+  onChanged: () => void
 }) {
   return (
     <div className="border-t border-border px-5 py-4 text-sm">
@@ -108,6 +111,8 @@ export function OrderDetails({
           ))}
         </NativeSelect>
       </div>
+
+      <OrderResolutions order={order} onChanged={onChanged} />
     </div>
   )
 }

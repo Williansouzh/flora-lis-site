@@ -21,6 +21,12 @@ export interface TenantVirtuals {
   readonly effectivePlan: TenantPlan;
   /** `true` durante o teste gratuito (loja que ainda não pagou). */
   readonly inTrial: boolean;
+  /**
+   * `true` quando a vitrine PÚBLICA deve aparecer: loja ativa e já publicada
+   * (`goLiveAt` no passado). Enquanto `false`, o storefront mostra "em
+   * preparação" — mas o painel do lojista funciona normalmente para configurar.
+   */
+  readonly isLive: boolean;
 }
 
 export type TenantDocument = HydratedDocument<Tenant> & TenantVirtuals;
@@ -122,6 +128,17 @@ export class Tenant {
   @Prop({ default: false })
   onboardingCompleted: boolean;
 
+  /**
+   * Quando a loja foi PUBLICADA (go-live). `null` = rascunho: existe no painel,
+   * o lojista configura à vontade, mas a vitrine pública fica em "preparação".
+   * Só vira data depois que o lojista aprova o checklist de pré-voo e publica —
+   * evita loja "crua" (sem produto/pagamento) exposta ao cliente. A migração de
+   * backfill preenche as lojas existentes com `createdAt` para nenhuma sair do
+   * ar; cadastros novos nascem em rascunho.
+   */
+  @Prop({ type: Date, default: null, index: true })
+  goLiveAt: Date | null;
+
   /** Quando enviamos o lembrete de onboarding (null = ainda não enviado). */
   @Prop({ type: Date, default: null })
   onboardingNudgedAt: Date | null;
@@ -174,6 +191,14 @@ TenantSchema.virtual('inTrial').get(function (this: Tenant): boolean {
   return (
     this.plan !== 'pro' &&
     Boolean(this.trialEndsAt && this.trialEndsAt.getTime() > Date.now())
+  );
+});
+
+/** Vitrine pública visível: loja ativa E publicada (`goLiveAt` no passado). */
+TenantSchema.virtual('isLive').get(function (this: Tenant): boolean {
+  return (
+    this.status === 'active' &&
+    Boolean(this.goLiveAt && this.goLiveAt.getTime() <= Date.now())
   );
 });
 

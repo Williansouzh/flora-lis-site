@@ -643,6 +643,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/metrics/funnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Funil de conversão da vitrine (últimos N dias). */
+        get: operations["Metrics_funnelSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/funnel/track": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registra um evento de funil da vitrine (agregado). */
+        post: operations["Funnel_track"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/metrics/revenue-chart": {
         parameters: {
             query?: never;
@@ -706,6 +740,40 @@ export interface paths {
         get: operations["Orders_findOne"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/resolutions/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registra uma devolução com reembolso parcial (admin). */
+        post: operations["Orders_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/resolutions/substitution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registra a substituição de um item do pedido (admin). */
+        post: operations["Orders_substitute"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1522,6 +1590,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenants/me/go-live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Checklist de pré-voo e estado de publicação da loja. */
+        get: operations["Tenants_goLiveStatus"];
+        put?: never;
+        /** Publica a loja (vitrine no ar) após o pré-voo. */
+        post: operations["Tenants_publish"];
+        /** Despublica a loja (volta a rascunho). */
+        delete: operations["Tenants_unpublish"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenants/me/onboarding/copy": {
         parameters: {
             query?: never;
@@ -1895,6 +1982,13 @@ export interface components {
              */
             variantLabel?: string;
         };
+        PartialRefundDto: {
+            /** @description Valor a reembolsar em centavos. */
+            amount: number;
+            items?: components["schemas"]["ResolvedItemDto"][];
+            reason: string;
+            restock?: boolean;
+        };
         ProductVariantDto: {
             /** @example M */
             label: string;
@@ -1937,6 +2031,10 @@ export interface components {
         };
         ResetUserPasswordDto: {
             password: string;
+        };
+        ResolvedItemDto: {
+            productId: string;
+            quantity: number;
         };
         RestockDto: {
             /**
@@ -2027,6 +2125,17 @@ export interface components {
             tagline?: string;
         };
         SubjectContactDto: Record<string, unknown>;
+        SubstitutionDto: {
+            originalProductId: string;
+            quantity: number;
+            reason: string;
+            restockOriginal?: boolean;
+            substituteProductId: string;
+        };
+        TrackFunnelDto: {
+            /** @enum {string} */
+            event: "view_product" | "add_to_cart" | "begin_checkout";
+        };
         UpdateCampaignDto: {
             /** @example #c67b6a */
             accentColor?: string;
@@ -3459,6 +3568,53 @@ export interface operations {
             default: components["responses"]["ApiErrorResponse"];
         };
     };
+    Metrics_funnelSummary: {
+        parameters: {
+            query: {
+                days: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Funnel_track: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackFunnelDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
     Metrics_revenueChart: {
         parameters: {
             query: {
@@ -3581,6 +3737,64 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Orders_refund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartialRefundDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Orders_substitute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubstitutionDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -5086,6 +5300,75 @@ export interface operations {
         };
     };
     Tenants_verifyDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Tenants_goLiveStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Tenants_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Tenants_unpublish: {
         parameters: {
             query?: never;
             header?: never;

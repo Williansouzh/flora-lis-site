@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Gem,
   LayoutDashboard,
+  LineChart,
   LogOut,
   MapPin,
   Megaphone,
@@ -37,6 +38,7 @@ const GROUPS = [
     title: 'Dia a dia',
     links: [
       { href: '/admin/dashboard', label: 'Visão geral', icon: LayoutDashboard },
+      { href: '/admin/metricas', label: 'Métricas', icon: LineChart },
       { href: '/admin/pedidos', label: 'Pedidos', icon: ShoppingBag },
       { href: '/admin/produtos', label: 'Produtos', icon: Package },
       { href: '/admin/avaliacoes', label: 'Avaliações', icon: Star },

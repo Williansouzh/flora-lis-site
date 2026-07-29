@@ -28,6 +28,7 @@ import { AbandonedOrderService } from './abandoned-order.service';
 import { CheckoutService } from './checkout.service';
 import { PaymentInitializationService } from './payment-initialization.service';
 import { OrderRefundService } from './order-refund.service';
+import { OrderResolutionService } from './order-resolution.service';
 import { OrderStatusService } from './order-status.service';
 import { OrderQueryService } from './order-query.service';
 
@@ -57,6 +58,7 @@ import { OrderQueryService } from './order-query.service';
     CheckoutService,
     PaymentInitializationService,
     OrderRefundService,
+    OrderResolutionService,
     OrderStatusService,
     OrderQueryService,
     OrdersRepository,

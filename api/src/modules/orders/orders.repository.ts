@@ -486,6 +486,42 @@ export class OrdersRepository {
       .exec();
   }
 
+  /**
+   * Reserva atômica de valor a reembolsar (devolução parcial). O `$expr` no
+   * filtro garante que a soma nunca ultrapasse o total do pedido, mesmo com
+   * dois operadores reembolsando ao mesmo tempo — o segundo cai fora e recebe
+   * 409. Só depois disso o gateway é chamado.
+   */
+  reserveRefundAmount(id: string, amount: number): Promise<OrderDocument | null> {
+    return this.model
+      .findOneAndUpdate(
+        {
+          _id: id,
+          $expr: { $lte: [{ $add: ['$refundedAmount', amount] }, '$total'] },
+        },
+        { $inc: { refundedAmount: amount } },
+        { new: true },
+      )
+      .exec();
+  }
+
+  /** Desfaz a reserva quando o gateway recusa o reembolso (rollback). */
+  async releaseRefundAmount(id: string, amount: number): Promise<void> {
+    await this.model
+      .updateOne({ _id: id }, { $inc: { refundedAmount: -amount } })
+      .exec();
+  }
+
+  /** Anexa uma resolução (devolução/substituição) ao histórico append-only. */
+  pushResolution(
+    id: string,
+    resolution: Record<string, unknown>,
+  ): Promise<OrderDocument | null> {
+    return this.model
+      .findByIdAndUpdate(id, { $push: { resolutions: resolution } }, { new: true })
+      .exec();
+  }
+
   /** Operações financeiras interrompidas que o worker pode retomar. */
   findRefundsDueForRecovery(limit = 25): Promise<OrderDocument[]> {
     const now = new Date();

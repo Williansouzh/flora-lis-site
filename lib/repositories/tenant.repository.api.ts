@@ -13,6 +13,8 @@ export interface StoreCopy {
 export interface StoreInfo {
   name: string
   slug: string
+  /** Vitrine publicada? `false` = rascunho → o storefront mostra "em preparação". */
+  live: boolean
 }
 
 export type TenantPlan = 'free' | 'pro'
@@ -20,9 +22,27 @@ export type TenantPlan = 'free' | 'pro'
 export interface PlanLimits {
   maxProducts: number | null
   maxImagesPerProduct: number
+  maxOrdersPerMonth: number | null
   allowPaymentGateway: boolean
   allowCustomDomain: boolean
   maxStorageBytes: number
+}
+
+/** Um item do pré-voo de go-live (espelha o `GoLiveItem` da API). */
+export interface GoLiveItem {
+  key: 'identity' | 'product' | 'payment' | 'contact'
+  label: string
+  hint: string
+  href: string
+  done: boolean
+  required: boolean
+}
+
+export interface GoLiveStatus {
+  live: boolean
+  goLiveAt: string | null
+  ready: boolean
+  items: GoLiveItem[]
 }
 
 /** Visão do próprio tenant no painel admin. */
@@ -44,6 +64,10 @@ export interface TenantMe {
   pastDueSince: string | null
   planLabel: string
   onboardingCompleted: boolean
+  /** Quando a loja foi publicada (null = ainda em rascunho). */
+  goLiveAt: string | null
+  /** Vitrine pública no ar (loja ativa + publicada). */
+  live: boolean
   /** Respostas da descoberta do onboarding (para prefill/reexecução). */
   profile: StoreProfile
   /** A plataforma tem credencial de IA para gerar textos da vitrine. */
@@ -195,6 +219,29 @@ export class ApiTenantRepository {
     return apiFetch<TenantMe>('/tenants/me', {
       method: 'PATCH',
       body: patch,
+      auth: 'admin',
+    })
+  }
+
+  // ——— Go-live (gate de publicação da vitrine) ———
+
+  /** Checklist de pré-voo + estado de publicação da loja. */
+  goLiveStatus(): Promise<GoLiveStatus> {
+    return apiFetch<GoLiveStatus>('/tenants/me/go-live', { auth: 'admin' })
+  }
+
+  /** Publica a loja (só passa quando o pré-voo obrigatório está cumprido). */
+  publish(): Promise<GoLiveStatus> {
+    return apiFetch<GoLiveStatus>('/tenants/me/go-live', {
+      method: 'POST',
+      auth: 'admin',
+    })
+  }
+
+  /** Despublica a loja (volta a rascunho). */
+  unpublish(): Promise<GoLiveStatus> {
+    return apiFetch<GoLiveStatus>('/tenants/me/go-live', {
+      method: 'DELETE',
       auth: 'admin',
     })
   }

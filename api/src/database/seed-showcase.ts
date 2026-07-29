@@ -439,6 +439,8 @@ async function seedShowcase() {
             plan: 'pro',
             status: 'active',
             onboardingCompleted: true,
+            // Lojas-vitrine já nascem publicadas para aparecerem na demo.
+            goLiveAt: new Date(),
           },
         },
         { upsert: true, new: true, setDefaultsOnInsert: true },

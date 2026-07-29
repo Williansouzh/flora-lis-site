@@ -259,6 +259,122 @@
         ]
       }
     },
+    "/api/v1/tenants/me/go-live": {
+      "get": {
+        "operationId": "Tenants_goLiveStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Checklist de pré-voo e estado de publicação da loja.",
+        "tags": [
+          "tenants"
+        ]
+      },
+      "post": {
+        "operationId": "Tenants_publish",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Publica a loja (vitrine no ar) após o pré-voo.",
+        "tags": [
+          "tenants"
+        ]
+      },
+      "delete": {
+        "operationId": "Tenants_unpublish",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Despublica a loja (volta a rascunho).",
+        "tags": [
+          "tenants"
+        ]
+      }
+    },
     "/api/v1/tenants/me/domain": {
       "get": {
         "operationId": "Tenants_domainStatus",
@@ -3366,6 +3482,124 @@
         ]
       }
     },
+    "/api/v1/orders/{id}/resolutions/refund": {
+      "post": {
+        "operationId": "Orders_refund",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartialRefundDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registra uma devolução com reembolso parcial (admin).",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/resolutions/substitution": {
+      "post": {
+        "operationId": "Orders_substitute",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubstitutionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registra a substituição de um item do pedido (admin).",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
     "/api/v1/payments/webhook": {
       "post": {
         "operationId": "Payments_handleWebhook",
@@ -4732,6 +4966,55 @@
         ]
       }
     },
+    "/api/v1/metrics/funnel": {
+      "get": {
+        "operationId": "Metrics_funnelSummary",
+        "parameters": [
+          {
+            "name": "days",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Funil de conversão da vitrine (últimos N dias).",
+        "tags": [
+          "metrics"
+        ]
+      }
+    },
     "/api/v1/storefront-stats": {
       "get": {
         "operationId": "StorefrontStats_stats",
@@ -4762,6 +5045,34 @@
           }
         },
         "summary": "Números públicos da loja para a vitrine.",
+        "tags": [
+          "metrics"
+        ]
+      }
+    },
+    "/api/v1/metrics/funnel/track": {
+      "post": {
+        "operationId": "Funnel_track",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackFunnelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "summary": "Registra um evento de funil da vitrine (agregado).",
         "tags": [
           "metrics"
         ]
@@ -6947,6 +7258,77 @@
           "status"
         ]
       },
+      "ResolvedItemDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "productId",
+          "quantity"
+        ]
+      },
+      "PartialRefundDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "Valor a reembolsar em centavos.",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResolvedItemDto"
+            }
+          },
+          "restock": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "amount",
+          "reason"
+        ]
+      },
+      "SubstitutionDto": {
+        "type": "object",
+        "properties": {
+          "originalProductId": {
+            "type": "string"
+          },
+          "substituteProductId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "restockOriginal": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "originalProductId",
+          "substituteProductId",
+          "quantity",
+          "reason"
+        ]
+      },
       "RestockDto": {
         "type": "object",
         "properties": {
@@ -7242,6 +7624,22 @@
         },
         "required": [
           "bytes"
+        ]
+      },
+      "TrackFunnelDto": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "enum": [
+              "view_product",
+              "add_to_cart",
+              "begin_checkout"
+            ]
+          }
+        },
+        "required": [
+          "event"
         ]
       },
       "CreateReviewDto": {
