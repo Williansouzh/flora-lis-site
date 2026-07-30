@@ -33,6 +33,8 @@ import { OrderResolutionService } from './order-resolution.service';
 import { PosSaleService } from './pos-sale.service';
 import { OrderStatusService } from './order-status.service';
 import { OrderQueryService } from './order-query.service';
+import { FiscalModule } from '../fiscal/fiscal.module';
+import { IntegrationsModule } from '../integrations/integrations.module';
 
 @Module({
   imports: [
@@ -53,6 +55,8 @@ import { OrderQueryService } from './order-query.service';
     CouponsModule,
     DeliveryZonesModule,
     CashSessionsModule,
+    FiscalModule,
+    IntegrationsModule,
   ],
   controllers: [OrdersController, PaymentsController],
   providers: [

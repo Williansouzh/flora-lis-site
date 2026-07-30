@@ -82,4 +82,6 @@ export const envValidationSchema = Joi.object({
     .uri({ scheme: ['redis', 'rediss'] })
     .allow('')
     .optional(),
+  FISCAL_PROVIDER_URL: Joi.string().uri().allow('').optional(),
+  FISCAL_PROVIDER_TOKEN: Joi.string().allow('').optional(),
 });

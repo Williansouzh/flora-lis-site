@@ -15,6 +15,7 @@ const signupSchema = z.object({
   email: z.string().email('Email inválido.'),
   password: z.string().min(8, 'A senha deve ter no mínimo 8 caracteres.').max(72),
   personality: z.enum(STORE_PERSONALITIES).optional(),
+  referralCode: z.string().regex(/^[A-Za-z0-9-]{4,24}$/).optional(),
 })
 
 /** Cadastro público de nova loja (tenant) na plataforma. */

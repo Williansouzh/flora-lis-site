@@ -19,6 +19,8 @@ import {
 } from '../orders/schemas/order.schema';
 import { StockService, type SaleEntry } from '../stock/stock.service';
 import { TenantsService } from '../tenants/tenants.service';
+import { FiscalService } from '../fiscal/fiscal.service';
+import { IntegrationsService } from '../integrations/integrations.service';
 import {
   OutboxEvent,
   OutboxEventDocument,
@@ -51,6 +53,8 @@ export class OutboxWorkerService {
     private readonly tenants: TenantsService,
     private readonly tx: TransactionRunner,
     private readonly config: ConfigService,
+    private readonly fiscal: FiscalService,
+    private readonly integrations: IntegrationsService,
   ) {}
 
   /** Varre todas as lojas; o lease no Mongo coordena múltiplas instâncias. */
@@ -132,6 +136,15 @@ export class OutboxWorkerService {
       if (!order) throw new Error('Pedido referenciado pela outbox não existe.');
       const completed = new Set(event.completedSteps ?? []);
 
+      if (event.type === 'fiscal.emit') {
+        await this.fiscal.emit(order);
+        await this.events.updateOne(
+          { _id: event.id, state: 'processing' },
+          { $set: { state: 'processed', processedAt: new Date(), leaseUntil: null, lastError: '' } },
+        ).exec();
+        return;
+      }
+
       if (event.type === 'order.created' && !completed.has('ledger')) {
         const entries = this.saleEntries(event.payload);
         await this.tx.run(async (session) => {
@@ -166,6 +179,21 @@ export class OutboxWorkerService {
       if (!completed.has('email')) {
         await this.sendEmail(event, order);
         await this.markStep(event.id, 'email');
+        completed.add('email');
+      }
+
+      if (!completed.has('webhook')) {
+        await this.integrations.deliver(
+          event.type === 'order.created' ? 'order.created' : 'order.status_changed',
+          {
+            orderId: order.id,
+            origin: order.origin,
+            status: order.status,
+            paymentStatus: order.paymentStatus,
+            total: order.total,
+          },
+        );
+        await this.markStep(event.id, 'webhook');
       }
 
       await this.events

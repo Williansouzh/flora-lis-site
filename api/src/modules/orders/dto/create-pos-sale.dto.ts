@@ -4,12 +4,14 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsInt,
   IsIn,
   IsOptional,
   IsString,
   Min,
   MaxLength,
+  Matches,
   ValidateNested,
 } from 'class-validator';
 import { POS_PAYMENT_METHODS, PosPaymentMethod } from '../schemas/order.schema';
@@ -75,4 +77,15 @@ export class CreatePosSaleDto {
   @IsString()
   @MaxLength(40)
   customerPhone?: string;
+
+  @ApiPropertyOptional({ description: 'Solicita emissão fiscal para esta venda.' })
+  @IsOptional()
+  @IsBoolean()
+  fiscal?: boolean;
+
+  @ApiPropertyOptional({ description: 'CNPJ do comprador; quando informado, emite NF-e.' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{14}$/)
+  buyerCnpj?: string;
 }

@@ -176,6 +176,32 @@ export class OrderPayment {
 }
 const OrderPaymentSchema = SchemaFactory.createForClass(OrderPayment);
 
+export const FISCAL_STATUSES = [
+  'nao_fiscal', 'pendente', 'autorizada', 'rejeitada', 'cancelada',
+] as const;
+export type FiscalStatus = (typeof FISCAL_STATUSES)[number];
+
+@Schema({ _id: false })
+export class OrderFiscal {
+  @Prop({ enum: ['nfce', 'nfe'], default: 'nfce' })
+  docType: 'nfce' | 'nfe';
+  @Prop({ default: '' })
+  buyerCnpj: string;
+  @Prop({ enum: FISCAL_STATUSES, default: 'nao_fiscal' })
+  status: FiscalStatus;
+  @Prop({ default: '' }) chave: string;
+  @Prop({ default: '' }) numero: string;
+  @Prop({ default: '' }) serie: string;
+  @Prop({ default: '' }) protocolo: string;
+  @Prop({ default: '' }) danfeUrl: string;
+  @Prop({ default: '' }) xmlUrl: string;
+  @Prop({ default: '' }) providerId: string;
+  @Prop({ default: '', maxlength: 500 }) lastError: string;
+  @Prop({ type: Date, default: null }) requestedAt: Date | null;
+  @Prop({ type: Date, default: null }) authorizedAt: Date | null;
+}
+const OrderFiscalSchema = SchemaFactory.createForClass(OrderFiscal);
+
 @Schema({ _id: false })
 export class DeliveryAddress {
   @Prop({ required: true })
@@ -315,6 +341,9 @@ export class Order {
   /** Formas de pagamento do PDV (uma ou mais — pagamento dividido). */
   @Prop({ type: [OrderPaymentSchema], default: [] })
   payments: OrderPayment[];
+
+  @Prop({ type: OrderFiscalSchema, default: () => ({ status: 'nao_fiscal', docType: 'nfce' }) })
+  fiscal: OrderFiscal;
 
   /** Sessão de caixa aberta no momento da venda no balcão (null = sem caixa). */
   @Prop({ type: String, default: null, index: true })

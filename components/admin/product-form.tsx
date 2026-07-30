@@ -37,6 +37,8 @@ export function ProductForm({
     resolver: zodResolver(productSchema),
     defaultValues: product
       ? {
+          sku: product.sku ?? '',
+          barcode: product.barcode ?? '',
           name: product.name,
           slug: product.slug,
           shortDescription: product.shortDescription,
@@ -51,8 +53,17 @@ export function ProductForm({
           isActive: product.isActive,
           isFeatured: product.isFeatured,
           variants: product.variants ?? [],
+          ncm: product.ncm ?? '',
+          cest: product.cest ?? '',
+          origem: product.origem ?? '',
+          cfop: product.cfop ?? '',
+          csosn: product.csosn ?? '',
+          cst: product.cst ?? '',
+          unidade: product.unidade ?? 'UN',
         }
       : {
+          sku: '',
+          barcode: '',
           category: 'romance',
           images: [],
           price: 0,
@@ -61,6 +72,7 @@ export function ProductForm({
           isActive: true,
           isFeatured: false,
           variants: [],
+          ncm: '', cest: '', origem: '', cfop: '', csosn: '', cst: '', unidade: 'UN',
         },
   })
 
@@ -74,6 +86,19 @@ export function ProductForm({
         <Label htmlFor="name">Nome</Label>
         <Input id="name" {...register('name')} />
         <FieldError message={errors.name?.message} />
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <Label htmlFor="sku">SKU interno</Label>
+          <Input id="sku" placeholder="BUQ-001" {...register('sku')} />
+          <FieldError message={errors.sku?.message} />
+        </div>
+        <div>
+          <Label htmlFor="barcode">Código de barras (EAN/GTIN)</Label>
+          <Input id="barcode" inputMode="numeric" placeholder="7891234567895" {...register('barcode')} />
+          <FieldError message={errors.barcode?.message} />
+        </div>
       </div>
 
       <div>
@@ -217,6 +242,25 @@ export function ProductForm({
         maxImages={maxImages}
         error={errors.images?.message ?? errors.images?.root?.message}
       />
+
+      <fieldset className="rounded-lg border border-border p-4">
+        <legend className="px-2 font-semibold text-bordo">Tributação fiscal</legend>
+        <p className="mb-3 text-xs text-muted-foreground">
+          Preencha com orientação do contador. Campos incompletos impedem a transmissão, mas não o cadastro.
+        </p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {([
+            ['ncm', 'NCM (8 dígitos)'], ['cest', 'CEST'], ['origem', 'Origem (0–8)'],
+            ['cfop', 'CFOP'], ['csosn', 'CSOSN'], ['cst', 'CST'], ['unidade', 'Unidade'],
+          ] as const).map(([name, label]) => (
+            <div key={name}>
+              <Label htmlFor={name}>{label}</Label>
+              <Input id={name} {...register(name)} />
+              <FieldError message={errors[name]?.message} />
+            </div>
+          ))}
+        </div>
+      </fieldset>
 
       <div className="flex gap-6">
         <label className="flex items-center gap-2 text-sm">

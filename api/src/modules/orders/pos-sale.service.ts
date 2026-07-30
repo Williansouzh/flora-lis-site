@@ -13,6 +13,8 @@ import { CashSessionsService } from '../cash-sessions/cash-sessions.service';
 import { CreatePosSaleDto } from './dto/create-pos-sale.dto';
 import { OrderDocument, OrderItem } from './schemas/order.schema';
 import { OrdersRepository } from './orders.repository';
+import { FiscalService } from '../fiscal/fiscal.service';
+import { FiscalProfileService } from '../fiscal/fiscal-profile.service';
 
 /**
  * Venda no balcão (PDV não fiscal). É um checkout enxuto: sem entrega, cupom ou
@@ -31,6 +33,8 @@ export class PosSaleService {
     private readonly tx: TransactionRunner,
     private readonly audit: AuditService,
     private readonly cashSessions: CashSessionsService,
+    private readonly fiscal: FiscalService,
+    private readonly fiscalProfiles: FiscalProfileService,
   ) {}
 
   async create(
@@ -147,7 +151,10 @@ export class PosSaleService {
             deliveryFee: 0,
             total: grandTotal,
             customerName: dto.customerName?.trim() || 'Consumidor',
-            customerPhone: dto.customerPhone?.trim() || '',
+            // `customerPhone` é obrigatório no schema compartilhado com o
+            // checkout online. No balcão, porém, identificar o consumidor é
+            // opcional; string vazia também falha no `required` do Mongoose.
+            customerPhone: dto.customerPhone?.trim() || 'Não informado',
             customerEmail: null,
             deliveryMethod: 'retirada',
             address: null,
@@ -193,6 +200,20 @@ export class PosSaleService {
       entityId: order.id as string,
       summary: `Venda no balcão: ${items.length} item(ns), total ${grandTotal} centavos (${paymentMethod}).`,
     });
+
+    const fiscalProfile = await this.fiscalProfiles.get();
+    const shouldEmit = dto.fiscal ?? Boolean(
+      fiscalProfile.allowed &&
+      fiscalProfile.profile &&
+      (fiscalProfile.profile as Record<string, unknown>).pdvFiscalDefault,
+    );
+    if (shouldEmit) {
+      await this.fiscal.request(
+        order.id,
+        dto.buyerCnpj ? 'nfe' : 'nfce',
+        dto.buyerCnpj,
+      );
+    }
 
     return order;
   }

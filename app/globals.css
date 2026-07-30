@@ -191,6 +191,17 @@
 }
 
 @layer components {
+  @keyframes pdv-fly {
+    to { transform: translate(320px, 40px) scale(.15); opacity: 0; }
+  }
+  @keyframes pdv-bounce {
+    50% { transform: scale(1.25); }
+  }
+  @keyframes pdv-check {
+    from { transform: scale(.4) rotate(-20deg); opacity: 0; }
+    to { transform: scale(1) rotate(0); opacity: 1; }
+  }
+
   /* Olho-de-seção: 10px, caixa alta, tracking largo. */
   .eyebrow {
     font-size: 0.625rem;

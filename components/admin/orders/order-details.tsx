@@ -8,6 +8,7 @@ import {
 } from './order-status-meta'
 import { PaymentReconciliationAlert } from './payment-reconciliation-alert'
 import { OrderResolutions } from './order-resolutions'
+import { FiscalOrderStatus } from './fiscal-order-status'
 
 /**
  * Detalhe expandido de um pedido: itens, entrega/retirada, cartão, alertas
@@ -77,6 +78,7 @@ export function OrderDetails({
         </div>
       </div>
       <PaymentReconciliationAlert order={order} />
+      <FiscalOrderStatus order={order} onChanged={onChanged} />
 
       {/*
         Mudança arbitrária de status fica AQUI, atrás de um clique

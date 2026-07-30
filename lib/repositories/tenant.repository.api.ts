@@ -15,6 +15,8 @@ export interface StoreInfo {
   slug: string
   /** Vitrine publicada? `false` = rascunho → o storefront mostra "em preparação". */
   live: boolean
+  /** Domínio próprio comprovado, loja publicada e recebimento ativo. */
+  verified: boolean
 }
 
 export type TenantPlan = 'free' | 'pro'
@@ -24,6 +26,7 @@ export interface PlanLimits {
   maxImagesPerProduct: number
   maxOrdersPerMonth: number | null
   allowPaymentGateway: boolean
+  allowFiscal: boolean
   allowCustomDomain: boolean
   maxStorageBytes: number
 }
@@ -75,6 +78,7 @@ export interface TenantMe {
   limits: PlanLimits
   /** Consumo atual do plano (para a barra de uso no dashboard). */
   usage: { products: number; ordersThisMonth: number }
+  referral: { code: string; referrals: number }
 }
 
 export interface BillingStatus {
@@ -188,6 +192,9 @@ export interface ImpersonateResult {
 }
 
 export class ApiTenantRepository {
+  publicStats(): Promise<{ liveStores: number }> {
+    return apiFetch('/tenants/public-stats')
+  }
   /** Loja atual pelo host — usado pelo storefront (nome, slug). */
   current(): Promise<StoreInfo> {
     return apiFetch<StoreInfo>('/tenants/current')
@@ -368,6 +375,7 @@ export class ApiTenantRepository {
     email: string
     password: string
     personality?: StoreProfile['personality']
+    referralCode?: string
   }): Promise<{ tenant: StoreInfo }> {
     return apiFetch<{ tenant: StoreInfo }>('/tenants/signup', {
       method: 'POST',

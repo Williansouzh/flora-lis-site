@@ -35,6 +35,19 @@ export class ProductVariantDto {
  * Payload de criação de produto. Preços em CENTAVOS (inteiros).
  */
 export class CreateProductDto {
+  @ApiPropertyOptional({ example: 'BUQ-001' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  @Matches(/^[A-Za-z0-9._-]*$/, { message: 'SKU inválido.' })
+  sku?: string;
+
+  @ApiPropertyOptional({ example: '7891234567895' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{8,14}$/, { message: 'Código de barras deve ter de 8 a 14 dígitos.' })
+  barcode?: string;
+
   @ApiProperty({ example: 'Buquê Romance Eterno' })
   @IsString()
   @MinLength(2)
@@ -115,4 +128,12 @@ export class CreateProductDto {
   @ValidateNested({ each: true })
   @Type(() => ProductVariantDto)
   variants?: ProductVariantDto[];
+
+  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^\d{8}$/) ncm?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^\d{7}$/) cest?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^[0-8]$/) origem?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^\d{4}$/) cfop?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^\d{3}$/) csosn?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^\d{2,3}$/) cst?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(6) unidade?: string;
 }

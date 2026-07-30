@@ -10,6 +10,7 @@ import type { AuthenticatedUser } from 'src/common/roles';
 import { AuditService } from '../audit/audit.service';
 import { StockService } from '../stock/stock.service';
 import { OutboxRepository } from '../outbox/outbox.repository';
+import { FiscalService } from '../fiscal/fiscal.service';
 import {
   OrderDocument,
   OrderStatus,
@@ -36,6 +37,7 @@ export class OrderStatusService {
     private readonly tx: TransactionRunner,
     private readonly audit: AuditService,
     private readonly outbox: OutboxRepository,
+    private readonly fiscal: FiscalService,
     private readonly refunds: OrderRefundService,
   ) {}
 
@@ -219,6 +221,9 @@ export class OrderStatusService {
         );
       }
     });
+    if (paymentStatus === 'approved' && changedOrder) {
+      await this.fiscal.request((changedOrder as OrderDocument).id);
+    }
   }
 
   private async safeFindById(id: string): Promise<OrderDocument | null> {

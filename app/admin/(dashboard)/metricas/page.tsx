@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { metricsRepository } from '@/lib/repositories'
 import { FunnelChart, FunnelHeadline } from '@/components/admin/funnel-chart'
+import { ReportDashboard } from '@/components/admin/report-dashboard'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,15 +17,18 @@ export default async function AdminMetricsPage({
     ? Number(daysParam)
     : 30
 
-  const summary = await metricsRepository.getFunnel(days).catch(() => null)
+  const [summary, metrics] = await Promise.all([
+    metricsRepository.getFunnel(days).catch(() => null),
+    metricsRepository.getOverview(days).catch(() => null),
+  ])
 
   return (
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-heading text-3xl text-bordo">Métricas de conversão</h1>
+          <h1 className="font-heading text-3xl text-bordo">Relatórios</h1>
           <p className="text-texto-suave">
-            Do primeiro clique ao pedido — onde os visitantes avançam e onde desistem.
+            Vendas, rentabilidade, produtos e conversão em uma visão gerencial.
           </p>
         </div>
         <nav className="flex gap-1" aria-label="Período">
@@ -44,12 +48,13 @@ export default async function AdminMetricsPage({
         </nav>
       </header>
 
-      {!summary ? (
+      {!summary || !metrics ? (
         <p className="rounded-xl border border-border bg-background p-6 text-texto-suave">
           Não foi possível carregar as métricas agora. Tente novamente em instantes.
         </p>
       ) : (
         <>
+          <ReportDashboard metrics={metrics} days={days} />
           <FunnelHeadline summary={summary} />
           <section className="rounded-xl border border-border bg-background p-6">
             <h2 className="mb-4 font-heading text-xl text-bordo">Funil de compra</h2>

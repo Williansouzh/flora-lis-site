@@ -59,6 +59,20 @@ export function OrderTracker({
         <h1 className="mt-1 font-serif text-3xl text-vinho">Acompanhar entrega</h1>
       </div>
 
+      {order.fiscal && order.fiscal.status !== 'nao_fiscal' && (
+        <div className="mt-5 rounded-xl border border-border bg-background p-5">
+          <h2 className="font-heading text-lg text-foreground">Documento fiscal</h2>
+          <p className="mt-1 text-sm text-texto-suave">
+            {order.fiscal.status === 'autorizada'
+              ? `${order.fiscal.docType === 'nfce' ? 'NFC-e' : 'NF-e'} autorizada${order.fiscal.numero ? ` · nº ${order.fiscal.numero}` : ''}.`
+              : order.fiscal.status === 'rejeitada'
+                ? 'A loja está revisando a emissão deste documento.'
+                : 'Emissão em processamento.'}
+          </p>
+          {order.fiscal.danfeUrl && <a href={order.fiscal.danfeUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-vinho px-4 text-sm font-semibold text-vinho">Baixar DANFE</a>}
+        </div>
+      )}
+
       {/* Timeline */}
       {!isCancelled ? (
         <ol className="relative mb-8 space-y-0">

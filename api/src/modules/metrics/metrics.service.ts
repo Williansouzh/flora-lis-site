@@ -15,10 +15,20 @@ export interface StockMetrics {
   sales: {
     orders: number;
     revenue: number;
+    grossRevenue: number;
+    discounts: number;
+    refunds: number;
     cogs: number;
     profit: number;
     margin: number; // fração (0–1)
+    averageTicket: number;
+    itemsPerOrder: number;
+    previousRevenue: number;
+    revenueChange: number;
   };
+  salesByOrigin: Record<string, { orders: number; revenue: number }>;
+  salesByPayment: Record<string, { orders: number; revenue: number }>;
+  topProducts: { productId: string; name: string; units: number; revenue: number; profit: number }[];
   movements: { entrada: number; venda: number; perda: number; ajuste: number };
   inventory: {
     products: number;
@@ -111,24 +121,43 @@ export class MetricsService {
     const expiryHorizon = new Date();
     expiryHorizon.setDate(expiryHorizon.getDate() + 7);
 
-    const [sales, byStatus, movements, inventory, expiring] = await Promise.all([
+    const previousSince = new Date(since);
+    previousSince.setDate(previousSince.getDate() - days);
+    const [sales, previous, byStatus, movements, inventory, expiring, origins, payments, topProducts] = await Promise.all([
       this.salesAgg(since),
+      this.salesAgg(previousSince, since),
       this.ordersByStatusAgg(),
       this.movementsAgg(since),
       this.inventoryAgg(),
       this.expiringAgg(expiryHorizon),
+      this.breakdownAgg(since, 'origin'),
+      this.breakdownAgg(since, 'paymentMethod'),
+      this.topProductsAgg(since),
     ]);
 
     const profit = sales.revenue - sales.cogs;
+    const revenueChange = previous.revenue > 0
+      ? (sales.revenue - previous.revenue) / previous.revenue
+      : sales.revenue > 0 ? 1 : 0;
     return {
       period: { days, since: since.toISOString() },
       sales: {
         orders: sales.orders,
         revenue: sales.revenue,
+        grossRevenue: sales.grossRevenue,
+        discounts: sales.discounts,
+        refunds: sales.refunds,
         cogs: sales.cogs,
         profit,
         margin: sales.revenue > 0 ? profit / sales.revenue : 0,
+        averageTicket: sales.orders > 0 ? Math.round(sales.revenue / sales.orders) : 0,
+        itemsPerOrder: sales.orders > 0 ? sales.units / sales.orders : 0,
+        previousRevenue: previous.revenue,
+        revenueChange,
       },
+      salesByOrigin: origins,
+      salesByPayment: payments,
+      topProducts,
       movements,
       inventory,
       expiring,
@@ -136,33 +165,41 @@ export class MetricsService {
     };
   }
 
-  private async salesAgg(since: Date) {
+  private async salesAgg(since: Date, before?: Date) {
     const [row] = await this.orders.aggregate<{
       orders: number;
       revenue: number;
       cogs: number;
+      grossRevenue: number;
+      discounts: number;
+      refunds: number;
+      units: number;
     }>([
-      { $match: { createdAt: { $gte: since }, status: { $ne: 'cancelado' } } },
+      { $match: {
+        createdAt: { $gte: since, ...(before ? { $lt: before } : {}) },
+        status: { $ne: 'cancelado' },
+        paymentStatus: 'approved',
+      } },
       {
         $facet: {
           totals: [
-            { $unwind: '$items' },
             {
               $group: {
                 _id: null,
-                revenue: {
-                  $sum: { $multiply: ['$items.unitPrice', '$items.quantity'] },
-                },
-                cogs: {
-                  $sum: {
-                    $multiply: [
-                      { $ifNull: ['$items.unitCost', 0] },
-                      '$items.quantity',
-                    ],
-                  },
-                },
+                grossRevenue: { $sum: '$subtotal' },
+                discounts: { $sum: { $ifNull: ['$discount', 0] } },
+                refunds: { $sum: { $ifNull: ['$refundedAmount', 0] } },
+                revenue: { $sum: { $subtract: ['$total', { $ifNull: ['$refundedAmount', 0] }] } },
               },
             },
+          ],
+          itemTotals: [
+            { $unwind: '$items' },
+            { $group: {
+              _id: null,
+              units: { $sum: '$items.quantity' },
+              cogs: { $sum: { $multiply: [{ $ifNull: ['$items.unitCost', 0] }, '$items.quantity'] } },
+            } },
           ],
           count: [{ $count: 'orders' }],
         },
@@ -171,11 +208,45 @@ export class MetricsService {
         $project: {
           orders: { $ifNull: [{ $arrayElemAt: ['$count.orders', 0] }, 0] },
           revenue: { $ifNull: [{ $arrayElemAt: ['$totals.revenue', 0] }, 0] },
-          cogs: { $ifNull: [{ $arrayElemAt: ['$totals.cogs', 0] }, 0] },
+          grossRevenue: { $ifNull: [{ $arrayElemAt: ['$totals.grossRevenue', 0] }, 0] },
+          discounts: { $ifNull: [{ $arrayElemAt: ['$totals.discounts', 0] }, 0] },
+          refunds: { $ifNull: [{ $arrayElemAt: ['$totals.refunds', 0] }, 0] },
+          cogs: { $ifNull: [{ $arrayElemAt: ['$itemTotals.cogs', 0] }, 0] },
+          units: { $ifNull: [{ $arrayElemAt: ['$itemTotals.units', 0] }, 0] },
         },
       },
     ]);
-    return row ?? { orders: 0, revenue: 0, cogs: 0 };
+    return row ?? { orders: 0, revenue: 0, grossRevenue: 0, discounts: 0, refunds: 0, cogs: 0, units: 0 };
+  }
+
+  private async breakdownAgg(since: Date, field: 'origin' | 'paymentMethod') {
+    const rows = await this.orders.aggregate<{ _id: string; orders: number; revenue: number }>([
+      { $match: { createdAt: { $gte: since }, status: { $ne: 'cancelado' }, paymentStatus: 'approved' } },
+      { $group: {
+        _id: `$${field}`,
+        orders: { $sum: 1 },
+        revenue: { $sum: { $subtract: ['$total', { $ifNull: ['$refundedAmount', 0] }] } },
+      } },
+      { $sort: { revenue: -1 } },
+    ]);
+    return Object.fromEntries(rows.map((row) => [row._id || 'não informado', { orders: row.orders, revenue: row.revenue }]));
+  }
+
+  private async topProductsAgg(since: Date) {
+    return this.orders.aggregate<{ productId: string; name: string; units: number; revenue: number; profit: number }>([
+      { $match: { createdAt: { $gte: since }, status: { $ne: 'cancelado' }, paymentStatus: 'approved' } },
+      { $unwind: '$items' },
+      { $group: {
+        _id: '$items.productId',
+        name: { $first: '$items.name' },
+        units: { $sum: '$items.quantity' },
+        revenue: { $sum: { $multiply: ['$items.unitPrice', '$items.quantity'] } },
+        cost: { $sum: { $multiply: [{ $ifNull: ['$items.unitCost', 0] }, '$items.quantity'] } },
+      } },
+      { $project: { _id: 0, productId: '$_id', name: 1, units: 1, revenue: 1, profit: { $subtract: ['$revenue', '$cost'] } } },
+      { $sort: { revenue: -1 } },
+      { $limit: 10 },
+    ]);
   }
 
   private async ordersByStatusAgg(): Promise<Record<string, number>> {
@@ -255,11 +326,11 @@ export class MetricsService {
     since.setHours(0, 0, 0, 0);
 
     const rows = await this.orders.aggregate<{ date: string; revenue: number; orders: number }>([
-      { $match: { createdAt: { $gte: since }, status: { $ne: 'cancelado' } } },
+      { $match: { createdAt: { $gte: since }, status: { $ne: 'cancelado' }, paymentStatus: 'approved' } },
       {
         $group: {
           _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'America/Sao_Paulo' } },
-          revenue: { $sum: '$total' },
+          revenue: { $sum: { $subtract: ['$total', { $ifNull: ['$refundedAmount', 0] }] } },
           orders: { $sum: 1 },
         },
       },

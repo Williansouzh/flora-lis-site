@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
+import { randomBytes } from 'node:crypto';
 import { CacheInvalidationBus } from 'src/common/redis/cache-invalidation.bus';
 import { ApiEntity, toApiEntity } from 'src/common/schema.helpers';
 import { Tenant, TenantDocument, type TenantPlan } from './schemas/tenant.schema';
@@ -173,13 +174,21 @@ export class TenantsService implements OnModuleInit {
     return this.model.find({ status: 'active' }).exec();
   }
 
-  async create(data: { name: string; slug: string }): Promise<TenantDocument> {
+  async create(data: { name: string; slug: string; referralCode?: string }): Promise<TenantDocument> {
     const slug = data.slug.toLowerCase().trim();
     this.assertSlugAllowed(slug);
     try {
       // O índice único é a verificação de disponibilidade: um findOne prévio
       // deixaria uma janela de corrida entre dois signups simultâneos.
-      const tenant = await this.model.create({ name: data.name.trim(), slug });
+      const referrer = data.referralCode
+        ? await this.model.findOne({ referralCode: data.referralCode.toUpperCase() }).select('_id').exec()
+        : null;
+      const tenant = await this.model.create({
+        name: data.name.trim(),
+        slug,
+        referralCode: `FLORA-${randomBytes(4).toString('hex').toUpperCase()}`,
+        referredByTenantId: referrer?._id ?? null,
+      });
       this.invalidateCache();
       return tenant;
     } catch (err) {
@@ -188,6 +197,23 @@ export class TenantsService implements OnModuleInit {
       }
       throw err;
     }
+  }
+
+  async referralInfo(tenantId: string) {
+    const tenant = await this.model.findById(tenantId).select('referralCode').lean().exec();
+    return {
+      code: tenant?.referralCode ?? '',
+      referrals: await this.model.countDocuments({ referredByTenantId: new Types.ObjectId(tenantId) }),
+    };
+  }
+
+  async publicStats(): Promise<{ liveStores: number }> {
+    return {
+      liveStores: await this.model.countDocuments({
+        status: 'active',
+        goLiveAt: { $ne: null, $lte: new Date() },
+      }),
+    };
   }
 
   async update(

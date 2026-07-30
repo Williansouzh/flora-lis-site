@@ -82,6 +82,7 @@ export class OrdersRepository {
           'customerEmail',
           'customerPhone',
           'deliveryMethod',
+          'paymentMethod',
           'status',
           'subtotal',
           'discount',

@@ -49,6 +49,8 @@ export interface AppConfig {
    * propagação de invalidação de cache entre elas via pub/sub.
    */
   redisUrl: string;
+  fiscalProviderUrl: string;
+  fiscalProviderToken: string | undefined;
 }
 
 export default (): AppConfig => ({
@@ -95,4 +97,6 @@ export default (): AppConfig => ({
   superadminPassword: process.env.SUPERADMIN_PASSWORD,
   // Redis (opcional)
   redisUrl: process.env.REDIS_URL ?? '',
+  fiscalProviderUrl: process.env.FISCAL_PROVIDER_URL ?? '',
+  fiscalProviderToken: process.env.FISCAL_PROVIDER_TOKEN,
 });

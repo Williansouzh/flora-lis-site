@@ -128,7 +128,7 @@ export class OrderQueryService {
         o.customerName,
         o.customerEmail ?? '',
         o.customerPhone,
-        o.deliveryMethod,
+        o.paymentMethod,
         ORDER_STATUS_LABELS[o.status] ?? o.status,
         fmt(o.subtotal),
         fmt(o.discount),

@@ -6,6 +6,8 @@ import type { StockService } from '../stock/stock.service';
 import type { TransactionRunner } from 'src/common/transaction.runner';
 import type { AuditService } from '../audit/audit.service';
 import type { CashSessionsService } from '../cash-sessions/cash-sessions.service';
+import type { FiscalService } from '../fiscal/fiscal.service';
+import type { FiscalProfileService } from '../fiscal/fiscal-profile.service';
 import type { CreatePosSaleDto } from './dto/create-pos-sale.dto';
 
 const OPERATOR = { sub: 'u1', email: 'op@loja.com', name: 'Op', role: 'gerente' as const };
@@ -43,8 +45,12 @@ function build(prod: Record<string, unknown> | null = product()) {
   const cashSessions = {
     currentSessionIdFor: jest.fn().mockResolvedValue(null),
   } as unknown as CashSessionsService;
-  const service = new PosSaleService(repo, products, stock, tx, audit, cashSessions);
-  return { service, repo, products, stock, audit, cashSessions, created };
+  const fiscal = { request: jest.fn().mockResolvedValue(false) } as unknown as FiscalService;
+  const fiscalProfiles = {
+    get: jest.fn().mockResolvedValue({ allowed: false, profile: null, readiness: [] }),
+  } as unknown as FiscalProfileService;
+  const service = new PosSaleService(repo, products, stock, tx, audit, cashSessions, fiscal, fiscalProfiles);
+  return { service, repo, products, stock, audit, cashSessions, fiscal, fiscalProfiles, created };
 }
 
 const dto = (over: Partial<CreatePosSaleDto> = {}): CreatePosSaleDto => ({
@@ -81,6 +87,8 @@ describe('PosSaleService', () => {
     );
     expect(created[0]).toMatchObject({
       origin: 'pdv',
+      customerName: 'Consumidor',
+      customerPhone: 'Não informado',
       paymentStatus: 'approved',
       status: 'entregue',
       paymentMethod: 'dinheiro',
@@ -88,6 +96,18 @@ describe('PosSaleService', () => {
       total: 10000,
     });
     expect(order.id).toBe('ord1');
+  });
+
+  it('preserva nome e telefone quando o operador identifica o cliente', async () => {
+    const { service, created } = build();
+    await service.create(
+      dto({ customerName: '  Maria  ', customerPhone: '  85999990000  ' }),
+      OPERATOR,
+    );
+    expect(created[0]).toMatchObject({
+      customerName: 'Maria',
+      customerPhone: '85999990000',
+    });
   });
 
   it('aplica desconto e valida o pagamento contra o total já com desconto', async () => {

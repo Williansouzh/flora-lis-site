@@ -127,6 +127,8 @@ export interface PosSaleBody {
   discount?: number
   customerName?: string
   customerPhone?: string
+  fiscal?: boolean
+  buyerCnpj?: string
 }
 
 export interface PartialRefundBody {

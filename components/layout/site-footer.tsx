@@ -12,6 +12,7 @@ interface SiteFooterProps {
   /** Horários (texto livre; quebras de linha preservadas). */
   hours?: string
   address?: string
+  verified?: boolean
 }
 
 /** Formata 5511999999999 → (11) 99999-9999 para exibição. */
@@ -60,6 +61,7 @@ export function SiteFooter({
   whatsappNumber,
   hours,
   address,
+  verified = false,
 }: SiteFooterProps) {
   const year = new Date().getFullYear()
   const phone = formatPhone(whatsappNumber)
@@ -74,6 +76,11 @@ export function SiteFooter({
           <p className="mt-1 text-[0.4375rem] font-medium uppercase tracking-[0.5em] text-dourado-claro">
             Floricultura artesanal
           </p>
+          {verified && (
+            <p className="mt-3 inline-flex rounded-full border border-musgo/50 px-3 py-1 text-[0.625rem] font-semibold uppercase tracking-wider text-creme">
+              Loja verificada
+            </p>
+          )}
           <p className="mt-6 max-w-xs text-xs leading-[1.8] text-creme/65">
             {tagline?.trim() ||
               'Flores que falam pelo coração. Buquês, arranjos e presentes feitos à mão, com carinho e dedicação.'}

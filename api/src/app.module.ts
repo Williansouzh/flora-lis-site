@@ -41,6 +41,10 @@ import { AuditModule } from './modules/audit/audit.module';
 import { PrivacyModule } from './modules/privacy/privacy.module';
 import { ObservabilityModule } from './modules/observability/observability.module';
 import { StorageModule } from './modules/storage/storage.module';
+import { FiscalModule } from './modules/fiscal/fiscal.module';
+import { IntegrationsModule } from './modules/integrations/integrations.module';
+import { CrmModule } from './modules/crm/crm.module';
+import { CommercialModule } from './modules/commercial/commercial.module';
 
 @Module({
   imports: [
@@ -87,6 +91,10 @@ import { StorageModule } from './modules/storage/storage.module';
     DeliveryZonesModule,
     AuditModule,
     PrivacyModule,
+    FiscalModule,
+    IntegrationsModule,
+    CrmModule,
+    CommercialModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

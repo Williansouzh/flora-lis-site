@@ -190,6 +190,21 @@ export interface Order {
   operatorId?: string | null
   /** Formas de pagamento do PDV (pagamento dividido). */
   payments?: OrderPayment[]
+  fiscal?: {
+    docType: 'nfce' | 'nfe'
+    buyerCnpj?: string
+    status: 'nao_fiscal' | 'pendente' | 'autorizada' | 'rejeitada' | 'cancelada'
+    chave?: string
+    numero?: string
+    serie?: string
+    protocolo?: string
+    danfeUrl?: string
+    xmlUrl?: string
+    providerId?: string
+    lastError?: string
+    requestedAt?: string | null
+    authorizedAt?: string | null
+  }
   status: OrderStatus
   accessToken?: string
   createdAt: string

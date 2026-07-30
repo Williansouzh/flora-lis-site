@@ -11,6 +11,12 @@ import {
 import { STORE_PERSONALITIES } from './update-tenant.dto';
 
 export class SignupTenantDto {
+  @ApiPropertyOptional({ example: 'FLORA-A1B2C3' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z0-9-]{4,24}$/)
+  referralCode?: string;
+
   @ApiProperty({ example: 'Floricultura Jardim Secreto' })
   @IsString()
   @MinLength(2)

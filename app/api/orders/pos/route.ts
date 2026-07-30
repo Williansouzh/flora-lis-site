@@ -27,6 +27,8 @@ const posSchema = z.object({
   discount: z.number().int().nonnegative().optional(),
   customerName: z.string().max(120).optional(),
   customerPhone: z.string().max(40).optional(),
+  fiscal: z.boolean().optional(),
+  buyerCnpj: z.string().regex(/^\d{14}$/).optional(),
 })
 
 export const POST = withPosSession(async ({ request }) => {

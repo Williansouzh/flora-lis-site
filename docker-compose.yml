@@ -48,6 +48,8 @@ services:
       AUTH_SECRET: *auth-secret
       SETTINGS_ENCRYPTION_KEY: *settings-encryption-key
       CORS_ORIGIN: http://localhost:3000
+      FISCAL_PROVIDER_URL: ${FISCAL_PROVIDER_URL:-}
+      FISCAL_PROVIDER_TOKEN: ${FISCAL_PROVIDER_TOKEN:-}
       # Superadmin da plataforma (gestão de TODAS as lojas). Os dois juntos
       # criam/atualizam o usuário no boot; vazios, o boot só ignora. Mesma
       # fiação do docker-compose.prod.yml — sem isto o .env da raiz não chega

@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
+import { HydratedDocument, Types } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
 
 export const TENANT_PLANS = ['free', 'pro'] as const;
@@ -59,6 +59,12 @@ const StoreProfileSchema = SchemaFactory.createForClass(StoreProfile);
  */
 @Schema({ collection: 'tenants', timestamps: true, toJSON: baseToJSON })
 export class Tenant {
+  @Prop({ default: '', uppercase: true, trim: true })
+  referralCode: string;
+
+  @Prop({ type: Types.ObjectId, default: null, index: true })
+  referredByTenantId: Types.ObjectId | null;
+
   @Prop({ required: true, trim: true })
   name: string;
 
@@ -208,4 +214,8 @@ TenantSchema.virtual('isLive').get(function (this: Tenant): boolean {
 TenantSchema.index(
   { customDomain: 1 },
   { unique: true, partialFilterExpression: { customDomain: { $type: 'string' } } },
+);
+TenantSchema.index(
+  { referralCode: 1 },
+  { unique: true, partialFilterExpression: { referralCode: { $gt: '' } } },
 );

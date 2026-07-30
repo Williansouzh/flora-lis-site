@@ -23,6 +23,8 @@ export interface PlanLimits {
   maxOrdersPerMonth: number | null;
   /** Pode receber via gateway (Mercado Pago) em vez de Pix manual. */
   allowPaymentGateway: boolean;
+  /** Pode configurar e emitir documentos fiscais. */
+  allowFiscal: boolean;
   /** Pode apontar domínio próprio para a loja. */
   allowCustomDomain: boolean;
   /** Teto de armazenamento de imagens, em bytes. */
@@ -35,6 +37,7 @@ export const PLAN_LIMITS: Record<TenantPlan, PlanLimits> = {
     maxImagesPerProduct: 3,
     maxOrdersPerMonth: 100,
     allowPaymentGateway: false,
+    allowFiscal: false,
     allowCustomDomain: false,
     maxStorageBytes: 250 * 1024 * 1024, // 250 MB
   },
@@ -46,6 +49,7 @@ export const PLAN_LIMITS: Record<TenantPlan, PlanLimits> = {
     maxImagesPerProduct: 8,
     maxOrdersPerMonth: 5000,
     allowPaymentGateway: true,
+    allowFiscal: true,
     allowCustomDomain: true,
     maxStorageBytes: 5 * 1024 * 1024 * 1024, // 5 GB
   },

@@ -37,4 +37,11 @@ export class OutboxRepository {
     );
     return event;
   }
+
+  async requeue(deduplicationKey: string): Promise<void> {
+    await this.model.updateOne(
+      { deduplicationKey },
+      { $set: { state: 'failed', nextAttemptAt: new Date(), leaseUntil: null, lastError: '' } },
+    ).exec();
+  }
 }

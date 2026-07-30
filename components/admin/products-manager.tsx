@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
 import { ProductForm } from '@/components/admin/product-form'
+import { ProductTransfer } from '@/components/admin/product-transfer'
 import { StockManager } from '@/components/admin/stock-manager'
 import { AdminPagination } from '@/components/admin/admin-pagination'
 import { adminFetch } from '@/lib/api/admin-fetch'
@@ -176,17 +177,17 @@ export function ProductsManager({
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center justify-between">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-heading text-3xl text-bordo">Produtos</h1>
           <p className="text-texto-suave">
             {plural(total, 'produto cadastrado', 'produtos cadastrados')}
           </p>
         </div>
-        <Button onClick={openCreate}>
-          <Plus className="size-4" />
-          Novo produto
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <ProductTransfer onImported={() => void Promise.all([mutate(), mutateLowStock()])} />
+          <Button onClick={openCreate}><Plus className="size-4" />Novo produto</Button>
+        </div>
       </header>
 
       <div className="relative max-w-sm">

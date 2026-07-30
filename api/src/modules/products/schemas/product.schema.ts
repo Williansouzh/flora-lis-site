@@ -35,6 +35,14 @@ const ProductVariantSchema = SchemaFactory.createForClass(ProductVariant);
  */
 @Schema({ timestamps: true, toJSON: baseToJSON })
 export class Product {
+  /** Código interno digitável/legível pelo scanner do PDV. */
+  @Prop({ default: '', trim: true, uppercase: true })
+  sku: string;
+
+  /** EAN/UPC/GTIN. Leitores USB atuam como teclado no campo de busca do PDV. */
+  @Prop({ default: '', trim: true })
+  barcode: string;
+
   @Prop({ required: true, trim: true })
   slug: string;
 
@@ -63,6 +71,15 @@ export class Product {
   @Prop({ type: [String], required: true })
   images: string[];
 
+  /** Classificação tributária conferida pelo contador da loja. */
+  @Prop({ default: '' }) ncm: string;
+  @Prop({ default: '' }) cest: string;
+  @Prop({ default: '' }) origem: string;
+  @Prop({ default: '' }) cfop: string;
+  @Prop({ default: '' }) csosn: string;
+  @Prop({ default: '' }) cst: string;
+  @Prop({ default: 'UN' }) unidade: string;
+
   @Prop({ required: true, min: 0, default: 0 })
   stock: number;
 
@@ -86,6 +103,14 @@ tenantScoped(ProductSchema);
 
 // Slug único POR LOJA (era global na era single-tenant).
 ProductSchema.index({ tenantId: 1, slug: 1 }, { unique: true });
+ProductSchema.index(
+  { tenantId: 1, sku: 1 },
+  { unique: true, partialFilterExpression: { sku: { $gt: '' } } },
+);
+ProductSchema.index(
+  { tenantId: 1, barcode: 1 },
+  { unique: true, partialFilterExpression: { barcode: { $gt: '' } } },
+);
 
 // Índice de texto para a busca por nome/descrição.
 ProductSchema.index({ name: 'text', description: 'text' });

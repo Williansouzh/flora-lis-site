@@ -67,7 +67,11 @@ export class TenantsController {
   @Throttle({ default: { ttl: 60_000, limit: 5 } })
   @ApiOperation({ summary: 'Cadastro de nova loja (tenant) na plataforma.' })
   async signup(@Body() dto: SignupTenantDto) {
-    const tenant = await this.tenants.create({ name: dto.storeName, slug: dto.slug });
+    const tenant = await this.tenants.create({
+      name: dto.storeName,
+      slug: dto.slug,
+      referralCode: dto.referralCode,
+    });
 
     // O AdminUser é tenant-escopado: cria dentro do contexto da nova loja.
     // Se a criação do admin falhar, remove o tenant — uma loja sem nenhum
@@ -133,7 +137,23 @@ export class TenantsController {
     if (!tenant) throw new NotFoundException('Loja não encontrada.');
     // `live` diz à vitrine se deve renderizar a loja ou a tela "em preparação":
     // uma loja em rascunho (ainda não publicada) não aparece ao cliente.
-    return { name: tenant.name, slug: tenant.slug, live: tenant.isLive };
+    const goLive = await this.goLive.status(tenant);
+    const paymentReady = goLive.items.find((item) => item.key === 'payment')?.done ?? false;
+    return {
+      name: tenant.name,
+      slug: tenant.slug,
+      live: tenant.isLive,
+      verified: tenant.isLive &&
+        tenant.customDomainStatus === 'verified' &&
+        paymentReady,
+    };
+  }
+
+  @Get('public-stats')
+  @Public()
+  @ApiOperation({ summary: 'Contadores públicos reais da plataforma.' })
+  publicStats() {
+    return this.tenants.publicStats();
   }
 
   /** Dados da loja atual (painel admin): plano, limites, onboarding. */
@@ -159,6 +179,7 @@ export class TenantsController {
       // O wizard só mostra o botão "gerar com IA" quando a plataforma tem a
       // credencial configurada.
       aiCopyEnabled: this.ai.enabled,
+      referral: await this.tenants.referralInfo(tenant.id as string),
     };
   }
 

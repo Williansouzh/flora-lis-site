@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, Gem, LoaderCircle, Sprout, Store } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/utils/format'
@@ -82,6 +82,11 @@ export function StoreSignupForm({
     return () => window.removeEventListener(PLAN_SELECT_EVENT, onSelect)
   }, [])
 
+  const referralCode = useRef('')
+  useEffect(() => {
+    referralCode.current = new URLSearchParams(window.location.search).get('ref') ?? ''
+  }, [])
+
   function patch(patchValues: Partial<FormState>) {
     setForm((f) => ({ ...f, ...patchValues }))
   }
@@ -101,6 +106,7 @@ export function StoreSignupForm({
           email: form.email.trim(),
           password: form.password,
           ...(form.personality ? { personality: form.personality } : {}),
+          ...(referralCode.current ? { referralCode: referralCode.current } : {}),
         }),
       })
       const data = await res.json()

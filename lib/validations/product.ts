@@ -6,6 +6,8 @@ import { PRODUCT_CATEGORIES } from '@/types/product'
  * Usado tanto no client (React Hook Form) quanto no servidor (Route Handlers).
  */
 export const productSchema = z.object({
+  sku: z.string().max(40).regex(/^[A-Za-z0-9._-]*$/, 'SKU inválido.').optional(),
+  barcode: z.string().regex(/^\d{8,14}$/, 'Use de 8 a 14 dígitos.').optional().or(z.literal('')),
   name: z.string().min(2, 'Informe o nome do produto.').max(120),
   slug: z
     .string()
@@ -57,6 +59,13 @@ export const productSchema = z.object({
     )
     .max(12, 'Máximo de 12 variações.')
     .optional(),
+  ncm: z.string().regex(/^\d{8}$/, 'NCM deve ter 8 dígitos.').optional().or(z.literal('')),
+  cest: z.string().regex(/^\d{7}$/, 'CEST deve ter 7 dígitos.').optional().or(z.literal('')),
+  origem: z.string().regex(/^[0-8]$/, 'Origem inválida.').optional().or(z.literal('')),
+  cfop: z.string().regex(/^\d{4}$/, 'CFOP deve ter 4 dígitos.').optional().or(z.literal('')),
+  csosn: z.string().regex(/^\d{3}$/, 'CSOSN deve ter 3 dígitos.').optional().or(z.literal('')),
+  cst: z.string().regex(/^\d{2,3}$/, 'CST inválido.').optional().or(z.literal('')),
+  unidade: z.string().max(6).optional().or(z.literal('')),
 }).refine(
   (data) => data.discountPrice == null || data.discountPrice < data.price,
   {

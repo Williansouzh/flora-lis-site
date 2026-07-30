@@ -21,9 +21,10 @@ export const dynamic = 'force-dynamic'
  */
 export default async function PlatformHomePage() {
   // Preço vem da API para não divergir do que o checkout de assinatura cobra.
-  const [plans, showcase] = await Promise.all([
+  const [plans, showcase, stats] = await Promise.all([
     tenantRepository.publicPlans().catch(() => null),
     showcaseRepository.listPublic().catch(() => []),
+    tenantRepository.publicStats().catch(() => ({ liveStores: 0 })),
   ])
   const proPlanPrice = plans?.proPlanPrice ?? 9900
   const freeMaxProducts = plans?.plans.free.maxProducts ?? 25
@@ -75,6 +76,11 @@ export default async function PlatformHomePage() {
               </li>
             ))}
           </ul>
+          {stats.liveStores > 0 && (
+            <p className="text-sm font-semibold text-musgo">
+              {stats.liveStores.toLocaleString('pt-BR')} {stats.liveStores === 1 ? 'loja está' : 'lojas estão'} no ar agora
+            </p>
+          )}
           </div>
 
           {/* O produto precisa ser VISTO. Desenhado em CSS a partir do painel

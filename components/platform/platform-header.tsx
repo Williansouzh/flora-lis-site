@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
  * raiz, e linkar o caminho interno vazaria o prefixo na barra do navegador.
  */
 const LINKS = [
+  { href: '/templates', label: 'Templates' },
   { href: '/precos', label: 'Preços' },
   { href: '/cadastro', label: 'Criar loja' },
 ]

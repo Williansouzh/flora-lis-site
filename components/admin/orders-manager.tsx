@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useSyncExternalStore } from 'react'
-import { SearchX, ShoppingBag } from 'lucide-react'
+import { Download, SearchX, ShoppingBag } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { AdminPagination } from '@/components/admin/admin-pagination'
 import { EmptyState } from '@/components/admin/empty-state'
@@ -32,6 +32,9 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
 
   return (
     <div className="space-y-6">
+      <div className="flex justify-end">
+        <a href="/api/admin/exports/orders" className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold hover:bg-creme"><Download className="size-4" /> Exportar pedidos CSV</a>
+      </div>
       <header>
         <h1 className="font-heading text-3xl text-bordo">Pedidos</h1>
         <p className="text-texto-suave">

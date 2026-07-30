@@ -176,7 +176,15 @@ export default async function OrderReceiptPage({
       )}
 
       <footer className="border-t border-dashed border-neutral-300 pt-4 text-center text-[0.65rem] leading-relaxed text-neutral-400">
-        <p>Recibo interno — não é documento fiscal.</p>
+        {order.fiscal?.status === 'autorizada' ? (
+          <p>
+            Documento fiscal autorizado
+            {order.fiscal.chave ? ` — chave ${order.fiscal.chave}` : ''}.
+            {order.fiscal.danfeUrl && <> <a href={order.fiscal.danfeUrl}>Abrir DANFE</a></>}
+          </p>
+        ) : (
+          <p>Recibo interno — não é documento fiscal.</p>
+        )}
         <p>Obrigado pela preferência 🌸</p>
       </footer>
     </div>

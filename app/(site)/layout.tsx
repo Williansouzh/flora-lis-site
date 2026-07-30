@@ -134,6 +134,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         whatsappNumber={settings?.whatsappNumber}
         hours={theme?.footerHours}
         address={theme?.footerAddress}
+        verified={store?.verified}
       />
       <CartDrawer />
       <WhatsAppButton number={settings?.whatsappNumber} />

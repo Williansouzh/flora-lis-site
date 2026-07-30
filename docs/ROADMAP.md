@@ -102,6 +102,12 @@ Quando o gateway está configurado:
   (abertura/sangria/fechamento) na fase 2. Plano completo em
   [`PDV_ROADMAP.md`](PDV_ROADMAP.md).
 
+### Estratégia competitiva & canais (planejado)
+- **Plano competitivo** (superar fraquezas vs iFlores/NeXT/eFlorista, ampliar
+  forças, sequenciado em ondas): [`COMPETITIVE_ROADMAP.md`](COMPETITIVE_ROADMAP.md).
+- **Venda por WhatsApp** como **microserviço** separado (conversa no serviço;
+  produto/pedido/pagamento/fiscal no core): [`WHATSAPP_SERVICE_ROADMAP.md`](WHATSAPP_SERVICE_ROADMAP.md).
+
 ---
 
 ## Guia de operação: como ativar o Mercado Pago

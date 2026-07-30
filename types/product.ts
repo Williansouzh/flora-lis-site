@@ -32,6 +32,8 @@ export interface ProductVariant {
  */
 export interface Product {
   id: string
+  sku?: string
+  barcode?: string
   slug: string
   name: string
   shortDescription: string
@@ -49,6 +51,13 @@ export interface Product {
   isFeatured: boolean
   /** Variações (tamanho/cor). Vazio ou ausente = produto sem variação. */
   variants?: ProductVariant[]
+  ncm?: string
+  cest?: string
+  origem?: string
+  cfop?: string
+  csosn?: string
+  cst?: string
+  unidade?: string
   createdAt: string
   updatedAt: string
 }
