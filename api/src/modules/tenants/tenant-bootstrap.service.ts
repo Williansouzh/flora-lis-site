@@ -61,7 +61,19 @@ export class TenantBootstrapService implements OnApplicationBootstrap {
     const name = this.config.get<string>('defaultTenantName') ?? 'Flora & Lis';
     const tenant = await this.tenantModel.findOneAndUpdate(
       { slug },
-      { $setOnInsert: { name, slug, plan: 'pro', onboardingCompleted: true } },
+      {
+        // A loja PADRÃO da plataforma nasce publicada: é a Flora & Lis original,
+        // não um cadastro em rascunho. Sem `goLiveAt` aqui o gate de go-live
+        // esconderia a vitrine (este bootstrap roda ANTES do seed, então o
+        // `$setOnInsert` do seed não a alcançaria).
+        $setOnInsert: {
+          name,
+          slug,
+          plan: 'pro',
+          onboardingCompleted: true,
+          goLiveAt: new Date(),
+        },
+      },
       { upsert: true, new: true, setDefaultsOnInsert: true },
     );
     return tenant;

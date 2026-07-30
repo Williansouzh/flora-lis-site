@@ -48,10 +48,11 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   const storeName = store?.name ?? STORE_NAME
 
   // Gate de go-live: loja em RASCUNHO (resolvida, mas não publicada) mostra
-  // "em preparação" no lugar da vitrine. Fail-open: se o tenant não resolveu
-  // (store null — host desconhecido ou API fora), NÃO bloqueia — tirar uma
-  // loja no ar do ar por um erro transitório seria pior que o problema.
-  if (store && !store.live) {
+  // "em preparação" no lugar da vitrine. Fail-open de propósito: só esconde
+  // quando `live` é EXPLICITAMENTE false. Se o tenant não resolveu (store null)
+  // ou o payload veio sem `live` (API antiga/erro transitório), NÃO bloqueia —
+  // tirar uma loja no ar do ar por um erro seria pior que o problema.
+  if (store && store.live === false) {
     return <StoreComingSoon storeName={storeName} />
   }
 
