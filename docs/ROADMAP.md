@@ -88,6 +88,13 @@ Quando o gateway está configurado:
 - Seletor na página do produto
 - Pedido registra qual variação foi escolhida
 
+### Recibo do pedido ✅ / Nota fiscal (planejado)
+- **Feito:** recibo interno **não fiscal** — `/admin/pedidos/[id]/recibo`
+  (itens, valores, entrega, mensagem do cartão), com botão "Imprimir recibo" no
+  detalhe do pedido.
+- **Planejado:** emissão fiscal (NFC-e/NF-e) via provedor, com perfil fiscal por
+  loja. Plano detalhado em [`FISCAL_ROADMAP.md`](FISCAL_ROADMAP.md).
+
 ---
 
 ## Guia de operação: como ativar o Mercado Pago

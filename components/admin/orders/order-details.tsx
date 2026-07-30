@@ -1,3 +1,4 @@
+import { Printer } from 'lucide-react'
 import { NativeSelect } from '@/components/ui/select'
 import { formatCurrency } from '@/lib/utils/format'
 import { ORDER_STATUS_LABELS, type Order, type OrderStatus } from '@/types/order'
@@ -110,6 +111,14 @@ export function OrderDetails({
             </option>
           ))}
         </NativeSelect>
+        <a
+          href={`/admin/pedidos/${order.id}/recibo`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 inline-flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs text-texto-suave transition-colors hover:border-vinho hover:text-vinho"
+        >
+          <Printer className="size-3.5" /> Imprimir recibo
+        </a>
       </div>
 
       <OrderResolutions order={order} onChanged={onChanged} />
