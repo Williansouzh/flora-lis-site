@@ -37,6 +37,8 @@ const THEME_KEYS: (keyof StoreTheme)[] = [
   'headerStyle',
   'productCardStyle',
   'contentDensity',
+  'productImageRatio',
+  'stickyHeader',
 ]
 
 /** Mantém apenas campos string conhecidos — a validação profunda (incluindo

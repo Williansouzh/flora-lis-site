@@ -18,6 +18,13 @@ import {
   PRODUCT_GRID_COLUMNS,
   PRODUCT_GRID_COLUMN_HINTS,
   PRODUCT_GRID_COLUMN_LABELS,
+  PRODUCT_IMAGE_RATIOS,
+  PRODUCT_IMAGE_RATIO_CSS,
+  PRODUCT_IMAGE_RATIO_HINTS,
+  PRODUCT_IMAGE_RATIO_LABELS,
+  STICKY_HEADER_HINTS,
+  STICKY_HEADER_LABELS,
+  STICKY_HEADER_MODES,
   type StoreTheme,
 } from '@/types/settings'
 
@@ -501,6 +508,137 @@ function DensityPreview({
         />
       ))}
     </span>
+  )
+}
+
+// ─────────────────── Proporção das imagens de produto ───────────────────
+
+function ImageRatioPreview({
+  ratio,
+  palette,
+}: {
+  ratio: StoreTheme['productImageRatio']
+  palette: PickerPalette
+}) {
+  return (
+    <span
+      className="flex aspect-[16/10] items-center justify-center p-2.5"
+      style={{ background: palette.background }}
+    >
+      <span className="flex h-full w-[58%] flex-col gap-1">
+        <span
+          className="w-full rounded-[2px]"
+          style={{
+            aspectRatio: PRODUCT_IMAGE_RATIO_CSS[ratio],
+            background: palette.primary,
+            opacity: 0.32,
+            // A foto manda no card; se for muito alta, respeita a altura do box.
+            maxHeight: '78%',
+          }}
+        />
+        <Bar w="75%" color={palette.primary} h={2} />
+        <Bar w="40%" color={palette.accent} h={2} />
+      </span>
+    </span>
+  )
+}
+
+export function ProductImageRatioPicker({
+  value,
+  palette,
+  onChange,
+}: {
+  value: StoreTheme['productImageRatio']
+  palette: PickerPalette
+  onChange: (ratio: StoreTheme['productImageRatio']) => void
+}) {
+  return (
+    <PickerGroup
+      label="Proporção das fotos de produto"
+      hint="Vale para todos os cards da vitrine (destaques, coleções, busca)."
+      className="grid-cols-2 lg:grid-cols-4"
+    >
+      {PRODUCT_IMAGE_RATIOS.map((ratio) => (
+        <PickerOption
+          key={ratio}
+          selected={value === ratio}
+          onSelect={() => onChange(ratio)}
+          label={PRODUCT_IMAGE_RATIO_LABELS[ratio]}
+          hint={PRODUCT_IMAGE_RATIO_HINTS[ratio]}
+          preview={<ImageRatioPreview ratio={ratio} palette={palette} />}
+        />
+      ))}
+    </PickerGroup>
+  )
+}
+
+// ─────────────────────── Cabeçalho fixo (sticky) ───────────────────────
+
+function StickyHeaderPreview({
+  mode,
+  palette,
+}: {
+  mode: StoreTheme['stickyHeader']
+  palette: PickerPalette
+}) {
+  const sticky = mode === 'on'
+  return (
+    <span
+      className="relative flex aspect-[16/10] flex-col overflow-hidden"
+      style={{ background: palette.background }}
+    >
+      {/* Conteúdo "rolado": duas seções que sobem. */}
+      <span className="mt-5 flex flex-1 flex-col gap-1 px-2">
+        <Bar w="70%" color={palette.primary} h={2} />
+        <Bar w="50%" color={palette.accent} h={2} />
+        <Bar w="60%" color={palette.primary} h={2} />
+      </span>
+      {/* A barra: `on` fica colada no topo (com sombra); `off` rolou para cima. */}
+      <span
+        className="absolute inset-x-0 flex items-center gap-1 px-2 py-1"
+        style={{
+          top: sticky ? 0 : -14,
+          background: palette.primary,
+          opacity: 0.95,
+          boxShadow: sticky ? `0 3px 6px -3px ${palette.primary}` : 'none',
+        }}
+      >
+        <Bar w="26%" color={palette.background} h={3} />
+        <span className="ml-auto flex gap-1">
+          <Bar w="8px" color={palette.background} h={2} />
+          <Bar w="8px" color={palette.background} h={2} />
+        </span>
+      </span>
+    </span>
+  )
+}
+
+export function StickyHeaderPicker({
+  value,
+  palette,
+  onChange,
+}: {
+  value: StoreTheme['stickyHeader']
+  palette: PickerPalette
+  onChange: (mode: StoreTheme['stickyHeader']) => void
+}) {
+  return (
+    <PickerGroup
+      label="Cabeçalho ao rolar"
+      hint="Fixo mantém a navegação sempre à mão; rolar libera a tela no celular."
+      className="grid-cols-2 sm:max-w-md"
+    >
+      {STICKY_HEADER_MODES.map((mode) => (
+        <PickerOption
+          key={mode}
+          selected={value === mode}
+          onSelect={() => onChange(mode)}
+          label={STICKY_HEADER_LABELS[mode]}
+          hint={STICKY_HEADER_HINTS[mode]}
+          preview={<StickyHeaderPreview mode={mode} palette={palette} />}
+        />
+      ))}
+    </PickerGroup>
   )
 }
 

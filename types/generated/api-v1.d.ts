@@ -449,6 +449,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/commercial/admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Commercial_all"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commercial/admin/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Commercial_createPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commercial/admin/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Commercial_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commercial/admin/proposals/{id}/{status}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["Commercial_proposalStatus"];
+        trace?: never;
+    };
+    "/api/v1/commercial/admin/subscriptions/{id}/{status}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["Commercial_subscriptionStatus"];
+        trace?: never;
+    };
+    "/api/v1/commercial/subscription-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Commercial_publicPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commercial/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Commercial_subscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coupons": {
         parameters: {
             query?: never;
@@ -496,6 +608,54 @@ export interface paths {
         get: operations["Coupons_validate"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Crm_dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Crm_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/reminders/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Crm_complete"];
         delete?: never;
         options?: never;
         head?: never;
@@ -660,6 +820,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fiscal/orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Fiscal_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fiscal/orders/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Fiscal_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fiscal/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Fiscal_getProfile"];
+        put: operations["Fiscal_updateProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -704,6 +912,24 @@ export interface paths {
         /** Readiness: confirma que a API consegue consultar o MongoDB. */
         get: operations["Health_ready"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Configuração de webhooks da loja. */
+        get: operations["Integrations_get"];
+        /** Atualiza endpoint, eventos ou gira o segredo. */
+        put: operations["Integrations_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1728,6 +1954,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenants/public-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contadores públicos reais da plataforma. */
+        get: operations["Tenants_publicStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenants/signup": {
         parameters: {
             query?: never;
@@ -1976,22 +2219,32 @@ export interface components {
             zipCode: string;
         };
         CreatePosSaleDto: {
+            /** @description CNPJ do comprador; quando informado, emite NF-e. */
+            buyerCnpj?: string;
             /** @description Nome do cliente (avulso por padrão). */
             customerName?: string;
             customerPhone?: string;
             /** @description Desconto no total, em centavos. */
             discount?: number;
+            /** @description Solicita emissão fiscal para esta venda. */
+            fiscal?: boolean;
             items: components["schemas"]["PosItemDto"][];
             payments: components["schemas"]["PosPaymentDto"][];
         };
         CreateProductDto: {
+            /** @example 7891234567895 */
+            barcode?: string;
             /** @enum {string} */
             category: "romance" | "buques" | "eventos" | "presentes" | "cartoes";
+            cest?: string;
+            cfop?: string;
             /**
              * @description Custo unitário em centavos
              * @example 9000
              */
             cost?: Record<string, unknown>;
+            csosn?: string;
+            cst?: string;
             description: string;
             /**
              * @description Preço promocional em centavos
@@ -2015,19 +2268,26 @@ export interface components {
             lowStockThreshold: number;
             /** @example Buquê Romance Eterno */
             name: string;
+            ncm?: string;
+            origem?: string;
             /**
              * @description Preço em centavos
              * @example 18900
              */
             price: number;
             shortDescription: string;
+            /** @example BUQ-001 */
+            sku?: string;
             /** @example buque-romance-eterno */
             slug?: string;
             /** @example 12 */
             stock: number;
+            unidade?: string;
             /** @description Variações (tamanho/cor). Vazio = sem variação. */
             variants?: components["schemas"]["ProductVariantDto"][];
         };
+        CreateProposalDto: Record<string, unknown>;
+        CreateReminderDto: Record<string, unknown>;
         CreateReviewDto: {
             customerName: string;
             photoUrl?: string;
@@ -2046,6 +2306,7 @@ export interface components {
             /** @description Link para a loja. */
             url?: string;
         };
+        CreateSubscriptionPlanDto: Record<string, unknown>;
         CreateTeamUserDto: {
             /** @example joao@floricultura.com.br */
             email: string;
@@ -2206,6 +2467,8 @@ export interface components {
             password: string;
             /** @enum {string} */
             personality?: "romantica" | "sofisticada" | "natural" | "moderna" | "vibrante";
+            /** @example FLORA-A1B2C3 */
+            referralCode?: string;
             /**
              * @description Endereço da loja: {slug}.plataforma — minúsculas, números e hífens.
              * @example jardim-secreto
@@ -2262,6 +2525,7 @@ export interface components {
             tagline?: string;
         };
         SubjectContactDto: Record<string, unknown>;
+        SubscribeDto: Record<string, unknown>;
         SubstitutionDto: {
             originalProductId: string;
             quantity: number;
@@ -2343,6 +2607,8 @@ export interface components {
             slug?: string;
             title?: string;
         };
+        UpdateFiscalProfileDto: Record<string, unknown>;
+        UpdateIntegrationDto: Record<string, unknown>;
         UpdateMyTenantDto: {
             name?: string;
             /** @description Concluir o wizard de onboarding. */
@@ -2371,13 +2637,19 @@ export interface components {
             zipCode?: string;
         };
         UpdateProductDto: {
+            /** @example 7891234567895 */
+            barcode?: string;
             /** @enum {string} */
             category?: "romance" | "buques" | "eventos" | "presentes" | "cartoes";
+            cest?: string;
+            cfop?: string;
             /**
              * @description Custo unitário em centavos
              * @example 9000
              */
             cost?: Record<string, unknown>;
+            csosn?: string;
+            cst?: string;
             description?: string;
             /**
              * @description Preço promocional em centavos
@@ -2401,16 +2673,21 @@ export interface components {
             lowStockThreshold: number;
             /** @example Buquê Romance Eterno */
             name?: string;
+            ncm?: string;
+            origem?: string;
             /**
              * @description Preço em centavos
              * @example 18900
              */
             price?: number;
             shortDescription?: string;
+            /** @example BUQ-001 */
+            sku?: string;
             /** @example buque-romance-eterno */
             slug?: string;
             /** @example 12 */
             stock?: number;
+            unidade?: string;
             /** @description Variações (tamanho/cor). Vazio = sem variação. */
             variants?: components["schemas"]["ProductVariantDto"][];
         };
@@ -3241,6 +3518,185 @@ export interface operations {
             default: components["responses"]["ApiErrorResponse"];
         };
     };
+    Commercial_all: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Commercial_createPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSubscriptionPlanDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Commercial_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProposalDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Commercial_proposalStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                status: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Commercial_subscriptionStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                status: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Commercial_publicPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Commercial_subscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscribeDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
     Coupons_findAll: {
         parameters: {
             query?: {
@@ -3363,6 +3819,81 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Crm_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Crm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReminderDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Crm_complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3741,6 +4272,106 @@ export interface operations {
             default: components["responses"]["ApiErrorResponse"];
         };
     };
+    Fiscal_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Fiscal_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Fiscal_getProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Fiscal_updateProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFiscalProfileDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
     Health_check: {
         parameters: {
             query?: never;
@@ -3795,6 +4426,56 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Integrations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Integrations_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateIntegrationDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -5697,6 +6378,29 @@ export interface operations {
                 "application/json": components["schemas"]["StoreProfileDto"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Tenants_publicStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

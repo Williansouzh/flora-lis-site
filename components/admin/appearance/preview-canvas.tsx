@@ -184,6 +184,8 @@ function PreviewHome({
       data-grid-cols={gridColumns}
       data-card-style={layoutValue(theme, 'productCardStyle')}
       data-density={layoutValue(theme, 'contentDensity')}
+      data-img-ratio={layoutValue(theme, 'productImageRatio')}
+      data-sticky-header={layoutValue(theme, 'stickyHeader')}
     >
       <StoreThemeStyle theme={theme} />
       <SiteHeader
@@ -193,6 +195,7 @@ function PreviewHome({
         overDarkHero={isDarkHero}
         logoPosition={layoutValue(theme, 'headerLogoPosition')}
         headerStyle={layoutValue(theme, 'headerStyle')}
+        sticky={layoutValue(theme, 'stickyHeader')}
       />
       <main className="flex-1 pt-24">
         {sections

@@ -349,6 +349,38 @@
   }
 
   /*
+    Proporção das fotos de produto (painel Aparência). O padrão é 4:5 — o valor
+    histórico dos cards. As demais proporções sobrescrevem via data-attribute no
+    contêiner da vitrine. Vale em toda a vitrine (destaques, coleções, busca).
+  */
+  .product-card__media {
+    aspect-ratio: 4 / 5;
+  }
+  [data-img-ratio='square'] .product-card__media {
+    aspect-ratio: 1 / 1;
+  }
+  [data-img-ratio='portrait34'] .product-card__media {
+    aspect-ratio: 3 / 4;
+  }
+  [data-img-ratio='landscape'] .product-card__media {
+    aspect-ratio: 16 / 9;
+  }
+
+  /*
+    Cabeçalho fixo (painel Aparência). No modo `off` a barra vive no fluxo
+    normal (o próprio SiteHeader vira `relative`): então o respiro superior do
+    conteúdo e o avanço `-mt-24` do hero imersivo — que existem só por causa da
+    barra fixa sobreposta — precisam ser zerados, senão sobraria um vão no topo
+    e o hero passaria por baixo de uma barra que agora é opaca e em fluxo.
+  */
+  [data-sticky-header='off'] main {
+    padding-top: 0;
+  }
+  [data-sticky-header='off'] .hero-overlap {
+    margin-top: 0;
+  }
+
+  /*
     Densidade de conteúdo (painel Aparência): respiro vertical das seções de
     CONTEÚDO da home — manifesto, coleções em destaque, processo, depoimentos,
     CTA final, números da loja. Teasers mais leves (stories, eventos, arranjo

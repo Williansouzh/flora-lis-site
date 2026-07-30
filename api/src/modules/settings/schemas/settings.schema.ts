@@ -51,6 +51,19 @@ export type ProductCardStyle = (typeof PRODUCT_CARD_STYLES)[number];
 export const CONTENT_DENSITIES = ['airy', 'balanced', 'compact'] as const;
 export type ContentDensity = (typeof CONTENT_DENSITIES)[number];
 
+/** Proporção (aspect-ratio) das fotos de produto na vitrine. */
+export const PRODUCT_IMAGE_RATIOS = [
+  'square',
+  'portrait45',
+  'portrait34',
+  'landscape',
+] as const;
+export type ProductImageRatio = (typeof PRODUCT_IMAGE_RATIOS)[number];
+
+/** Comportamento do cabeçalho ao rolar: fixo no topo ou rola com a página. */
+export const STICKY_HEADER_MODES = ['on', 'off'] as const;
+export type StickyHeaderMode = (typeof STICKY_HEADER_MODES)[number];
+
 /**
  * Identidade visual da loja. Cores em hex — o storefront as injeta como CSS
  * variables sobre o design system. Defaults = paleta editorial da plataforma.
@@ -158,6 +171,14 @@ export class StoreTheme {
   /** Respiro vertical das seções de conteúdo da home. */
   @Prop({ enum: CONTENT_DENSITIES, default: 'balanced' })
   contentDensity: ContentDensity;
+
+  /** Proporção das fotos de produto. Default = 4:5 (comportamento histórico). */
+  @Prop({ enum: PRODUCT_IMAGE_RATIOS, default: 'portrait45' })
+  productImageRatio: ProductImageRatio;
+
+  /** Cabeçalho fixo ao rolar. Default = 'on' (comportamento histórico). */
+  @Prop({ enum: STICKY_HEADER_MODES, default: 'on' })
+  stickyHeader: StickyHeaderMode;
 }
 const StoreThemeSchema = SchemaFactory.createForClass(StoreTheme);
 
@@ -214,6 +235,10 @@ export class SavedThemeStyle {
   productCardStyle: string;
   @Prop({ default: '' })
   contentDensity: string;
+  @Prop({ default: '' })
+  productImageRatio: string;
+  @Prop({ default: '' })
+  stickyHeader: string;
 }
 const SavedThemeStyleSchema = SchemaFactory.createForClass(SavedThemeStyle);
 

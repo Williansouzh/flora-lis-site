@@ -30,7 +30,7 @@ export function ProductCard({
         O gatilho da visualização rápida é irmão do <Link>, não filho: <button>
         dentro de <a> é HTML inválido e quebra a navegação por teclado.
       */}
-      <div className="relative aspect-[4/5] overflow-hidden bg-secondary">
+      <div className="product-card__media relative overflow-hidden bg-secondary">
         <Link
           href={`/produtos/${product.slug}`}
           className="absolute inset-0 block"

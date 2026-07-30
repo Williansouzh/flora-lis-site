@@ -105,7 +105,7 @@ export function Hero({
    */
   if (style === 'minimal') {
     return (
-      <section className="-mt-24 border-b border-vinho-escuro bg-vinho">
+      <section className="hero-overlap -mt-24 border-b border-vinho-escuro bg-vinho">
         <div className="mx-auto flex max-w-4xl flex-col items-center gap-8 px-6 pb-28 pt-52 text-center md:px-12 md:pb-40 md:pt-64">
           <span className="hero-in eyebrow text-dourado-claro">{label}</span>
           <h1
@@ -201,7 +201,7 @@ export function Hero({
   // Variante "imersivo" (default deste ponto em diante): foto em tela cheia
   // sob a barra transparente.
   return (
-    <section className="vignette relative -mt-24 flex min-h-dvh items-center overflow-hidden bg-tinta">
+    <section className="vignette hero-overlap relative -mt-24 flex min-h-dvh items-center overflow-hidden bg-tinta">
       <div className="grain absolute inset-0">
         <SmartImage
           src={heroImage}

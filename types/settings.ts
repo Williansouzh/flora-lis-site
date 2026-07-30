@@ -188,6 +188,51 @@ export const CONTENT_DENSITY_HINTS: Record<ContentDensity, string> = {
   compact: 'Seções mais próximas, catálogo denso.',
 }
 
+/** Proporção (aspect-ratio) das fotos de produto na vitrine. */
+export const PRODUCT_IMAGE_RATIOS = [
+  'square',
+  'portrait45',
+  'portrait34',
+  'landscape',
+] as const
+export type ProductImageRatio = (typeof PRODUCT_IMAGE_RATIOS)[number]
+
+export const PRODUCT_IMAGE_RATIO_LABELS: Record<ProductImageRatio, string> = {
+  square: '1:1 quadrada',
+  portrait45: '4:5 vertical',
+  portrait34: '3:4 retrato',
+  landscape: '16:9 paisagem',
+}
+
+export const PRODUCT_IMAGE_RATIO_HINTS: Record<ProductImageRatio, string> = {
+  square: 'Equilibrada, boa para composições variadas.',
+  portrait45: 'Vertical editorial — ideal para buquês.',
+  portrait34: 'Retrato clássico, um pouco mais alto.',
+  landscape: 'Paisagem, destaca arranjos largos.',
+}
+
+/** `aspect-ratio` CSS de cada opção — usado no wireframe do painel. */
+export const PRODUCT_IMAGE_RATIO_CSS: Record<ProductImageRatio, string> = {
+  square: '1 / 1',
+  portrait45: '4 / 5',
+  portrait34: '3 / 4',
+  landscape: '16 / 9',
+}
+
+/** Comportamento do cabeçalho ao rolar. */
+export const STICKY_HEADER_MODES = ['on', 'off'] as const
+export type StickyHeaderMode = (typeof STICKY_HEADER_MODES)[number]
+
+export const STICKY_HEADER_LABELS: Record<StickyHeaderMode, string> = {
+  on: 'Fixo no topo',
+  off: 'Rola com a página',
+}
+
+export const STICKY_HEADER_HINTS: Record<StickyHeaderMode, string> = {
+  on: 'A barra acompanha a rolagem e ganha fundo com desfoque.',
+  off: 'A barra fica no topo e some conforme a página desce.',
+}
+
 /** Identidade visual da loja (SaaS multi-tenant). */
 export interface StoreTheme {
   primaryColor: string
@@ -226,6 +271,10 @@ export interface StoreTheme {
   productCardStyle: ProductCardStyle
   /** Respiro vertical das seções de conteúdo da home. */
   contentDensity: ContentDensity
+  /** Proporção das fotos de produto na vitrine. */
+  productImageRatio: ProductImageRatio
+  /** Cabeçalho fixo ao rolar (`on`) ou em fluxo normal (`off`). */
+  stickyHeader: StickyHeaderMode
 }
 
 /**
@@ -240,6 +289,8 @@ export const LAYOUT_DEFAULTS = {
   headerStyle: 'transparent',
   productCardStyle: 'clean',
   contentDensity: 'balanced',
+  productImageRatio: 'portrait45',
+  stickyHeader: 'on',
 } as const satisfies Pick<
   StoreTheme,
   | 'productGridColumns'
@@ -247,6 +298,8 @@ export const LAYOUT_DEFAULTS = {
   | 'headerStyle'
   | 'productCardStyle'
   | 'contentDensity'
+  | 'productImageRatio'
+  | 'stickyHeader'
 >
 
 /** Lê uma alavanca de layout do tema salvo, caindo no default histórico. */
@@ -273,6 +326,8 @@ export function withLayoutDefaults<T extends Partial<StoreTheme>>(
     headerStyle: layoutValue(theme, 'headerStyle'),
     productCardStyle: layoutValue(theme, 'productCardStyle'),
     contentDensity: layoutValue(theme, 'contentDensity'),
+    productImageRatio: layoutValue(theme, 'productImageRatio'),
+    stickyHeader: layoutValue(theme, 'stickyHeader'),
   }
 }
 
@@ -552,6 +607,8 @@ export const THEME_STYLE_KEYS = [
   'headerStyle',
   'productCardStyle',
   'contentDensity',
+  'productImageRatio',
+  'stickyHeader',
 ] as const
 export type ThemeStyleKey = (typeof THEME_STYLE_KEYS)[number]
 export type ThemeStyle = Pick<StoreTheme, ThemeStyleKey>
@@ -571,6 +628,8 @@ export function themeStyleOf(theme: Partial<StoreTheme>): ThemeStyle {
     headerStyle: layoutValue(theme, 'headerStyle'),
     productCardStyle: layoutValue(theme, 'productCardStyle'),
     contentDensity: layoutValue(theme, 'contentDensity'),
+    productImageRatio: layoutValue(theme, 'productImageRatio'),
+    stickyHeader: layoutValue(theme, 'stickyHeader'),
   }
 }
 

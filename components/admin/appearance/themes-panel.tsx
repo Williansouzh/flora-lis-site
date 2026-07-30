@@ -38,7 +38,9 @@ function presetStyle(
   bundle: (typeof THEME_PRESET_DEFINITIONS)[keyof typeof THEME_PRESET_DEFINITIONS]['bundle'],
   announcementBg: string,
 ): ThemeStyle {
-  return { ...bundle, announcementBg }
+  // `themeStyleOf` completa as alavancas de layout ausentes no bundle do preset
+  // (ex.: proporção de imagem, cabeçalho fixo) com o default histórico.
+  return themeStyleOf({ ...bundle, announcementBg })
 }
 
 export function ThemesPanel({

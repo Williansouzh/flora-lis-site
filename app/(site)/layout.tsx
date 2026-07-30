@@ -84,6 +84,8 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       data-grid-cols={gridColumns}
       data-card-style={cardStyle}
       data-density={density}
+      data-img-ratio={layoutValue(theme, 'productImageRatio')}
+      data-sticky-header={layoutValue(theme, 'stickyHeader')}
     >
       <StoreThemeStyle theme={theme} accentOverride={accentOverride} />
       {/* Salta a navegação: primeiro alvo do Tab, visível só quando focado. */}
@@ -105,6 +107,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         overDarkHero={isDarkHero}
         logoPosition={layoutValue(theme, 'headerLogoPosition')}
         headerStyle={layoutValue(theme, 'headerStyle')}
+        sticky={layoutValue(theme, 'stickyHeader')}
       />
       {/*
         O cabeçalho é fixo, então o conteúdo precisa começar abaixo dele. O hero

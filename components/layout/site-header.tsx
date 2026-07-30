@@ -8,7 +8,11 @@ import { cn } from '@/lib/utils'
 import { STORE_NAME } from '@/lib/constants'
 import { SmartImage } from '@/components/ui/smart-image'
 import { selectTotalItems, useCartStore } from '@/store/cart-store'
-import type { HeaderLogoPosition, HeaderStyle } from '@/types/settings'
+import type {
+  HeaderLogoPosition,
+  HeaderStyle,
+  StickyHeaderMode,
+} from '@/types/settings'
 
 const NAV_LINKS = [
   { href: '/', label: 'Início' },
@@ -51,6 +55,12 @@ interface SiteHeaderProps {
    * navegação sempre legível em vez do efeito de imersão.
    */
   headerStyle?: HeaderStyle
+  /**
+   * `on` (padrão): a barra fica FIXA no topo e acompanha a rolagem. `off`: a
+   * barra vive no fluxo normal e some conforme a página desce — nesse caso ela
+   * é sempre sólida (não há foto atrás para justificar a transparência).
+   */
+  sticky?: StickyHeaderMode
 }
 
 export function SiteHeader({
@@ -60,6 +70,7 @@ export function SiteHeader({
   overDarkHero = false,
   logoPosition = 'left',
   headerStyle = 'transparent',
+  sticky = 'on',
 }: SiteHeaderProps) {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -89,7 +100,11 @@ export function SiteHeader({
    * banner escuro, antes de rolar — e apenas se a loja não pediu barra sólida.
    * Em qualquer outro caso ela é sólida.
    */
+  const isSticky = sticky !== 'off'
+  // Sem barra fixa não há foto passando por trás dela, então a transparência
+  // sobre o hero não se aplica — a barra é sempre sólida no modo `off`.
   const overHero =
+    isSticky &&
     headerStyle === 'transparent' &&
     overDarkHero &&
     pathname === '/' &&
@@ -101,7 +116,8 @@ export function SiteHeader({
   return (
     <header
       className={cn(
-        'fixed inset-x-0 top-0 z-50 transition-all duration-[600ms] ease-editorial',
+        'z-50 transition-all duration-[600ms] ease-editorial',
+        isSticky ? 'fixed inset-x-0 top-0' : 'relative',
         solid
           ? 'border-b border-border/60 bg-creme/92 py-4 backdrop-blur-[20px]'
           : 'border-b border-transparent py-6',

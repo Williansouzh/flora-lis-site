@@ -22,6 +22,8 @@ import {
   CardStylePicker,
   ContentDensityPicker,
   HeaderStylePicker,
+  ProductImageRatioPicker,
+  StickyHeaderPicker,
   HeroStylePicker,
   ProductGridDensityPicker,
   paletteOf,
@@ -312,6 +314,11 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
             }
             onChangeHeaderStyle={(style) => patchTheme({ headerStyle: style })}
           />
+          <StickyHeaderPicker
+            value={theme.stickyHeader}
+            palette={palette}
+            onChange={(mode) => patchTheme({ stickyHeader: mode })}
+          />
           <ProductGridDensityPicker
             value={theme.productGridColumns}
             palette={palette}
@@ -321,6 +328,11 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
             value={theme.productCardStyle}
             palette={palette}
             onChange={(style) => patchTheme({ productCardStyle: style })}
+          />
+          <ProductImageRatioPicker
+            value={theme.productImageRatio}
+            palette={palette}
+            onChange={(ratio) => patchTheme({ productImageRatio: ratio })}
           />
         </section>
 
