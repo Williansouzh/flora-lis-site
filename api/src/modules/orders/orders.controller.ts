@@ -21,12 +21,14 @@ import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
 import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { OptionalJwtAuthGuard } from 'src/common/guards/optional-jwt-auth.guard';
-import { ADMIN_ROLES, type AuthenticatedUser } from 'src/common/roles';
+import { ADMIN_ROLES, POS_ROLES, type AuthenticatedUser } from 'src/common/roles';
 import { CheckoutService } from './checkout.service';
 import { OrderQueryService } from './order-query.service';
 import { OrderStatusService } from './order-status.service';
 import { OrderResolutionService } from './order-resolution.service';
+import { PosSaleService } from './pos-sale.service';
 import { CreateOrderDto } from './dto/create-order.dto';
+import { CreatePosSaleDto } from './dto/create-pos-sale.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { PartialRefundDto, SubstitutionDto } from './dto/resolve-order.dto';
 import { QueryOrdersDto } from './dto/query-orders.dto';
@@ -41,6 +43,7 @@ export class OrdersController {
     private readonly queries: OrderQueryService,
     private readonly status: OrderStatusService,
     private readonly resolutions: OrderResolutionService,
+    private readonly pos: PosSaleService,
   ) {}
 
   /**
@@ -62,6 +65,21 @@ export class OrdersController {
   ) {
     const customerId = user?.role === 'customer' ? user.sub : undefined;
     const order = await this.checkout.create(dto, customerId);
+    return { order };
+  }
+
+  /** Venda no balcão (PDV não fiscal): pedido já pago, com baixa de estoque. */
+  @Post('pos')
+  @Roles(...POS_ROLES)
+  @HttpCode(201)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Registra uma venda no balcão (PDV, admin).' })
+  async createPosSale(
+    @Body() dto: CreatePosSaleDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Ip() ip: string,
+  ) {
+    const order = await this.pos.create(dto, user, ip);
     return { order };
   }
 
@@ -123,7 +141,8 @@ export class OrdersController {
     if (token) {
       return { order: await this.queries.findPublic(id, token) };
     }
-    if (user && ADMIN_ROLES.includes(user.role)) {
+    if (user && POS_ROLES.includes(user.role)) {
+      // `caixa` também lê (para imprimir o recibo da venda de balcão).
       return { order: await this.queries.findByIdForAdmin(id) };
     }
     if (user?.role === 'customer') {

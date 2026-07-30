@@ -1392,7 +1392,7 @@
             "bearer": []
           }
         ],
-        "summary": "Lista produtos paginados para o painel (inclui custo).",
+        "summary": "Lista produtos paginados para o painel/PDV (inclui custo).",
         "tags": [
           "products"
         ]
@@ -3284,6 +3284,56 @@
         ]
       }
     },
+    "/api/v1/orders/pos": {
+      "post": {
+        "operationId": "Orders_createPosSale",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePosSaleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registra uma venda no balcão (PDV, admin).",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
     "/api/v1/orders/me": {
       "get": {
         "operationId": "Orders_findMine",
@@ -4768,6 +4818,253 @@
         ]
       }
     },
+    "/api/v1/cash-sessions/current": {
+      "get": {
+        "operationId": "CashSessions_current",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Caixa aberto do operador atual.",
+        "tags": [
+          "cash-sessions"
+        ]
+      }
+    },
+    "/api/v1/cash-sessions/open": {
+      "post": {
+        "operationId": "CashSessions_open",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenCashSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Abre o caixa com um fundo de troco.",
+        "tags": [
+          "cash-sessions"
+        ]
+      }
+    },
+    "/api/v1/cash-sessions/movement": {
+      "post": {
+        "operationId": "CashSessions_movement",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CashMovementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registra sangria ou suprimento no caixa aberto.",
+        "tags": [
+          "cash-sessions"
+        ]
+      }
+    },
+    "/api/v1/cash-sessions/close": {
+      "post": {
+        "operationId": "CashSessions_close",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseCashSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Fecha o caixa com a conferência da gaveta.",
+        "tags": [
+          "cash-sessions"
+        ]
+      }
+    },
+    "/api/v1/cash-sessions": {
+      "get": {
+        "operationId": "CashSessions_listClosed",
+        "parameters": [
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sessões de caixa fechadas (relatório).",
+        "tags": [
+          "cash-sessions"
+        ]
+      }
+    },
     "/api/v1/storage/reserve": {
       "post": {
         "operationId": "Storage_reserve",
@@ -6221,7 +6518,8 @@
             "type": "string",
             "enum": [
               "master",
-              "gerente"
+              "gerente",
+              "caixa"
             ],
             "default": "gerente"
           }
@@ -6256,7 +6554,8 @@
             "type": "string",
             "enum": [
               "master",
-              "gerente"
+              "gerente",
+              "caixa"
             ]
           },
           "password": {
@@ -7239,6 +7538,83 @@
           "items"
         ]
       },
+      "PosItemDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "variantLabel": {
+            "type": "object",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "productId",
+          "quantity"
+        ]
+      },
+      "PosPaymentDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "dinheiro",
+              "pix",
+              "cartao_debito",
+              "cartao_credito",
+              "outro"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "description": "Valor em centavos alocado a esta forma.",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "method",
+          "amount"
+        ]
+      },
+      "CreatePosSaleDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PosItemDto"
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PosPaymentDto"
+            }
+          },
+          "discount": {
+            "type": "number",
+            "description": "Desconto no total, em centavos.",
+            "minimum": 0
+          },
+          "customerName": {
+            "type": "string",
+            "description": "Nome do cliente (avulso por padrão)."
+          },
+          "customerPhone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "payments"
+        ]
+      },
       "UpdateOrderStatusDto": {
         "type": "object",
         "properties": {
@@ -7597,6 +7973,57 @@
             "default": true
           }
         }
+      },
+      "OpenCashSessionDto": {
+        "type": "object",
+        "properties": {
+          "openingFloat": {
+            "type": "number",
+            "description": "Fundo de troco na abertura, em centavos.",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "openingFloat"
+        ]
+      },
+      "CashMovementDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "sangria",
+              "suprimento"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "description": "Valor em centavos.",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "type",
+          "amount"
+        ]
+      },
+      "CloseCashSessionDto": {
+        "type": "object",
+        "properties": {
+          "countedCash": {
+            "type": "number",
+            "description": "Dinheiro contado na gaveta, em centavos.",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "countedCash"
+        ]
       },
       "ReserveStorageDto": {
         "type": "object",

@@ -9,6 +9,7 @@ import { PickupPointsModule } from '../pickup-points/pickup-points.module';
 import { SettingsModule } from '../settings/settings.module';
 import { CouponsModule } from '../coupons/coupons.module';
 import { DeliveryZonesModule } from '../delivery-zones/delivery-zones.module';
+import { CashSessionsModule } from '../cash-sessions/cash-sessions.module';
 import { PaymentsController } from '../payments/payments.controller';
 import { PaymentWebhookService } from '../payments/payment-webhook.service';
 import {
@@ -29,6 +30,7 @@ import { CheckoutService } from './checkout.service';
 import { PaymentInitializationService } from './payment-initialization.service';
 import { OrderRefundService } from './order-refund.service';
 import { OrderResolutionService } from './order-resolution.service';
+import { PosSaleService } from './pos-sale.service';
 import { OrderStatusService } from './order-status.service';
 import { OrderQueryService } from './order-query.service';
 
@@ -50,6 +52,7 @@ import { OrderQueryService } from './order-query.service';
     SettingsModule,
     CouponsModule,
     DeliveryZonesModule,
+    CashSessionsModule,
   ],
   controllers: [OrdersController, PaymentsController],
   providers: [
@@ -59,6 +62,7 @@ import { OrderQueryService } from './order-query.service';
     PaymentInitializationService,
     OrderRefundService,
     OrderResolutionService,
+    PosSaleService,
     OrderStatusService,
     OrderQueryService,
     OrdersRepository,

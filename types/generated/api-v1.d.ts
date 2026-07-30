@@ -364,6 +364,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cash-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sessões de caixa fechadas (relatório). */
+        get: operations["CashSessions_listClosed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash-sessions/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fecha o caixa com a conferência da gaveta. */
+        post: operations["CashSessions_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash-sessions/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Caixa aberto do operador atual. */
+        get: operations["CashSessions_current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash-sessions/movement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registra sangria ou suprimento no caixa aberto. */
+        post: operations["CashSessions_movement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash-sessions/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Abre o caixa com um fundo de troco. */
+        post: operations["CashSessions_open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coupons": {
         parameters: {
             query?: never;
@@ -831,6 +916,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/pos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registra uma venda no balcão (PDV, admin). */
+        post: operations["Orders_createPosSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/webhook": {
         parameters: {
             query?: never;
@@ -1029,7 +1131,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lista produtos paginados para o painel (inclui custo). */
+        /** Lista produtos paginados para o painel/PDV (inclui custo). */
         get: operations["Products_findAllManaged"];
         put?: never;
         post?: never;
@@ -1741,9 +1843,20 @@ export interface components {
             /** @enum {string} */
             version: "1";
         };
+        CashMovementDto: {
+            /** @description Valor em centavos. */
+            amount: number;
+            reason?: string;
+            /** @enum {string} */
+            type: "sangria" | "suprimento";
+        };
         ChangeMyPasswordDto: {
             currentPassword: string;
             newPassword: string;
+        };
+        CloseCashSessionDto: {
+            /** @description Dinheiro contado na gaveta, em centavos. */
+            countedCash: number;
         };
         CreateCampaignDto: {
             /** @example #c67b6a */
@@ -1862,6 +1975,15 @@ export interface components {
             /** @example 01310-100 */
             zipCode: string;
         };
+        CreatePosSaleDto: {
+            /** @description Nome do cliente (avulso por padrão). */
+            customerName?: string;
+            customerPhone?: string;
+            /** @description Desconto no total, em centavos. */
+            discount?: number;
+            items: components["schemas"]["PosItemDto"][];
+            payments: components["schemas"]["PosPaymentDto"][];
+        };
         CreateProductDto: {
             /** @enum {string} */
             category: "romance" | "buques" | "eventos" | "presentes" | "cartoes";
@@ -1934,7 +2056,7 @@ export interface components {
              * @default gerente
              * @enum {string}
              */
-            role: "master" | "gerente";
+            role: "master" | "gerente" | "caixa";
         };
         EraseMyAccountDto: Record<string, unknown>;
         ForgotPasswordDto: {
@@ -1973,6 +2095,10 @@ export interface components {
              */
             quantity: number;
         };
+        OpenCashSessionDto: {
+            /** @description Fundo de troco na abertura, em centavos. */
+            openingFloat: number;
+        };
         OrderItemDto: {
             productId: string;
             quantity: number;
@@ -1988,6 +2114,17 @@ export interface components {
             items?: components["schemas"]["ResolvedItemDto"][];
             reason: string;
             restock?: boolean;
+        };
+        PosItemDto: {
+            productId: string;
+            quantity: number;
+            variantLabel?: Record<string, unknown> | null;
+        };
+        PosPaymentDto: {
+            /** @description Valor em centavos alocado a esta forma. */
+            amount: number;
+            /** @enum {string} */
+            method: "dinheiro" | "pix" | "cartao_debito" | "cartao_credito" | "outro";
         };
         ProductVariantDto: {
             /** @example M */
@@ -2336,7 +2473,7 @@ export interface components {
             /** @description Nova senha (opcional). */
             password?: string;
             /** @enum {string} */
-            role?: "master" | "gerente";
+            role?: "master" | "gerente" | "caixa";
         };
         UpdateTenantDto: {
             /** @description Domínio próprio (vazio remove). */
@@ -2961,6 +3098,136 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    CashSessions_listClosed: {
+        parameters: {
+            query: {
+                limit: number;
+                page: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    CashSessions_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseCashSessionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    CashSessions_current: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    CashSessions_movement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashMovementDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    CashSessions_open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenCashSessionDto"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3872,6 +4139,33 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Orders_createPosSale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePosSaleDto"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

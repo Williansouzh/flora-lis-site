@@ -9,6 +9,7 @@ import type { TeamRole, TeamUser } from '@/lib/repositories/team.repository.api'
 const ROLE_LABELS: Record<TeamRole, string> = {
   master: 'Proprietário',
   gerente: 'Gerente',
+  caixa: 'Caixa (balcão)',
 }
 
 /** Linha da tabela de equipe: papel, redefinição de senha e remoção. */
@@ -56,6 +57,7 @@ export function TeamRow({
           >
             <option value="master">Proprietário</option>
             <option value="gerente">Gerente</option>
+            <option value="caixa">Caixa (balcão)</option>
           </NativeSelect>
         ) : (
           <Badge variant={user.role === 'master' ? 'dourado' : 'neutral'}>

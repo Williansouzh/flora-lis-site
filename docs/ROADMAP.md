@@ -95,6 +95,13 @@ Quando o gateway está configurado:
 - **Planejado:** emissão fiscal (NFC-e/NF-e) via provedor, com perfil fiscal por
   loja. Plano detalhado em [`FISCAL_ROADMAP.md`](FISCAL_ROADMAP.md).
 
+### PDV — Ponto de Venda de balcão (planejado)
+- PDV **não fiscal** para venda presencial: comanda rápida, pagamento em
+  **dinheiro/Pix/cartão** (com troco e split), baixa de estoque e impressão do
+  recibo — reusando o pedido e o estoque que já existem. Controle de **caixa**
+  (abertura/sangria/fechamento) na fase 2. Plano completo em
+  [`PDV_ROADMAP.md`](PDV_ROADMAP.md).
+
 ---
 
 ## Guia de operação: como ativar o Mercado Pago

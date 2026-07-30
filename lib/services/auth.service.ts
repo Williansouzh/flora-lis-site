@@ -151,6 +151,18 @@ export async function requireAdminSession(): Promise<SessionPayload | null> {
     : null
 }
 
+/** Operadores do PDV/Caixa: admins da loja MAIS o operador de balcão (`caixa`). */
+export async function requirePosSession(): Promise<SessionPayload | null> {
+  const session = await getCurrentSession()
+  if (!session) return null
+  return session.role === 'superadmin' ||
+    session.role === 'master' ||
+    session.role === 'gerente' ||
+    session.role === 'caixa'
+    ? session
+    : null
+}
+
 /** Somente o superadmin da plataforma (gestão de lojas/planos). */
 export async function requireSuperAdminSession(): Promise<SessionPayload | null> {
   const session = await getCurrentSession()

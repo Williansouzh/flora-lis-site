@@ -8,7 +8,9 @@ import {
 import { formatCurrency, formatDateTime } from '@/lib/utils/format'
 import {
   DELIVERY_TIME_WINDOW_LABELS,
+  POS_PAYMENT_LABELS,
   type DeliveryTimeWindow,
+  type PosPaymentMethod,
 } from '@/types/order'
 import { ReceiptToolbar } from '@/components/admin/orders/receipt-toolbar'
 
@@ -60,8 +62,12 @@ export default async function OrderReceiptPage({
     order.deliveryTimeWindow &&
     DELIVERY_TIME_WINDOW_LABELS[order.deliveryTimeWindow as DeliveryTimeWindow]
 
+  const isPos = order.origin === 'pdv'
+
   return (
     <div className="mx-auto max-w-md bg-white px-6 py-8 text-sm text-neutral-900 print:max-w-none print:px-0 print:py-0">
+      {/* Impressão em bobina 80mm (impressora térmica) — a tela segue confortável. */}
+      <style>{`@media print { @page { size: 80mm auto; margin: 4mm; } html, body { background: #fff; } }`}</style>
       <ReceiptToolbar />
 
       <header className="border-b border-dashed border-neutral-300 pb-4 text-center">
@@ -72,15 +78,17 @@ export default async function OrderReceiptPage({
 
       <section className="flex justify-between border-b border-dashed border-neutral-300 py-3 text-xs text-neutral-600">
         <span>
-          Pedido <strong className="text-neutral-900">#{shortId}</strong>
+          {isPos ? 'Venda ' : 'Pedido '}
+          <strong className="text-neutral-900">#{shortId}</strong>
+          {isPos && ' · Balcão'}
         </span>
         <span>{formatDateTime(order.createdAt)}</span>
       </section>
 
       <section className="border-b border-dashed border-neutral-300 py-3">
         <p className="font-medium text-neutral-900">{order.customerName}</p>
-        <p className="text-xs text-neutral-600">{order.customerPhone}</p>
-        {order.deliveryMethod === 'retirada' ? (
+        {order.customerPhone && <p className="text-xs text-neutral-600">{order.customerPhone}</p>}
+        {isPos ? null : order.deliveryMethod === 'retirada' ? (
           <p className="mt-1 text-xs text-neutral-600">
             Retirada{order.pickupPoint ? `: ${order.pickupPoint.name}` : ''}
             {order.pickupPoint?.address ? ` — ${order.pickupPoint.address}` : ''}
@@ -137,9 +145,21 @@ export default async function OrderReceiptPage({
             </tr>
           </tbody>
         </table>
-        <p className="mt-2 text-xs text-neutral-600">
-          Pagamento: {PAYMENT_LABELS[order.paymentMethod] ?? order.paymentMethod}
-        </p>
+        {order.payments && order.payments.length > 0 ? (
+          <div className="mt-2 text-xs text-neutral-600">
+            <p className="font-medium">Pagamento</p>
+            {order.payments.map((pay, i) => (
+              <p key={i} className="flex justify-between">
+                <span>{POS_PAYMENT_LABELS[pay.method as PosPaymentMethod] ?? pay.method}</span>
+                <span>{formatCurrency(pay.amount)}</span>
+              </p>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 text-xs text-neutral-600">
+            Pagamento: {PAYMENT_LABELS[order.paymentMethod] ?? order.paymentMethod}
+          </p>
+        )}
       </section>
 
       {order.giftCard?.message && (

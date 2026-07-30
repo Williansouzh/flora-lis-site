@@ -1,6 +1,6 @@
 import { apiFetch } from '@/lib/api/client'
 
-export type TeamRole = 'master' | 'gerente'
+export type TeamRole = 'master' | 'gerente' | 'caixa'
 
 export interface TeamUser {
   id: string

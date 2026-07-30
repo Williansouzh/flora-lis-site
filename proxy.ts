@@ -42,6 +42,17 @@ const DEFAULT_STORE_SLUG = process.env.DEFAULT_TENANT_SLUG ?? 'flora-lis'
 /** Páginas que existem no site da plataforma. */
 const PLATFORM_PAGES = ['/', '/precos', '/cadastro', '/privacidade']
 
+/**
+ * Telas que o operador de balcão (`caixa`) pode abrir. A API já barra o resto
+ * com 403; isto evita CARREGAR uma página do painel que ele não usa (que
+ * quebraria no fetch protegido) e o manda de volta ao PDV.
+ */
+const CAIXA_ALLOWED: RegExp[] = [
+  /^\/admin\/pdv(\/|$)/,
+  /^\/admin\/caixa(\/|$)/,
+  /^\/admin\/pedidos\/[^/]+\/recibo(\/|$)/,
+]
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
   const cspMode = configuredCspMode()
@@ -166,6 +177,13 @@ async function guardAdmin(
   const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value)
   if (!session) {
     return NextResponse.redirect(new URL('/admin/login', request.url))
+  }
+  // Operador de balcão fica confinado ao PDV/Caixa/recibo.
+  if (
+    session.role === 'caixa' &&
+    !CAIXA_ALLOWED.some((re) => re.test(pathname))
+  ) {
+    return NextResponse.redirect(new URL('/admin/pdv', request.url))
   }
   const response = NextResponse.next({ request: { headers: requestHeaders } })
   if (!request.cookies.has(ADMIN_CSRF_COOKIE)) {

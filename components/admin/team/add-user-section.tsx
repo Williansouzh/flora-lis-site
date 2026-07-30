@@ -92,6 +92,7 @@ export function AddUserSection({
           >
             <option value="gerente">Gerente</option>
             <option value="master">Proprietário</option>
+            <option value="caixa">Caixa (balcão)</option>
           </NativeSelect>
         </div>
         <div className="md:col-span-2 lg:col-span-4">

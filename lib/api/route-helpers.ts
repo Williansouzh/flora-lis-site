@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { ApiError } from '@/lib/api/client'
 import {
   requireAdminSession,
+  requirePosSession,
   requireSuperAdminSession,
 } from '@/lib/services/auth.service'
 import { ADMIN_CSRF_COOKIE, ADMIN_CSRF_HEADER } from '@/lib/security/admin-csrf'
@@ -134,6 +135,9 @@ function timingSafeEqualText(left: string, right: string): boolean {
 
 /** Exige um admin da loja (superadmin, master ou gerente). */
 export const withAdminSession = guard(requireAdminSession)
+
+/** Exige um operador de PDV/Caixa (admins da loja + `caixa`). */
+export const withPosSession = guard(requirePosSession)
 
 /** Exige o superadmin da plataforma. */
 export const withSuperAdminSession = guard(requireSuperAdminSession)

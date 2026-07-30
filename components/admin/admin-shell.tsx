@@ -14,12 +14,15 @@ export function AdminShell({
   userName,
   isSuperAdmin = false,
   isMaster = false,
+  isCaixa = false,
   impersonating = false,
   children,
 }: {
   userName: string
   isSuperAdmin?: boolean
   isMaster?: boolean
+  /** Operador de balcão: menu enxuto (só PDV + Caixa). */
+  isCaixa?: boolean
   /** Sessão de suporte (superadmin entrou como a loja) — mostra a faixa. */
   impersonating?: boolean
   children: ReactNode
@@ -47,7 +50,7 @@ export function AdminShell({
     <div className="flex min-h-screen bg-creme">
       {/* Sidebar — desktop */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-border bg-background p-4 md:flex">
-        <AdminNav userName={userName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} />
+        <AdminNav userName={userName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} isCaixa={isCaixa} />
       </aside>
 
       {/* Coluna principal (min-w-0 permite que tabelas largas rolem em vez de
@@ -104,7 +107,7 @@ export function AdminShell({
             >
               <X className="size-5" />
             </button>
-            <AdminNav userName={userName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} />
+            <AdminNav userName={userName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} isCaixa={isCaixa} />
           </aside>
         </div>
       )}

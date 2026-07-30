@@ -3,7 +3,7 @@ import { HydratedDocument, Types } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
 import { tenantScoped } from 'src/common/tenant-scope.plugin';
 
-export const ADMIN_ROLE_VALUES = ['superadmin', 'master', 'gerente'] as const;
+export const ADMIN_ROLE_VALUES = ['superadmin', 'master', 'gerente', 'caixa'] as const;
 export type AdminRole = (typeof ADMIN_ROLE_VALUES)[number];
 
 export type AdminUserDocument = HydratedDocument<AdminUser>;

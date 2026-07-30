@@ -150,6 +150,32 @@ export class OrderResolution {
 }
 const OrderResolutionSchema = SchemaFactory.createForClass(OrderResolution);
 
+/** Canal de origem do pedido: vitrine online ou PDV de balcão. */
+export const ORDER_ORIGINS = ['online', 'pdv'] as const;
+export type OrderOrigin = (typeof ORDER_ORIGINS)[number];
+
+/** Formas de recebimento aceitas no balcão (PDV não fiscal). */
+export const POS_PAYMENT_METHODS = [
+  'dinheiro',
+  'pix',
+  'cartao_debito',
+  'cartao_credito',
+  'outro',
+] as const;
+export type PosPaymentMethod = (typeof POS_PAYMENT_METHODS)[number];
+
+/** Uma parcela do pagamento do PDV (suporta pagamento dividido). */
+@Schema({ _id: false })
+export class OrderPayment {
+  @Prop({ required: true, enum: POS_PAYMENT_METHODS })
+  method: PosPaymentMethod;
+
+  /** Valor alocado a esta forma, em centavos (a soma bate com o total). */
+  @Prop({ required: true, min: 0 })
+  amount: number;
+}
+const OrderPaymentSchema = SchemaFactory.createForClass(OrderPayment);
+
 @Schema({ _id: false })
 export class DeliveryAddress {
   @Prop({ required: true })
@@ -277,6 +303,22 @@ export class Order {
 
   @Prop({ required: true, default: 'pix' })
   paymentMethod: string;
+
+  /** Canal de origem: `online` (vitrine) ou `pdv` (venda no balcão). */
+  @Prop({ required: true, enum: ORDER_ORIGINS, default: 'online', index: true })
+  origin: OrderOrigin;
+
+  /** Operador que registrou a venda no PDV (id do usuário admin). */
+  @Prop({ type: String, default: null })
+  operatorId: string | null;
+
+  /** Formas de pagamento do PDV (uma ou mais — pagamento dividido). */
+  @Prop({ type: [OrderPaymentSchema], default: [] })
+  payments: OrderPayment[];
+
+  /** Sessão de caixa aberta no momento da venda no balcão (null = sem caixa). */
+  @Prop({ type: String, default: null, index: true })
+  cashSessionId: string | null;
 
   /**
    * Estado financeiro separado do estado de fulfillment. Webhook de pagamento

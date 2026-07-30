@@ -12,7 +12,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
-import { ADMIN_ROLES } from 'src/common/roles';
+import { ADMIN_ROLES, POS_ROLES } from 'src/common/roles';
 import { ProductsService } from './products.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
@@ -31,10 +31,10 @@ export class ProductsController {
   }
 
   @Get('manage')
-  @Roles(...ADMIN_ROLES)
+  @Roles(...POS_ROLES)
   @ApiBearerAuth()
   @ApiOperation({
-    summary: 'Lista produtos paginados para o painel (inclui custo).',
+    summary: 'Lista produtos paginados para o painel/PDV (inclui custo).',
   })
   async findAllManaged(@Query() query: QueryProductDto) {
     return this.service.findAllManagedPaginated(query);

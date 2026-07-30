@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server'
 import { productSchema } from '@/lib/validations/product'
 import { productRepository } from '@/lib/repositories'
-import { readJson, withAdminSession } from '@/lib/api/route-helpers'
+import { readJson, withAdminSession, withPosSession } from '@/lib/api/route-helpers'
 
-/** Lista paginada de produtos para o painel (inclui inativos e custo). */
-export const GET = withAdminSession(({ request }) => {
+/** Lista paginada de produtos para o painel/PDV (o caixa lê para a comanda). */
+export const GET = withPosSession(({ request }) => {
   const { searchParams } = new URL(request.url)
   return productRepository.findAllForAdminPaginated({
     page: Number(searchParams.get('page') ?? '1'),

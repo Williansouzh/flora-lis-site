@@ -5,6 +5,7 @@ import type {
   OrdersQuery,
   PaginatedOrders,
   PartialRefundBody,
+  PosSaleBody,
   SubstitutionBody,
 } from './types'
 
@@ -12,6 +13,7 @@ export type {
   OrdersQuery,
   PaginatedOrders,
   PartialRefundBody,
+  PosSaleBody,
   SubstitutionBody,
 } from './types'
 
@@ -92,6 +94,16 @@ export class ApiOrderRepository implements IOrderRepository {
       `/orders/${id}/resolutions/substitution`,
       { method: 'POST', body, auth: 'admin' },
     )
+    return order
+  }
+
+  /** Venda no balcão (PDV): cria um pedido já pago com baixa de estoque. */
+  async createPosSale(body: PosSaleBody): Promise<Order> {
+    const { order } = await apiFetch<{ order: Order }>('/orders/pos', {
+      method: 'POST',
+      body,
+      auth: 'admin',
+    })
     return order
   }
 }

@@ -8,6 +8,8 @@ import {
   Gem,
   LayoutDashboard,
   LineChart,
+  Store,
+  Wallet,
   LogOut,
   MapPin,
   Megaphone,
@@ -38,6 +40,8 @@ const GROUPS = [
     title: 'Dia a dia',
     links: [
       { href: '/admin/dashboard', label: 'Visão geral', icon: LayoutDashboard },
+      { href: '/admin/pdv', label: 'PDV (Balcão)', icon: Store },
+      { href: '/admin/caixa', label: 'Caixa', icon: Wallet },
       { href: '/admin/metricas', label: 'Métricas', icon: LineChart },
       { href: '/admin/pedidos', label: 'Pedidos', icon: ShoppingBag },
       { href: '/admin/produtos', label: 'Produtos', icon: Package },
@@ -89,14 +93,25 @@ function initials(name: string): string {
     .join('')
 }
 
+/** Menu enxuto do operador de balcão: só PDV + Caixa. */
+const CAIXA_GROUP = {
+  title: 'Balcão',
+  links: [
+    { href: '/admin/pdv', label: 'PDV (Balcão)', icon: Store },
+    { href: '/admin/caixa', label: 'Caixa', icon: Wallet },
+  ],
+} as const
+
 export function AdminNav({
   userName,
   isSuperAdmin = false,
   isMaster = false,
+  isCaixa = false,
 }: {
   userName: string
   isSuperAdmin?: boolean
   isMaster?: boolean
+  isCaixa?: boolean
 }) {
   const pathname = usePathname()
 
@@ -109,7 +124,11 @@ export function AdminNav({
           : group,
       )
     : GROUPS
-  const groups = isSuperAdmin ? [...baseGroups, PLATFORM_GROUP] : baseGroups
+  const groups = isCaixa
+    ? [CAIXA_GROUP]
+    : isSuperAdmin
+      ? [...baseGroups, PLATFORM_GROUP]
+      : baseGroups
 
   return (
     <nav

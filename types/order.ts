@@ -90,6 +90,31 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   cancelado: 'Cancelado',
 }
 
+export const ORDER_ORIGINS = ['online', 'pdv'] as const
+export type OrderOrigin = (typeof ORDER_ORIGINS)[number]
+
+export const POS_PAYMENT_METHODS = [
+  'dinheiro',
+  'pix',
+  'cartao_debito',
+  'cartao_credito',
+  'outro',
+] as const
+export type PosPaymentMethod = (typeof POS_PAYMENT_METHODS)[number]
+
+export const POS_PAYMENT_LABELS: Record<PosPaymentMethod, string> = {
+  dinheiro: 'Dinheiro',
+  pix: 'Pix',
+  cartao_debito: 'Cartão débito',
+  cartao_credito: 'Cartão crédito',
+  outro: 'Outro',
+}
+
+export interface OrderPayment {
+  method: PosPaymentMethod
+  amount: number
+}
+
 export const RESOLUTION_TYPES = ['refund', 'substitution'] as const
 export type ResolutionType = (typeof RESOLUTION_TYPES)[number]
 export type RefundMethod = 'gateway' | 'manual'
@@ -159,6 +184,12 @@ export interface Order {
   refundedAmount?: number
   /** Histórico de devoluções e substituições pós-venda. */
   resolutions?: OrderResolution[]
+  /** Canal de origem: vitrine online ou PDV de balcão. */
+  origin?: OrderOrigin
+  /** Operador que registrou a venda no PDV. */
+  operatorId?: string | null
+  /** Formas de pagamento do PDV (pagamento dividido). */
+  payments?: OrderPayment[]
   status: OrderStatus
   accessToken?: string
   createdAt: string

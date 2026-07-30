@@ -1,12 +1,20 @@
 /**
  * Papéis do sistema. `superadmin` administra a PLATAFORMA (todas as lojas);
- * `master`/`gerente` administram o painel de UMA loja; `customer` é o cliente
- * da loja (login opcional para fazer pedidos).
+ * `master`/`gerente` administram o painel de UMA loja; `caixa` é o operador de
+ * balcão (só PDV + Caixa, sem o resto do painel); `customer` é o cliente da
+ * loja (login opcional para fazer pedidos).
  */
-export const ROLES = ['superadmin', 'master', 'gerente', 'customer'] as const;
+export const ROLES = ['superadmin', 'master', 'gerente', 'caixa', 'customer'] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ADMIN_ROLES: Role[] = ['superadmin', 'master', 'gerente'];
+
+/**
+ * Quem pode operar o PDV e o Caixa: os admins da loja MAIS o operador de
+ * balcão (`caixa`). Usado nas rotas de venda/caixa e na leitura de produtos que
+ * a tela do PDV precisa — nunca nas rotas de configuração/gestão da loja.
+ */
+export const POS_ROLES: Role[] = ['superadmin', 'master', 'gerente', 'caixa'];
 
 /** Conteúdo do token JWT assinado pela API. */
 export interface JwtPayload {

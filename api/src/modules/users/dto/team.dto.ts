@@ -9,7 +9,7 @@ import {
 } from 'class-validator';
 
 /** Papéis atribuíveis pela loja — superadmin é exclusivo da plataforma. */
-export const TEAM_ROLES = ['master', 'gerente'] as const;
+export const TEAM_ROLES = ['master', 'gerente', 'caixa'] as const;
 export type TeamRole = (typeof TEAM_ROLES)[number];
 
 export class CreateTeamUserDto {

@@ -29,6 +29,7 @@ import { PickupPointsModule } from './modules/pickup-points/pickup-points.module
 import { SettingsModule } from './modules/settings/settings.module';
 import { StockModule } from './modules/stock/stock.module';
 import { MetricsModule } from './modules/metrics/metrics.module';
+import { CashSessionsModule } from './modules/cash-sessions/cash-sessions.module';
 import { HealthModule } from './modules/health/health.module';
 import { CouponsModule } from './modules/coupons/coupons.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
@@ -73,6 +74,7 @@ import { StorageModule } from './modules/storage/storage.module';
     CampaignsModule,
     ShowcaseModule,
     OrdersModule,
+    CashSessionsModule,
     PickupPointsModule,
     SettingsModule,
     StockModule,

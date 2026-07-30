@@ -117,6 +117,16 @@ export interface IOrderRepository {
   refund(id: string, body: PartialRefundBody): Promise<Order>
   /** Substituição de um item do pedido. */
   substitute(id: string, body: SubstitutionBody): Promise<Order>
+  /** Venda no balcão (PDV): cria um pedido já pago. */
+  createPosSale(body: PosSaleBody): Promise<Order>
+}
+
+export interface PosSaleBody {
+  items: { productId: string; variantLabel?: string | null; quantity: number }[]
+  payments: { method: string; amount: number }[]
+  discount?: number
+  customerName?: string
+  customerPhone?: string
 }
 
 export interface PartialRefundBody {
