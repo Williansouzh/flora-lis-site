@@ -28,6 +28,8 @@ export type LoginResult =
   | { status: 'ok' }
   | { status: 'invalid_credentials' }
   | { status: 'two_factor_required'; pendingToken: string }
+  /** Loja suspensa/indisponível pela plataforma — 403 do resolvedor de tenant. */
+  | { status: 'store_unavailable'; message: string }
 
 /**
  * Faz login na API. Retorna:
@@ -48,6 +50,14 @@ export async function loginAdmin(
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) {
       return { status: 'invalid_credentials' }
+    }
+    // O resolvedor de tenant devolve 403 quando a loja foi suspensa pela
+    // plataforma. Vira mensagem clara no formulário em vez de página de erro.
+    if (err instanceof ApiError && err.status === 403) {
+      return {
+        status: 'store_unavailable',
+        message: err.message || 'Esta loja está indisponível no momento.',
+      }
     }
     throw err
   }

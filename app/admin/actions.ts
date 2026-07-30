@@ -30,6 +30,10 @@ export async function loginAction(
     return { error: 'E-mail ou senha incorretos.' }
   }
 
+  if (result.status === 'store_unavailable') {
+    return { error: result.message }
+  }
+
   if (result.status === 'two_factor_required') {
     return { pendingToken: result.pendingToken }
   }
