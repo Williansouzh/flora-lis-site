@@ -20,10 +20,12 @@ import {
   CloseCashSessionDto,
   OpenCashSessionDto,
 } from './dto/cash-session.dto';
+import { PlanFeature } from 'src/common/decorators/plan-feature.decorator';
 
 @ApiTags('cash-sessions')
 @ApiBearerAuth()
 @Roles(...POS_ROLES)
+@PlanFeature('allowPdv')
 @Controller('cash-sessions')
 export class CashSessionsController {
   constructor(private readonly service: CashSessionsService) {}

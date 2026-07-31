@@ -29,33 +29,97 @@ export interface PlanLimits {
   allowCustomDomain: boolean;
   /** Teto de armazenamento de imagens, em bytes. */
   maxStorageBytes: number;
+  /** Máximo de usuários administrativos, incluindo o proprietário. */
+  maxUsers: number;
+  allowPdv: boolean;
+  allowFinance: boolean;
+  allowCrm: boolean;
+  allowCommercial: boolean;
+  allowIntegrations: boolean;
+  allowAdvancedReports: boolean;
 }
 
 export const PLAN_LIMITS: Record<TenantPlan, PlanLimits> = {
   free: {
     maxProducts: 25,
     maxImagesPerProduct: 3,
-    maxOrdersPerMonth: 100,
+    maxOrdersPerMonth: 30,
     allowPaymentGateway: false,
     allowFiscal: false,
     allowCustomDomain: false,
     maxStorageBytes: 250 * 1024 * 1024, // 250 MB
+    maxUsers: 1,
+    allowPdv: false,
+    allowFinance: false,
+    allowCrm: false,
+    allowCommercial: false,
+    allowIntegrations: false,
+    allowAdvancedReports: false,
+  },
+  essential: {
+    maxProducts: 150,
+    maxImagesPerProduct: 5,
+    maxOrdersPerMonth: 300,
+    allowPaymentGateway: true,
+    allowFiscal: false,
+    allowCustomDomain: true,
+    maxStorageBytes: 1024 * 1024 * 1024, // 1 GB
+    maxUsers: 2,
+    allowPdv: false,
+    allowFinance: false,
+    allowCrm: false,
+    allowCommercial: false,
+    allowIntegrations: false,
+    allowAdvancedReports: false,
   },
   pro: {
     // Teto de fair-use, não de monetização: uma floricultura real não chega
     // perto. Existe para conter abuso e sinalizar quando um tier maior faz
     // sentido — o pro deixa de ser "ilimitado" (custo sem teto).
+    maxProducts: 1000,
+    maxImagesPerProduct: 8,
+    maxOrdersPerMonth: 1500,
+    allowPaymentGateway: true,
+    allowFiscal: false,
+    allowCustomDomain: true,
+    maxStorageBytes: 5 * 1024 * 1024 * 1024, // 5 GB
+    maxUsers: 5,
+    allowPdv: true,
+    allowFinance: true,
+    allowCrm: true,
+    allowCommercial: true,
+    allowIntegrations: false,
+    allowAdvancedReports: true,
+  },
+  complete: {
     maxProducts: 5000,
     maxImagesPerProduct: 8,
     maxOrdersPerMonth: 5000,
     allowPaymentGateway: true,
     allowFiscal: true,
     allowCustomDomain: true,
-    maxStorageBytes: 5 * 1024 * 1024 * 1024, // 5 GB
+    maxStorageBytes: 20 * 1024 * 1024 * 1024, // 20 GB
+    maxUsers: 15,
+    allowPdv: true,
+    allowFinance: true,
+    allowCrm: true,
+    allowCommercial: true,
+    allowIntegrations: true,
+    allowAdvancedReports: true,
   },
 };
 
 export const PLAN_LABELS: Record<TenantPlan, string> = {
   free: 'Grátis',
+  essential: 'Essencial',
   pro: 'Profissional',
+  complete: 'Completo',
+};
+
+/** Ordem usada em upgrade/downgrade e na apresentação dos planos. */
+export const PLAN_RANK: Record<TenantPlan, number> = {
+  free: 0,
+  essential: 1,
+  pro: 2,
+  complete: 3,
 };

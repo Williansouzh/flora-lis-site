@@ -25,7 +25,7 @@ interface LoginResponse {
 }
 
 export type LoginResult =
-  | { status: 'ok' }
+  | { status: 'ok'; role: string }
   | { status: 'invalid_credentials' }
   | { status: 'two_factor_required'; pendingToken: string }
   /** Loja suspensa/indisponível pela plataforma — 403 do resolvedor de tenant. */
@@ -76,7 +76,7 @@ export async function loginAdmin(
       maxAge: SESSION_MAX_AGE,
     })
     setAdminCsrfCookie(cookieStore)
-    return { status: 'ok' }
+    return { status: 'ok', role: data.user?.role ?? '' }
   }
 
   return { status: 'invalid_credentials' }
@@ -90,7 +90,7 @@ interface VerifyOtpResponse {
 export async function verifyAdminOtp(
   pendingToken: string,
   code: string,
-): Promise<'ok' | 'invalid'> {
+): Promise<{ status: 'ok'; role: string } | { status: 'invalid' }> {
   let data: VerifyOtpResponse
   try {
     data = await apiFetch<VerifyOtpResponse>('/auth/admin/verify-otp', {
@@ -99,7 +99,7 @@ export async function verifyAdminOtp(
     })
   } catch (err) {
     if (err instanceof ApiError && (err.status === 400 || err.status === 401)) {
-      return 'invalid'
+      return { status: 'invalid' }
     }
     throw err
   }
@@ -113,7 +113,8 @@ export async function verifyAdminOtp(
     maxAge: SESSION_MAX_AGE,
   })
   setAdminCsrfCookie(cookieStore)
-  return 'ok'
+  const session = await verifySession(data.accessToken)
+  return { status: 'ok', role: session?.role ?? '' }
 }
 
 export async function destroySession(): Promise<void> {

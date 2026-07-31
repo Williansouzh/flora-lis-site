@@ -39,7 +39,9 @@ export interface AppConfig {
   apiPublicUrl: string;
   // Billing da plataforma (assinatura das lojas)
   platformMpAccessToken: string | undefined;
+  essentialPlanPrice: number;
   proPlanPrice: number;
+  completePlanPrice: number;
   // Superadmin da plataforma (criado no boot quando definido)
   superadminEmail: string | undefined;
   superadminPassword: string | undefined;
@@ -91,7 +93,9 @@ export default (): AppConfig => ({
   apiPublicUrl: process.env.API_PUBLIC_URL ?? '',
   // Billing da plataforma
   platformMpAccessToken: process.env.PLATFORM_MP_ACCESS_TOKEN,
-  proPlanPrice: parseInt(process.env.PRO_PLAN_PRICE ?? '9900', 10),
+  essentialPlanPrice: parseInt(process.env.ESSENTIAL_PLAN_PRICE ?? '7900', 10),
+  proPlanPrice: parseInt(process.env.PRO_PLAN_PRICE ?? '14900', 10),
+  completePlanPrice: parseInt(process.env.COMPLETE_PLAN_PRICE ?? '24900', 10),
   // Superadmin
   superadminEmail: process.env.SUPERADMIN_EMAIL,
   superadminPassword: process.env.SUPERADMIN_PASSWORD,

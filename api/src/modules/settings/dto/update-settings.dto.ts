@@ -18,6 +18,8 @@ import {
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   CONTENT_DENSITIES,
+  CARD_HOVERS,
+  COLLECTIONS_LAYOUTS,
   CORNER_STYLES,
   FONT_PRESETS,
   HEADER_LOGO_POSITIONS,
@@ -27,7 +29,12 @@ import {
   PAYMENT_GATEWAYS,
   PRODUCT_CARD_STYLES,
   PRODUCT_GRID_COLUMNS,
+  PRODUCT_IMAGE_RATIOS,
+  STICKY_HEADER_MODES,
+  STORIES_LAYOUTS,
   type ContentDensity,
+  type CardHover,
+  type CollectionsLayout,
   type CornerStyle,
   type FontPreset,
   type HeaderLogoPosition,
@@ -37,6 +44,9 @@ import {
   type PaymentGateway,
   type ProductCardStyle,
   type ProductGridColumns,
+  type ProductImageRatio,
+  type StickyHeaderMode,
+  type StoriesLayout,
 } from '../schemas/settings.schema';
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
@@ -187,6 +197,47 @@ export class StoreThemeDto {
   @IsOptional()
   @IsIn(CONTENT_DENSITIES)
   contentDensity?: ContentDensity;
+
+  @ApiPropertyOptional({ enum: PRODUCT_IMAGE_RATIOS })
+  @IsOptional()
+  @IsIn(PRODUCT_IMAGE_RATIOS)
+  productImageRatio?: ProductImageRatio;
+
+  @ApiPropertyOptional({ enum: STICKY_HEADER_MODES })
+  @IsOptional()
+  @IsIn(STICKY_HEADER_MODES)
+  stickyHeader?: StickyHeaderMode;
+
+  @ApiPropertyOptional({ enum: CARD_HOVERS })
+  @IsOptional()
+  @IsIn(CARD_HOVERS)
+  cardHover?: CardHover;
+
+  @ApiPropertyOptional({ enum: STORIES_LAYOUTS })
+  @IsOptional()
+  @IsIn(STORIES_LAYOUTS)
+  storiesLayout?: StoriesLayout;
+
+  @ApiPropertyOptional({ enum: COLLECTIONS_LAYOUTS })
+  @IsOptional()
+  @IsIn(COLLECTIONS_LAYOUTS)
+  collectionsLayout?: CollectionsLayout;
+
+  @ApiPropertyOptional({ type: [String], description: 'Imagens dos três cards de coleções.' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3)
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
+  collectionImages?: string[];
+
+  @ApiPropertyOptional({ type: [String], description: 'Imagens dos cinco cards de momentos.' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5)
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
+  storyImages?: string[];
 }
 
 export class HomeSectionDto {

@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default async function AdminLoginPage() {
   const session = await getCurrentSession()
   if (session) {
-    redirect('/admin/dashboard')
+    redirect(session.role === 'superadmin' ? '/admin/plataforma' : '/admin/dashboard')
   }
 
   return (

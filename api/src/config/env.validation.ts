@@ -73,7 +73,9 @@ export const envValidationSchema = Joi.object({
   API_PUBLIC_URL: Joi.string().uri().allow('').optional(),
   // Billing da plataforma (assinatura Mercado Pago das lojas)
   PLATFORM_MP_ACCESS_TOKEN: Joi.string().allow('').optional(),
-  PRO_PLAN_PRICE: Joi.number().integer().min(0).default(9900),
+  ESSENTIAL_PLAN_PRICE: Joi.number().integer().min(0).default(7900),
+  PRO_PLAN_PRICE: Joi.number().integer().min(0).default(14900),
+  COMPLETE_PLAN_PRICE: Joi.number().integer().min(0).default(24900),
   // Superadmin da plataforma (os dois juntos criam o usuário no boot)
   SUPERADMIN_EMAIL: Joi.string().email().allow('').optional(),
   SUPERADMIN_PASSWORD: Joi.string().min(8).allow('').optional(),

@@ -24,6 +24,8 @@ import {
   UpdateTeamUserDto,
 } from './dto/team.dto';
 import { UsersService } from './users.service';
+import { currentTenant } from 'src/common/tenant-context';
+import { TenantsService } from '../tenants/tenants.service';
 
 /**
  * Equipe do painel da loja. O `master` gerencia os usuários; qualquer admin
@@ -32,7 +34,10 @@ import { UsersService } from './users.service';
 @ApiTags('users')
 @Controller('users')
 export class UsersController {
-  constructor(private readonly users: UsersService) {}
+  constructor(
+    private readonly users: UsersService,
+    private readonly tenants: TenantsService,
+  ) {}
 
   @Get()
   @Roles('master', 'gerente')
@@ -49,6 +54,13 @@ export class UsersController {
   @HttpCode(201)
   @ApiOperation({ summary: 'Adiciona um usuário à equipe (master).' })
   async create(@Body() dto: CreateTeamUserDto) {
+    const limits = this.tenants.limitsFor(currentTenant()?.plan ?? 'free');
+    const currentUsers = await this.users.countInTenant();
+    if (currentUsers >= limits.maxUsers) {
+      throw new ForbiddenException(
+        `Seu plano permite até ${limits.maxUsers} usuário(s). Faça upgrade para ampliar a equipe.`,
+      );
+    }
     const passwordHash = await bcrypt.hash(dto.password, 10);
     try {
       const user = await this.users.create({

@@ -74,7 +74,9 @@ export function TeamRow({
                 {resetting ? (
                   <span className="flex items-center gap-2">
                     <Input
+                      name="new-password"
                       type="password"
+                      autoComplete="new-password"
                       placeholder="Nova senha (mín. 8)"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}

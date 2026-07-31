@@ -5,10 +5,12 @@ import { ADMIN_ROLES } from 'src/common/roles';
 import { UpdateFiscalProfileDto } from './dto/update-fiscal-profile.dto';
 import { FiscalProfileService } from './fiscal-profile.service';
 import { FiscalService } from './fiscal.service';
+import { PlanFeature } from 'src/common/decorators/plan-feature.decorator';
 
 @ApiTags('fiscal')
 @ApiBearerAuth()
 @Roles(...ADMIN_ROLES)
+@PlanFeature('allowFiscal')
 @Controller('fiscal')
 export class FiscalController {
   constructor(private readonly profiles: FiscalProfileService, private readonly fiscal: FiscalService) {}

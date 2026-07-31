@@ -83,6 +83,18 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
     else error(result.error ?? 'Não foi possível salvar a aparência.')
   }
 
+  function patchImageList(
+    key: 'collectionImages' | 'storyImages',
+    index: number,
+    value: string,
+    length: number,
+  ) {
+    const current = theme[key] ?? []
+    const next = Array.from({ length }, (_, itemIndex) => current[itemIndex] ?? '')
+    next[index] = value
+    patchTheme({ [key]: next })
+  }
+
   function handleApplyTemplate(id: ThemePreset) {
     applyTemplate(id)
     success(
@@ -353,6 +365,44 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
             onChange={(layout) => patchTheme({ collectionsLayout: layout })}
           />
         </section>
+
+        <AccordionSection
+          title="Imagens de Coleções e Momentos"
+          hint="Troque as fotos dos cards exibidos nessas duas seções da página inicial."
+        >
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">Seção Coleções</h3>
+              <p className="mt-1 text-xs text-texto-suave">Prefira imagens verticais, com proporção 3:4.</p>
+            </div>
+            <div className="grid gap-4 md:grid-cols-3">
+              {['Romance', 'Minimal', 'Eventos'].map((label, index) => (
+                <ImageUploadField
+                  key={label}
+                  label={label}
+                  value={theme.collectionImages?.[index] ?? ''}
+                  onChange={(url) => patchImageList('collectionImages', index, url, 3)}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">Seção Momentos</h3>
+              <p className="mt-1 text-xs text-texto-suave">As cinco imagens aparecem no carrossel ou na esteira.</p>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {['Pedido de casamento', 'Nova mamãe', 'Aniversário', 'Homenagem', 'Só porque sim'].map((label, index) => (
+                <ImageUploadField
+                  key={label}
+                  label={label}
+                  value={theme.storyImages?.[index] ?? ''}
+                  onChange={(url) => patchImageList('storyImages', index, url, 5)}
+                />
+              ))}
+            </div>
+          </div>
+        </AccordionSection>
 
         {/* ─── Textos das seções (recolhido: conteúdo que se escreve uma vez) ─── */}
         <AccordionSection

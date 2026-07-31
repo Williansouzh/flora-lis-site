@@ -54,6 +54,8 @@ export function AddUserSection({
           <Label htmlFor="new-name">Nome</Label>
           <Input
             id="new-name"
+            name="name"
+            autoComplete="name"
             value={form.name}
             onChange={(e) => patch({ name: e.target.value })}
             required
@@ -65,7 +67,9 @@ export function AddUserSection({
           <Label htmlFor="new-email">Email</Label>
           <Input
             id="new-email"
+            name="email"
             type="email"
+            autoComplete="email"
             value={form.email}
             onChange={(e) => patch({ email: e.target.value })}
             required
@@ -75,7 +79,9 @@ export function AddUserSection({
           <Label htmlFor="new-password">Senha inicial</Label>
           <Input
             id="new-password"
+            name="password"
             type="password"
+            autoComplete="new-password"
             value={form.password}
             onChange={(e) => patch({ password: e.target.value })}
             required

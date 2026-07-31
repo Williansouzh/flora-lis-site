@@ -65,6 +65,10 @@ export class UsersService {
     return this.model.countDocuments({ role: 'master' }).exec();
   }
 
+  countInTenant(): Promise<number> {
+    return this.model.countDocuments({ role: { $ne: 'superadmin' } }).exec();
+  }
+
   updatePasswordHash(id: string, passwordHash: string): Promise<AdminUserDocument | null> {
     return this.model
       .findByIdAndUpdate(

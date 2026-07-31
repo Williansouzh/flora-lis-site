@@ -156,7 +156,7 @@ function PreviewHome({
     ),
     dailyPick: () => <Placeholder label="Arranjo do dia" note="usa o produto que você destacar" />,
     manifesto: () => <Manifesto quote={theme.manifestoText} author={storeName} />,
-    collections: () => <Collections layout={layoutValue(theme, 'collectionsLayout')} />,
+    collections: () => <Collections layout={layoutValue(theme, 'collectionsLayout')} images={theme.collectionImages} />,
     stats: () => <Placeholder label="Números da loja" note="usa os seus dados reais" />,
     featured: () =>
       products.length > 0 ? (
@@ -166,7 +166,7 @@ function PreviewHome({
       ),
     process: () => <Process />,
     stories: () => (
-      <StoriesCarousel storeName={storeName} layout={layoutValue(theme, 'storiesLayout')} />
+      <StoriesCarousel storeName={storeName} layout={layoutValue(theme, 'storiesLayout')} images={theme.storyImages} />
     ),
     events: () =>
       events.length > 0 ? (

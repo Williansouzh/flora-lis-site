@@ -287,6 +287,8 @@ export function StoreSignupForm({
             <Label htmlFor="adminName">Seu nome</Label>
             <Input
               id="adminName"
+              name="name"
+              autoComplete="name"
               value={form.adminName}
               onChange={(e) => patch({ adminName: e.target.value })}
               required
@@ -298,7 +300,9 @@ export function StoreSignupForm({
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
+              name="email"
               type="email"
+              autoComplete="email"
               value={form.email}
               onChange={(e) => patch({ email: e.target.value })}
               required
@@ -308,7 +312,9 @@ export function StoreSignupForm({
             <Label htmlFor="password">Senha (mínimo 8 caracteres)</Label>
             <Input
               id="password"
+              name="password"
               type="password"
+              autoComplete="new-password"
               value={form.password}
               onChange={(e) => patch({ password: e.target.value })}
               required

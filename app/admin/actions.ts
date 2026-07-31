@@ -38,7 +38,7 @@ export async function loginAction(
     return { pendingToken: result.pendingToken }
   }
 
-  redirect('/admin/dashboard')
+  redirect(result.role === 'superadmin' ? '/admin/plataforma' : '/admin/dashboard')
 }
 
 export interface OtpState {
@@ -57,11 +57,11 @@ export async function verifyOtpAction(
   }
 
   const result = await verifyAdminOtp(prev.pendingToken, code)
-  if (result === 'invalid') {
+  if (result.status === 'invalid') {
     return { ...prev, error: 'Código inválido ou expirado.' }
   }
 
-  redirect('/admin/dashboard')
+  redirect(result.role === 'superadmin' ? '/admin/plataforma' : '/admin/dashboard')
 }
 
 /** Server Action de logout. */

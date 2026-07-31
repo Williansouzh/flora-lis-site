@@ -132,6 +132,7 @@ function ResetForm({ token }: { token: string }) {
         <Label htmlFor="password">Nova senha (mínimo 8 caracteres)</Label>
         <Input
           id="password"
+          name="password"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -145,6 +146,7 @@ function ResetForm({ token }: { token: string }) {
         <Label htmlFor="confirm">Confirme a nova senha</Label>
         <Input
           id="confirm"
+          name="password-confirmation"
           type="password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}

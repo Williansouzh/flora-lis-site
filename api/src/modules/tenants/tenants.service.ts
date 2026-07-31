@@ -48,7 +48,7 @@ export class TenantsService implements OnModuleInit {
   private readonly cache = new Map<string, CacheEntry>();
   private readonly platformDomain: string;
   private readonly defaultSlug: string;
-  private readonly proPlanPrice: number;
+  private readonly planPrices: Record<TenantPlan, number>;
 
   constructor(
     @InjectModel(Tenant.name) private readonly model: Model<TenantDocument>,
@@ -58,7 +58,12 @@ export class TenantsService implements OnModuleInit {
   ) {
     this.platformDomain = (config.get<string>('platformDomain') ?? '').toLowerCase();
     this.defaultSlug = config.get<string>('defaultTenantSlug') ?? 'flora-lis';
-    this.proPlanPrice = config.get<number>('proPlanPrice') ?? 9900;
+    this.planPrices = {
+      free: 0,
+      essential: config.get<number>('essentialPlanPrice') ?? 7900,
+      pro: config.get<number>('proPlanPrice') ?? 14900,
+      complete: config.get<number>('completePlanPrice') ?? 24900,
+    };
   }
 
   async onModuleInit(): Promise<void> {
@@ -227,6 +232,7 @@ export class TenantsService implements OnModuleInit {
         | 'plan'
         | 'planActivatedAt'
         | 'mpPreapprovalId'
+        | 'pendingPlan'
         | 'onboardingCompleted'
         | 'onboardingNudgedAt'
         | 'goLiveAt'
@@ -255,7 +261,8 @@ export class TenantsService implements OnModuleInit {
     await this.update(id, {
       plan,
       mpPreapprovalId,
-      planActivatedAt: plan === 'pro' ? new Date() : null,
+      planActivatedAt: plan !== 'free' ? new Date() : null,
+      pendingPlan: null,
       // Trocar de plano encerra qualquer inadimplência anterior: virar pro é
       // regularização; virar free é o desfecho dela.
       pastDueSince: null,
@@ -287,13 +294,13 @@ export class TenantsService implements OnModuleInit {
 
   /** Lojas inadimplentes — o cron de dunning itera sobre elas. */
   listPastDue(): Promise<TenantDocument[]> {
-    return this.model.find({ pastDueSince: { $ne: null }, plan: 'pro' }).exec();
+    return this.model.find({ pastDueSince: { $ne: null }, plan: { $ne: 'free' } }).exec();
   }
 
   /** Lojas com teste gratuito ainda não vencido (para avisar do fim). */
   listOnTrial(): Promise<TenantDocument[]> {
     return this.model
-      .find({ plan: { $ne: 'pro' }, trialEndsAt: { $gt: new Date() } })
+      .find({ plan: 'free', trialEndsAt: { $gt: new Date() } })
       .exec();
   }
 
@@ -426,16 +433,19 @@ export class TenantsService implements OnModuleInit {
     const [tenants, proTenants, orders, ordersThisMonth, trials, pastDue, newLast30d] =
       await Promise.all([
         this.model.countDocuments(),
-        this.model.countDocuments({ plan: 'pro' }),
+        this.model.countDocuments({ plan: { $ne: 'free' } }),
         this.connection.collection('orders').countDocuments(),
         this.connection
           .collection('orders')
           .countDocuments({ createdAt: { $gte: monthStart } }),
         this.model.countDocuments({
-          plan: { $ne: 'pro' },
+          plan: 'free',
           trialEndsAt: { $gt: now },
         }),
-        this.model.countDocuments({ pastDueSince: { $ne: null }, plan: 'pro' }),
+        this.model.countDocuments({
+          pastDueSince: { $ne: null },
+          plan: { $ne: 'free' },
+        }),
         this.model.countDocuments({ createdAt: { $gte: cutoff30 } }),
       ]);
     return {
@@ -446,8 +456,19 @@ export class TenantsService implements OnModuleInit {
       trials,
       pastDue,
       newLast30d,
-      mrrCents: proTenants * this.proPlanPrice,
+      mrrCents: await this.estimatedMrr(),
     };
+  }
+
+  private async estimatedMrr(): Promise<number> {
+    const rows = await this.model.aggregate<{ _id: TenantPlan; count: number }>([
+      { $match: { plan: { $ne: 'free' } } },
+      { $group: { _id: '$plan', count: { $sum: 1 } } },
+    ]);
+    return rows.reduce(
+      (total, row) => total + (this.planPrices[row._id] ?? 0) * row.count,
+      0,
+    );
   }
 
   private assertSlugAllowed(slug: string): void {

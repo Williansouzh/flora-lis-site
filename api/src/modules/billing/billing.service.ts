@@ -10,6 +10,7 @@ import { TenantsService } from '../tenants/tenants.service';
 import { PlanReconciliationService } from '../tenants/plan-reconciliation.service';
 import { BillingEventService } from './billing-event.service';
 import { PLAN_LABELS, PLAN_LIMITS } from '../tenants/plans';
+import type { TenantPlan } from '../tenants/schemas/tenant.schema';
 import { DUNNING_GRACE_DAYS } from '../tenants/schemas/tenant.schema';
 
 interface MpPreapproval {
@@ -29,7 +30,7 @@ export class BillingService {
   private readonly logger = new Logger(BillingService.name);
   private readonly baseUrl = 'https://api.mercadopago.com';
   private readonly platformToken: string | undefined;
-  private readonly proPlanPrice: number;
+  private readonly planPrices: Record<TenantPlan, number>;
   private readonly frontendUrl: string;
 
   constructor(
@@ -39,14 +40,20 @@ export class BillingService {
     config: ConfigService,
   ) {
     this.platformToken = config.get<string>('platformMpAccessToken');
-    this.proPlanPrice = config.get<number>('proPlanPrice') ?? 9900;
+    this.planPrices = {
+      free: 0,
+      essential: config.get<number>('essentialPlanPrice') ?? 7900,
+      pro: config.get<number>('proPlanPrice') ?? 14900,
+      complete: config.get<number>('completePlanPrice') ?? 24900,
+    };
     this.frontendUrl = config.get<string>('frontendUrl') ?? '';
   }
 
   /** Tabela pública de planos para a landing de vendas. */
   getPublicPlans() {
     return {
-      proPlanPrice: this.proPlanPrice,
+      proPlanPrice: this.planPrices.pro,
+      prices: this.planPrices,
       plans: PLAN_LIMITS,
       labels: PLAN_LABELS,
     };
@@ -63,7 +70,8 @@ export class BillingService {
       planLabel: PLAN_LABELS[tenant.effectivePlan],
       planActivatedAt: tenant.planActivatedAt,
       limits: PLAN_LIMITS[tenant.effectivePlan],
-      proPlanPrice: this.proPlanPrice,
+      proPlanPrice: this.planPrices.pro,
+      prices: this.planPrices,
       billingEnabled: Boolean(this.platformToken),
       hasActiveSubscription: Boolean(tenant.mpPreapprovalId),
       // Teste gratuito. Os dias restantes são calculados AQUI e não no cliente:
@@ -90,8 +98,11 @@ export class BillingService {
     };
   }
 
-  /** Cria a assinatura pro e devolve a URL de checkout do MP. */
-  async createUpgrade(payerEmail: string): Promise<{ checkoutUrl: string }> {
+  /** Cria ou altera a assinatura de um plano pago. */
+  async changePlan(
+    payerEmail: string,
+    targetPlan: Exclude<TenantPlan, 'free'>,
+  ): Promise<{ checkoutUrl?: string; changed?: boolean }> {
     if (!this.platformToken) {
       throw new BadRequestException(
         'Assinaturas indisponíveis no momento — contate o suporte da plataforma.',
@@ -100,19 +111,49 @@ export class BillingService {
     const tenant = await this.requireTenant();
     // Compara com `plan` (o contratado), não com `effectivePlan`: quem está no
     // teste gratuito PRECISA conseguir assinar — é o objetivo do trial.
-    if (tenant.plan === 'pro') {
-      throw new BadRequestException('Esta loja já está no plano Profissional.');
+    if (tenant.plan === targetPlan) {
+      throw new BadRequestException(`Esta loja já está no plano ${PLAN_LABELS[targetPlan]}.`);
+    }
+
+    const amount = this.planPrices[targetPlan];
+
+    // Uma loja paga mantém uma única preapproval. Alterar o valor da assinatura
+    // existente evita duas cobranças paralelas ao trocar de plano.
+    if (tenant.mpPreapprovalId) {
+      const update = await fetch(
+        `${this.baseUrl}/preapproval/${tenant.mpPreapprovalId}`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${this.platformToken}`,
+          },
+          body: JSON.stringify({
+            reason: `Plano ${PLAN_LABELS[targetPlan]} — ${tenant.name}`,
+            auto_recurring: { transaction_amount: amount / 100, currency_id: 'BRL' },
+          }),
+        },
+      );
+      if (!update.ok) {
+        const data = (await update.json().catch(() => ({}))) as { message?: string };
+        throw new BadRequestException(
+          data.message ?? 'Não foi possível alterar sua assinatura agora.',
+        );
+      }
+      await this.tenants.setPlan(tenant.id as string, targetPlan, tenant.mpPreapprovalId);
+      await this.events.record(tenant, 'subscription_activated', amount);
+      return { changed: true };
     }
 
     const payload = {
-      reason: `Plano Profissional — ${tenant.name}`,
+      reason: `Plano ${PLAN_LABELS[targetPlan]} — ${tenant.name}`,
       external_reference: tenant.id as string,
       payer_email: payerEmail,
       back_url: `${this.frontendUrl}/admin/plano`,
       auto_recurring: {
         frequency: 1,
         frequency_type: 'months',
-        transaction_amount: this.proPlanPrice / 100,
+        transaction_amount: amount / 100,
         currency_id: 'BRL',
       },
     };
@@ -134,7 +175,10 @@ export class BillingService {
       );
     }
 
-    await this.tenants.update(tenant.id as string, { mpPreapprovalId: data.id });
+    await this.tenants.update(tenant.id as string, {
+      mpPreapprovalId: data.id,
+      pendingPlan: targetPlan,
+    });
     return { checkoutUrl: data.init_point };
   }
 
@@ -145,7 +189,7 @@ export class BillingService {
    */
   async cancelSubscription(): Promise<void> {
     const tenant = await this.requireTenant();
-    if (tenant.plan !== 'pro') {
+    if (tenant.plan === 'free') {
       throw new BadRequestException('Esta loja já está no plano Grátis.');
     }
     if (!tenant.mpPreapprovalId || !this.platformToken) {
@@ -205,14 +249,23 @@ export class BillingService {
     }
 
     if (data.status === 'authorized') {
-      if (tenant.plan !== 'pro') {
-        await this.tenants.setPlan(tenant.id as string, 'pro', preapprovalId);
-        await this.events.record(tenant, 'subscription_activated', this.proPlanPrice);
+      const targetPlan = tenant.pendingPlan ?? 'pro';
+      if (tenant.plan !== targetPlan) {
+        await this.tenants.setPlan(tenant.id as string, targetPlan, preapprovalId);
+        await this.events.record(
+          tenant,
+          'subscription_activated',
+          this.planPrices[targetPlan],
+        );
         this.logger.log(`Loja "${tenant.slug}" ativou o plano Profissional.`);
       } else if (tenant.pastDueSince) {
         // Pagamento voltou a passar dentro da graça — encerra a inadimplência.
         await this.tenants.clearPastDue(tenant.id as string);
-        await this.events.record(tenant, 'payment_recovered', this.proPlanPrice);
+        await this.events.record(
+          tenant,
+          'payment_recovered',
+          this.planPrices[tenant.plan],
+        );
         this.logger.log(`Loja "${tenant.slug}" regularizou a assinatura.`);
       }
       return;
@@ -227,7 +280,7 @@ export class BillingService {
      */
     if (
       (data.status === 'cancelled' || data.status === 'paused') &&
-      tenant.plan === 'pro' &&
+      tenant.plan !== 'free' &&
       !tenant.pastDueSince
     ) {
       await this.tenants.markPastDue(tenant.id as string);

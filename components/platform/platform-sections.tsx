@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { PLATFORM_BASE, PLATFORM_DOMAIN } from '@/lib/platform-host'
 import { PricingCards } from '@/components/site/pricing-cards'
+import type { TenantPlan } from '@/lib/repositories/tenant.repository.api'
 
 /*
  * Blocos do site de vendas, extraídos para que a home, a página de preços e a
@@ -164,11 +165,11 @@ export function PlatformSteps() {
 }
 
 export function PlatformPlans({
-  proPlanPrice,
+  prices,
   freeMaxProducts,
   id,
 }: {
-  proPlanPrice: number
+  prices: Record<TenantPlan, number>
   freeMaxProducts: number
   id?: string
 }) {
@@ -183,7 +184,7 @@ export function PlatformPlans({
         </p>
         <div className="mt-12">
           <PricingCards
-            proPlanPrice={proPlanPrice}
+            prices={prices}
             freeMaxProducts={freeMaxProducts}
           />
         </div>

@@ -15,6 +15,7 @@ import { RateLimitStorageModule } from './common/rate-limit/rate-limit-storage.m
 import { CronLockModule } from './common/scheduling/cron-lock.module';
 import { RedisModule } from './common/redis/redis.module';
 import { RolesGuard } from './common/guards/roles.guard';
+import { PlanFeatureGuard } from './common/guards/plan-feature.guard';
 import { DatabaseModule } from './modules/database/database.module';
 import { MailModule } from './modules/mail/mail.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -101,6 +102,7 @@ import { FinanceModule } from './modules/finance/finance.module';
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: PlanFeatureGuard },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_INTERCEPTOR, useClass: ApiEnvelopeInterceptor },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

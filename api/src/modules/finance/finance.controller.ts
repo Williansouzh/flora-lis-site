@@ -8,10 +8,12 @@ import {
   ReverseSettlementDto, SettleEntryDto,
 } from './dto/finance.dto';
 import { FinanceService } from './finance.service';
+import { PlanFeature } from 'src/common/decorators/plan-feature.decorator';
 
 @ApiTags('finance')
 @ApiBearerAuth()
 @Roles('master', 'gerente', 'superadmin')
+@PlanFeature('allowFinance')
 @Controller('finance')
 export class FinanceController {
   constructor(private readonly service: FinanceService) {}

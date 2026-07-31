@@ -4,9 +4,11 @@ import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { ADMIN_ROLES } from 'src/common/roles';
 import { CommercialService } from './commercial.service';
+import { PlanFeature } from 'src/common/decorators/plan-feature.decorator';
 import { CreateProposalDto, CreateSubscriptionPlanDto, SubscribeDto } from './dto/commercial.dto';
 
 @ApiTags('commercial')
+@PlanFeature('allowCommercial')
 @Controller('commercial')
 export class CommercialController {
   constructor(private readonly service: CommercialService) {}

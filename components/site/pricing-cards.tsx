@@ -1,121 +1,80 @@
 'use client'
 
-import { Check, Gem, Sprout } from 'lucide-react'
+import { Check, Gem, Sprout, Store, Crown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/utils/format'
 import { Button } from '@/components/ui/button'
 import { PLAN_SELECT_EVENT } from '@/components/site/store-signup-form'
+import type { TenantPlan } from '@/lib/repositories/tenant.repository.api'
 
 interface PricingCardsProps {
-  proPlanPrice: number
+  prices: Record<TenantPlan, number>
   freeMaxProducts: number
 }
 
-/** Seleciona o plano no formulário de cadastro e rola até ele. */
-function choosePlan(plan: 'free' | 'pro') {
+function choosePlan(plan: TenantPlan) {
   window.dispatchEvent(new CustomEvent(PLAN_SELECT_EVENT, { detail: plan }))
-  document
-    .getElementById('criar-loja')
-    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  document.getElementById('criar-loja')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
-interface PlanCardProps {
-  icon: React.ReactNode
-  name: string
-  price: string
-  priceHint: string
-  features: string[]
-  cta: string
-  highlighted?: boolean
-  onChoose: () => void
+const PAID_FEATURES: Record<Exclude<TenantPlan, 'free'>, string[]> = {
+  essential: [
+    'Até 150 produtos e 300 pedidos/mês',
+    'Domínio próprio e loja sem marca da plataforma',
+    'Mercado Pago e Pix automático',
+    'Campanhas, cupons, avaliações e entregas',
+    '2 usuários e 1 GB de arquivos',
+  ],
+  pro: [
+    'Tudo do Essencial',
+    'PDV, caixa e recibo térmico',
+    'Financeiro, compras e fornecedores',
+    'CRM, LTV e relatórios avançados',
+    'Assinaturas e propostas de eventos',
+    '5 usuários e 5 GB de arquivos',
+  ],
+  complete: [
+    'Tudo do Profissional',
+    'Emissão fiscal NF-e e NFC-e',
+    'API, webhooks e feeds de catálogo',
+    'Exportação contábil e auditoria avançada',
+    'Até 5.000 pedidos/mês',
+    '15 usuários e 20 GB de arquivos',
+  ],
 }
 
 function PlanCard({
-  icon,
-  name,
-  price,
-  priceHint,
-  features,
-  cta,
-  highlighted = false,
-  onChoose,
-}: PlanCardProps) {
+  plan, name, icon, price, features, highlighted = false,
+}: {
+  plan: TenantPlan
+  name: string
+  icon: React.ReactNode
+  price: number
+  features: string[]
+  highlighted?: boolean
+}) {
   return (
-    <div
-      className={cn(
-        'flex flex-col border bg-card p-8',
-        highlighted ? 'border-dourado shadow-lg' : 'border-border',
-      )}
-    >
-      {highlighted && (
-        <span className="mb-4 self-start bg-dourado/15 px-3 py-1 text-[0.5625rem] font-medium uppercase tracking-[0.2em] text-dourado">
-          Mais escolhido
-        </span>
-      )}
-      <div className="flex items-center gap-2">
-        {icon}
-        <h3 className="font-heading text-2xl text-foreground">{name}</h3>
-      </div>
-      <p className="mt-4">
-        <span className="font-heading text-4xl text-vinho">{price}</span>
-        <span className="text-sm text-texto-suave"> {priceHint}</span>
-      </p>
+    <article className={cn('relative flex flex-col border bg-card p-6', highlighted ? 'border-dourado shadow-lg lg:-translate-y-2' : 'border-border')}>
+      {highlighted && <span className="absolute -top-3 left-5 bg-dourado px-3 py-1 text-[0.5625rem] font-semibold uppercase tracking-[0.18em] text-white">Mais escolhido</span>}
+      <div className="flex items-center gap-2">{icon}<h3 className="font-heading text-2xl text-foreground">{name}</h3></div>
+      <p className="mt-4"><span className="font-heading text-4xl text-vinho">{formatCurrency(price)}</span><span className="text-sm text-texto-suave">/mês</span></p>
       <ul className="mt-6 flex-1 space-y-3">
-        {features.map((feature) => (
-          <li key={feature} className="flex items-start gap-2 text-sm text-texto">
-            <Check className="mt-0.5 size-4 shrink-0 text-green-600" />
-            {feature}
-          </li>
-        ))}
+        {features.map((feature) => <li key={feature} className="flex items-start gap-2 text-sm text-texto"><Check className="mt-0.5 size-4 shrink-0 text-green-600" />{feature}</li>)}
       </ul>
-      <Button
-        onClick={onChoose}
-        variant={highlighted ? 'default' : 'outline'}
-        size="lg"
-        className="mt-8 w-full"
-      >
-        {cta}
+      <Button onClick={() => choosePlan(plan)} variant={highlighted ? 'default' : 'outline'} size="lg" className="mt-8 w-full">
+        {plan === 'free' ? 'Começar grátis' : `Escolher ${name}`}
       </Button>
-    </div>
+    </article>
   )
 }
 
-export function PricingCards({ proPlanPrice, freeMaxProducts }: PricingCardsProps) {
+export function PricingCards({ prices, freeMaxProducts }: PricingCardsProps) {
   return (
-    <div className="mx-auto grid max-w-3xl gap-6 md:grid-cols-2">
-      <PlanCard
-        icon={<Sprout className="size-6 text-green-600" />}
-        name="Grátis"
-        price="R$ 0"
-        priceHint="/mês, para sempre"
-        features={[
-          `Até ${freeMaxProducts} produtos no catálogo`,
-          'Loja com sua marca, cores e logo',
-          'Pedidos com Pix (código copia e cola)',
-          'Cartão de mensagem nos pedidos',
-          'Cupons de desconto e avaliações',
-          'Painel completo: estoque, pedidos e relatórios',
-        ]}
-        cta="Começar grátis"
-        onChoose={() => choosePlan('free')}
-      />
-      <PlanCard
-        icon={<Gem className="size-6 text-dourado" />}
-        name="Profissional"
-        price={formatCurrency(proPlanPrice)}
-        priceHint="/mês"
-        highlighted
-        features={[
-          'Produtos ilimitados',
-          'Tudo do plano Grátis',
-          'Pagamento automático via Mercado Pago (Pix confirmado na hora)',
-          'Domínio próprio (www.sualoja.com.br)',
-          'Até 8 fotos por produto',
-          'Suporte prioritário',
-        ]}
-        cta="Escolher o Profissional"
-        onChoose={() => choosePlan('pro')}
-      />
+    <div className="mx-auto grid max-w-7xl gap-5 md:grid-cols-2 xl:grid-cols-4">
+      <PlanCard plan="free" name="Grátis" icon={<Sprout className="size-6 text-green-600" />} price={0} features={[`Até ${freeMaxProducts} produtos`, '30 pedidos por mês', '1 usuário e 250 MB', 'Loja no subdomínio', 'Pedidos, Pix manual e estoque básico']} />
+      <PlanCard plan="essential" name="Essencial" icon={<Store className="size-6 text-vinho" />} price={prices.essential} features={PAID_FEATURES.essential} />
+      <PlanCard plan="pro" name="Profissional" icon={<Gem className="size-6 text-dourado" />} price={prices.pro} features={PAID_FEATURES.pro} highlighted />
+      <PlanCard plan="complete" name="Completo" icon={<Crown className="size-6 text-vinho" />} price={prices.complete} features={PAID_FEATURES.complete} />
     </div>
   )
 }

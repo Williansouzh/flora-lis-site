@@ -4,10 +4,12 @@ import { Roles } from 'src/common/decorators/roles.decorator';
 import { ADMIN_ROLES } from 'src/common/roles';
 import { CrmService } from './crm.service';
 import { CreateReminderDto } from './dto/reminder.dto';
+import { PlanFeature } from 'src/common/decorators/plan-feature.decorator';
 
 @ApiTags('crm')
 @ApiBearerAuth()
 @Roles(...ADMIN_ROLES)
+@PlanFeature('allowCrm')
 @Controller('crm')
 export class CrmController {
   constructor(private readonly service: CrmService) {}

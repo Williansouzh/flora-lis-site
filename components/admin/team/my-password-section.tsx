@@ -45,6 +45,7 @@ export function MyPasswordSection() {
           <Label htmlFor="current-password">Senha atual</Label>
           <Input
             id="current-password"
+            name="current-password"
             type="password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
@@ -56,6 +57,7 @@ export function MyPasswordSection() {
           <Label htmlFor="new-my-password">Nova senha (mín. 8)</Label>
           <Input
             id="new-my-password"
+            name="new-password"
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}

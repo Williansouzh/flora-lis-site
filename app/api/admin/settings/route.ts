@@ -44,14 +44,21 @@ const THEME_KEYS: (keyof StoreTheme)[] = [
   'collectionsLayout',
 ]
 
+const THEME_IMAGE_LIST_KEYS = ['collectionImages', 'storyImages'] as const
+
 /** Mantém apenas campos string conhecidos — a validação profunda (incluindo
  * enums como fontPreset/cornerStyle) é do DTO da API. */
 function sanitizeTheme(input: unknown): Partial<StoreTheme> | undefined {
   if (typeof input !== 'object' || input === null) return undefined
   const raw = input as Record<string, unknown>
-  const theme: Record<string, string> = {}
+  const theme: Record<string, unknown> = {}
   for (const key of THEME_KEYS) {
     if (typeof raw[key] === 'string') theme[key] = raw[key] as string
+  }
+  for (const key of THEME_IMAGE_LIST_KEYS) {
+    if (Array.isArray(raw[key]) && raw[key].every((value) => typeof value === 'string')) {
+      theme[key] = raw[key]
+    }
   }
   return Object.keys(theme).length > 0 ? (theme as Partial<StoreTheme>) : undefined
 }

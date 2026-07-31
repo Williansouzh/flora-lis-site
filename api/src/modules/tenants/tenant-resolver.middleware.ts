@@ -42,6 +42,16 @@ export class TenantResolverMiddleware implements NestMiddleware {
     req.tenantPlan = tenant.effectivePlan;
 
     if (tenant.status === 'suspended') {
+      // O plano de controle continua acessível. Os guards ainda exigem
+      // `superadmin` nas rotas globais; manter o contexto aqui permite que o
+      // login tenant-scoped identifique tanto o superadmin quanto a equipe.
+      const controlPlaneRoute =
+        /\/auth\/admin\/(?:login|verify-otp|revoke-sessions|impersonate(?:\/|$))/.test(requestPath) ||
+        /\/tenants(?:\/[a-f\d]{24}(?:\/.*)?|\/?)$/i.test(requestPath) ||
+        /\/showcase(?:\/|$)/.test(requestPath);
+      if (controlPlaneRoute) {
+        return runWithTenant(tenantStoreOf(tenant), () => next());
+      }
       throw new ForbiddenException('Esta loja está temporariamente suspensa.');
     }
 

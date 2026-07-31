@@ -4,10 +4,12 @@ import { Roles } from 'src/common/decorators/roles.decorator';
 import { ADMIN_ROLES } from 'src/common/roles';
 import { UpdateIntegrationDto } from './dto/update-integration.dto';
 import { IntegrationsService } from './integrations.service';
+import { PlanFeature } from 'src/common/decorators/plan-feature.decorator';
 
 @ApiTags('integrations')
 @ApiBearerAuth()
 @Roles(...ADMIN_ROLES)
+@PlanFeature('allowIntegrations')
 @Controller('integrations')
 export class IntegrationsController {
   constructor(private readonly service: IntegrationsService) {}

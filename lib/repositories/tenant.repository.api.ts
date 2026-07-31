@@ -19,7 +19,7 @@ export interface StoreInfo {
   verified: boolean
 }
 
-export type TenantPlan = 'free' | 'pro'
+export type TenantPlan = 'free' | 'essential' | 'pro' | 'complete'
 
 export interface PlanLimits {
   maxProducts: number | null
@@ -29,6 +29,13 @@ export interface PlanLimits {
   allowFiscal: boolean
   allowCustomDomain: boolean
   maxStorageBytes: number
+  maxUsers: number
+  allowPdv: boolean
+  allowFinance: boolean
+  allowCrm: boolean
+  allowCommercial: boolean
+  allowIntegrations: boolean
+  allowAdvancedReports: boolean
 }
 
 /** Um item do pré-voo de go-live (espelha o `GoLiveItem` da API). */
@@ -88,6 +95,7 @@ export interface BillingStatus {
   planActivatedAt: string | null
   limits: PlanLimits
   proPlanPrice: number
+  prices: Record<TenantPlan, number>
   billingEnabled: boolean
   hasActiveSubscription: boolean
   /** Teste gratuito em andamento. */
@@ -127,6 +135,7 @@ export interface DomainInstructions {
 /** Tabela pública de planos (landing de vendas). */
 export interface PublicPlans {
   proPlanPrice: number
+  prices: Record<TenantPlan, number>
   plans: Record<TenantPlan, PlanLimits>
   labels: Record<TenantPlan, string>
 }
@@ -305,9 +314,10 @@ export class ApiTenantRepository {
   }
 
   /** Inicia o upgrade: retorna a URL do checkout de assinatura do MP. */
-  upgrade(): Promise<{ checkoutUrl: string }> {
-    return apiFetch<{ checkoutUrl: string }>('/billing/upgrade', {
+  upgrade(plan: Exclude<TenantPlan, 'free'>): Promise<{ checkoutUrl?: string; changed?: boolean }> {
+    return apiFetch<{ checkoutUrl?: string; changed?: boolean }>('/billing/upgrade', {
       method: 'POST',
+      body: { plan },
       auth: 'admin',
     })
   }

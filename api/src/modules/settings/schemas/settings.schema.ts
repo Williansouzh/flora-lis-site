@@ -203,6 +203,14 @@ export class StoreTheme {
   /** Apresentação da seção "Coleções". Default = 'grid' (histórico). */
   @Prop({ enum: COLLECTIONS_LAYOUTS, default: 'grid' })
   collectionsLayout: CollectionsLayout;
+
+  /** Substituições opcionais para as imagens dos três cards de coleções. */
+  @Prop({ type: [String], default: [] })
+  collectionImages: string[];
+
+  /** Substituições opcionais para as imagens dos cinco cards de momentos. */
+  @Prop({ type: [String], default: [] })
+  storyImages: string[];
 }
 const StoreThemeSchema = SchemaFactory.createForClass(StoreTheme);
 

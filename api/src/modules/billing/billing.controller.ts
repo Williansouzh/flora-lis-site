@@ -5,6 +5,7 @@ import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import type { AuthenticatedUser } from 'src/common/roles';
 import { BillingService } from './billing.service';
+import { ChangePlanDto } from './dto/change-plan.dto';
 
 interface MpSubscriptionWebhookBody {
   type?: string;
@@ -46,8 +47,8 @@ export class BillingController {
   @ApiBearerAuth()
   @HttpCode(200)
   @ApiOperation({ summary: 'Inicia a assinatura do plano Profissional.' })
-  upgrade(@CurrentUser() user: AuthenticatedUser) {
-    return this.billing.createUpgrade(user.email);
+  upgrade(@CurrentUser() user: AuthenticatedUser, @Body() dto: ChangePlanDto) {
+    return this.billing.changePlan(user.email, dto.plan);
   }
 
   @Post('cancel')

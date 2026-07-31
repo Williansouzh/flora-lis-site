@@ -2,7 +2,13 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
 
-export const TENANT_PLANS = ['free', 'pro'] as const;
+/**
+ * Identificadores persistidos dos planos.
+ *
+ * `pro` continua significando Profissional para preservar todas as lojas e
+ * assinaturas criadas antes da introdução da nova grade de preços.
+ */
+export const TENANT_PLANS = ['free', 'essential', 'pro', 'complete'] as const;
 export type TenantPlan = (typeof TENANT_PLANS)[number];
 
 export const TENANT_STATUSES = ['active', 'suspended'] as const;
@@ -109,6 +115,10 @@ export class Tenant {
   @Prop({ type: String, default: null })
   mpPreapprovalId: string | null;
 
+  /** Plano escolhido no checkout, aplicado quando o webhook autorizar. */
+  @Prop({ enum: TENANT_PLANS, type: String, default: null })
+  pendingPlan: Exclude<TenantPlan, 'free'> | null;
+
   /**
    * Fim do teste gratuito do plano Profissional. Enquanto está no futuro, a
    * loja tem os limites do pro sem `plan` ser 'pro' — o campo `plan` continua
@@ -179,11 +189,11 @@ TenantSchema.virtual('effectivePlan').get(function (this: Tenant): TenantPlan {
   const now = Date.now();
 
   // Assinatura paga: continua valendo durante a graça da inadimplência.
-  if (this.plan === 'pro') {
-    if (!this.pastDueSince) return 'pro';
+  if (this.plan !== 'free') {
+    if (!this.pastDueSince) return this.plan;
     const graceEnd =
       this.pastDueSince.getTime() + DUNNING_GRACE_DAYS * 24 * 60 * 60 * 1000;
-    return now <= graceEnd ? 'pro' : 'free';
+    return now <= graceEnd ? this.plan : 'free';
   }
 
   // Teste gratuito ainda válido.
@@ -195,7 +205,7 @@ TenantSchema.virtual('effectivePlan').get(function (this: Tenant): TenantPlan {
 /** `true` enquanto a loja está no teste gratuito (nunca pagou ainda). */
 TenantSchema.virtual('inTrial').get(function (this: Tenant): boolean {
   return (
-    this.plan !== 'pro' &&
+    this.plan === 'free' &&
     Boolean(this.trialEndsAt && this.trialEndsAt.getTime() > Date.now())
   );
 });

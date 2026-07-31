@@ -38,6 +38,8 @@ export const DEFAULT_THEME: StoreTheme = {
   manifestoText: '',
   ctaTitle: '',
   ctaSubtitle: '',
+  collectionImages: [],
+  storyImages: [],
   ...LAYOUT_DEFAULTS,
 }
 

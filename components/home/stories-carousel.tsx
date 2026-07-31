@@ -79,12 +79,18 @@ function StoryFigure({ story, hidden = false }: { story: Story; hidden?: boolean
 export function StoriesCarousel({
   storeName,
   layout = "carousel",
+  images = [],
 }: {
   storeName?: string
   layout?: StoriesLayout
+  images?: string[]
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const isMarquee = layout === "marquee"
+  const stories = STORIES.map((story, index) => ({
+    ...story,
+    image: images[index] || story.image,
+  }))
 
   const scroll = (direction: "left" | "right") => {
     const el = scrollRef.current
@@ -133,10 +139,10 @@ export function StoriesCarousel({
           aria-label="Histórias de clientes"
         >
           <div className="stories-marquee__track flex w-max gap-4 pl-4">
-            {STORIES.map((story) => (
+            {stories.map((story) => (
               <StoryFigure key={story.id} story={story} />
             ))}
-            {STORIES.map((story) => (
+            {stories.map((story) => (
               <StoryFigure key={`dup-${story.id}`} story={story} hidden />
             ))}
           </div>
@@ -150,7 +156,7 @@ export function StoriesCarousel({
             aria-label="Histórias de clientes"
             className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {STORIES.map((story) => (
+            {stories.map((story) => (
               <StoryFigure key={story.id} story={story} />
             ))}
           </div>

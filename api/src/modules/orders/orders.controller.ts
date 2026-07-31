@@ -20,6 +20,7 @@ import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
 import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
+import { PlanFeature } from 'src/common/decorators/plan-feature.decorator';
 import { OptionalJwtAuthGuard } from 'src/common/guards/optional-jwt-auth.guard';
 import { ADMIN_ROLES, POS_ROLES, type AuthenticatedUser } from 'src/common/roles';
 import { CheckoutService } from './checkout.service';
@@ -70,6 +71,7 @@ export class OrdersController {
 
   /** Venda no balcão (PDV não fiscal): pedido já pago, com baixa de estoque. */
   @Post('pos')
+  @PlanFeature('allowPdv')
   @Roles(...POS_ROLES)
   @HttpCode(201)
   @ApiBearerAuth()

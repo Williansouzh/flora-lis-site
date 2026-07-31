@@ -327,6 +327,10 @@ export interface StoreTheme {
   storiesLayout: StoriesLayout
   /** Apresentação da seção "Coleções" (grade × sanfona). */
   collectionsLayout: CollectionsLayout
+  /** Imagens personalizadas dos três cards da seção Coleções. */
+  collectionImages: string[]
+  /** Imagens personalizadas dos cinco cards da seção Momentos. */
+  storyImages: string[]
 }
 
 /**

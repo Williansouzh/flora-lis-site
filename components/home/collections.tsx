@@ -75,13 +75,17 @@ function CollectionInner({ collection }: { collection: Collection }) {
   )
 }
 
-export function Collections({ layout = 'grid' }: { layout?: CollectionsLayout }) {
+export function Collections({ layout = 'grid', images = [] }: { layout?: CollectionsLayout; images?: string[] }) {
+  const collections = COLLECTIONS.map((collection, index) => ({
+    ...collection,
+    image: images[index] || collection.image,
+  }))
   if (layout === 'accordion') {
     return (
       <section className="bg-background">
         {/* Mobile: pilha (sem hover). Desktop: sanfona flex — display no globals. */}
         <div className="collections-accordion gap-px bg-border">
-          {COLLECTIONS.map((collection) => (
+          {collections.map((collection) => (
             <Link
               key={collection.label}
               href={collection.href}
@@ -98,7 +102,7 @@ export function Collections({ layout = 'grid' }: { layout?: CollectionsLayout })
   return (
     <section className="bg-background">
       <div className="grid gap-px bg-border md:grid-cols-3">
-        {COLLECTIONS.map((collection, index) => (
+        {collections.map((collection, index) => (
           <ScrollReveal key={collection.label} delay={index * 120} variant="clip">
             <Link
               href={collection.href}

@@ -84,12 +84,12 @@ export default async function HomePage() {
     ),
     dailyPick: () => (dailyPick ? <DailyPick pick={dailyPick} /> : null),
     manifesto: () => <Manifesto quote={theme?.manifestoText} author={storeName} />,
-    collections: () => <Collections layout={layoutValue(theme, 'collectionsLayout')} />,
+    collections: () => <Collections layout={layoutValue(theme, 'collectionsLayout')} images={theme?.collectionImages} />,
     stats: () => (stats ? <Stats stats={stats} storeName={storeName} /> : null),
     featured: () => <FeaturedProducts products={featured.slice(0, featuredCount)} />,
     process: () => <Process />,
     stories: () => (
-      <StoriesCarousel storeName={storeName} layout={layoutValue(theme, 'storiesLayout')} />
+      <StoriesCarousel storeName={storeName} layout={layoutValue(theme, 'storiesLayout')} images={theme?.storyImages} />
     ),
     events: () => <EventsTeaser events={events} />,
     testimonials: () =>
