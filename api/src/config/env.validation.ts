@@ -43,7 +43,7 @@ export const envValidationSchema = Joi.object({
         'TRUST_PROXY deve listar proxies/sub-redes explícitos; true, all e * são inseguros.',
     }),
   SEED_ADMIN_EMAIL: Joi.string().email().default('admin@floraelis.com.br'),
-  SEED_ADMIN_PASSWORD: Joi.string().min(6).default('flora2026'),
+  SEED_ADMIN_PASSWORD: Joi.string().min(12).default('flora2026-local'),
   // A chave Pix é POR LOJA (Settings do tenant) — não existe chave global:
   // um Pix global faria o pagamento cair na conta da plataforma.
   GIFT_CARD_PRICE: Joi.number().integer().min(0).default(590),
@@ -78,7 +78,7 @@ export const envValidationSchema = Joi.object({
   COMPLETE_PLAN_PRICE: Joi.number().integer().min(0).default(24900),
   // Superadmin da plataforma (os dois juntos criam o usuário no boot)
   SUPERADMIN_EMAIL: Joi.string().email().allow('').optional(),
-  SUPERADMIN_PASSWORD: Joi.string().min(8).allow('').optional(),
+  SUPERADMIN_PASSWORD: Joi.string().min(15).allow('').optional(),
   // Redis (opcional — habilita invalidação de cache entre réplicas)
   REDIS_URL: Joi.string()
     .uri({ scheme: ['redis', 'rediss'] })

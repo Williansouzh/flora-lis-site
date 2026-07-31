@@ -18,6 +18,10 @@ import { AuthAttemptService } from './auth-attempt.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import {
+  ImpersonationGrant,
+  ImpersonationGrantSchema,
+} from './schemas/impersonation-grant.schema';
 
 @Module({
   imports: [
@@ -28,6 +32,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       { name: Otp.name, schema: OtpSchema },
       { name: PasswordReset.name, schema: PasswordResetSchema },
       { name: AuthAttempt.name, schema: AuthAttemptSchema },
+      { name: ImpersonationGrant.name, schema: ImpersonationGrantSchema },
     ]),
     JwtModule.registerAsync({
       imports: [ConfigModule],

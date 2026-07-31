@@ -6,7 +6,7 @@ export function configuredCspMode(): CspMode {
   const configured = process.env.CSP_MODE?.trim().toLowerCase()
   if (configured === 'off' || configured === 'enforce') return configured
   if (configured === 'report-only') return configured
-  return process.env.NODE_ENV === 'production' ? 'report-only' : 'off'
+  return process.env.NODE_ENV === 'production' ? 'enforce' : 'off'
 }
 
 export function createCspNonce(): string {

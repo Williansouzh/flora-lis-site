@@ -3,17 +3,17 @@ import { BRAZILIAN_STATES } from '@/lib/constants'
 import { DELIVERY_METHODS, DELIVERY_TIME_WINDOWS } from '@/types/order'
 
 export const addressSchema = z.object({
-  recipientName: z.string().min(2, 'Informe o nome de quem vai receber.'),
-  street: z.string().min(2, 'Informe a rua.'),
-  number: z.string().min(1, 'Informe o número.'),
-  complement: z.string().optional().or(z.literal('')),
-  neighborhood: z.string().min(2, 'Informe o bairro.'),
-  city: z.string().min(2, 'Informe a cidade.'),
+  recipientName: z.string().min(2, 'Informe o nome de quem vai receber.').max(120),
+  street: z.string().min(2, 'Informe a rua.').max(160),
+  number: z.string().min(1, 'Informe o número.').max(20),
+  complement: z.string().max(120).optional().or(z.literal('')),
+  neighborhood: z.string().min(2, 'Informe o bairro.').max(100),
+  city: z.string().min(2, 'Informe a cidade.').max(100),
   state: z.enum(BRAZILIAN_STATES, { message: 'Selecione o estado.' }),
   zipCode: z
     .string()
     .regex(/^\d{5}-?\d{3}$/, 'CEP inválido. Use o formato 00000-000.'),
-  deliveryNotes: z.string().optional().or(z.literal('')),
+  deliveryNotes: z.string().max(500).optional().or(z.literal('')),
 })
 
 export const giftCardSchema = z.object({
@@ -23,7 +23,7 @@ export const giftCardSchema = z.object({
 })
 
 const baseSchema = z.object({
-  customerName: z.string().min(2, 'Informe seu nome completo.'),
+  customerName: z.string().min(2, 'Informe seu nome completo.').max(120),
   customerPhone: z
     .string()
     .regex(
@@ -31,14 +31,14 @@ const baseSchema = z.object({
       'Telefone inválido. Use (11) 99999-9999.',
     ),
   customerEmail: z.string().email('E-mail inválido.').optional().or(z.literal('')),
-  deliveryDate: z.string().optional().or(z.literal('')),
+  deliveryDate: z.string().max(10).optional().or(z.literal('')),
   deliveryTimeWindow: z.enum(DELIVERY_TIME_WINDOWS).optional().nullable(),
   deliveryMethod: z.enum(DELIVERY_METHODS),
   address: addressSchema.partial().optional(),
-  pickupPointId: z.string().optional().or(z.literal('')),
+  pickupPointId: z.string().max(24).optional().or(z.literal('')),
   giftCardEnabled: z.boolean().optional(),
   giftCard: giftCardSchema.optional(),
-  couponCode: z.string().optional().or(z.literal('')),
+  couponCode: z.string().max(40).optional().or(z.literal('')),
 })
 
 /** Valida endereço/ponto conforme a forma de entrega e a mensagem do cartão. */
@@ -91,7 +91,7 @@ export const orderItemSchema = z.object({
 export const createOrderSchema = baseSchema
   .extend({
     idempotencyKey: z.string().uuid().optional(),
-    items: z.array(orderItemSchema).min(1, 'O carrinho está vazio.'),
+    items: z.array(orderItemSchema).min(1, 'O carrinho está vazio.').max(50),
   })
   .superRefine(refineCheckout)
 

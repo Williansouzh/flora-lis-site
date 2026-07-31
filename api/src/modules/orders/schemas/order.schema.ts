@@ -456,6 +456,10 @@ export class Order {
   @Prop({ required: true, index: true })
   accessToken: string;
 
+  /** Capability pública expira; conta autenticada/admin continua acessando. */
+  @Prop({ type: Date, required: true, default: () => new Date(Date.now() + 90 * 24 * 60 * 60 * 1000) })
+  publicAccessExpiresAt: Date;
+
   /** Quando enviamos o lembrete de pagamento (recuperação). null = não enviado. */
   @Prop({ type: Date, default: null })
   recoveryEmailSentAt: Date | null;

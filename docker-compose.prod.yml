@@ -5,6 +5,7 @@
 #   AUTH_SECRET        — segredo JWT compartilhado (≥ 32 caracteres)
 #   SETTINGS_ENCRYPTION_KEY — `openssl rand -base64 32`; cifra tokens no Mongo
 #   CORS_ORIGIN        — URL do frontend, ex: https://floraelis.com.br
+#   MONGO_ROOT_*, MONGO_APP_PASSWORD e MONGO_BACKUP_PASSWORD — contas segregadas do Mongo
 #
 # Variáveis geradas pelo CI (.image-tags no servidor):
 #   API_IMAGE          — ghcr.io/<owner>/<repo>/api:<sha>
@@ -81,19 +82,25 @@ services:
   mongo:
     image: mongo:7
     restart: unless-stopped
-    command: ['--replSet', 'rs0', '--bind_ip_all']
+    command: ['--replSet', 'rs0', '--bind_ip_all', '--auth', '--keyFile', '/run/secrets/mongo-keyfile']
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?defina MONGO_ROOT_USERNAME no .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?defina MONGO_ROOT_PASSWORD no .env}
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME:-flora_app}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?defina MONGO_APP_PASSWORD no .env}
+      MONGO_BACKUP_USERNAME: ${MONGO_BACKUP_USERNAME:-flora_backup}
+      MONGO_BACKUP_PASSWORD: ${MONGO_BACKUP_PASSWORD:?defina MONGO_BACKUP_PASSWORD no .env}
     volumes:
       - mongo-data:/data/db
+      - ./mongo-init:/docker-entrypoint-initdb.d:ro
+      - ./secrets/mongo-keyfile:/run/secrets/mongo-keyfile:ro
     # O healthcheck também inicializa o replica set na primeira vez: evita um
     # serviço one-shot que precisaria rodar na ordem certa a cada deploy.
     healthcheck:
       test:
         [
-          'CMD',
-          'mongosh',
-          '--quiet',
-          '--eval',
-          "try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}).ok }",
+          'CMD-SHELL',
+          'mongosh --quiet --username "$$MONGO_INITDB_ROOT_USERNAME" --password "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --eval "try { rs.status().ok } catch (e) { rs.initiate({_id:\"rs0\",members:[{_id:0,host:\"mongo:27017\"}]}).ok }"',
         ]
       interval: 10s
       timeout: 10s
@@ -109,7 +116,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 4000
-      MONGODB_URI: mongodb://mongo:27017/flora-lis?replicaSet=rs0
+      MONGODB_URI: mongodb://${MONGO_APP_USERNAME:-flora_app}:${MONGO_APP_PASSWORD:?defina MONGO_APP_PASSWORD}@mongo:27017/flora-lis?replicaSet=rs0&authSource=flora-lis
       AUTH_SECRET: *auth-secret
       SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY:?defina SETTINGS_ENCRYPTION_KEY no .env}
       SETTINGS_ENCRYPTION_PREVIOUS_KEYS: ${SETTINGS_ENCRYPTION_PREVIOUS_KEYS:-}
@@ -196,7 +203,7 @@ services:
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
       S3_BASE_URL: ${S3_BASE_URL:-}
       UPLOAD_QUOTA_BYTES: ${UPLOAD_QUOTA_BYTES:-262144000}
-      CSP_MODE: ${CSP_MODE:-report-only}
+      CSP_MODE: ${CSP_MODE:-enforce}
       # Sentry
       NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
       SENTRY_DSN: ${SENTRY_DSN:-}
@@ -273,7 +280,7 @@ services:
     volumes:
       - backups-data:/backups
     environment:
-      MONGO_URI: mongodb://mongo:27017/?replicaSet=rs0
+      MONGO_URI: mongodb://${MONGO_BACKUP_USERNAME:-flora_backup}:${MONGO_BACKUP_PASSWORD:?defina MONGO_BACKUP_PASSWORD}@mongo:27017/flora-lis?replicaSet=rs0&authSource=flora-lis
       BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-6}
       BACKUP_KEEP: ${BACKUP_KEEP:-28}
     entrypoint:
@@ -342,7 +349,7 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      MONGODB_URI: mongodb://mongo:27017/flora-lis?replicaSet=rs0
+      MONGODB_URI: mongodb://${MONGO_APP_USERNAME:-flora_app}:${MONGO_APP_PASSWORD:?defina MONGO_APP_PASSWORD}@mongo:27017/flora-lis?replicaSet=rs0&authSource=flora-lis
       AUTH_SECRET: *auth-secret
       ALLOW_PRODUCTION_SEED: ${ALLOW_PRODUCTION_SEED:-false}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}

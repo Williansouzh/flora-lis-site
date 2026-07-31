@@ -113,7 +113,7 @@ server {
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 
     include /etc/nginx/security-headers.conf;
-    add_header Strict-Transport-Security "max-age=15768000" always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
 
     client_max_body_size 8M;
 

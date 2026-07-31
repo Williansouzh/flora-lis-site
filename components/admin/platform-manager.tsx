@@ -329,9 +329,9 @@ function TenantRow({
       { method: 'POST' },
     )
     const data = await res.json().catch(() => ({}))
-    if (res.ok && data.accessToken && data.storeUrl) {
+    if (res.ok && data.code && data.storeUrl) {
       window.open(
-        `${data.storeUrl}/admin/entrar?t=${encodeURIComponent(data.accessToken)}`,
+        `${data.storeUrl}/admin/entrar#g=${encodeURIComponent(data.code)}`,
         '_blank',
         'noopener',
       )

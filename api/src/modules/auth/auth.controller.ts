@@ -15,6 +15,7 @@ import {
   ResetPasswordDto,
 } from './dto/password-reset.dto';
 import { RegisterCustomerDto } from '../customers/dto/register-customer.dto';
+import { ImpersonationExchangeDto } from './dto/impersonation-exchange.dto';
 
 /**
  * Base URL pública da loja que originou a request — o link de reset precisa
@@ -101,6 +102,15 @@ export class AuthController {
     @Req() req: Request,
   ) {
     return this.service.impersonate(tenantId, user, req.ip);
+  }
+
+  @Post('admin/impersonation/exchange')
+  @Public()
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Troca grant de suporte de uso único por sessão curta.' })
+  exchangeImpersonation(@Body() dto: ImpersonationExchangeDto) {
+    return this.service.exchangeImpersonation(dto.code);
   }
 
   @Post('register')

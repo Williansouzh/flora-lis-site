@@ -196,7 +196,7 @@ export interface PlatformTenantPatch {
 }
 
 export interface ImpersonateResult {
-  accessToken: string
+  code: string
   storeUrl: string
 }
 

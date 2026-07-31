@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { cookies } from 'next/headers'
+import { apiFetch, ApiError } from '@/lib/api/client'
 import { SESSION_COOKIE, isSecureCookie, verifySession } from '@/lib/services/session'
 import {
   ADMIN_CSRF_COOKIE,
@@ -7,39 +8,64 @@ import {
   createAdminCsrfToken,
 } from '@/lib/security/admin-csrf'
 
-const SESSION_MAX_AGE = 60 * 60 * 8
+const SESSION_MAX_AGE = 60 * 15
 
-/**
- * Troca de token do modo suporte (impersonation). O superadmin abre esta rota
- * NO HOST da loja com o token de suporte; validamos a assinatura/expiração e,
- * se for um master válido, gravamos a sessão (cookie same-host — funciona no
- * subdomínio, sem cookie cross-domínio) e caímos no painel.
- *
- * O token é curto (15min) e só é obtido pelo superadmin via endpoint auditado —
- * só um JWT legítimo do próprio segredo consegue criar a sessão aqui.
- */
+/** A URL leva somente um grant opaco no fragmento, que nunca chega a logs HTTP. */
 export async function GET(request: NextRequest) {
-  const token = request.nextUrl.searchParams.get('t') ?? ''
-  const session = await verifySession(token)
+  const nonce = request.headers.get('x-nonce') ?? ''
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Acesso de suporte</title></head><body><p>Validando acesso de suporte…</p><script nonce="${escapeAttribute(nonce)}">(async()=>{const g=new URLSearchParams(location.hash.slice(1)).get('g');history.replaceState(null,'',location.pathname);if(!g){location.replace('/admin/login');return}const r=await fetch(location.pathname,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:g}),credentials:'same-origin'});location.replace(r.ok?'/admin/dashboard':'/admin/login')})()</script></body></html>`
+  return new NextResponse(html, {
+    headers: sensitiveHeaders({ 'Content-Type': 'text/html; charset=utf-8' }),
+  })
+}
 
-  if (!session || session.role !== 'master') {
-    return NextResponse.redirect(new URL('/admin/login', request.url))
+export async function POST(request: NextRequest) {
+  let code = ''
+  try {
+    const body = (await request.json()) as { code?: unknown }
+    if (typeof body.code === 'string' && /^[a-f\d]{64}$/i.test(body.code)) code = body.code
+  } catch {}
+  if (!code) return NextResponse.json({ error: 'Grant inválido.' }, { status: 400, headers: sensitiveHeaders() })
+
+  try {
+    const result = await apiFetch<{ accessToken: string }>(
+      '/auth/admin/impersonation/exchange',
+      { method: 'POST', body: { code } },
+    )
+    const session = await verifySession(result.accessToken)
+    if (!session || session.role !== 'master' || !session.impersonatedBy) {
+      return NextResponse.json({ error: 'Sessão inválida.' }, { status: 401, headers: sensitiveHeaders() })
+    }
+    const store = await cookies()
+    store.set(SESSION_COOKIE, result.accessToken, {
+      httpOnly: true,
+      secure: isSecureCookie(),
+      sameSite: 'strict',
+      path: '/',
+      maxAge: SESSION_MAX_AGE,
+    })
+    store.set(ADMIN_CSRF_COOKIE, createAdminCsrfToken(), {
+      secure: isSecureCookie(),
+      sameSite: 'strict',
+      path: '/',
+      maxAge: ADMIN_CSRF_MAX_AGE,
+    })
+    return NextResponse.json({ ok: true }, { headers: sensitiveHeaders() })
+  } catch (error) {
+    const status = error instanceof ApiError ? error.status : 500
+    return NextResponse.json({ error: 'Grant inválido ou expirado.' }, { status, headers: sensitiveHeaders() })
   }
+}
 
-  const store = await cookies()
-  store.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    secure: isSecureCookie(),
-    sameSite: 'lax',
-    path: '/',
-    maxAge: SESSION_MAX_AGE,
+function sensitiveHeaders(extra: Record<string, string> = {}): Headers {
+  return new Headers({
+    'Cache-Control': 'no-store, private',
+    Pragma: 'no-cache',
+    'Referrer-Policy': 'no-referrer',
+    ...extra,
   })
-  store.set(ADMIN_CSRF_COOKIE, createAdminCsrfToken(), {
-    secure: isSecureCookie(),
-    sameSite: 'lax',
-    path: '/',
-    maxAge: ADMIN_CSRF_MAX_AGE,
-  })
+}
 
-  return NextResponse.redirect(new URL('/admin/dashboard', request.url))
+function escapeAttribute(value: string): string {
+  return value.replace(/[^A-Za-z0-9+/=_-]/g, '')
 }

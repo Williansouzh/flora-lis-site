@@ -15,7 +15,12 @@ export const SESSION_COOKIE = 'flora_session'
  * em loop — nesse caso defina `COOKIE_SECURE=false` no .env até configurar HTTPS.
  */
 export function isSecureCookie(): boolean {
-  if (process.env.COOKIE_SECURE === 'false') return false
+  if (process.env.COOKIE_SECURE === 'false') {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('COOKIE_SECURE=false não é permitido em produção.')
+    }
+    return false
+  }
   if (process.env.COOKIE_SECURE === 'true') return true
   return process.env.NODE_ENV === 'production'
 }

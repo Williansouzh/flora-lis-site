@@ -43,9 +43,9 @@ export class SignupTenantDto {
   @IsEmail()
   email: string;
 
-  @ApiProperty({ minLength: 8 })
+  @ApiProperty({ minLength: 12 })
   @IsString()
-  @MinLength(8, { message: 'A senha deve ter no mínimo 8 caracteres.' })
+  @MinLength(12, { message: 'A senha deve ter no mínimo 12 caracteres.' })
   @MaxLength(72)
   password: string;
 

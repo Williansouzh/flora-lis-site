@@ -61,9 +61,10 @@ export class MailService implements OnModuleInit {
   }
 
   async sendOtp(to: string, name: string, code: string): Promise<void> {
+    const safeName = escapeHtml(name);
     await this.send(to, `🌸 Código de verificação — ${this.storeName}`, `
       <div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
-        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${name} 👋</h1>
+        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${safeName} 👋</h1>
         <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
           Use o código abaixo para concluir o seu acesso ao painel administrativo:
         </p>
@@ -88,7 +89,7 @@ export class MailService implements OnModuleInit {
     const { customerName, orderId, total, items, accessToken, frontendUrl } = orderData;
     const itemsHtml = items.map(i =>
       `<tr>
-        <td style="padding:8px 0;color:#3d2b1f;font-size:14px">${i.name}</td>
+        <td style="padding:8px 0;color:#3d2b1f;font-size:14px">${escapeHtml(i.name)}</td>
         <td style="padding:8px 0;color:#7a6a5f;font-size:14px;text-align:center">${i.quantity}</td>
         <td style="padding:8px 0;color:#3d2b1f;font-size:14px;text-align:right">${formatBRL(i.unitPrice * i.quantity)}</td>
       </tr>`
@@ -97,7 +98,7 @@ export class MailService implements OnModuleInit {
     await this.send(to, `✅ Pedido recebido — ${this.storeName}`, `
       <div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
         <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 4px">Pedido recebido! 🌸</h1>
-        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">Olá, ${customerName}. Recebemos seu pedido e em breve entraremos em contato.</p>
+        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">Olá, ${escapeHtml(customerName)}. Recebemos seu pedido e em breve entraremos em contato.</p>
         <table style="width:100%;border-collapse:collapse;margin:0 0 16px">
           <thead>
             <tr style="border-bottom:1px solid #ecddcf">
@@ -114,7 +115,7 @@ export class MailService implements OnModuleInit {
             </tr>
           </tfoot>
         </table>
-        <a href="${frontendUrl}/checkout/sucesso/${orderId}?token=${accessToken}"
+        <a href="${escapeHtmlAttribute(orderUrl(frontendUrl, orderId, accessToken))}"
            style="display:inline-block;background:#7a2e3d;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px">
           Ver pedido
         </a>
@@ -137,11 +138,11 @@ export class MailService implements OnModuleInit {
     };
     await this.send(to, `${emoji[status] ?? '📦'} Pedido ${statusLabel} — ${this.storeName}`, `
       <div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
-        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">${emoji[status] ?? '📦'} ${statusLabel}</h1>
+        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">${emoji[status] ?? '📦'} ${escapeHtml(statusLabel)}</h1>
         <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
-          Olá, ${customerName}! O status do seu pedido foi atualizado para <strong>${statusLabel}</strong>.
+          Olá, ${escapeHtml(customerName)}! O status do seu pedido foi atualizado para <strong>${escapeHtml(statusLabel)}</strong>.
         </p>
-        <a href="${frontendUrl}/checkout/sucesso/${orderId}?token=${accessToken}"
+        <a href="${escapeHtmlAttribute(orderUrl(frontendUrl, orderId, accessToken))}"
            style="display:inline-block;background:#7a2e3d;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px">
           Ver pedido
         </a>
@@ -152,7 +153,7 @@ export class MailService implements OnModuleInit {
   async sendStockAlert(to: string, lots: { productName: string; quantity: number; expiresAt: Date }[]): Promise<void> {
     const rows = lots.map(l =>
       `<tr>
-        <td style="padding:8px 0;color:#3d2b1f;font-size:14px">${l.productName}</td>
+        <td style="padding:8px 0;color:#3d2b1f;font-size:14px">${escapeHtml(l.productName)}</td>
         <td style="padding:8px 0;color:#7a6a5f;font-size:14px;text-align:center">${l.quantity} un.</td>
         <td style="padding:8px 0;color:#b3261e;font-size:14px;text-align:right">${l.expiresAt.toLocaleDateString('pt-BR')}</td>
       </tr>`
@@ -178,16 +179,16 @@ export class MailService implements OnModuleInit {
   }
 
   async sendPasswordReset(to: string, name: string, link: string): Promise<void> {
-    const storeName = this.storeName;
+    const storeName = escapeHtml(this.storeName);
     await this.send(to, `🔑 Redefinição de senha — ${storeName}`, `
       <div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
-        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${name} 👋</h1>
+        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${escapeHtml(name)} 👋</h1>
         <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
           Recebemos um pedido para redefinir a senha do painel de <strong>${storeName}</strong>.
           Clique no botão abaixo para escolher uma nova senha:
         </p>
         <div style="text-align:center;margin:0 0 24px">
-          <a href="${link}" style="display:inline-block;background:#7a2e3d;color:#fbf6f2;text-decoration:none;padding:14px 32px;border-radius:999px;font-size:15px">
+          <a href="${escapeHtmlAttribute(safeHttpUrl(link))}" style="display:inline-block;background:#7a2e3d;color:#fbf6f2;text-decoration:none;padding:14px 32px;border-radius:999px;font-size:15px">
             Redefinir minha senha
           </a>
         </div>
@@ -392,6 +393,30 @@ export class MailService implements OnModuleInit {
     const name = tenant.name.replace(/["<>\\]/g, '').trim();
     return name ? `"${name}" <${address}>` : this.from;
   }
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>'"]/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;',
+  })[character] as string);
+}
+
+function escapeHtmlAttribute(value: string): string {
+  return escapeHtml(value);
+}
+
+function safeHttpUrl(value: string): string {
+  const url = new URL(value);
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    throw new Error('URL de email deve usar HTTP(S).');
+  }
+  return url.toString();
+}
+
+function orderUrl(base: string, orderId: string, token: string): string {
+  const url = new URL(`/checkout/sucesso/${encodeURIComponent(orderId)}`, safeHttpUrl(base));
+  url.searchParams.set('token', token);
+  return url.toString();
 }
 
 function formatBRL(cents: number): string {

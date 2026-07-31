@@ -26,6 +26,7 @@ test-results/
 
 # Certificados TLS gerados pelo Certbot no servidor (runtime)
 /certbot/
+/secrets/
 
 # app.conf do nginx é gerado no servidor (a partir de app.http.conf /
 # app.https.conf.template pelo init-letsencrypt.sh)

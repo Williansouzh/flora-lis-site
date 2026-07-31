@@ -2010,6 +2010,51 @@
         ]
       }
     },
+    "/api/v1/auth/admin/impersonation/exchange": {
+      "post": {
+        "operationId": "Auth_exchangeImpersonation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImpersonationExchangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "summary": "Troca grant de suporte de uso único por sessão curta.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "operationId": "Auth_register",
@@ -7919,7 +7964,7 @@
           },
           "password": {
             "type": "string",
-            "minLength": 8
+            "minLength": 12
           },
           "personality": {
             "type": "string",
@@ -8038,7 +8083,7 @@
         "properties": {
           "password": {
             "type": "string",
-            "minLength": 8
+            "minLength": 12
           }
         },
         "required": [
@@ -8058,7 +8103,7 @@
           },
           "password": {
             "type": "string",
-            "minLength": 8
+            "minLength": 12
           },
           "role": {
             "type": "string",
@@ -8085,7 +8130,7 @@
           },
           "newPassword": {
             "type": "string",
-            "minLength": 8
+            "minLength": 12
           }
         },
         "required": [
@@ -8106,7 +8151,7 @@
           },
           "password": {
             "type": "string",
-            "minLength": 8,
+            "minLength": 12,
             "description": "Nova senha (opcional)."
           }
         }
@@ -8721,12 +8766,24 @@
           },
           "password": {
             "type": "string",
-            "minLength": 8
+            "minLength": 12
           }
         },
         "required": [
           "token",
           "password"
+        ]
+      },
+      "ImpersonationExchangeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Grant opaco de suporte, válido por 60 segundos."
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "RegisterCustomerDto": {

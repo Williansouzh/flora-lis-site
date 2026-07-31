@@ -173,6 +173,7 @@ export class PosSaleService {
             cashSessionId,
             payments: dto.payments.map((p) => ({ method: p.method, amount: p.amount })),
             accessToken: randomUUID(),
+            publicAccessExpiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
             pixCode: '',
             gatewayPaymentId: null,
             customerId: null,

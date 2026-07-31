@@ -173,6 +173,7 @@ async function guardAdmin(
   if (
     pathname === '/admin/login' ||
     pathname === '/admin/recuperar-senha' ||
+    pathname === '/admin/entrar' ||
     pathname === '/admin/loja-suspensa'
   ) {
     return NextResponse.next({ request: { headers: requestHeaders } })

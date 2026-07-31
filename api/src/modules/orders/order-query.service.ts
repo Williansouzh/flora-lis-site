@@ -79,7 +79,13 @@ export class OrderQueryService {
    */
   async findPublic(id: string, token: string): Promise<OrderDocument> {
     const order = await this.safeFindById(id);
-    if (!order || order.accessToken !== token) {
+    if (
+      !order ||
+      order.accessToken !== token ||
+      (order.publicAccessExpiresAt ??
+        new Date(order.createdAt.getTime() + 90 * 24 * 60 * 60 * 1000)
+      ).getTime() <= Date.now()
+    ) {
       throw new NotFoundException('Pedido não encontrado.');
     }
     return order;

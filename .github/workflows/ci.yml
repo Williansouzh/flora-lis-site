@@ -354,6 +354,15 @@ jobs:
             require SETTINGS_ENCRYPTION_KEY
             require S3_BUCKET
             require S3_BASE_URL
+            require MONGO_ROOT_USERNAME
+            require MONGO_ROOT_PASSWORD
+            require MONGO_APP_PASSWORD
+            require MONGO_BACKUP_PASSWORD
+
+            if [ ! -s secrets/mongo-keyfile ]; then
+              echo "::error::secrets/mongo-keyfile ausente. Gere com openssl rand -base64 756, chown 999:999 e chmod 400."
+              env_errors=1
+            fi
 
             auth_secret="$(ev AUTH_SECRET)"
             if [ -n "$auth_secret" ] && [ "${#auth_secret}" -lt 32 ]; then
@@ -366,8 +375,8 @@ jobs:
               env_errors=1
             fi
             su_email="$(ev SUPERADMIN_EMAIL)"; su_pass="$(ev SUPERADMIN_PASSWORD)"
-            if [ -n "$su_pass" ] && [ "${#su_pass}" -lt 8 ]; then
-              echo "::error::.env: SUPERADMIN_PASSWORD deve ter >= 8 caracteres (tem ${#su_pass})."
+            if [ -n "$su_pass" ] && [ "${#su_pass}" -lt 15 ]; then
+              echo "::error::.env: SUPERADMIN_PASSWORD deve ter >= 15 caracteres (tem ${#su_pass})."
               env_errors=1
             fi
             if [ -n "$su_email" ] && ! printf '%s' "$su_email" | grep -qE '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'; then

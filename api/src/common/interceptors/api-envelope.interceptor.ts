@@ -28,6 +28,16 @@ export class ApiEnvelopeInterceptor<T>
     const response = http.getResponse<Response>();
     applyApiVersionHeaders(request, response);
 
+    const sensitive =
+      Boolean(request.headers.authorization) ||
+      /\/auth(?:\/|$)/.test(request.path) ||
+      /\/orders\/[a-f\d]{24}(?:\/|$)/i.test(request.path);
+    if (sensitive) {
+      response.setHeader('Cache-Control', 'no-store, private');
+      response.setHeader('Pragma', 'no-cache');
+      response.setHeader('Referrer-Policy', 'no-referrer');
+    }
+
     if (!isV1Request(request)) return next.handle();
 
     return next.handle().pipe(

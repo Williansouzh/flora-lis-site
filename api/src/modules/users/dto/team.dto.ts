@@ -23,9 +23,9 @@ export class CreateTeamUserDto {
   @IsEmail({}, { message: 'Email inválido.' })
   email: string;
 
-  @ApiProperty({ minLength: 8 })
+  @ApiProperty({ minLength: 12 })
   @IsString()
-  @MinLength(8, { message: 'A senha deve ter no mínimo 8 caracteres.' })
+  @MinLength(12, { message: 'A senha deve ter no mínimo 12 caracteres.' })
   @MaxLength(72)
   password: string;
 
@@ -40,10 +40,10 @@ export class UpdateTeamUserDto {
   @IsIn(TEAM_ROLES)
   role?: TeamRole;
 
-  @ApiPropertyOptional({ minLength: 8, description: 'Nova senha (opcional).' })
+  @ApiPropertyOptional({ minLength: 12, description: 'Nova senha (opcional).' })
   @IsOptional()
   @IsString()
-  @MinLength(8, { message: 'A senha deve ter no mínimo 8 caracteres.' })
+  @MinLength(12, { message: 'A senha deve ter no mínimo 12 caracteres.' })
   @MaxLength(72)
   password?: string;
 }
@@ -54,9 +54,9 @@ export class ChangeMyPasswordDto {
   @MinLength(1, { message: 'Informe a senha atual.' })
   currentPassword: string;
 
-  @ApiProperty({ minLength: 8 })
+  @ApiProperty({ minLength: 12 })
   @IsString()
-  @MinLength(8, { message: 'A nova senha deve ter no mínimo 8 caracteres.' })
+  @MinLength(12, { message: 'A nova senha deve ter no mínimo 12 caracteres.' })
   @MaxLength(72)
   newPassword: string;
 }

@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayMinSize,
   IsEmail,
   IsIn,
@@ -11,6 +12,7 @@ import {
   IsUUID,
   Matches,
   MaxLength,
+  Max,
   Min,
   MinLength,
   ValidateIf,
@@ -25,11 +27,13 @@ export class OrderItemDto {
   @ApiProperty()
   @IsString()
   @MinLength(1)
+  @MaxLength(24)
   productId: string;
 
   @ApiProperty()
   @IsInt()
   @Min(1)
+  @Max(100)
   quantity: number;
 
   @ApiPropertyOptional({ example: 'M', description: 'Variação escolhida (quando o produto tem variações).' })
@@ -43,36 +47,43 @@ export class AddressDto {
   @ApiProperty()
   @IsString()
   @MinLength(2)
+  @MaxLength(120)
   recipientName: string;
 
   @ApiProperty()
   @IsString()
   @MinLength(2)
+  @MaxLength(160)
   street: string;
 
   @ApiProperty()
   @IsString()
   @MinLength(1)
+  @MaxLength(20)
   number: string;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(120)
   complement?: string;
 
   @ApiProperty()
   @IsString()
   @MinLength(2)
+  @MaxLength(100)
   neighborhood: string;
 
   @ApiProperty()
   @IsString()
   @MinLength(2)
+  @MaxLength(100)
   city: string;
 
   @ApiProperty({ example: 'SP' })
   @IsString()
   @MinLength(2)
+  @MaxLength(2)
   state: string;
 
   @ApiProperty({ example: '01310-100' })
@@ -82,6 +93,7 @@ export class AddressDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   deliveryNotes?: string;
 }
 
@@ -120,6 +132,7 @@ export class CreateOrderDto {
   @ApiProperty()
   @IsString()
   @MinLength(2)
+  @MaxLength(120)
   customerName: string;
 
   @ApiProperty({ example: '(11) 99999-9999' })
@@ -134,6 +147,7 @@ export class CreateOrderDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(10)
   deliveryDate?: string;
 
   @ApiPropertyOptional({ enum: DELIVERY_TIME_WINDOWS })
@@ -158,6 +172,7 @@ export class CreateOrderDto {
   @ValidateIf((o: CreateOrderDto) => o.deliveryMethod === 'retirada')
   @IsString()
   @MinLength(1, { message: 'Selecione o ponto de retirada.' })
+  @MaxLength(24)
   pickupPointId?: string;
 
   @ApiPropertyOptional({ type: GiftCardDto })
@@ -170,11 +185,13 @@ export class CreateOrderDto {
   @IsOptional()
   @IsString()
   @IsUppercase()
+  @MaxLength(40)
   couponCode?: string;
 
   @ApiProperty({ type: [OrderItemDto] })
   @ValidateNested({ each: true })
   @ArrayMinSize(1, { message: 'O carrinho está vazio.' })
+  @ArrayMaxSize(50, { message: 'O carrinho excede o limite de 50 itens.' })
   @Type(() => OrderItemDto)
   items: OrderItemDto[];
 }

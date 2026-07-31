@@ -8,8 +8,9 @@ export class Otp {
   @Prop({ required: true, type: Types.ObjectId })
   adminUserId: Types.ObjectId;
 
+  /** HMAC-SHA-256 do código; o OTP nunca é persistido em claro. */
   @Prop({ required: true })
-  code: string;
+  codeHash: string;
 
   @Prop({ required: true })
   expiresAt: Date;

@@ -104,9 +104,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         scope.setTag('tenant', tenant.slug);
         scope.setTag('tenant_plan', tenant.plan);
         scope.setContext('tenant', {
-          id: tenant.tenantId,
           slug: tenant.slug,
-          name: tenant.name,
           plan: tenant.plan,
         });
       } else {

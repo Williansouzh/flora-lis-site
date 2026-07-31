@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/admin/impersonation/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Troca grant de suporte de uso único por sessão curta. */
+        post: operations["Auth_exchangeImpersonation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/admin/login": {
         parameters: {
             query?: never;
@@ -2557,6 +2574,10 @@ export interface components {
             /** @enum {string} */
             key: "hero" | "dailyPick" | "manifesto" | "collections" | "stats" | "featured" | "process" | "stories" | "events" | "testimonials" | "cta";
         };
+        ImpersonationExchangeDto: {
+            /** @description Grant opaco de suporte, válido por 60 segundos. */
+            code: string;
+        };
         LoginDto: {
             /** @example admin@floraelis.com.br */
             email: string;
@@ -3083,6 +3104,33 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Auth_exchangeImpersonation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImpersonationExchangeDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {

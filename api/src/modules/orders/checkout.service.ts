@@ -227,6 +227,7 @@ export class CheckoutService {
               paymentInitializationStatus: 'pending',
               status: 'pendente',
               accessToken,
+              publicAccessExpiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
               // O pedido precisa existir ANTES da chamada externa. Um webhook
               // muito rápido já consegue encontrá-lo por accessToken.
               pixCode: '',

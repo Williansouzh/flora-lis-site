@@ -1,230 +1,269 @@
-# Flora & Lis — Floricultura
+# Flora & Lis
 
-E-commerce romântico de floricultura com vitrine pública, carrinho, checkout com
-Pix + WhatsApp, página de eventos/workshops e um painel administrativo completo.
+Plataforma SaaS multi-tenant para floriculturas, com vitrine pública, catálogo,
+carrinho, checkout, eventos e um painel administrativo para operação da loja.
 
-Construído com **Next.js 16 (App Router)**, **React 19**, **TypeScript**,
-**Tailwind CSS v4** e **Zustand** no front, e uma API **NestJS 11 + MongoDB
-(Mongoose)** no backend. O front fala com a API por uma camada de repositórios
-(BFF), então trocar a fonte de dados não exige mudar nenhuma tela.
+O frontend/BFF usa **Next.js 16 (App Router)**, **React 19**, **TypeScript**,
+**Tailwind CSS v4** e **Zustand**. A API usa **NestJS 11**, **MongoDB/Mongoose**
+e autenticação JWT. Consulte também [ARCHITECTURE.md](ARCHITECTURE.md),
+[api/README.md](api/README.md) e o [runbook de produção](docs/RUNBOOK.md).
 
-> Arquitetura, domínios e decisões de design: **[ARCHITECTURE.md](ARCHITECTURE.md)**.
+## Funcionalidades
 
-### Funcionalidades de gestão
+- Vitrine, catálogo, carrinho, checkout, Pix, WhatsApp e acompanhamento de pedidos.
+- Produtos, estoque por lotes, FEFO, perdas, custo, margem e ledger de movimentos.
+- Pedidos, PDV, caixa, entregas, pontos de retirada, cupons e avaliações.
+- Eventos e inscrições com controle atômico de capacidade.
+- CRM, campanhas, equipe, auditoria, métricas e personalização da vitrine.
+- Financeiro, fiscal, integrações e exportação de relatórios.
+- Plataforma multi-tenant, domínios por loja, planos e administração do SaaS.
+- Upload de imagens com normalização WebP e armazenamento S3/CDN em produção.
+- Sentry, CSP, health checks, OpenAPI e testes unitários/E2E.
 
-- **Estoque auditável**: ledger imutável de movimentos (entrada/venda/ajuste/perda).
-- **Perecibilidade (FEFO)**: lotes com validade, consumo do que vence primeiro e
-  alerta de "a vencer".
-- **Custo & margem**: custo por produto, margem no catálogo e lucro real por
-  período (COGS congelado na venda).
-- **KPIs**: dashboard de faturamento, lucro, ruptura, perdas e valor de estoque.
-- **PIX copia-e-cola**: BR Code (EMV) gerado com o valor do pedido embutido.
-- **Notificações** de pedido (canal de console; pronto para WhatsApp/e-mail).
+## Pré-requisitos
 
----
-
-## Início rápido
+- Node.js 22+
+- pnpm via Corepack
+- Docker e Docker Compose para o MongoDB local
 
 ```bash
+corepack enable
+```
+
+## Desenvolvimento local
+
+O Next.js depende da API NestJS; por isso, execute MongoDB, API e frontend.
+Os valores de `AUTH_SECRET` nos dois arquivos de ambiente devem ser idênticos e
+ter pelo menos 32 caracteres.
+
+### 1. MongoDB
+
+Na raiz do repositório, suba o MongoDB em replica set. Isso permite que o
+checkout use o mesmo caminho transacional de produção:
+
+```bash
+docker compose up -d mongo
+```
+
+### 2. API
+
+Em um terminal:
+
+```bash
+cd api
+cp .env.example .env
 pnpm install
-cp .env.example .env.local   # ajuste os valores
+```
+
+Em `api/.env`, ajuste pelo menos:
+
+```dotenv
+MONGODB_URI=mongodb://localhost:27017/flora-lis?replicaSet=rs0
+AUTH_SECRET=use-o-mesmo-segredo-forte-no-front-e-na-api
+SEED_ADMIN_EMAIL=admin@example.test
+SEED_ADMIN_PASSWORD=uma-senha-local-segura
+```
+
+Depois execute:
+
+```bash
+pnpm seed
+pnpm start:dev
+```
+
+A API fica disponível em:
+
+- API v1: <http://localhost:4000/api/v1>
+- Swagger: <http://localhost:4000/api/docs>
+- OpenAPI: <http://localhost:4000/api/openapi/v1.json>
+- Health: <http://localhost:4000/api/v1/health>
+
+### 3. Frontend
+
+Em outro terminal, na raiz:
+
+```bash
+cp .env.example .env.local
+pnpm install
 pnpm dev
 ```
 
-A aplicação sobe em `http://localhost:3000`.
+Confirme em `.env.local`:
 
-### Credenciais do admin (seed)
+```dotenv
+API_URL=http://localhost:4000/api/v1
+AUTH_SECRET=use-o-mesmo-segredo-forte-no-front-e-na-api
+```
 
-Defina `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD` no ambiente local antes de
-executar o seed. A senha é armazenada somente como hash bcrypt no MongoDB.
-Produção exige ainda `ALLOW_PRODUCTION_SEED=true` apenas na execução
-intencional, e recusa conta/senha demo ou senha com menos de 16 caracteres.
+A aplicação fica disponível em <http://localhost:3000> e o painel em
+<http://localhost:3000/admin/login>.
 
-### Clientes de teste (seed)
+### Dados de demonstração
 
-| Campo | Valor |
+O seed cria o admin definido por `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD`,
+além dos seguintes clientes:
+
+| E-mail | Senha |
 | --- | --- |
-| E-mails | `ana.demo@floraelis.com.br`, `bruno.demo@floraelis.com.br`, `camila.demo@floraelis.com.br`, `daniel.demo@floraelis.com.br` |
-| Senha | `cliente123` |
+| `ana.demo@floraelis.com.br` | `cliente123` |
+| `bruno.demo@floraelis.com.br` | `cliente123` |
+| `camila.demo@floraelis.com.br` | `cliente123` |
+| `daniel.demo@floraelis.com.br` | `cliente123` |
 
-Esses clientes vêm com pedidos de demonstração vinculados para testar o fluxo
-de `/conta`, `/checkout` e do painel administrativo com mais contexto real.
+O seed apaga e recria dados de demonstração. Em produção, ele é bloqueado sem
+`ALLOW_PRODUCTION_SEED=true`, um e-mail não-demo e uma senha não-demo com pelo
+menos 16 caracteres.
 
----
+## Stack completa com Docker
+
+O `docker-compose.yml` da raiz constrói MongoDB, API e frontend. Embora seja um
+Compose local, os containers da aplicação rodam com `NODE_ENV=production`.
+Consequentemente, o frontend só inicia com um bucket e uma URL HTTPS de CDN:
+
+```dotenv
+S3_BUCKET=nome-do-bucket
+S3_REGION=us-east-1
+S3_BASE_URL=https://cdn.exemplo.com
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
+```
+
+Com essas variáveis configuradas no `.env` da raiz:
+
+```bash
+docker compose up --build -d
+```
+
+Para executar intencionalmente o seed nesse Compose, forneça credenciais fortes:
+
+```bash
+docker compose --profile seed run --rm \
+  -e ALLOW_PRODUCTION_SEED=true \
+  -e SEED_ADMIN_EMAIL=admin@sua-loja.com \
+  -e SEED_ADMIN_PASSWORD='uma-senha-forte-com-16-ou-mais' \
+  seed
+```
+
+Serviços expostos pelo Compose local:
+
+- Frontend: <http://localhost:3000>
+- API: <http://localhost:4000/api/v1>
+- Swagger: <http://localhost:4000/api/docs>
+
+Para encerrar, use `docker compose down`. A opção `docker compose down -v`
+também remove os volumes e apaga os dados locais do MongoDB e uploads.
+
+Produção usa imagens construídas pelo CI, Nginx/TLS, backups e configurações
+adicionais descritas em [docs/RUNBOOK.md](docs/RUNBOOK.md) e
+`docker-compose.prod.yml`.
 
 ## Variáveis de ambiente
 
-| Variável | Obrigatória | Descrição |
+Use `.env.example` para o frontend/Compose e `api/.env.example` para a API.
+
+| Variável | Contexto | Descrição |
 | --- | --- | --- |
-| `AUTH_SECRET` | Em produção | Segredo para assinar o JWT de sessão. Em dev há um fallback. |
-| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Não | Número que recebe os pedidos (só dígitos, com DDI/DDD). |
-| `NEXT_PUBLIC_PIX_KEY` | Não | Chave Pix exibida no pagamento. |
+| `API_URL` | Frontend | URL server-side da API NestJS. |
+| `AUTH_SECRET` | Frontend e API | Segredo JWT compartilhado; mínimo de 32 caracteres. |
+| `MONGODB_URI` | API | URI do MongoDB; use replica set para transações. |
+| `SETTINGS_ENCRYPTION_KEY` | API/produção | Chave Base64 de 32 bytes para cifrar credenciais armazenadas. |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Frontend | Número internacional do WhatsApp, somente dígitos. |
+| `NEXT_PUBLIC_PIX_KEY` | Frontend | Fallback de desenvolvimento; em operação, o Pix é configurado por loja. |
+| `S3_BUCKET`, `S3_BASE_URL` | Produção | Armazenamento e URL HTTPS pública das imagens. |
+| `PLATFORM_DOMAIN` | Frontend e API | Domínio-base usado para resolver as lojas. |
+| `DEFAULT_TENANT_SLUG` | Frontend e API | Loja padrão em desenvolvimento. |
+| `CSP_MODE` | Frontend | Política CSP: `report-only`, `enforce` ou `off`. |
+| `SENTRY_DSN` | API/servidor | Monitoramento server-side. |
+| `NEXT_PUBLIC_SENTRY_DSN` | Frontend | Monitoramento no navegador. |
+| `SMTP_*` | API | Envio de e-mail e 2FA; opcional em desenvolvimento. |
+| `REDIS_URL` | API | Filas e invalidação entre múltiplas réplicas; opcional. |
+| `ANTHROPIC_API_KEY` | API | Geração opcional de textos no onboarding. |
 
----
+Os exemplos contêm as demais variáveis de billing, domínio, fiscal, upload,
+proxy, expiração de JWT e observabilidade.
 
-## Estrutura do projeto
+## Arquitetura
 
-```
-app/
-  (site)/            # Vitrine pública (layout com header/footer/carrinho)
-    page.tsx         #   Home: hero, stories, coleções, destaques, eventos, depoimentos
-    produtos/        #   Catálogo + filtros e página de produto
-    eventos/         #   Lista de eventos + detalhe com inscrição
-    sobre/           #   Sobre a floricultura
-    checkout/        #   Checkout + página de sucesso (Pix + WhatsApp)
-  admin/
-    login/           #   Login (Server Action)
-    (dashboard)/     #   Área protegida: visão geral, produtos, eventos, pedidos
-  api/               # Route Handlers (orders, products, events, registrations)
-
-components/
-  layout/  home/  products/  events/  cart/  checkout/  admin/  ui/
-
+```text
+app/                         # Next.js: páginas, BFF e Server Actions
+  (site)/                    # vitrine e conta do cliente
+  (plataforma)/              # site comercial do SaaS
+  admin/                     # login, onboarding e painel administrativo
+  api/                       # Route Handlers do BFF
+api/                         # NestJS, MongoDB, regras de negócio e OpenAPI
+  src/modules/               # módulos de domínio da API
+components/                  # componentes por área funcional
 lib/
-  data/              # Seeds (mock) de produtos, eventos e usuário admin
-  repositories/      # Interfaces + implementação em memória (troque por Mongo aqui)
-  services/          # auth/session (JWT), order, pix, whatsapp
-  validations/       # Schemas Zod (fonte única de verdade client + servidor)
-  utils/             # Formatação (moeda BRL, datas, máscaras)
-  constants/
-
-store/               # Zustand (carrinho, persistido em localStorage)
-types/               # Tipos de domínio (espelham documentos futuros do Mongo)
-proxy.ts             # Middleware (Next 16): protege /admin/*
+  api/                       # cliente e contrato gerado da API
+  repositories/              # interfaces e implementações HTTP (*.api.ts)
+  services/                  # sessão, Pix, WhatsApp e serviços do frontend
+  validations/               # validações Zod do frontend/BFF
+store/                       # estado Zustand do carrinho
+types/                       # tipos de domínio do frontend
+proxy.ts                     # sessão, proteção de rotas e resolução por host
 ```
 
-### Por que `app/` na raiz (e não `src/`)
+As páginas e Route Handlers dependem das interfaces em
+`lib/repositories/types.ts`. O composition root em `lib/repositories/index.ts`
+instancia implementações que chamam a API NestJS via HTTP. O browser conversa
+com Route Handlers e Server Actions; cookies JWT `httpOnly` são encaminhados à
+API somente no servidor.
 
-O scaffold do projeto já usa `app/` na raiz com o alias `@/*` apontando para a
-raiz. Mantive essa convenção para não quebrar os imports existentes e os
-arquivos padrão do template. Todo o código de domínio fica isolado em `lib/`,
-`components/`, `store/` e `types/`, então mover para `src/` no futuro é uma
-operação puramente mecânica.
-
----
-
-## Arquitetura de dados (pronta para MongoDB)
-
-O ponto-chave do projeto é o **padrão Repository**. As telas e os Route Handlers
-nunca acessam os dados diretamente — eles dependem das interfaces em
-`lib/repositories/types.ts`:
-
-```ts
-export interface IProductRepository {
-  findAll(opts?: { onlyActive?: boolean; onlyFeatured?: boolean; category?: ProductCategory }): Promise<Product[]>
-  findBySlug(slug: string): Promise<Product | null>
-  create(input: ProductInput): Promise<Product>
-  update(id: string, input: Partial<ProductInput>): Promise<Product | null>
-  delete(id: string): Promise<boolean>
-  // ...
-}
-```
-
-Hoje a implementação é `MockProductRepository` (em memória). Para migrar para o
-MongoDB:
-
-1. Instale o driver: `pnpm add mongodb`.
-2. Crie `MongoProductRepository implements IProductRepository`.
-3. Troque a instância exportada em `lib/repositories/index.ts`.
-
-Nenhum componente, página ou rota precisa mudar. Os tipos de domínio em
-`types/` já espelham o formato dos documentos (`id` em vez de `_id`, valores
-monetários em **centavos** para evitar erros de ponto flutuante).
-
-> Observação: os repositórios mock guardam estado em memória do servidor, então
-> os dados criados pelo admin são reiniciados a cada restart do dev server.
-> Isso é esperado enquanto o MongoDB não está conectado.
-
-### Backend real (NestJS + MongoDB) — já integrado
-
-O backend vive em [`./api`](./api) — **NestJS 11 + MongoDB (Mongoose)**, com
-autenticação JWT (admin e cliente), login **opcional** do cliente no checkout,
-recálculo de preço no servidor, baixa de estoque atômica, Swagger, testes
-(unit + e2e) e Docker. Ver [`api/README.md`](./api/README.md) e o roadmap em
-[`BACKEND_PLAN.md`](./BACKEND_PLAN.md).
-
-**A integração está concluída**: as implementações em `lib/repositories/*.api.ts`
-cumprem as mesmas interfaces de `lib/repositories/types.ts` e conversam com a API
-via HTTP — nenhuma página/componente precisou mudar, só o composition root
-(`lib/repositories/index.ts`). Os tokens usam o mesmo `AUTH_SECRET` (HS256),
-então o `proxy.ts` valida no Edge as sessões emitidas pela API.
-
-Como os dados são lidos no servidor (Server Components, Route Handlers que atuam
-como **BFF**, Server Actions), o token de admin/cliente — guardado em cookie
-**httpOnly** — é repassado como Bearer **somente no servidor**; o browser nunca
-toca no token.
-
-#### Rodar tudo com Docker (recomendado)
-
-O `docker-compose.yml` da raiz sobe a stack inteira — **MongoDB + API + Front**:
-
-```bash
-docker compose up --build -d                  # mongo + api + web
-docker compose --profile seed run --rm seed   # popula o banco (1x)
-```
-
-- Front: <http://localhost:3000>
-- API v1 + Swagger: <http://localhost:4000/api/v1> · <http://localhost:4000/api/docs>
-- Admin: `/admin/login` — use `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD`
-
-`AUTH_SECRET` é compartilhado entre `api` e `web` (mesmo segredo HS256) e tem um
-default só para dev; em produção, exporte-o antes do `up`. O front fala com a API
-pela rede interna do compose (`API_URL=http://api:4000/api/v1`), nunca pelo browser.
-
-As **imagens enviadas pelo admin** são validadas pelos bytes, decodificadas e
-reencodadas em WebP sem metadados. Em desenvolvimento ficam no volume
-`uploads-data`/`./uploads`. Produção falha no boot sem `S3_BUCKET` e
-`S3_BASE_URL` HTTPS: a URL same-origin `/uploads/*` redireciona ao CDN. A quota
-por loja usa `UPLOAD_QUOTA_BYTES` (250 MB por padrão). O volume de produção é
-montado somente para leitura enquanto ainda houver URLs locais legadas.
-
-Encerrar: `docker compose down` (ou `down -v` para apagar também o volume do Mongo).
-
-#### Rodar sem Docker (dev local)
-
-```bash
-# 1) API (terminal 1) — usa pnpm (corepack enable)
-cd api && cp .env.example .env   # ajuste AUTH_SECRET (>=32 chars)
-docker compose up -d mongo && pnpm install && pnpm seed && pnpm start:dev
-
-# 2) Front (terminal 2) — aponte para a API e use o MESMO AUTH_SECRET
-#    em .env.local:  API_URL=http://localhost:4000/api/v1
-pnpm dev
-```
-
----
+A validação ocorre nas duas fronteiras: Zod no frontend/BFF e DTOs com
+`class-validator` na API. O contrato OpenAPI versionado gera os tipos consumidos
+pelo frontend.
 
 ## Fluxos principais
 
-- **Compra:** produto → carrinho (drawer) → `/checkout` → o pedido é criado via
-  `POST /api/v1/orders` (os preços são **revalidados no servidor**, nunca confiando
-  no cliente) → tela de sucesso com chave **Pix** e botão de **WhatsApp** já
-  preenchido com o resumo do pedido.
-- **Eventos:** lista → detalhe → inscrição via `POST /api/v1/events/:id/register`
-  (controla capacidade/lotação).
-- **Admin:** login com sessão JWT em cookie `httpOnly`; o `proxy.ts` protege
-  todas as rotas `/admin/*`; CRUD de produtos e eventos e atualização de status
-  dos pedidos.
-
----
+- **Compra:** produto → carrinho → checkout → BFF → `POST /api/v1/orders`.
+  A API recalcula preços e executa pedido, estoque e ledger em transação.
+- **Eventos:** lista → detalhe → inscrição via
+  `POST /api/v1/events/:id/registrations`, com controle atômico de vagas.
+- **Admin:** autenticação JWT em cookie `httpOnly`, RBAC e operações encaminhadas
+  pelo BFF para a API.
+- **Multi-tenant:** host, subdomínio ou domínio próprio determina o tenant; a API
+  mantém consultas e configurações isoladas por loja.
 
 ## Segurança
 
-- Sessão via **JWT assinado** (`jose`) em cookie `httpOnly`, `sameSite=lax` e
-  `secure` em produção.
-- Senhas com **bcrypt**.
-- Rotas de escrita (`/api/v1/products`, `/api/v1/events`, status de pedidos) exigem
-  sessão de admin.
-- Validação com **Zod** compartilhada entre client e servidor.
-- O total do pedido é **recalculado no servidor** a partir do catálogo.
+- JWT HS256 compartilhado entre Next.js e NestJS, com cookie `httpOnly`,
+  `sameSite=lax` e `secure` em produção.
+- Senhas protegidas com bcrypt e 2FA administrativo configurável.
+- Guards de autenticação/papéis, rate limiting, Helmet, CORS e proxy confiável
+  com allowlist explícita.
+- DTOs/ValidationPipe na API e Zod nas fronteiras do BFF.
+- Revalidação de preço e operações de estoque transacionais no servidor.
+- Credenciais de integrações cifradas em repouso.
+- Uploads validados por conteúdo, reencodados em WebP e sem metadados.
 
----
-
-## Scripts
+## Scripts do frontend
 
 | Comando | Ação |
 | --- | --- |
-| `pnpm dev` | Ambiente de desenvolvimento |
-| `pnpm build` | Build de produção |
-| `pnpm start` | Sobe o build de produção |
-| `pnpm lint` | Lint |
+| `pnpm dev` | Inicia o Next.js em desenvolvimento. |
+| `pnpm build` | Gera o build de produção. |
+| `pnpm start` | Inicia um build local do Next.js. |
+| `pnpm lint` | Executa ESLint com zero warnings. |
+| `pnpm typecheck` | Verifica os tipos sem emitir arquivos. |
+| `pnpm api:types:generate` | Regenera tipos a partir do OpenAPI. |
+| `pnpm api:types:check` | Verifica se os tipos da API estão atualizados. |
+| `pnpm budget:check` | Verifica o orçamento dos bundles. |
+| `pnpm test:e2e:web` | Executa testes Playwright do frontend. |
+| `pnpm test:e2e:web:ui` | Abre a interface do Playwright. |
+| `pnpm test:e2e:stack` | Executa o fluxo E2E com a stack isolada. |
+
+## Scripts da API
+
+Execute estes comandos dentro de `api/`:
+
+| Comando | Ação |
+| --- | --- |
+| `pnpm start:dev` | Inicia a API com watch. |
+| `pnpm build` / `pnpm start:prod` | Build e execução de produção. |
+| `pnpm seed` | Recria os dados de demonstração. |
+| `pnpm migrate` / `pnpm migrate:status` | Executa ou consulta migrações. |
+| `pnpm test` | Executa testes unitários. |
+| `pnpm test:e2e` | Executa testes E2E da API. |
+| `pnpm openapi:generate` | Atualiza o contrato OpenAPI versionado. |
+| `pnpm openapi:check` | Verifica se o contrato está atualizado. |
+| `pnpm lint` | Executa o ESLint da API. |

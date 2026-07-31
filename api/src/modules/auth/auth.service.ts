@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomInt } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';
 import {
   BadRequestException,
   Injectable,
@@ -25,6 +25,11 @@ import {
 import { RegisterCustomerDto } from '../customers/dto/register-customer.dto';
 import { LoginDto } from './dto/login.dto';
 import { AuthAttemptService } from './auth-attempt.service';
+import { currentTenantId } from 'src/common/tenant-context';
+import {
+  ImpersonationGrant,
+  ImpersonationGrantDocument,
+} from './schemas/impersonation-grant.schema';
 
 export interface AuthResult {
   accessToken: string;
@@ -61,10 +66,17 @@ export class AuthService {
     @InjectModel(Otp.name) private readonly otpModel: Model<OtpDocument>,
     @InjectModel(PasswordReset.name)
     private readonly resetModel: Model<PasswordResetDocument>,
+    @InjectModel(ImpersonationGrant.name)
+    private readonly impersonationGrants: Model<ImpersonationGrantDocument>,
   ) {
     const wanted = this.config.get<boolean>('twoFactorEnabled') ?? true;
     // O 2FA é entregue por email. Sem SMTP configurado o OTP nunca chegaria e o
     // admin ficaria trancado para fora — então caímos para login direto.
+    if (wanted && !this.mail.isEnabled && process.env.NODE_ENV === 'production') {
+      throw new Error(
+        'TWO_FACTOR_ENABLED=true exige SMTP_HOST em produção. Configure SMTP ou desabilite 2FA conscientemente.',
+      );
+    }
     if (wanted && !this.mail.isEnabled) {
       this.logger.warn(
         'TWO_FACTOR_ENABLED=true mas SMTP não configurado — 2FA desativado para não bloquear o login. Configure SMTP_* para ativar o 2FA.',
@@ -120,7 +132,12 @@ export class AuthService {
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
     await this.otpModel.deleteMany({ adminUserId: new Types.ObjectId(user.id) });
-    await this.otpModel.create({ adminUserId: new Types.ObjectId(user.id), code, expiresAt, used: false });
+    await this.otpModel.create({
+      adminUserId: new Types.ObjectId(user.id),
+      codeHash: this.hashOtp(user.id, code),
+      expiresAt,
+      used: false,
+    });
 
     // Envia OTP por email (best-effort — não falha o login).
     void this.mail.sendOtp(user.email, user.name, code);
@@ -147,18 +164,18 @@ export class AuthService {
       throw new UnauthorizedException('Token inválido.');
     }
 
-    const otp = await this.otpModel.findOne({
+    // Busca e consome em uma única operação: duas requisições concorrentes não
+    // conseguem reutilizar o mesmo desafio.
+    const otp = await this.otpModel.findOneAndUpdate({
       adminUserId: new Types.ObjectId(payload.sub),
-      code,
+      codeHash: this.hashOtp(payload.sub, code),
       used: false,
       expiresAt: { $gt: new Date() },
-    });
+    }, { $set: { used: true } }, { new: true });
 
     if (!otp) {
       throw new UnauthorizedException('Código incorreto ou expirado.');
     }
-
-    await this.otpModel.updateOne({ _id: otp._id }, { used: true });
 
     const user = await this.users.findById(payload.sub);
     if (!user) throw new UnauthorizedException('Usuário não encontrado.');
@@ -291,7 +308,7 @@ export class AuthService {
     tenantId: string,
     superadmin: AuthenticatedUser,
     ip?: string,
-  ): Promise<{ accessToken: string; storeUrl: string }> {
+  ): Promise<{ code: string; storeUrl: string }> {
     const tenant = await this.tenants.findById(tenantId);
     if (!tenant) throw new NotFoundException('Loja não encontrada.');
 
@@ -301,18 +318,15 @@ export class AuthService {
       throw new NotFoundException('A loja não tem um administrador master.');
     }
 
-    const accessToken = await this.jwt.signAsync(
-      {
-        sub: master.id,
-        name: master.name,
-        email: master.email,
-        role: 'master',
-        tenantId,
-        sessionVersion: master.sessionVersion ?? 0,
-        impersonatedBy: superadmin.sub,
-      },
-      { expiresIn: '15m' },
-    );
+    const code = randomBytes(32).toString('hex');
+    await this.impersonationGrants.create({
+      codeHash: createHash('sha256').update(code).digest('hex'),
+      tenantId: new Types.ObjectId(tenantId),
+      adminUserId: master._id,
+      impersonatedBy: new Types.ObjectId(superadmin.sub),
+      expiresAt: new Date(Date.now() + 60_000),
+      used: false,
+    });
 
     await this.audit.record({
       action: 'support.impersonate',
@@ -328,7 +342,39 @@ export class AuthService {
     const storeUrl = tenant.customDomain
       ? `https://${tenant.customDomain}`
       : `https://${tenant.slug}.${platformDomain}`;
-    return { accessToken, storeUrl };
+    return { code, storeUrl };
+  }
+
+  async exchangeImpersonation(code: string): Promise<AuthResult> {
+    const tenantId = currentTenantId();
+    if (!tenantId) throw new UnauthorizedException('Loja não resolvida.');
+    const grant = await this.impersonationGrants.findOneAndUpdate(
+      {
+        codeHash: createHash('sha256').update(code).digest('hex'),
+        tenantId: new Types.ObjectId(tenantId),
+        used: false,
+        expiresAt: { $gt: new Date() },
+      },
+      { $set: { used: true } },
+      { new: true },
+    );
+    if (!grant) throw new UnauthorizedException('Grant inválido, usado ou expirado.');
+    const user = await this.users.findById(grant.adminUserId.toString());
+    if (!user || user.role !== 'master') {
+      throw new UnauthorizedException('Administrador da loja não encontrado.');
+    }
+    return this.buildResult(
+      {
+        sub: user.id,
+        name: user.name,
+        email: user.email,
+        role: 'master',
+        tenantId,
+        sessionVersion: user.sessionVersion ?? 0,
+        impersonatedBy: grant.impersonatedBy.toString(),
+      },
+      '15m',
+    );
   }
 
   private async buildResult(payload: JwtPayload, expiresIn: string): Promise<AuthResult> {
@@ -344,5 +390,10 @@ export class AuthService {
         role: payload.role,
       },
     };
+  }
+
+  private hashOtp(userId: string, code: string): string {
+    const secret = this.config.get<string>('authSecret') as string;
+    return createHmac('sha256', secret).update(`${userId}:${code}`).digest('hex');
   }
 }
