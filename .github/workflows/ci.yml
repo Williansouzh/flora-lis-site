@@ -340,7 +340,19 @@ jobs:
             # para falhar aqui com mensagem clara em vez de crash-loop + rollback
             # confuso. Já derrubou o boot 3x (encryption key com aspere, S3
             # faltando, SUPERADMIN_PASSWORD curto). Nada foi alterado se reprovar.
-            ev() { grep -E "^$1=" .env 2>/dev/null | tail -1 | sed "s/^$1=//"; }
+            if [ ! -f .env ]; then
+              echo "::error::/opt/flora-lis/.env não existe."
+              exit 1
+            fi
+            # Chaves opcionais ausentes são resultado normal. O `|| true` é
+            # essencial sob `set -euo pipefail`: sem ele, um grep sem match
+            # encerra silenciosamente o deploy dentro de `x=$(ev OPCIONAL)`.
+            ev() {
+              grep -E "^$1=" .env 2>/dev/null \
+                | tail -1 \
+                | sed "s/^$1=//" \
+                || true
+            }
             env_errors=0
             require() {
               if [ -z "$(ev "$1")" ]; then
