@@ -54,17 +54,23 @@ test('primeiro acesso: wizard de onboarding aplica o preset e diferencia a loja'
   await page.getByLabel('E-mail').fill('admin@floraelis.com.br')
   await page.getByLabel('Senha').fill('flora2026-e2e')
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page).toHaveURL(/\/admin\/dashboard$/, { timeout: 120_000 })
-
-  // Reabre o onboarding para simular o primeiro acesso de uma loja nova.
-  const reset = await adminApi(page, '/api/admin/tenant', 'PATCH', {
-    onboardingCompleted: false,
+  // No retry, a primeira tentativa pode já ter persistido
+  // onboardingCompleted=false antes de o servidor web reiniciar. Aceite os
+  // dois estados válidos e normalize somente quando ainda está no dashboard.
+  await expect(page).toHaveURL(/\/admin\/(?:dashboard|comecar)$/, {
+    timeout: 120_000,
   })
-  expect(reset.status).toBe(200)
+  if (new URL(page.url()).pathname === '/admin/dashboard') {
+    // Reabre o onboarding para simular o primeiro acesso de uma loja nova.
+    const reset = await adminApi(page, '/api/admin/tenant', 'PATCH', {
+      onboardingCompleted: false,
+    })
+    expect(reset.status).toBe(200)
 
-  // O guard do painel agora empurra o master para o wizard.
-  await page.goto('/admin/dashboard')
-  await expect(page).toHaveURL(/\/admin\/comecar$/, { timeout: 90_000 })
+    // O guard do painel agora empurra o master para o wizard.
+    await page.goto('/admin/dashboard')
+    await expect(page).toHaveURL(/\/admin\/comecar$/, { timeout: 90_000 })
+  }
 
   // Fase 1 — Descoberta.
   await expect(

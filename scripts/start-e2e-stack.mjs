@@ -196,6 +196,12 @@ async function main() {
 
   const webEnv = {
     NODE_ENV: 'development',
+    // O `next dev` reinicia o servidor ao atingir 80% do heap. A suíte aquece
+    // e visita muitos segmentos do App Router num único processo; o limite
+    // padrão do Node pode ser atingido mesmo sem vazamento, abrindo uma janela
+    // de ECONNREFUSED no meio do Playwright. O runner hospedado comporta 5 GiB
+    // para o web, mantendo folga para API, Chromium e Mongo em memória.
+    NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --max-old-space-size=${process.env.E2E_WEB_MAX_OLD_SPACE_SIZE ?? '5120'}`.trim(),
     PORT: webPort,
     API_URL: `${apiOrigin}/api/v1`,
     AUTH_SECRET: authSecret,
