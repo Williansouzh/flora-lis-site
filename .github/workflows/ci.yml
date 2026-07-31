@@ -506,6 +506,20 @@ jobs:
               --env-file .env --env-file .image-tags \
               pull
 
+            # Valida o ambiente já renderizado pelo Docker Compose, usando o
+            # mesmo schema Joi da imagem nova. A checagem textual acima vê o
+            # valor bruto do .env, mas o Compose ainda pode alterá-lo durante
+            # a interpolação (por exemplo, segredos contendo `$`). Tem de
+            # falhar antes das migrações e, principalmente, antes do `up -d`.
+            if ! docker compose -f docker-compose.prod.yml \
+              --env-file .env --env-file .image-tags \
+              run --rm --no-deps api node -e \
+              "const schema=require('./dist/config/env.validation').envValidationSchema;const result=schema.validate(process.env,{abortEarly:true});if(result.error){console.error(result.error.message);process.exit(1)}"; then
+              echo "::error::Ambiente renderizado da API é inválido — confira placeholders, tamanho e caracteres '$' no /opt/flora-lis/.env."
+              rollback_predeploy
+              exit 1
+            fi
+
             # Migrações versionadas de schema: rodam com a imagem NOVA antes
             # de trocar os containers — o schema precisa existir antes de o
             # código novo receber tráfego. O runner usa lock global e é
