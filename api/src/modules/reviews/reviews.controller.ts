@@ -66,6 +66,14 @@ export class ReviewsController {
     return this.service.getProductStats(productId);
   }
 
+  /** Melhor avaliação aprovada da loja (seção de depoimento da home). */
+  @Get('featured')
+  @Public()
+  @ApiOperation({ summary: 'Avaliação em destaque da loja (home).' })
+  async featured() {
+    return { review: await this.service.featured() };
+  }
+
   /** Lista avaliações pendentes (admin). */
   @Get('pending')
   @Roles(...ADMIN_ROLES)

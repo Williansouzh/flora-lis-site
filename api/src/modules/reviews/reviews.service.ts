@@ -22,6 +22,20 @@ export class ReviewsService {
     });
   }
 
+  /**
+   * Melhor avaliação aprovada da loja para a home: maior nota, com texto, mais
+   * recente como desempate. `null` quando ainda não há nenhuma — a seção então
+   * cai no depoimento-modelo do template.
+   */
+  async featured(): Promise<ApiEntity<Review> | null> {
+    const doc = await this.model
+      .findOne({ isApproved: true, text: { $ne: '' } })
+      .sort({ rating: -1, createdAt: -1 })
+      .lean()
+      .exec();
+    return doc ? toApiEntity(doc) : null;
+  }
+
   async findByProduct(
     productId: string,
     page = 1,

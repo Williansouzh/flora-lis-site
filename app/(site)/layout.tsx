@@ -86,6 +86,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       data-density={density}
       data-img-ratio={layoutValue(theme, 'productImageRatio')}
       data-sticky-header={layoutValue(theme, 'stickyHeader')}
+      data-card-hover={layoutValue(theme, 'cardHover')}
     >
       <StoreThemeStyle theme={theme} accentOverride={accentOverride} />
       {/* Salta a navegação: primeiro alvo do Tab, visível só quando focado. */}

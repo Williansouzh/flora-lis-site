@@ -4,6 +4,7 @@ import { useRef } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { SectionHeading } from "@/components/shared/section-heading"
 import { SmartImage } from "@/components/ui/smart-image"
+import type { StoriesLayout } from "@/types/settings"
 
 interface Story {
   id: string
@@ -45,12 +46,45 @@ const STORIES: Story[] = [
   },
 ]
 
+/** Um card de história — reusado pelo carrossel e pela esteira. */
+function StoryFigure({ story, hidden = false }: { story: Story; hidden?: boolean }) {
+  return (
+    <figure
+      aria-hidden={hidden || undefined}
+      className="relative aspect-[3/4] w-64 flex-none snap-start overflow-hidden rounded-xl"
+    >
+      <SmartImage
+        src={story.image || "/placeholder.svg"}
+        alt={hidden ? "" : story.title}
+        fill
+        sizes="256px"
+        className="object-cover"
+      />
+      <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-foreground/80 to-transparent p-4">
+        <p className="font-serif text-lg text-background">{story.title}</p>
+        <p className="text-sm text-background/80">{story.caption}</p>
+      </figcaption>
+    </figure>
+  )
+}
+
 /**
  * `storeName` vem do tenant: o título desta seção citava "Flora & Lis" fixo,
  * o que fazia TODAS as lojas do SaaS anunciarem a marca de outra floricultura.
+ *
+ * `layout` (painel Aparência): `carousel` = rolagem manual com setas (controle
+ * do visitante); `marquee` = esteira contínua e lenta que pausa no hover. A
+ * esteira duplica os itens para o loop não "pular"; a 2ª cópia é aria-hidden.
  */
-export function StoriesCarousel({ storeName }: { storeName?: string }) {
+export function StoriesCarousel({
+  storeName,
+  layout = "carousel",
+}: {
+  storeName?: string
+  layout?: StoriesLayout
+}) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const isMarquee = layout === "marquee"
 
   const scroll = (direction: "left" | "right") => {
     const el = scrollRef.current
@@ -69,57 +103,59 @@ export function StoriesCarousel({ storeName }: { storeName?: string }) {
             title={storeName ? `Momentos entregues pela ${storeName}` : "Momentos que entregamos"}
             description="Cada arranjo carrega uma história. Veja alguns dos momentos que tivemos a honra de tornar mais bonitos."
           />
-          <div className="hidden gap-2 md:flex">
-            <button
-              type="button"
-              onClick={() => scroll("left")}
-              aria-label="Anterior"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-secondary"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scroll("right")}
-              aria-label="Próximo"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-secondary"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-
-        <div
-          ref={scrollRef}
-          tabIndex={0}
-          role="region"
-          aria-label="Histórias de clientes"
-          className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {STORIES.map((story) => (
-            <figure
-              key={story.id}
-              className="relative aspect-[3/4] w-64 flex-none snap-start overflow-hidden rounded-xl"
-            >
-              {/*
-                Scroll-snap mantido: o next/image já faz lazy-load nativo, então
-                stories fora da viewport não são baixados. Blur via SmartImage.
-              */}
-              <SmartImage
-                src={story.image || "/placeholder.svg"}
-                alt={story.title}
-                fill
-                sizes="256px"
-                className="object-cover"
-              />
-              <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-foreground/80 to-transparent p-4">
-                <p className="font-serif text-lg text-background">{story.title}</p>
-                <p className="text-sm text-background/80">{story.caption}</p>
-              </figcaption>
-            </figure>
-          ))}
+          {!isMarquee && (
+            <div className="hidden gap-2 md:flex">
+              <button
+                type="button"
+                onClick={() => scroll("left")}
+                aria-label="Anterior"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-secondary"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scroll("right")}
+                aria-label="Próximo"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-secondary"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
+
+      {isMarquee ? (
+        <div
+          className="stories-marquee mt-8 overflow-hidden"
+          role="region"
+          aria-label="Histórias de clientes"
+        >
+          <div className="stories-marquee__track flex w-max gap-4 pl-4">
+            {STORIES.map((story) => (
+              <StoryFigure key={story.id} story={story} />
+            ))}
+            {STORIES.map((story) => (
+              <StoryFigure key={`dup-${story.id}`} story={story} hidden />
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="mx-auto max-w-6xl px-4">
+          <div
+            ref={scrollRef}
+            tabIndex={0}
+            role="region"
+            aria-label="Histórias de clientes"
+            className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {STORIES.map((story) => (
+              <StoryFigure key={story.id} story={story} />
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   )
 }

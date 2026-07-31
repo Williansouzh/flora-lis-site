@@ -233,6 +233,52 @@ export const STICKY_HEADER_HINTS: Record<StickyHeaderMode, string> = {
   off: 'A barra fica no topo e some conforme a página desce.',
 }
 
+/** Interação ao passar o mouse/tocar num card de produto. */
+export const CARD_HOVERS = ['zoom', 'swap', 'overlay', 'none'] as const
+export type CardHover = (typeof CARD_HOVERS)[number]
+
+export const CARD_HOVER_LABELS: Record<CardHover, string> = {
+  zoom: 'Zoom suave',
+  swap: 'Troca de foto',
+  overlay: 'Sobreposição',
+  none: 'Sem efeito',
+}
+
+export const CARD_HOVER_HINTS: Record<CardHover, string> = {
+  zoom: 'A foto amplia de leve ao passar o mouse.',
+  swap: 'Revela a 2ª foto do produto (cai no zoom se não houver).',
+  overlay: 'Escurece a foto e mostra “Ver detalhes”.',
+  none: 'Card estático, sem reação ao mouse.',
+}
+
+/** Apresentação da seção "Momentos" (histórias de clientes) na home. */
+export const STORIES_LAYOUTS = ['carousel', 'marquee'] as const
+export type StoriesLayout = (typeof STORIES_LAYOUTS)[number]
+
+export const STORIES_LAYOUT_LABELS: Record<StoriesLayout, string> = {
+  carousel: 'Carrossel',
+  marquee: 'Esteira contínua',
+}
+
+export const STORIES_LAYOUT_HINTS: Record<StoriesLayout, string> = {
+  carousel: 'Rolagem manual com setas — o visitante controla.',
+  marquee: 'Fluxo contínuo e lento; pausa ao passar o mouse.',
+}
+
+/** Apresentação da seção "Coleções" na home. */
+export const COLLECTIONS_LAYOUTS = ['grid', 'accordion'] as const
+export type CollectionsLayout = (typeof COLLECTIONS_LAYOUTS)[number]
+
+export const COLLECTIONS_LAYOUT_LABELS: Record<CollectionsLayout, string> = {
+  grid: 'Grade',
+  accordion: 'Sanfona',
+}
+
+export const COLLECTIONS_LAYOUT_HINTS: Record<CollectionsLayout, string> = {
+  grid: 'Três colunas iguais, lado a lado.',
+  accordion: 'A coluna sob o mouse expande; as outras recuam.',
+}
+
 /** Identidade visual da loja (SaaS multi-tenant). */
 export interface StoreTheme {
   primaryColor: string
@@ -275,6 +321,12 @@ export interface StoreTheme {
   productImageRatio: ProductImageRatio
   /** Cabeçalho fixo ao rolar (`on`) ou em fluxo normal (`off`). */
   stickyHeader: StickyHeaderMode
+  /** Interação do card de produto ao hover. */
+  cardHover: CardHover
+  /** Apresentação da seção "Momentos" (carrossel × esteira). */
+  storiesLayout: StoriesLayout
+  /** Apresentação da seção "Coleções" (grade × sanfona). */
+  collectionsLayout: CollectionsLayout
 }
 
 /**
@@ -291,6 +343,9 @@ export const LAYOUT_DEFAULTS = {
   contentDensity: 'balanced',
   productImageRatio: 'portrait45',
   stickyHeader: 'on',
+  cardHover: 'zoom',
+  storiesLayout: 'carousel',
+  collectionsLayout: 'grid',
 } as const satisfies Pick<
   StoreTheme,
   | 'productGridColumns'
@@ -300,6 +355,9 @@ export const LAYOUT_DEFAULTS = {
   | 'contentDensity'
   | 'productImageRatio'
   | 'stickyHeader'
+  | 'cardHover'
+  | 'storiesLayout'
+  | 'collectionsLayout'
 >
 
 /** Lê uma alavanca de layout do tema salvo, caindo no default histórico. */
@@ -328,6 +386,9 @@ export function withLayoutDefaults<T extends Partial<StoreTheme>>(
     contentDensity: layoutValue(theme, 'contentDensity'),
     productImageRatio: layoutValue(theme, 'productImageRatio'),
     stickyHeader: layoutValue(theme, 'stickyHeader'),
+    cardHover: layoutValue(theme, 'cardHover'),
+    storiesLayout: layoutValue(theme, 'storiesLayout'),
+    collectionsLayout: layoutValue(theme, 'collectionsLayout'),
   }
 }
 
@@ -609,6 +670,9 @@ export const THEME_STYLE_KEYS = [
   'contentDensity',
   'productImageRatio',
   'stickyHeader',
+  'cardHover',
+  'storiesLayout',
+  'collectionsLayout',
 ] as const
 export type ThemeStyleKey = (typeof THEME_STYLE_KEYS)[number]
 export type ThemeStyle = Pick<StoreTheme, ThemeStyleKey>
@@ -630,6 +694,9 @@ export function themeStyleOf(theme: Partial<StoreTheme>): ThemeStyle {
     contentDensity: layoutValue(theme, 'contentDensity'),
     productImageRatio: layoutValue(theme, 'productImageRatio'),
     stickyHeader: layoutValue(theme, 'stickyHeader'),
+    cardHover: layoutValue(theme, 'cardHover'),
+    storiesLayout: layoutValue(theme, 'storiesLayout'),
+    collectionsLayout: layoutValue(theme, 'collectionsLayout'),
   }
 }
 

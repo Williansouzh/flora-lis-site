@@ -3,6 +3,7 @@ import indicesCriticos from './0001-indices-criticos-de-transacao';
 import backfillGoLive from './0002-backfill-golive';
 import baseFiscal from './0003-base-fiscal';
 import competitiveFoundation from './0004-competitive-foundation';
+import financialFoundation from './0005-financial-foundation';
 
 /**
  * Registro ordenado de TODAS as migrações. Novas migrações entram sempre no
@@ -15,4 +16,5 @@ export const migrations: Migration[] = [
   backfillGoLive,
   baseFiscal,
   competitiveFoundation,
+  financialFoundation,
 ];

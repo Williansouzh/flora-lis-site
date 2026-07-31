@@ -19,11 +19,14 @@ import { HomeSectionsEditor } from './appearance/home-sections-editor'
 import { SaveBar } from './appearance/save-bar'
 import { CornerStylePicker, FontPresetPicker } from './appearance/style-pickers'
 import {
+  CardHoverPicker,
   CardStylePicker,
+  CollectionsLayoutPicker,
   ContentDensityPicker,
   HeaderStylePicker,
   ProductImageRatioPicker,
   StickyHeaderPicker,
+  StoriesLayoutPicker,
   HeroStylePicker,
   ProductGridDensityPicker,
   paletteOf,
@@ -333,6 +336,21 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
             value={theme.productImageRatio}
             palette={palette}
             onChange={(ratio) => patchTheme({ productImageRatio: ratio })}
+          />
+          <CardHoverPicker
+            value={theme.cardHover}
+            palette={palette}
+            onChange={(mode) => patchTheme({ cardHover: mode })}
+          />
+          <StoriesLayoutPicker
+            value={theme.storiesLayout}
+            palette={palette}
+            onChange={(layout) => patchTheme({ storiesLayout: layout })}
+          />
+          <CollectionsLayoutPicker
+            value={theme.collectionsLayout}
+            palette={palette}
+            onChange={(layout) => patchTheme({ collectionsLayout: layout })}
           />
         </section>
 

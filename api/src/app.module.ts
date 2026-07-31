@@ -45,6 +45,7 @@ import { FiscalModule } from './modules/fiscal/fiscal.module';
 import { IntegrationsModule } from './modules/integrations/integrations.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { CommercialModule } from './modules/commercial/commercial.module';
+import { FinanceModule } from './modules/finance/finance.module';
 
 @Module({
   imports: [
@@ -95,6 +96,7 @@ import { CommercialModule } from './modules/commercial/commercial.module';
     IntegrationsModule,
     CrmModule,
     CommercialModule,
+    FinanceModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

@@ -8,6 +8,7 @@ import type { AuditService } from '../audit/audit.service';
 import type { CashSessionsService } from '../cash-sessions/cash-sessions.service';
 import type { FiscalService } from '../fiscal/fiscal.service';
 import type { FiscalProfileService } from '../fiscal/fiscal-profile.service';
+import type { FinanceService } from '../finance/finance.service';
 import type { CreatePosSaleDto } from './dto/create-pos-sale.dto';
 
 const OPERATOR = { sub: 'u1', email: 'op@loja.com', name: 'Op', role: 'gerente' as const };
@@ -49,8 +50,13 @@ function build(prod: Record<string, unknown> | null = product()) {
   const fiscalProfiles = {
     get: jest.fn().mockResolvedValue({ allowed: false, profile: null, readiness: [] }),
   } as unknown as FiscalProfileService;
-  const service = new PosSaleService(repo, products, stock, tx, audit, cashSessions, fiscal, fiscalProfiles);
-  return { service, repo, products, stock, audit, cashSessions, fiscal, fiscalProfiles, created };
+  const finance = {
+    ensureOrderReceivable: jest.fn().mockResolvedValue(undefined),
+  } as unknown as FinanceService;
+  const service = new PosSaleService(
+    repo, products, stock, tx, audit, cashSessions, fiscal, fiscalProfiles, finance,
+  );
+  return { service, repo, products, stock, audit, cashSessions, fiscal, fiscalProfiles, finance, created };
 }
 
 const dto = (over: Partial<CreatePosSaleDto> = {}): CreatePosSaleDto => ({

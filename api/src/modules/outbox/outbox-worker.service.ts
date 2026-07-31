@@ -21,6 +21,7 @@ import { StockService, type SaleEntry } from '../stock/stock.service';
 import { TenantsService } from '../tenants/tenants.service';
 import { FiscalService } from '../fiscal/fiscal.service';
 import { IntegrationsService } from '../integrations/integrations.service';
+import { FinanceService } from '../finance/finance.service';
 import {
   OutboxEvent,
   OutboxEventDocument,
@@ -55,6 +56,7 @@ export class OutboxWorkerService {
     private readonly config: ConfigService,
     private readonly fiscal: FiscalService,
     private readonly integrations: IntegrationsService,
+    private readonly finance: FinanceService,
   ) {}
 
   /** Varre todas as lojas; o lease no Mongo coordena múltiplas instâncias. */
@@ -161,6 +163,12 @@ export class OutboxWorkerService {
           await this.markStep(event.id, 'ledger', session);
         });
         completed.add('ledger');
+      }
+
+      if (!completed.has('finance')) {
+        await this.finance.ensureOrderReceivable(order);
+        await this.markStep(event.id, 'finance');
+        completed.add('finance');
       }
 
       if (!completed.has('notification')) {

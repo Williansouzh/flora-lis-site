@@ -367,6 +367,127 @@
   }
 
   /*
+    Interação do card ao hover (painel Aparência). Base = zoom suave e lento
+    (sensação de luxo), que é o comportamento histórico. `none` desliga; `swap`
+    (só quando há 2ª foto) faz cross-fade limpo; `overlay` revela um véu com
+    "Ver detalhes". Todas as transições são só `transform`/`opacity` (GPU).
+  */
+  .product-card__img {
+    transition:
+      transform 800ms var(--easing),
+      opacity 700ms var(--easing);
+  }
+  .product-card:hover .product-card__img {
+    transform: scale(1.04);
+  }
+  [data-card-hover='none'] .product-card:hover .product-card__img {
+    transform: none;
+  }
+
+  /* swap: a 2ª foto entra por cima. Sem 2ª foto, o base (zoom) segue de fallback. */
+  .product-card__img--alt {
+    opacity: 0;
+  }
+  [data-card-hover='swap'] .product-card--has-alt:hover .product-card__img--alt {
+    opacity: 1;
+  }
+  [data-card-hover='swap'] .product-card--has-alt:hover .product-card__img {
+    transform: none;
+  }
+
+  /* overlay: véu na cor da loja + rótulo que sobe. Decorativo (pointer-events). */
+  .product-card__overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--tinta) 34%, transparent);
+    transition: opacity 500ms var(--easing);
+  }
+  [data-card-hover='overlay'] .product-card:hover .product-card__overlay {
+    opacity: 1;
+  }
+  .product-card__overlay-label {
+    padding: 0.5rem 1rem;
+    font-size: 0.5rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--creme);
+    background: color-mix(in srgb, var(--tinta) 55%, transparent);
+    transform: translateY(6px);
+    transition: transform 500ms var(--easing);
+  }
+  [data-card-hover='overlay'] .product-card:hover .product-card__overlay-label {
+    transform: translateY(0);
+  }
+
+  /* Reduz movimento: sem zoom (transform); cross-fade/overlay por opacity ficam. */
+  @media (prefers-reduced-motion: reduce) {
+    .product-card:hover .product-card__img {
+      transform: none;
+    }
+  }
+
+  /*
+    Seção "Momentos" — esteira contínua (painel Aparência: storiesLayout).
+    O track tem os itens DUPLICADOS; deslocar -50% mostra exatamente uma cópia,
+    então o loop não "pula". Pausa no hover/focus; `will-change` só aqui.
+  */
+  @keyframes stories-marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  .stories-marquee__track {
+    animation: stories-marquee 40s linear infinite;
+    will-change: transform;
+  }
+  .stories-marquee:hover .stories-marquee__track,
+  .stories-marquee:focus-within .stories-marquee__track {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stories-marquee__track {
+      animation: none;
+    }
+    /* Sem animação, deixa rolar manualmente para alcançar todos os itens. */
+    .stories-marquee {
+      overflow-x: auto;
+    }
+  }
+
+  /*
+    Seção "Coleções" — sanfona horizontal (painel Aparência: collectionsLayout).
+    Mobile: pilha (grid de 1 coluna); toque não tem hover. Desktop: flex em que
+    a coluna sob o mouse/foco cresce e as outras recuam. `display` mora aqui (e
+    não em classe Tailwind) para não brigar com a camada de utilitários.
+  */
+  .collections-accordion {
+    display: grid;
+  }
+  @media (min-width: 768px) {
+    .collections-accordion {
+      display: flex;
+      height: min(78vh, 620px);
+    }
+    .collections-accordion__item {
+      flex: 1 1 0;
+      transition: flex-grow 600ms var(--easing);
+    }
+    .collections-accordion__item:hover,
+    .collections-accordion__item:focus-visible {
+      flex-grow: 2.5;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .collections-accordion__item {
+        transition: none;
+      }
+    }
+  }
+
+  /*
     Cabeçalho fixo (painel Aparência). No modo `off` a barra vive no fluxo
     normal (o próprio SiteHeader vira `relative`): então o respiro superior do
     conteúdo e o avanço `-mt-24` do hero imersivo — que existem só por causa da

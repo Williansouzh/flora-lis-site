@@ -15,6 +15,7 @@ import { OrderDocument, OrderItem } from './schemas/order.schema';
 import { OrdersRepository } from './orders.repository';
 import { FiscalService } from '../fiscal/fiscal.service';
 import { FiscalProfileService } from '../fiscal/fiscal-profile.service';
+import { FinanceService } from '../finance/finance.service';
 
 /**
  * Venda no balcão (PDV não fiscal). É um checkout enxuto: sem entrega, cupom ou
@@ -35,6 +36,7 @@ export class PosSaleService {
     private readonly cashSessions: CashSessionsService,
     private readonly fiscal: FiscalService,
     private readonly fiscalProfiles: FiscalProfileService,
+    private readonly finance: FinanceService,
   ) {}
 
   async create(
@@ -200,6 +202,8 @@ export class PosSaleService {
       entityId: order.id as string,
       summary: `Venda no balcão: ${items.length} item(ns), total ${grandTotal} centavos (${paymentMethod}).`,
     });
+
+    await this.finance.ensureOrderReceivable(order);
 
     const fiscalProfile = await this.fiscalProfiles.get();
     const shouldEmit = dto.fiscal ?? Boolean(

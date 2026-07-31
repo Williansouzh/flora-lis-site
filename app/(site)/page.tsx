@@ -4,6 +4,7 @@ import {
   eventRepository,
   metricsRepository,
   productRepository,
+  reviewRepository,
   settingsRepository,
   tenantRepository,
 } from '@/lib/repositories'
@@ -25,7 +26,7 @@ import { HomeCta } from '@/components/home/cta'
 
 export default async function HomePage() {
   const host = await getTenantHost()
-  const [featured, allEvents, settings, store, stats, dailyPick, active] =
+  const [featured, allEvents, settings, store, stats, dailyPick, active, review] =
     await Promise.all([
       productRepository.findAll({ onlyActive: true, onlyFeatured: true }).catch(() => []),
       eventRepository.findAll(true).catch(() => []),
@@ -35,6 +36,8 @@ export default async function HomePage() {
       metricsRepository.getStorefrontStats().catch(() => null),
       productRepository.dailyPick().catch(() => null),
       campaignRepository.activeCached(host).catch(() => null),
+      // Depoimento: a melhor avaliação real da loja. Sem nenhuma, cai no modelo.
+      reviewRepository.getFeaturedCached(host).catch(() => null),
     ])
   const events = allEvents.slice(0, 3)
   const theme = settings?.theme
@@ -81,13 +84,24 @@ export default async function HomePage() {
     ),
     dailyPick: () => (dailyPick ? <DailyPick pick={dailyPick} /> : null),
     manifesto: () => <Manifesto quote={theme?.manifestoText} author={storeName} />,
-    collections: () => <Collections />,
+    collections: () => <Collections layout={layoutValue(theme, 'collectionsLayout')} />,
     stats: () => (stats ? <Stats stats={stats} storeName={storeName} /> : null),
     featured: () => <FeaturedProducts products={featured.slice(0, featuredCount)} />,
     process: () => <Process />,
-    stories: () => <StoriesCarousel storeName={storeName} />,
+    stories: () => (
+      <StoriesCarousel storeName={storeName} layout={layoutValue(theme, 'storiesLayout')} />
+    ),
     events: () => <EventsTeaser events={events} />,
-    testimonials: () => <Testimonials />,
+    testimonials: () =>
+      review ? (
+        <Testimonials
+          quote={review.text}
+          author={review.customerName}
+          location="Cliente verificado"
+        />
+      ) : (
+        <Testimonials />
+      ),
     cta: () => (
       <HomeCta
         storeName={storeName}

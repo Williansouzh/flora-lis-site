@@ -64,6 +64,18 @@ export type ProductImageRatio = (typeof PRODUCT_IMAGE_RATIOS)[number];
 export const STICKY_HEADER_MODES = ['on', 'off'] as const;
 export type StickyHeaderMode = (typeof STICKY_HEADER_MODES)[number];
 
+/** Interação do card de produto ao passar o mouse. */
+export const CARD_HOVERS = ['zoom', 'swap', 'overlay', 'none'] as const;
+export type CardHover = (typeof CARD_HOVERS)[number];
+
+/** Apresentação da seção "Momentos" na home. */
+export const STORIES_LAYOUTS = ['carousel', 'marquee'] as const;
+export type StoriesLayout = (typeof STORIES_LAYOUTS)[number];
+
+/** Apresentação da seção "Coleções" na home. */
+export const COLLECTIONS_LAYOUTS = ['grid', 'accordion'] as const;
+export type CollectionsLayout = (typeof COLLECTIONS_LAYOUTS)[number];
+
 /**
  * Identidade visual da loja. Cores em hex — o storefront as injeta como CSS
  * variables sobre o design system. Defaults = paleta editorial da plataforma.
@@ -179,6 +191,18 @@ export class StoreTheme {
   /** Cabeçalho fixo ao rolar. Default = 'on' (comportamento histórico). */
   @Prop({ enum: STICKY_HEADER_MODES, default: 'on' })
   stickyHeader: StickyHeaderMode;
+
+  /** Interação do card ao hover. Default = 'zoom' (comportamento histórico). */
+  @Prop({ enum: CARD_HOVERS, default: 'zoom' })
+  cardHover: CardHover;
+
+  /** Apresentação da seção "Momentos". Default = 'carousel' (histórico). */
+  @Prop({ enum: STORIES_LAYOUTS, default: 'carousel' })
+  storiesLayout: StoriesLayout;
+
+  /** Apresentação da seção "Coleções". Default = 'grid' (histórico). */
+  @Prop({ enum: COLLECTIONS_LAYOUTS, default: 'grid' })
+  collectionsLayout: CollectionsLayout;
 }
 const StoreThemeSchema = SchemaFactory.createForClass(StoreTheme);
 
@@ -239,6 +263,12 @@ export class SavedThemeStyle {
   productImageRatio: string;
   @Prop({ default: '' })
   stickyHeader: string;
+  @Prop({ default: '' })
+  cardHover: string;
+  @Prop({ default: '' })
+  storiesLayout: string;
+  @Prop({ default: '' })
+  collectionsLayout: string;
 }
 const SavedThemeStyleSchema = SchemaFactory.createForClass(SavedThemeStyle);
 

@@ -108,6 +108,11 @@ Quando o gateway está configurado:
 - **Venda por WhatsApp** como **microserviço** separado (conversa no serviço;
   produto/pedido/pagamento/fiscal no core): [`WHATSAPP_SERVICE_ROADMAP.md`](WHATSAPP_SERVICE_ROADMAP.md).
 
+### Financeiro operacional (planejado)
+- Fornecedores, compras, contas a pagar/receber, baixas e fluxo de caixa
+  projetado, sem transformar o produto em contabilidade completa:
+  [`FINANCIAL_ROADMAP.md`](FINANCIAL_ROADMAP.md).
+
 ---
 
 ## Guia de operação: como ativar o Mercado Pago

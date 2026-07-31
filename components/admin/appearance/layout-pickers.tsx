@@ -2,9 +2,18 @@ import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Label } from '@/components/ui/label'
 import {
+  CARD_HOVERS,
+  CARD_HOVER_HINTS,
+  CARD_HOVER_LABELS,
+  COLLECTIONS_LAYOUTS,
+  COLLECTIONS_LAYOUT_HINTS,
+  COLLECTIONS_LAYOUT_LABELS,
   CONTENT_DENSITIES,
   CONTENT_DENSITY_HINTS,
   CONTENT_DENSITY_LABELS,
+  STORIES_LAYOUTS,
+  STORIES_LAYOUT_HINTS,
+  STORIES_LAYOUT_LABELS,
   HEADER_LOGO_POSITIONS,
   HEADER_LOGO_POSITION_LABELS,
   HEADER_STYLES,
@@ -566,6 +575,186 @@ export function ProductImageRatioPicker({
           label={PRODUCT_IMAGE_RATIO_LABELS[ratio]}
           hint={PRODUCT_IMAGE_RATIO_HINTS[ratio]}
           preview={<ImageRatioPreview ratio={ratio} palette={palette} />}
+        />
+      ))}
+    </PickerGroup>
+  )
+}
+
+// ─────────────────────── Seção "Momentos" (layout) ───────────────────────
+
+function StoriesLayoutPreview({
+  layout,
+  palette,
+}: {
+  layout: StoreTheme['storiesLayout']
+  palette: PickerPalette
+}) {
+  const card = { background: palette.primary, opacity: 0.3 } as const
+  // Carrossel: cards com um "corte" na borda (rolagem manual). Esteira: cards
+  // fluindo para fora dos dois lados (loop contínuo).
+  const widths = layout === 'marquee' ? ['30%', '30%', '30%', '30%'] : ['34%', '34%', '34%']
+  return (
+    <span
+      className="flex aspect-[16/10] items-center gap-1.5 overflow-hidden p-2"
+      style={{ background: palette.background, justifyContent: layout === 'marquee' ? 'center' : 'flex-start' }}
+    >
+      {widths.map((w, i) => (
+        <span key={i} className="h-[70%] flex-none rounded-[2px]" style={{ ...card, width: w }} />
+      ))}
+    </span>
+  )
+}
+
+export function StoriesLayoutPicker({
+  value,
+  palette,
+  onChange,
+}: {
+  value: StoreTheme['storiesLayout']
+  palette: PickerPalette
+  onChange: (layout: StoreTheme['storiesLayout']) => void
+}) {
+  return (
+    <PickerGroup
+      label="Seção “Momentos”"
+      hint="Como as histórias de clientes aparecem na home."
+      className="grid-cols-2 sm:max-w-md"
+    >
+      {STORIES_LAYOUTS.map((layout) => (
+        <PickerOption
+          key={layout}
+          selected={value === layout}
+          onSelect={() => onChange(layout)}
+          label={STORIES_LAYOUT_LABELS[layout]}
+          hint={STORIES_LAYOUT_HINTS[layout]}
+          preview={<StoriesLayoutPreview layout={layout} palette={palette} />}
+        />
+      ))}
+    </PickerGroup>
+  )
+}
+
+// ─────────────────────── Seção "Coleções" (layout) ───────────────────────
+
+function CollectionsLayoutPreview({
+  layout,
+  palette,
+}: {
+  layout: StoreTheme['collectionsLayout']
+  palette: PickerPalette
+}) {
+  // Grade: 3 colunas iguais. Sanfona: a 1ª expandida, as outras recuadas.
+  const widths = layout === 'accordion' ? ['52%', '24%', '24%'] : ['33.33%', '33.33%', '33.33%']
+  return (
+    <span className="flex aspect-[16/10] items-stretch gap-1 p-2" style={{ background: palette.background }}>
+      {widths.map((w, i) => (
+        <span
+          key={i}
+          className="rounded-[2px]"
+          style={{ width: w, background: palette.primary, opacity: layout === 'accordion' && i === 0 ? 0.42 : 0.28 }}
+        />
+      ))}
+    </span>
+  )
+}
+
+export function CollectionsLayoutPicker({
+  value,
+  palette,
+  onChange,
+}: {
+  value: StoreTheme['collectionsLayout']
+  palette: PickerPalette
+  onChange: (layout: StoreTheme['collectionsLayout']) => void
+}) {
+  return (
+    <PickerGroup
+      label="Seção “Coleções”"
+      hint="Grade fixa ou sanfona que expande a coluna sob o mouse (desktop)."
+      className="grid-cols-2 sm:max-w-md"
+    >
+      {COLLECTIONS_LAYOUTS.map((layout) => (
+        <PickerOption
+          key={layout}
+          selected={value === layout}
+          onSelect={() => onChange(layout)}
+          label={COLLECTIONS_LAYOUT_LABELS[layout]}
+          hint={COLLECTIONS_LAYOUT_HINTS[layout]}
+          preview={<CollectionsLayoutPreview layout={layout} palette={palette} />}
+        />
+      ))}
+    </PickerGroup>
+  )
+}
+
+// ─────────────────────── Interação do card (hover) ───────────────────────
+
+function CardHoverPreview({
+  mode,
+  palette,
+}: {
+  mode: StoreTheme['cardHover']
+  palette: PickerPalette
+}) {
+  const photo = { background: palette.primary, opacity: 0.32 } as const
+  return (
+    <span
+      className="flex aspect-[16/10] items-center justify-center p-2.5"
+      style={{ background: palette.background }}
+    >
+      <span className="relative flex h-full w-[52%] items-center justify-center">
+        {/* 'swap' mostra uma 2ª foto deslocada atrás; os demais, uma foto só. */}
+        {mode === 'swap' && (
+          <span
+            className="absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-[2px]"
+            style={{ background: palette.accent, opacity: 0.4 }}
+          />
+        )}
+        <span className="relative h-full w-full rounded-[2px]" style={photo}>
+          {mode === 'zoom' && (
+            <span
+              className="absolute inset-[22%] rounded-[1px] border"
+              style={{ borderColor: palette.background, opacity: 0.9 }}
+            />
+          )}
+          {mode === 'overlay' && (
+            <span
+              className="absolute inset-0 flex items-center justify-center rounded-[2px]"
+              style={{ background: `color-mix(in srgb, ${palette.primary} 55%, transparent)` }}
+            >
+              <Bar w="45%" color={palette.background} h={3} />
+            </span>
+          )}
+        </span>
+      </span>
+    </span>
+  )
+}
+
+export function CardHoverPicker({
+  value,
+  palette,
+  onChange,
+}: {
+  value: StoreTheme['cardHover']
+  palette: PickerPalette
+  onChange: (mode: StoreTheme['cardHover']) => void
+}) {
+  return (
+    <PickerGroup
+      label="Interação dos cards"
+      hint="O que acontece ao passar o mouse (ou tocar) num produto."
+      className="grid-cols-2 lg:grid-cols-4"
+    >
+      {CARD_HOVERS.map((mode) => (
+        <PickerOption
+          key={mode}
+          selected={value === mode}
+          onSelect={() => onChange(mode)}
+          label={CARD_HOVER_LABELS[mode]}
+          hint={CARD_HOVER_HINTS[mode]}
+          preview={<CardHoverPreview mode={mode} palette={palette} />}
         />
       ))}
     </PickerGroup>

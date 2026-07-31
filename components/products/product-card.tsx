@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { Product } from '@/types/product'
+import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/utils/format'
 import { SmartImage } from '@/components/ui/smart-image'
 import { AddToCartButton } from './add-to-cart-button'
@@ -22,10 +23,18 @@ export function ProductCard({
 }) {
   const soldOut = product.stock === 0
   const price = product.discountPrice ?? product.price
+  // Segunda foto do catálogo — habilita o cross-fade do modo "swap". Sem ela, o
+  // card cai no zoom (o CSS trata o fallback via `.product-card--has-alt`).
+  const altImage = product.images[1]
 
   return (
-    /* `product-card`: gancho do acabamento escolhido pela loja (ver globals.css). */
-    <article className="product-card group relative flex h-full flex-col bg-background">
+    /* `product-card`: gancho do acabamento/hover escolhido pela loja (globals.css). */
+    <article
+      className={cn(
+        'product-card group relative flex h-full flex-col bg-background',
+        altImage && 'product-card--has-alt',
+      )}
+    >
       {/*
         O gatilho da visualização rápida é irmão do <Link>, não filho: <button>
         dentro de <a> é HTML inválido e quebra a navegação por teclado.
@@ -42,8 +51,25 @@ export function ProductCard({
             fill
             priority={priority}
             sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw"
-            className="object-cover transition-transform duration-[800ms] ease-editorial group-hover:scale-[1.04]"
+            className="product-card__img object-cover"
           />
+
+          {/* Modo "swap": 2ª foto por cima, revelada no hover (só se existir). */}
+          {altImage && (
+            <SmartImage
+              src={altImage}
+              alt=""
+              aria-hidden
+              fill
+              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw"
+              className="product-card__img product-card__img--alt object-cover"
+            />
+          )}
+
+          {/* Modo "overlay": véu + rótulo, revelado no hover. Decorativo. */}
+          <span className="product-card__overlay" aria-hidden>
+            <span className="product-card__overlay-label">Ver detalhes</span>
+          </span>
 
           {showFeaturedBadge && product.isFeatured && !soldOut && (
             <span className="absolute left-0 top-0 bg-creme px-3 py-1.5 text-[0.5rem] font-medium uppercase tracking-[0.2em] text-vinho">
