@@ -85,7 +85,7 @@ const FAQ = [
   },
   {
     q: 'Posso usar meu próprio domínio?',
-    a: `Sim, no plano Profissional você aponta www.sualoja.com.br para a sua loja. No Grátis, ela fica em sualoja.${PLATFORM_DOMAIN}.`,
+    a: `Sim, a partir do plano Essencial você aponta www.sualoja.com.br para a sua loja. No Grátis, ela fica em sualoja.${PLATFORM_DOMAIN}.`,
   },
   {
     q: 'O dinheiro das vendas passa por vocês?',

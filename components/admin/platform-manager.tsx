@@ -39,6 +39,7 @@ const ROLE_LABELS: Record<PlatformTenantUser['role'], string> = {
   master: 'Proprietário',
   gerente: 'Gerente',
 }
+const PLAN_LABELS = { free: 'Grátis', essential: 'Essencial', pro: 'Profissional', complete: 'Completo' } as const
 
 /**
  * Painel de plataforma (superadmin): todas as lojas do SaaS com plano,
@@ -352,16 +353,9 @@ function TenantRow({
           </a>
         </td>
         <td className="px-4 py-3">
-          <Badge variant={tenant.plan === 'pro' ? 'dourado' : 'neutral'}>
-            {tenant.plan === 'pro' ? (
-              <>
-                <Gem className="size-3" /> Profissional
-              </>
-            ) : (
-              <>
-                <Sprout className="size-3" /> Grátis
-              </>
-            )}
+          <Badge variant={tenant.plan !== 'free' ? 'dourado' : 'neutral'}>
+            {tenant.plan !== 'free' ? <Gem className="size-3" /> : <Sprout className="size-3" />}
+            {PLAN_LABELS[tenant.plan]}
           </Badge>
         </td>
         <td className="px-4 py-3">
@@ -398,15 +392,17 @@ function TenantRow({
                 <LogIn className="size-3.5" />
                 Entrar como loja
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={() => onPatch({ plan: tenant.plan === 'pro' ? 'free' : 'pro' })}
-              >
-                <Gem className="size-3.5" />
-                {tenant.plan === 'pro' ? 'Rebaixar para Grátis' : 'Promover a Profissional'}
-              </Button>
+              <label className="flex items-center gap-2 text-sm text-texto-suave">
+                Plano
+                <select
+                  value={tenant.plan}
+                  disabled={busy}
+                  onChange={(event) => onPatch({ plan: event.target.value as PlatformTenant['plan'] })}
+                  className="rounded-md border border-border bg-background px-3 py-2 text-foreground"
+                >
+                  {Object.entries(PLAN_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
               <Button
                 variant={suspended ? 'outline' : 'destructive'}
                 size="sm"

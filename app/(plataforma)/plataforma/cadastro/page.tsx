@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic'
  */
 export default async function SignupPage() {
   const plans = await tenantRepository.publicPlans().catch(() => null)
-  const proPlanPrice = plans?.proPlanPrice ?? 9900
+  const prices = plans?.prices ?? { free: 0, essential: 7900, pro: 14900, complete: 24900 }
   const freeMaxProducts = plans?.plans.free.maxProducts ?? 25
 
   return (
@@ -52,7 +52,7 @@ export default async function SignupPage() {
 
         <StoreSignupForm
           platformDomain={PLATFORM_DOMAIN}
-          proPlanPrice={proPlanPrice}
+          prices={prices}
           freeMaxProducts={freeMaxProducts}
         />
       </section>

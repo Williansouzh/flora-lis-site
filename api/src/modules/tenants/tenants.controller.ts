@@ -158,7 +158,7 @@ export class TenantsController {
 
   /** Dados da loja atual (painel admin): plano, limites, onboarding. */
   @Get('me')
-  @Roles('master', 'gerente')
+  @Roles('master', 'gerente', 'caixa')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Dados e plano da loja atual.' })
   async me() {
@@ -477,8 +477,8 @@ export class TenantsController {
     });
     // Rebaixar para Grátis reconcilia o estado da loja (produtos, gateway,
     // domínio) — mesmo furo que o downgrade por cobrança fecharia.
-    if (dto.plan === 'free' && updated.effectivePlan === 'free') {
-      await this.reconciliation.reconcileToFree(updated);
+    if (dto.plan !== undefined) {
+      await this.reconciliation.reconcileToPlan(updated, dto.plan);
     }
     return updated.toJSON();
   }

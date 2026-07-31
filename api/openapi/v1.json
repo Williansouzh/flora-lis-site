@@ -7031,6 +7031,16 @@
       "post": {
         "operationId": "Billing_upgrade",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePlanDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -8012,7 +8022,9 @@
             "type": "string",
             "enum": [
               "free",
-              "pro"
+              "essential",
+              "pro",
+              "complete"
             ]
           },
           "customDomain": {
@@ -8465,6 +8477,59 @@
               "balanced",
               "compact"
             ]
+          },
+          "productImageRatio": {
+            "type": "string",
+            "enum": [
+              "square",
+              "portrait45",
+              "portrait34",
+              "landscape"
+            ]
+          },
+          "stickyHeader": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
+          },
+          "cardHover": {
+            "type": "string",
+            "enum": [
+              "zoom",
+              "swap",
+              "overlay",
+              "none"
+            ]
+          },
+          "storiesLayout": {
+            "type": "string",
+            "enum": [
+              "carousel",
+              "marquee"
+            ]
+          },
+          "collectionsLayout": {
+            "type": "string",
+            "enum": [
+              "grid",
+              "accordion"
+            ]
+          },
+          "collectionImages": {
+            "description": "Imagens dos três cards de coleções.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "storyImages": {
+            "description": "Imagens dos cinco cards de momentos.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -9726,6 +9791,22 @@
           "productId",
           "customerName",
           "rating"
+        ]
+      },
+      "ChangePlanDto": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "enum": [
+              "essential",
+              "pro",
+              "complete"
+            ]
+          }
+        },
+        "required": [
+          "plan"
         ]
       },
       "EraseMyAccountDto": {

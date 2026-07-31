@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic'
 
 export default async function PricingPage() {
   const plans = await tenantRepository.publicPlans().catch(() => null)
-  const proPlanPrice = plans?.proPlanPrice ?? 9900
+  const prices = plans?.prices ?? { free: 0, essential: 7900, pro: 14900, complete: 24900 }
   const freeMaxProducts = plans?.plans.free.maxProducts ?? 25
 
   return (
@@ -28,15 +28,15 @@ export default async function PricingPage() {
             Pague só quando a loja <em className="italic text-vinho">crescer</em>
           </h1>
           <p className="max-w-lg text-sm leading-[1.8] text-muted-foreground text-pretty">
-            O plano Grátis não expira e não pede cartão. O Profissional entra
-            quando o catálogo passar do limite ou você quiser receber pagamento
-            automático e usar domínio próprio.
+            O plano Grátis não expira e não pede cartão. Escolha o Essencial
+            para vender online, o Profissional para operar PDV e financeiro ou
+            o Completo para fiscal e integrações.
           </p>
         </div>
       </section>
 
       <PlatformPlans
-        proPlanPrice={proPlanPrice}
+        prices={prices}
         freeMaxProducts={freeMaxProducts}
       />
       <PlatformFaq />

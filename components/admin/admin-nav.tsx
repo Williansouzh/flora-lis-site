@@ -33,6 +33,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { logoutAction } from '@/app/admin/actions'
+import type { PlanLimits } from '@/lib/repositories/tenant.repository.api'
 
 /**
  * Navegação agrupada por FREQUÊNCIA DE USO, não por tema.
@@ -122,12 +123,14 @@ export function AdminNav({
   isMaster = false,
   isCaixa = false,
   collapsed = false,
+  planLimits,
 }: {
   userName: string
   isSuperAdmin?: boolean
   isMaster?: boolean
   isCaixa?: boolean
   collapsed?: boolean
+  planLimits?: PlanLimits
 }) {
   const pathname = usePathname()
 
@@ -140,11 +143,25 @@ export function AdminNav({
           : group,
       )
     : GROUPS
-  const groups = isCaixa
+  const unfilteredGroups = isCaixa
     ? [CAIXA_GROUP]
     : isSuperAdmin
       ? [...baseGroups, PLATFORM_GROUP]
       : baseGroups
+  const allowedHref = (href: string) => {
+    if (!planLimits || isSuperAdmin) return true
+    if (href === '/admin/pdv' || href === '/admin/caixa') return planLimits.allowPdv
+    if (href === '/admin/financeiro') return planLimits.allowFinance
+    if (href === '/admin/crm') return planLimits.allowCrm
+    if (href === '/admin/comercial') return planLimits.allowCommercial
+    if (href === '/admin/fiscal') return planLimits.allowFiscal
+    if (href === '/admin/integracoes') return planLimits.allowIntegrations
+    return true
+  }
+  const groups = unfilteredGroups.map((group) => ({
+    ...group,
+    links: group.links.filter((link) => allowedHref(link.href)),
+  }))
 
   return (
     <nav

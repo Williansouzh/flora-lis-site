@@ -14,7 +14,7 @@ export const PATCH = withSuperAdminSession<{ id: string }>(async ({ request, con
   const patch: PlatformTenantPatch = {}
   if (typeof name === 'string') patch.name = name
   if (status === 'active' || status === 'suspended') patch.status = status
-  if (plan === 'free' || plan === 'pro') patch.plan = plan
+  if (plan === 'free' || plan === 'essential' || plan === 'pro' || plan === 'complete') patch.plan = plan
   if (typeof customDomain === 'string') patch.customDomain = customDomain
   if (Object.keys(patch).length === 0) {
     throw new ApiError(422, 'Nenhum campo válido.')

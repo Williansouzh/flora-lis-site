@@ -2306,6 +2306,10 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
+        ChangePlanDto: {
+            /** @enum {string} */
+            plan: "essential" | "pro" | "complete";
+        };
         CloseCashSessionDto: {
             /** @description Dinheiro contado na gaveta, em centavos. */
             countedCash: number;
@@ -2708,6 +2712,12 @@ export interface components {
             /** @example #fbf6f2 */
             backgroundColor?: string;
             /** @enum {string} */
+            cardHover?: "zoom" | "swap" | "overlay" | "none";
+            /** @description Imagens dos três cards de coleções. */
+            collectionImages?: string[];
+            /** @enum {string} */
+            collectionsLayout?: "grid" | "accordion";
+            /** @enum {string} */
             contentDensity?: "airy" | "balanced" | "compact";
             /** @enum {string} */
             cornerStyle?: "romantico" | "suave" | "reto";
@@ -2737,6 +2747,14 @@ export interface components {
             productCardStyle?: "clean" | "border" | "shadow" | "editorial";
             /** @enum {string} */
             productGridColumns?: "2" | "3" | "4";
+            /** @enum {string} */
+            productImageRatio?: "square" | "portrait45" | "portrait34" | "landscape";
+            /** @enum {string} */
+            stickyHeader?: "on" | "off";
+            /** @enum {string} */
+            storiesLayout?: "carousel" | "marquee";
+            /** @description Imagens dos cinco cards de momentos. */
+            storyImages?: string[];
             tagline?: string;
         };
         SubjectContactDto: Record<string, unknown>;
@@ -2972,7 +2990,7 @@ export interface components {
             customDomain?: string;
             name?: string;
             /** @enum {string} */
-            plan?: "free" | "pro";
+            plan?: "free" | "essential" | "pro" | "complete";
             /** @enum {string} */
             status?: "active" | "suspended";
         };
@@ -3360,7 +3378,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePlanDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {

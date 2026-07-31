@@ -9,7 +9,7 @@ import { currentTenant } from 'src/common/tenant-context';
 import { TenantsService } from '../tenants/tenants.service';
 import { PlanReconciliationService } from '../tenants/plan-reconciliation.service';
 import { BillingEventService } from './billing-event.service';
-import { PLAN_LABELS, PLAN_LIMITS } from '../tenants/plans';
+import { PLAN_LABELS, PLAN_LIMITS, PLAN_RANK } from '../tenants/plans';
 import type { TenantPlan } from '../tenants/schemas/tenant.schema';
 import { DUNNING_GRACE_DAYS } from '../tenants/schemas/tenant.schema';
 
@@ -141,6 +141,9 @@ export class BillingService {
         );
       }
       await this.tenants.setPlan(tenant.id as string, targetPlan, tenant.mpPreapprovalId);
+      if (PLAN_RANK[targetPlan] < PLAN_RANK[tenant.effectivePlan]) {
+        await this.reconciliation.reconcileToPlan(tenant, targetPlan);
+      }
       await this.events.record(tenant, 'subscription_activated', amount);
       return { changed: true };
     }

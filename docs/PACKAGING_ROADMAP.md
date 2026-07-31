@@ -1,6 +1,30 @@
 # Empacotamento e roadmap de módulos
 
-Atualizado em 2026-07-24.
+Atualizado em 2026-07-31.
+
+## Implementação vigente
+
+A grade de quatro planos foi implementada no produto e substitui a proposta
+histórica de dois planos descrita abaixo. O identificador interno `pro` foi
+preservado para o Profissional, mantendo compatibilidade com assinaturas e
+lojas existentes.
+
+| | Grátis | Essencial | Profissional | Completo |
+|---|---:|---:|---:|---:|
+| Preço mensal | R$ 0 | R$ 79 | R$ 149 | R$ 249 |
+| Produtos | 25 | 150 | 1.000 | 5.000 |
+| Pedidos/mês (fair-use) | 30 | 300 | 1.500 | 5.000 |
+| Usuários | 1 | 2 | 5 | 15 |
+| Storage | 250 MB | 1 GB | 5 GB | 20 GB |
+| Gateway + domínio | — | sim | sim | sim |
+| PDV, financeiro, CRM e comercial | — | — | sim | sim |
+| Fiscal, API e webhooks | — | — | — | sim |
+
+Os limites de produto, imagens, armazenamento e usuários são bloqueios duros.
+Pedidos continuam como fair-use medido para nunca interromper o checkout do
+cliente final. Downgrades preservam histórico, desativam apenas o excesso de
+catálogo e desligam gateway, domínio, fiscal e webhooks quando o plano de
+destino não os permite.
 
 Diagnóstico da auditoria: **plano pro flat com uso ilimitado** (receita descolada
 de custo), **só dois planos**, e empacotamento pouco diferenciado. Este documento

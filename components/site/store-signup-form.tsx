@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { CheckCircle2, Gem, LoaderCircle, Sprout, Store } from 'lucide-react'
+import { CheckCircle2, LoaderCircle, Store } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/utils/format'
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,7 @@ import {
   STORE_PERSONALITY_LABELS,
   type StorePersonality,
 } from '@/types/settings'
+import type { TenantPlan } from '@/lib/repositories/tenant.repository.api'
 
 /** "Jardim da Maria" → "jardim-da-maria". */
 function suggestSlug(name: string): string {
@@ -24,7 +25,7 @@ function suggestSlug(name: string): string {
     .slice(0, 40)
 }
 
-type PlanChoice = 'free' | 'pro'
+type PlanChoice = TenantPlan
 
 /** Evento disparado pelos cards de preço da landing para pré-selecionar o plano. */
 export const PLAN_SELECT_EVENT = 'flora:select-plan'
@@ -51,7 +52,7 @@ const EMPTY: FormState = {
 
 interface StoreSignupFormProps {
   platformDomain: string
-  proPlanPrice: number
+  prices: Record<TenantPlan, number>
   /** Teto de produtos do plano Grátis (exibição). */
   freeMaxProducts: number
 }
@@ -63,7 +64,7 @@ interface StoreSignupFormProps {
  */
 export function StoreSignupForm({
   platformDomain,
-  proPlanPrice,
+  prices,
   freeMaxProducts,
 }: StoreSignupFormProps) {
   const [form, setForm] = useState<FormState>(EMPTY)
@@ -76,7 +77,7 @@ export function StoreSignupForm({
   useEffect(() => {
     function onSelect(e: Event) {
       const detail = (e as CustomEvent<PlanChoice>).detail
-      if (detail === 'free' || detail === 'pro') setPlan(detail)
+      if (['free', 'essential', 'pro', 'complete'].includes(detail)) setPlan(detail)
     }
     window.addEventListener(PLAN_SELECT_EVENT, onSelect)
     return () => window.removeEventListener(PLAN_SELECT_EVENT, onSelect)
@@ -136,9 +137,9 @@ export function StoreSignupForm({
         >
           {createdSlug}.{platformDomain}
         </a>
-        {plan === 'pro' ? (
+        {plan !== 'free' ? (
           <p className="mt-4 text-sm text-texto-suave">
-            Para ativar o <strong>plano Profissional</strong>, entre no painel
+            Para ativar o plano escolhido, entre no painel
             com seu email e senha e conclua a assinatura na página{' '}
             <strong>Plano</strong> — leva menos de um minuto.
           </p>
@@ -149,8 +150,8 @@ export function StoreSignupForm({
           </p>
         )}
         <Button asChild className="mt-6">
-          <a href={plan === 'pro' ? `${storeUrl}/admin/plano` : `${storeUrl}/admin/login`}>
-            {plan === 'pro' ? 'Entrar e ativar o Profissional' : 'Ir para o painel'}
+          <a href={plan !== 'free' ? `${storeUrl}/admin/plano?plan=${plan}` : `${storeUrl}/admin/login`}>
+            {plan !== 'free' ? 'Entrar e ativar o plano' : 'Ir para o painel'}
           </a>
         </Button>
       </div>
@@ -171,46 +172,31 @@ export function StoreSignupForm({
       <div>
         <Label>Plano</Label>
         <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Plano">
-          <button
-            type="button"
-            role="radio"
-            aria-checked={plan === 'free'}
-            onClick={() => setPlan('free')}
-            className={cn(
-              'flex flex-col items-start gap-0.5 rounded-lg border p-3 text-left transition-colors',
-              plan === 'free'
-                ? 'border-vinho bg-rosa-suave/50'
-                : 'border-border hover:border-vinho/50',
-            )}
-          >
-            <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-              <Sprout className="size-4 text-green-600" /> Grátis
-            </span>
-            <span className="text-xs text-texto-suave">
-              R$ 0/mês · até {freeMaxProducts} produtos
-            </span>
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={plan === 'pro'}
-            onClick={() => setPlan('pro')}
-            className={cn(
-              'flex flex-col items-start gap-0.5 rounded-lg border p-3 text-left transition-colors',
-              plan === 'pro'
-                ? 'border-vinho bg-rosa-suave/50'
-                : 'border-border hover:border-vinho/50',
-            )}
-          >
-            <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-              <Gem className="size-4 text-dourado" /> Profissional
-            </span>
-            <span className="text-xs text-texto-suave">
-              {formatCurrency(proPlanPrice)}/mês · tudo ilimitado
-            </span>
-          </button>
+          {([
+            ['free', 'Grátis', `R$ 0 · ${freeMaxProducts} produtos`],
+            ['essential', 'Essencial', `${formatCurrency(prices.essential)}/mês`],
+            ['pro', 'Profissional', `${formatCurrency(prices.pro)}/mês`],
+            ['complete', 'Completo', `${formatCurrency(prices.complete)}/mês`],
+          ] as const).map(([value, label, hint]) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={plan === value}
+              onClick={() => setPlan(value)}
+              className={cn(
+                'flex flex-col items-start gap-0.5 rounded-lg border p-3 text-left transition-colors',
+                plan === value
+                  ? 'border-vinho bg-rosa-suave/50'
+                  : 'border-border hover:border-vinho/50',
+              )}
+            >
+              <span className="text-sm font-medium text-foreground">{label}</span>
+              <span className="text-xs text-texto-suave">{hint}</span>
+            </button>
+          ))}
         </div>
-        {plan === 'pro' && (
+        {plan !== 'free' && (
           <p className="mt-1.5 text-xs text-texto-suave">
             A loja é criada agora e a assinatura é concluída no painel — nada é
             cobrado neste passo.
@@ -333,7 +319,7 @@ export function StoreSignupForm({
 
       <Button type="submit" disabled={loading} className="w-full">
         {loading && <LoaderCircle className="size-4 animate-spin" />}
-        {plan === 'pro' ? 'Criar loja e ativar o Profissional' : 'Criar minha loja grátis'}
+        {plan !== 'free' ? 'Criar loja e ativar o plano' : 'Criar minha loja grátis'}
       </Button>
       <p className="text-center text-xs text-texto-suave">
         Sem cartão de crédito para começar. Cancele quando quiser.

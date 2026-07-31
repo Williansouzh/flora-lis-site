@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { Menu, PanelLeftClose, PanelLeftOpen, ShieldAlert, X } from 'lucide-react'
 import { AdminNav } from '@/components/admin/admin-nav'
 import { logoutAction } from '@/app/admin/actions'
+import type { PlanLimits } from '@/lib/repositories/tenant.repository.api'
 
 /**
  * Casca responsiva do painel admin: sidebar fixa no desktop e, no mobile, uma
@@ -16,6 +17,7 @@ export function AdminShell({
   isMaster = false,
   isCaixa = false,
   impersonating = false,
+  planLimits,
   children,
 }: {
   userName: string
@@ -25,6 +27,7 @@ export function AdminShell({
   isCaixa?: boolean
   /** Sessão de suporte (superadmin entrou como a loja) — mostra a faixa. */
   impersonating?: boolean
+  planLimits?: PlanLimits
   children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
@@ -69,7 +72,7 @@ export function AdminShell({
         <button type="button" onClick={toggleCollapsed} className="absolute right-[-14px] top-5 z-20 grid size-7 place-items-center rounded-full border border-border bg-background text-texto-suave shadow-sm hover:text-foreground" aria-label={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'} title={collapsed ? 'Expandir menu' : 'Recolher menu'}>
           {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
         </button>
-        <AdminNav userName={userName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} isCaixa={isCaixa} collapsed={collapsed} />
+        <AdminNav userName={userName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} isCaixa={isCaixa} collapsed={collapsed} planLimits={planLimits} />
       </aside>
 
       {/* Coluna principal (min-w-0 permite que tabelas largas rolem em vez de
@@ -126,7 +129,7 @@ export function AdminShell({
             >
               <X className="size-5" />
             </button>
-            <AdminNav userName={userName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} isCaixa={isCaixa} />
+            <AdminNav userName={userName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} isCaixa={isCaixa} planLimits={planLimits} />
           </aside>
         </div>
       )}

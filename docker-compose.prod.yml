@@ -129,7 +129,9 @@ services:
       API_PUBLIC_URL: ${API_PUBLIC_URL:-${CORS_ORIGIN:-}}
       # Assinatura do SaaS (opcional — vazio desativa o billing self-service).
       PLATFORM_MP_ACCESS_TOKEN: ${PLATFORM_MP_ACCESS_TOKEN:-}
-      PRO_PLAN_PRICE: ${PRO_PLAN_PRICE:-9900}
+      ESSENTIAL_PLAN_PRICE: ${ESSENTIAL_PLAN_PRICE:-7900}
+      PRO_PLAN_PRICE: ${PRO_PLAN_PRICE:-14900}
+      COMPLETE_PLAN_PRICE: ${COMPLETE_PLAN_PRICE:-24900}
       # Superadmin da plataforma (criado no boot só se ambos definidos).
       SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-}
       SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-}

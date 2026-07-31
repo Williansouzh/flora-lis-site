@@ -1,9 +1,12 @@
-import { cashSessionRepository } from '@/lib/repositories'
+import { cashSessionRepository, tenantRepository } from '@/lib/repositories'
 import { CaixaPanel } from '@/components/admin/caixa/caixa-panel'
+import { PlanUpgradeRequired } from '@/components/admin/plan-upgrade-required'
 
 export const dynamic = 'force-dynamic'
 
 export default async function CaixaPage() {
+  const access = await tenantRepository.me()
+  if (!access.limits.allowPdv) return <PlanUpgradeRequired feature="PDV e caixa" plan={access.planLabel} />
   const [current, closed] = await Promise.all([
     cashSessionRepository.current().catch(() => null),
     cashSessionRepository.listClosed(1, 10).then((r) => r.items).catch(() => []),

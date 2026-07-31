@@ -26,7 +26,7 @@ export default async function PlatformHomePage() {
     showcaseRepository.listPublic().catch(() => []),
     tenantRepository.publicStats().catch(() => ({ liveStores: 0 })),
   ])
-  const proPlanPrice = plans?.proPlanPrice ?? 9900
+  const prices = plans?.prices ?? { free: 0, essential: 7900, pro: 14900, complete: 24900 }
   const freeMaxProducts = plans?.plans.free.maxProducts ?? 25
 
   return (
@@ -93,7 +93,7 @@ export default async function PlatformHomePage() {
       <StoreShowcase items={showcase} />
       <PlatformSteps />
       <PlatformPlans
-        proPlanPrice={proPlanPrice}
+        prices={prices}
         freeMaxProducts={freeMaxProducts}
       />
       <PlatformFaq />

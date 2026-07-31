@@ -1,8 +1,12 @@
 import { headers } from 'next/headers'
 import { Copy, ExternalLink, PlugZap } from 'lucide-react'
 import { IntegrationWebhookForm } from '@/components/admin/integration-webhook-form'
+import { tenantRepository } from '@/lib/repositories'
+import { PlanUpgradeRequired } from '@/components/admin/plan-upgrade-required'
 
 export default async function IntegrationsPage() {
+  const access = await tenantRepository.me()
+  if (!access.limits.allowIntegrations) return <PlanUpgradeRequired feature="API, webhooks e feeds" plan={access.planLabel} />
   const h = await headers()
   const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000'
   const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https')

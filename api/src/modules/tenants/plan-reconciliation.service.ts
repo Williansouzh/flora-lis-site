@@ -1,9 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { InjectConnection } from '@nestjs/mongoose';
+import { Connection, Types } from 'mongoose';
 import { runWithTenant, tenantStoreOf } from 'src/common/tenant-context';
 import { ProductsRepository } from '../products/products.repository';
 import { SettingsService } from '../settings/settings.service';
 import { PLAN_LIMITS } from './plans';
-import { TenantDocument } from './schemas/tenant.schema';
+import { TenantDocument, type TenantPlan } from './schemas/tenant.schema';
 import { TenantsService } from './tenants.service';
 
 /**
@@ -26,11 +28,17 @@ export class PlanReconciliationService {
     private readonly products: ProductsRepository,
     private readonly settings: SettingsService,
     private readonly tenants: TenantsService,
+    @InjectConnection() private readonly connection: Connection,
   ) {}
 
   /** Chamado sempre que uma loja passa a valer o plano Grátis. */
   async reconcileToFree(tenant: TenantDocument): Promise<void> {
-    const limits = PLAN_LIMITS.free;
+    return this.reconcileToPlan(tenant, 'free');
+  }
+
+  /** Aplica limites ao reduzir qualquer plano, sem apagar histórico. */
+  async reconcileToPlan(tenant: TenantDocument, plan: TenantPlan): Promise<void> {
+    const limits = PLAN_LIMITS[plan];
 
     // Produtos e settings são tenant-escopados: abre o contexto da loja.
     await runWithTenant(tenantStoreOf(tenant), async () => {
@@ -66,6 +74,20 @@ export class PlanReconciliationService {
         customDomainStatus: 'pending',
       });
       this.logger.log(`Loja ${tenant.slug}: domínio próprio suspenso no downgrade.`);
+    }
+
+    const tenantId = new Types.ObjectId(tenant.id as string);
+    if (!limits.allowFiscal) {
+      await this.connection.collection('fiscalprofiles').updateMany(
+        { tenantId },
+        { $set: { enabled: false, updatedAt: new Date() } },
+      );
+    }
+    if (!limits.allowIntegrations) {
+      await this.connection.collection('integrationconfigs').updateMany(
+        { tenantId },
+        { $set: { webhookActive: false, updatedAt: new Date() } },
+      );
     }
   }
 }
