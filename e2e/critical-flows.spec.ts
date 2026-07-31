@@ -13,7 +13,9 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('catálogo → carrinho → retirada → pedido confirmado', async ({ page }) => {
-  test.setTimeout(90_000)
+  // Produtos e checkout são segmentos distintos do Next. No runner frio, a
+  // navegação pode terminar antes de o formulário do checkout hidratar.
+  test.setTimeout(180_000)
   await page.goto('/produtos')
   const addButton = page.getByRole('button', { name: /^Adicionar:/ }).first()
   await expect(addButton).toBeVisible()
@@ -31,8 +33,10 @@ test('catálogo → carrinho → retirada → pedido confirmado', async ({ page 
   await page.getByRole('button', { name: /^Abrir carrinho/ }).click()
   await cart.getByRole('link', { name: 'Finalizar pedido' }).click()
 
-  await expect(page).toHaveURL(/\/checkout$/)
-  await page.getByLabel('Nome completo').fill('Cliente Playwright')
+  await expect(page).toHaveURL(/\/checkout$/, { timeout: 90_000 })
+  const customerName = page.getByLabel('Nome completo')
+  await expect(customerName).toBeVisible({ timeout: 90_000 })
+  await customerName.fill('Cliente Playwright')
   await page.getByLabel('WhatsApp / Telefone').fill('(11) 99999-8899')
   await page.getByLabel('E-mail (opcional)').fill('playwright@example.com')
   await page.getByRole('radio', { name: /Retirar em um ponto/ }).check()

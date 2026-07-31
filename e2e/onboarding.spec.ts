@@ -45,7 +45,9 @@ test('primeiro acesso: wizard de onboarding aplica o preset e diferencia a loja'
   // O Next roda em dev na stack de e2e; cada rota admin nova compila a frio na
   // primeira visita (login/comecar/settings levam dezenas de segundos), então o
   // fluxo inteiro precisa de uma folga generosa.
-  test.setTimeout(240_000)
+  // O runner compartilhado do CI pode levar mais de quatro minutos quando
+  // login, wizard, settings e dashboard compilam a frio na mesma execução.
+  test.setTimeout(360_000)
 
   // Login (a loja padrão nasce com onboarding concluído no seed).
   await page.goto('/admin/login')
