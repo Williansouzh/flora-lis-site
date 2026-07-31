@@ -514,7 +514,7 @@ jobs:
             if ! docker compose -f docker-compose.prod.yml \
               --env-file .env --env-file .image-tags \
               run --rm --no-deps api node -e \
-              "const schema=require('./dist/config/env.validation').envValidationSchema;const result=schema.validate(process.env,{abortEarly:true});if(result.error){console.error(result.error.message);process.exit(1)}"; then
+              "const schema=require('./dist/config/env.validation').envValidationSchema;const result=schema.validate(process.env,{abortEarly:true,allowUnknown:true});if(result.error){console.error(result.error.message);process.exit(1)}"; then
               echo "::error::Ambiente renderizado da API é inválido — confira placeholders, tamanho e caracteres '$' no /opt/flora-lis/.env."
               rollback_predeploy
               exit 1
