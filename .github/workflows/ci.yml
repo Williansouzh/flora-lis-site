@@ -442,6 +442,20 @@ jobs:
               [ -f nginx/app.conf.bak ] && cp nginx/app.conf.bak nginx/app.conf
             }
 
+            diagnose_deploy() {
+              echo "::group::Diagnóstico dos containers antes do rollback"
+              docker compose -f docker-compose.prod.yml \
+                --env-file .env --env-file .image-tags \
+                ps -a || true
+              docker inspect flora-lis-api-1 \
+                --format 'API status={{.State.Status}} exit={{.State.ExitCode}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}n/a{{end}}' \
+                2>/dev/null || true
+              docker compose -f docker-compose.prod.yml \
+                --env-file .env --env-file .image-tags \
+                logs --no-color --tail=200 api web || true
+              echo "::endgroup::"
+            }
+
             # Regenera o app.conf a cada deploy, preservando o modo em uso.
             #
             # Antes era `[ -f nginx/app.conf ] || cp ...`: uma vez que o
@@ -546,6 +560,7 @@ jobs:
             if ! docker compose -f docker-compose.prod.yml \
               --env-file .env --env-file .image-tags \
               up -d --remove-orphans --force-recreate; then
+              diagnose_deploy
               rollback_deploy || true
               exit 1
             fi
@@ -557,6 +572,7 @@ jobs:
               --env-file .env --env-file .image-tags \
               exec -T nginx nginx -t; then
               echo "::error::nginx rejeitou a config gerada — revertendo para a anterior."
+              diagnose_deploy
               rollback_deploy || true
               exit 1
             fi
@@ -584,6 +600,7 @@ jobs:
 
             if [ "$smoke_ok" != "true" ]; then
               echo "::error::API/web não ficaram prontas na revisão ${SHA}."
+              diagnose_deploy
               rollback_deploy || true
               exit 1
             fi
