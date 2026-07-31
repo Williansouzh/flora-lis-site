@@ -634,10 +634,38 @@ describe('Flora & Lis API (e2e)', () => {
     });
 
     it('retorna a visão consolidada de KPIs', async () => {
-      const res = await http
-        .get('/api/metrics?days=30')
-        .set('Authorization', `Bearer ${adminToken}`)
-        .expect(200);
+      // O checkout criado acima fica pendente por definição. O teste de KPI
+      // não deve depender de um teste de webhook que roda centenas de linhas
+      // depois: promove temporariamente um pedido conhecido a pago.
+      const { Order } = await import('../src/modules/orders/schemas/order.schema');
+      const { runWithTenant } = await import('../src/common/tenant-context');
+      const orderModel = app.get<Model<any>>(getModelToken(Order.name));
+      const paid = await runWithTenant(defaultTenantStore, () =>
+        orderModel.findOne({ status: { $ne: 'cancelado' } }).exec(),
+      );
+      expect(paid).not.toBeNull();
+      const originalPaymentStatus = paid.paymentStatus;
+      await runWithTenant(defaultTenantStore, () =>
+        orderModel.updateOne(
+          { _id: paid._id },
+          { $set: { paymentStatus: 'approved' } },
+        ).exec(),
+      );
+
+      let res: request.Response;
+      try {
+        res = await http
+          .get('/api/metrics?days=30')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .expect(200);
+      } finally {
+        await runWithTenant(defaultTenantStore, () =>
+          orderModel.updateOne(
+            { _id: paid._id },
+            { $set: { paymentStatus: originalPaymentStatus } },
+          ).exec(),
+        );
+      }
 
       expect(res.body.period.days).toBe(30);
       expect(res.body.sales).toHaveProperty('revenue');
@@ -646,7 +674,7 @@ describe('Flora & Lis API (e2e)', () => {
       expect(res.body.inventory).toHaveProperty('valuationCost');
       expect(res.body.movements).toHaveProperty('venda');
       expect(res.body.expiring).toHaveProperty('units');
-      // Houve ao menos uma venda nos testes anteriores → faturamento > 0.
+      // Há uma venda aprovada criada explicitamente por este teste.
       expect(res.body.sales.revenue).toBeGreaterThan(0);
     });
   });
@@ -2972,8 +3000,9 @@ describe('Flora & Lis API (e2e)', () => {
       );
       // Métricas de negócio do painel de plataforma.
       expect(typeof first.body.summary.mrrCents).toBe('number');
+      const plans = await http.get('/api/billing/plans').expect(200);
       expect(first.body.summary.mrrCents).toBe(
-        first.body.summary.proTenants * 9900,
+        first.body.summary.proTenants * plans.body.prices.pro,
       );
       expect(typeof first.body.summary.trials).toBe('number');
       expect(typeof first.body.summary.newLast30d).toBe('number');
