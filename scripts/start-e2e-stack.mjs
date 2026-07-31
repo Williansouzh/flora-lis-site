@@ -181,7 +181,7 @@ async function main() {
     FRONTEND_URL: webOrigin,
     TWO_FACTOR_ENABLED: 'false',
     SEED_ADMIN_EMAIL: 'admin@floraelis.com.br',
-    SEED_ADMIN_PASSWORD: 'flora2026',
+    SEED_ADMIN_PASSWORD: 'flora2026-e2e',
   }
 
   await run('api-build', 'pnpm', ['--dir', 'api', 'build'], apiEnv)

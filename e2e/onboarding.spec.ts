@@ -50,7 +50,7 @@ test('primeiro acesso: wizard de onboarding aplica o preset e diferencia a loja'
   // Login (a loja padrão nasce com onboarding concluído no seed).
   await page.goto('/admin/login')
   await page.getByLabel('E-mail').fill('admin@floraelis.com.br')
-  await page.getByLabel('Senha').fill('flora2026')
+  await page.getByLabel('Senha').fill('flora2026-e2e')
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page).toHaveURL(/\/admin\/dashboard$/, { timeout: 120_000 })
 

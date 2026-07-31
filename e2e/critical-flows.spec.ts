@@ -65,7 +65,7 @@ test('rota protegida → login → dashboard administrativo', async ({ page }) =
   await expect(page).toHaveURL(/\/admin\/login$/)
 
   await page.getByLabel('E-mail').fill('admin@floraelis.com.br')
-  await page.getByLabel('Senha').fill('flora2026')
+  await page.getByLabel('Senha').fill('flora2026-e2e')
   await page.getByRole('button', { name: 'Entrar' }).click()
 
   // A primeira abertura do painel compila o segmento administrativo inteiro

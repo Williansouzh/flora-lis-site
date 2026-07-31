@@ -64,7 +64,7 @@ async function restoreSettings(page: Page, saved: SettingsPayload): Promise<void
 async function loginAsAdmin(page: Page): Promise<void> {
   await page.goto('/admin/login')
   await page.getByLabel('E-mail').fill('admin@floraelis.com.br')
-  await page.getByLabel('Senha').fill('flora2026')
+  await page.getByLabel('Senha').fill('flora2026-e2e')
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page).toHaveURL(/\/admin\/dashboard$/, { timeout: 120_000 })
 }

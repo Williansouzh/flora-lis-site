@@ -70,7 +70,7 @@ export default (): AppConfig => ({
     process.env.TRUST_PROXY ?? 'loopback,linklocal,uniquelocal',
   frontendUrl: process.env.FRONTEND_URL ?? process.env.CORS_ORIGIN ?? 'http://localhost:3000',
   seedAdminEmail: process.env.SEED_ADMIN_EMAIL ?? 'admin@floraelis.com.br',
-  seedAdminPassword: process.env.SEED_ADMIN_PASSWORD ?? 'flora2026',
+  seedAdminPassword: process.env.SEED_ADMIN_PASSWORD ?? 'flora2026-local',
   giftCardPrice: parseInt(process.env.GIFT_CARD_PRICE ?? '590', 10),
   // Email
   smtpHost: process.env.SMTP_HOST,
