@@ -8,6 +8,7 @@ import {
   runMigrations,
   validateRegistry,
 } from './migration-runner';
+import baseFiscal from './migrations/0003-base-fiscal';
 
 jest.setTimeout(60_000);
 
@@ -142,5 +143,20 @@ describe('migration runner', () => {
     await expect(
       migrationStatus(connection, [migrationOf('0002-b', runs)]),
     ).rejects.toThrow('não existe no registry');
+  });
+
+  it('cria a base fiscal quando fiscalprofiles ainda não existe', async () => {
+    const db = connection.db;
+    if (!db) throw new Error('Banco de teste indisponível.');
+    await db.collection('fiscalprofiles').drop().catch(() => undefined);
+    await runMigrations(connection, [baseFiscal], noopLog);
+
+    const exists = await db
+      .listCollections({ name: 'fiscalprofiles' }, { nameOnly: true })
+      .hasNext();
+    expect(exists).toBe(true);
+    const index = (await db.collection('fiscalprofiles').listIndexes().toArray())
+      .find((entry) => entry.name === 'fiscal_profile_tenant_unique');
+    expect(index?.unique).toBe(true);
   });
 });

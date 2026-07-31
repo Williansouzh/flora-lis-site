@@ -431,6 +431,17 @@ jobs:
                 up -d --remove-orphans --force-recreate
             }
 
+            # Falhas antes do `up -d` não alteraram os containers atuais.
+            # Restaura somente os metadados; recriar a versão anterior nesse
+            # ponto causa downtime desnecessário e pode fazê-la subir com a
+            # configuração nova, incompatível com a imagem antiga.
+            rollback_predeploy() {
+              if [ -s .image-tags.previous ]; then
+                cp .image-tags.previous .image-tags
+              fi
+              [ -f nginx/app.conf.bak ] && cp nginx/app.conf.bak nginx/app.conf
+            }
+
             # Regenera o app.conf a cada deploy, preservando o modo em uso.
             #
             # Antes era `[ -f nginx/app.conf ] || cp ...`: uma vez que o
@@ -503,7 +514,7 @@ jobs:
               --env-file .env --env-file .image-tags \
               run --rm --no-deps api node dist/database/migrate.js; then
               echo "::error::Migração de schema falhou — deploy abortado com a versão anterior no ar."
-              rollback_deploy || true
+              rollback_predeploy
               exit 1
             fi
 

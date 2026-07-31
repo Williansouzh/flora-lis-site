@@ -7,12 +7,24 @@ const migration: Migration = {
     const db = connection.db;
     if (!db) throw new Error('Conexão sem banco selecionado.');
     const fiscalProfiles = db.collection('fiscalprofiles');
-    const indexes = await fiscalProfiles.listIndexes().toArray();
-    const tenantIndex = indexes.find((index) =>
-      index.key && Object.keys(index.key).length === 1 && index.key.tenantId === 1,
-    );
-    if (tenantIndex && !tenantIndex.unique && tenantIndex.name) {
-      await fiscalProfiles.dropIndex(tenantIndex.name);
+    // `listIndexes` lança NamespaceNotFound quando o módulo fiscal nunca foi
+    // usado e a coleção ainda não existe (cenário normal em banco novo/Atlas).
+    // `createIndex` abaixo cria a coleção; só precisamos inspecionar/remover o
+    // índice legado quando o namespace já existir.
+    const collectionExists = await db
+      .listCollections({ name: 'fiscalprofiles' }, { nameOnly: true })
+      .hasNext();
+    if (collectionExists) {
+      const indexes = await fiscalProfiles.listIndexes().toArray();
+      const tenantIndex = indexes.find(
+        (index) =>
+          index.key &&
+          Object.keys(index.key).length === 1 &&
+          index.key.tenantId === 1,
+      );
+      if (tenantIndex && !tenantIndex.unique && tenantIndex.name) {
+        await fiscalProfiles.dropIndex(tenantIndex.name);
+      }
     }
     await fiscalProfiles.createIndex(
       { tenantId: 1 },
