@@ -121,11 +121,13 @@ export function AdminNav({
   isSuperAdmin = false,
   isMaster = false,
   isCaixa = false,
+  collapsed = false,
 }: {
   userName: string
   isSuperAdmin?: boolean
   isMaster?: boolean
   isCaixa?: boolean
+  collapsed?: boolean
 }) {
   const pathname = usePathname()
 
@@ -149,15 +151,15 @@ export function AdminNav({
       className="flex h-full flex-col overflow-y-auto"
       aria-label="Navegação do painel"
     >
-      <div className="mb-8 px-3">
-        <p className="font-heading text-xl text-bordo">Flora &amp; Lis</p>
-        <p className="text-xs text-texto-suave">Painel administrativo</p>
+      <div className={`mb-8 ${collapsed ? 'px-0 text-center' : 'px-3'}`}>
+        <p className="font-heading text-xl text-bordo">{collapsed ? 'F&L' : 'Flora & Lis'}</p>
+        {!collapsed && <p className="text-xs text-texto-suave">Painel administrativo</p>}
       </div>
 
       <div className="flex flex-col gap-7">
         {groups.map((group) => (
           <div key={group.title}>
-            <h2 className="mb-2 px-3 text-[0.5625rem] font-medium uppercase tracking-[0.25em] text-texto-suave">
+            <h2 className={`mb-2 px-3 text-[0.5625rem] font-medium uppercase tracking-[0.25em] text-texto-suave ${collapsed ? 'sr-only' : ''}`}>
               {group.title}
             </h2>
             <ul className="flex flex-col gap-0.5">
@@ -174,7 +176,8 @@ export function AdminNav({
                        * de "onde estou".
                        */
                       className={cn(
-                        'flex items-center gap-3 border-l-2 py-2 pl-3 pr-3 text-sm transition-colors',
+                        'flex items-center gap-3 border-l-2 py-2 text-sm transition-colors',
+                        collapsed ? 'justify-center px-2' : 'pl-3 pr-3',
                         active
                           ? 'border-vinho bg-vinho/6 font-medium text-bordo'
                           : 'border-transparent text-texto-suave hover:bg-creme hover:text-foreground',
@@ -184,7 +187,8 @@ export function AdminNav({
                         className={cn('size-4', active ? 'text-vinho' : 'text-texto-suave')}
                         strokeWidth={1.5}
                       />
-                      {label}
+                      {!collapsed && label}
+                      {collapsed && <span className="sr-only">{label}</span>}
                     </Link>
                   </li>
                 )
@@ -195,29 +199,30 @@ export function AdminNav({
       </div>
 
       <div className="mt-auto border-t border-border pt-4">
-        <div className="flex items-center gap-3 px-3 pb-3">
+        <div className={`flex items-center gap-3 pb-3 ${collapsed ? 'justify-center px-0' : 'px-3'}`}>
           <span
             aria-hidden
             className="flex size-8 shrink-0 items-center justify-center rounded-full bg-vinho/10 text-[0.625rem] font-medium text-vinho"
           >
             {initials(userName)}
           </span>
-          <span className="min-w-0">
+          {!collapsed && <span className="min-w-0">
             <span className="block truncate text-sm font-medium text-foreground">
               {userName}
             </span>
             <span className="block text-[0.625rem] text-texto-suave">
               Conectada
             </span>
-          </span>
+          </span>}
         </div>
         <form action={logoutAction}>
           <button
             type="submit"
-            className="flex w-full items-center gap-3 border-l-2 border-transparent py-2 pl-3 pr-3 text-sm text-texto-suave transition-colors hover:bg-creme hover:text-foreground"
+            className={`flex w-full items-center gap-3 border-l-2 border-transparent py-2 text-sm text-texto-suave transition-colors hover:bg-creme hover:text-foreground ${collapsed ? 'justify-center px-2' : 'pl-3 pr-3'}`}
+            aria-label="Sair"
           >
             <LogOut className="size-4" strokeWidth={1.5} />
-            Sair
+            {!collapsed && 'Sair'}
           </button>
         </form>
       </div>

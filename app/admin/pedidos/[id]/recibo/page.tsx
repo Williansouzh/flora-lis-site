@@ -13,6 +13,7 @@ import {
   type PosPaymentMethod,
 } from '@/types/order'
 import { ReceiptToolbar } from '@/components/admin/orders/receipt-toolbar'
+import Image from 'next/image'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,6 +47,7 @@ export default async function OrderReceiptPage({
   const storeName = store?.name ?? 'Floricultura'
   const whatsapp = settings?.whatsappNumber?.trim()
   const address = settings?.theme?.footerAddress?.trim()
+  const logoUrl = settings?.theme?.logoUrl?.trim()
   const shortId = order.id.slice(-6).toUpperCase()
 
   const lineItems = order.items.map((item) => ({
@@ -71,6 +73,11 @@ export default async function OrderReceiptPage({
       <ReceiptToolbar />
 
       <header className="border-b border-dashed border-neutral-300 pb-4 text-center">
+        {logoUrl && (
+          <div className="relative mx-auto mb-3 h-16 w-32">
+            <Image src={logoUrl} alt={`Logo ${storeName}`} fill sizes="128px" className="object-contain" priority />
+          </div>
+        )}
         <h1 className="font-heading text-2xl text-neutral-900">{storeName}</h1>
         {address && <p className="mt-1 text-xs text-neutral-500">{address}</p>}
         {whatsapp && <p className="text-xs text-neutral-500">WhatsApp: {whatsapp}</p>}

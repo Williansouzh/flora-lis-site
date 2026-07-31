@@ -24,7 +24,11 @@ export class TenantResolverMiddleware implements NestMiddleware {
   ): Promise<void> {
     // Liveness precisa continuar respondendo mesmo quando o Mongo está fora.
     // Readiness faz o ping explicitamente no próprio controller.
-    if (/^\/api(?:\/v1)?\/health(?:\/(?:live|ready))?$/.test(req.path)) {
+    // Dependendo do ponto do pipeline do Express, `req.path` pode chegar com
+    // ou sem o prefixo global `/api/v1`. Readiness jamais pode depender do
+    // status do tenant resolvido pelo Host do próprio container.
+    const requestPath = (req.originalUrl || req.url || req.path).split('?')[0];
+    if (/\/health(?:\/(?:live|ready))?\/?$/.test(requestPath)) {
       return next();
     }
 

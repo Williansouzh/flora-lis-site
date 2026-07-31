@@ -31,7 +31,7 @@ export async function loginAction(
   }
 
   if (result.status === 'store_unavailable') {
-    return { error: result.message }
+    redirect('/admin/loja-suspensa')
   }
 
   if (result.status === 'two_factor_required') {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
-import { Menu, ShieldAlert, X } from 'lucide-react'
+import { Menu, PanelLeftClose, PanelLeftOpen, ShieldAlert, X } from 'lucide-react'
 import { AdminNav } from '@/components/admin/admin-nav'
 import { logoutAction } from '@/app/admin/actions'
 
@@ -28,7 +28,23 @@ export function AdminShell({
   children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
   const pathname = usePathname()
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      setCollapsed(window.localStorage.getItem('admin-sidebar-collapsed') === 'true')
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [])
+
+  const toggleCollapsed = () => {
+    setCollapsed((current) => {
+      const next = !current
+      window.localStorage.setItem('admin-sidebar-collapsed', String(next))
+      return next
+    })
+  }
 
   // Fecha o drawer ao navegar. Derivado do pathname durante o render (o
   // padrão recomendado) em vez de um efeito que chamaria setState em cascata.
@@ -49,8 +65,11 @@ export function AdminShell({
   return (
     <div className="flex min-h-screen bg-creme">
       {/* Sidebar — desktop */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-border bg-background p-4 md:flex">
-        <AdminNav userName={userName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} isCaixa={isCaixa} />
+      <aside className={`sticky top-0 hidden h-screen shrink-0 border-r border-border bg-background p-3 transition-[width] duration-200 md:flex ${collapsed ? 'w-20' : 'w-64'}`}>
+        <button type="button" onClick={toggleCollapsed} className="absolute right-[-14px] top-5 z-20 grid size-7 place-items-center rounded-full border border-border bg-background text-texto-suave shadow-sm hover:text-foreground" aria-label={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'} title={collapsed ? 'Expandir menu' : 'Recolher menu'}>
+          {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+        </button>
+        <AdminNav userName={userName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} isCaixa={isCaixa} collapsed={collapsed} />
       </aside>
 
       {/* Coluna principal (min-w-0 permite que tabelas largas rolem em vez de

@@ -1,16 +1,17 @@
 'use client'
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import useSWR from 'swr'
-import { Check, CircleHelp, LockKeyhole, Wallet, X } from 'lucide-react'
+import { Check, CircleHelp, LockKeyhole, Maximize2, Minimize2, Wallet, X } from 'lucide-react'
 import { adminFetch } from '@/lib/api/admin-fetch'
 import { formatCurrency } from '@/lib/utils/format'
 import { pdvTotals, usePdvStore } from '@/stores/pdv-store'
 import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts'
 import type { CashSession } from '@/lib/repositories/cash-session.repository.api'
 import type { Product } from '@/types/product'
-import { CategoryPills, ProductGrid, SearchBar, useFilteredProducts } from './catalog'
+import { CategoryPills, ProductGrid, SearchBar } from './catalog'
 import { ComandaPanel, DiscountModal } from './comanda'
 
 const fetcher = (url: string) => adminFetch(url).then((response) => response.json())
@@ -27,10 +28,28 @@ function KeyboardShortcuts({ open, onClose }: { open: boolean; onClose: () => vo
   return <div className="fixed inset-0 z-[80] grid place-items-center bg-black/35 p-4" role="dialog" aria-modal="true"><button className="absolute inset-0" onClick={onClose} aria-label="Fechar atalhos" /><div className="relative w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl"><div className="flex items-center justify-between"><h2 className="font-sans text-lg font-bold">Atalhos de teclado</h2><button onClick={onClose} className="grid size-10 place-items-center rounded-full hover:bg-neutral-100" aria-label="Fechar"><X className="size-5" /></button></div><dl className="mt-4 space-y-2">{shortcuts.map(([key, label]) => <div key={key} className="flex items-center justify-between"><dt className="text-sm text-neutral-600">{label}</dt><dd><kbd className="rounded border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs font-bold">{key}</kbd></dd></div>)}</dl></div></div>
 }
 
-export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefault = false }: { cashSession: CashSession | null; fiscalAvailable?: boolean; fiscalDefault?: boolean }) {
-  const { data } = useSWR<{ products: Product[] }>('/api/products?limit=100', fetcher)
+interface ProductPage {
+  products: Product[]
+  total: number
+  page: number
+  pages: number
+}
+
+export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefault = false, logoUrl = '', storeName = 'Flora & Lis' }: { cashSession: CashSession | null; fiscalAvailable?: boolean; fiscalDefault?: boolean; logoUrl?: string; storeName?: string }) {
+  const terminalRef = useRef<HTMLDivElement>(null)
+  const searchQuery = usePdvStore((state) => state.searchQuery)
+  const selectedCategory = usePdvStore((state) => state.selectedCategory)
+  const [debouncedSearch, setDebouncedSearch] = useState(searchQuery)
+  const [page, setPage] = useState(1)
+  const [fullscreen, setFullscreen] = useState(false)
+  const productUrl = useMemo(() => {
+    const params = new URLSearchParams({ page: String(page), limit: '18', onlyActive: 'true' })
+    if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim().replace(/^#/, ''))
+    if (selectedCategory !== 'todos') params.set('category', selectedCategory)
+    return `/api/products?${params}`
+  }, [debouncedSearch, page, selectedCategory])
+  const { data, isLoading } = useSWR<ProductPage>(productUrl, fetcher, { keepPreviousData: true })
   const products = useMemo(() => data?.products ?? [], [data])
-  const filtered = useFilteredProducts(products)
   const searchRef = useRef<HTMLInputElement>(null)
   const [discountOpen, setDiscountOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
@@ -41,6 +60,25 @@ export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefaul
   const [buyerCnpj, setBuyerCnpj] = useState('')
   const store = usePdvStore()
   const { discount, total } = pdvTotals(store)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchQuery)
+      setPage(1)
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [searchQuery])
+
+  useEffect(() => {
+    const update = () => setFullscreen(document.fullscreenElement === terminalRef.current)
+    document.addEventListener('fullscreenchange', update)
+    return () => document.removeEventListener('fullscreenchange', update)
+  }, [])
+
+  const toggleFullscreen = async () => {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await terminalRef.current?.requestFullscreen()
+  }
 
   const finalize = useCallback(async () => {
     if (!store.cart.length || !store.paymentMethod || store.isProcessing) return
@@ -76,9 +114,9 @@ export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefaul
   }, [buyerCnpj, discount, fiscalAvailable, fiscalSale, store, total])
 
   const shortcutOptions = useMemo(() => ({
-    productsCount: filtered.length,
+    productsCount: products.length,
     onProduct: (index: number) => {
-      const product = filtered[index]
+      const product = products[index]
       if (product) store.addProduct(product, product.variants?.[0]?.label ?? null, product.variants?.[0]?.price)
     },
     onSearch: () => searchRef.current?.focus(),
@@ -94,23 +132,26 @@ export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefaul
     },
     onEnter: finalize,
     onHelp: () => setHelpOpen(true),
-  }), [filtered, store, discountOpen, helpOpen, finalize])
+  }), [products, store, discountOpen, helpOpen, finalize])
   useKeyboardShortcuts(shortcutOptions)
 
   return (
-    <div className="relative -m-4 min-h-[calc(100vh-4rem)] bg-[#FAFAF8] md:-m-8">
+    <div ref={terminalRef} className="relative -m-4 min-h-[calc(100vh-4rem)] overflow-auto bg-[#FAFAF8] fullscreen:m-0 fullscreen:h-screen md:-m-8">
       <div className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-[minmax(0,1fr)_24rem]">
         <section className="min-w-0 p-4 md:p-6 xl:p-8">
           <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div><h1 className="font-heading text-2xl text-[var(--color-primary)] md:text-3xl">PDV · Balcão</h1><p className="mt-1 text-sm text-neutral-500">Venda rápida e baixa de estoque em tempo real.</p></div>
-            <div className="flex items-center gap-2"><CashierStatus cashSession={cashSession} /><button type="button" onClick={() => setHelpOpen(true)} className="grid size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50" aria-label="Ver atalhos de teclado"><CircleHelp className="size-5" /></button></div>
+            <div className="flex min-w-0 items-center gap-3">
+              {logoUrl && <span className="relative block size-12 shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-white"><Image src={logoUrl} alt={`Logo ${storeName}`} fill sizes="48px" className="object-contain p-1" /></span>}
+              <div><h1 className="font-heading text-2xl text-[var(--color-primary)] md:text-3xl">{storeName} · PDV</h1><p className="mt-1 text-sm text-neutral-500">Venda rápida e baixa de estoque em tempo real.</p></div>
+            </div>
+            <div className="flex items-center gap-2"><CashierStatus cashSession={cashSession} /><button type="button" onClick={toggleFullscreen} className="grid size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50" aria-label={fullscreen ? 'Sair da tela cheia' : 'Abrir PDV em tela cheia'} title={fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}>{fullscreen ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}</button><button type="button" onClick={() => setHelpOpen(true)} className="grid size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50" aria-label="Ver atalhos de teclado"><CircleHelp className="size-5" /></button></div>
           </header>
           {fiscalAvailable && <div className="mb-4 flex flex-wrap items-center gap-4 rounded-xl border border-neutral-200 bg-white p-3 text-sm"><label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={fiscalSale} onChange={(e) => setFiscalSale(e.target.checked)} className="size-5" />Emitir nota fiscal nesta venda</label>{fiscalSale && <label className="flex items-center gap-2 text-neutral-600">CNPJ do comprador (opcional)<input value={buyerCnpj} onChange={(e) => setBuyerCnpj(e.target.value.replace(/\D/g, '').slice(0, 14))} placeholder="14 dígitos · gera NF-e" className="h-10 rounded-lg border border-neutral-200 px-3" /></label>}</div>}
           <div className="sticky top-0 z-30 -mx-2 space-y-3 bg-[#FAFAF8]/95 px-2 pb-4 pt-1 backdrop-blur md:top-2">
             <SearchBar inputRef={searchRef} />
-            <CategoryPills />
+            <CategoryPills onChange={() => setPage(1)} />
           </div>
-          <ProductGrid products={filtered} />
+          <ProductGrid products={products} page={data?.page ?? page} pages={data?.pages ?? 1} total={data?.total ?? 0} loading={isLoading} onPageChange={setPage} />
         </section>
         <div className="border-t border-neutral-200 lg:sticky lg:top-0 lg:h-screen lg:border-t-0"><ComandaPanel onFinalize={finalize} onDiscount={() => setDiscountOpen(true)} success={success} /></div>
       </div>

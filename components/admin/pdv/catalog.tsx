@@ -1,20 +1,19 @@
 'use client'
 
-import { useEffect, useMemo, useState, type RefObject } from 'react'
+import { useState, type RefObject } from 'react'
 import Image from 'next/image'
-import { Plus, Search, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, Search, X } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils/format'
 import { usePdvStore } from '@/stores/pdv-store'
 import type { Product } from '@/types/product'
 
 const CATEGORIES = [
   ['todos', 'Todos'],
+  ['romance', 'Romance'],
   ['buques', 'Buquês'],
-  ['eventos', 'Arranjos'],
+  ['eventos', 'Eventos'],
+  ['presentes', 'Presentes'],
   ['cartoes', 'Cartões'],
-  ['suculentas', 'Suculentas'],
-  ['orquideas', 'Orquídeas'],
-  ['promocoes', 'Promoções'],
 ] as const
 
 export function SearchBar({ inputRef }: { inputRef: RefObject<HTMLInputElement | null> }) {
@@ -44,7 +43,7 @@ export function SearchBar({ inputRef }: { inputRef: RefObject<HTMLInputElement |
   )
 }
 
-export function CategoryPills() {
+export function CategoryPills({ onChange }: { onChange?: () => void }) {
   const selected = usePdvStore((s) => s.selectedCategory)
   const setSelected = usePdvStore((s) => s.setSelectedCategory)
   return (
@@ -54,7 +53,10 @@ export function CategoryPills() {
           key={value}
           type="button"
           aria-pressed={selected === value}
-          onClick={() => setSelected(value)}
+          onClick={() => {
+            setSelected(value)
+            onChange?.()
+          }}
           className={`h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition active:scale-[.98] ${
             selected === value
               ? 'bg-[var(--color-primary)] text-white shadow-sm'
@@ -127,42 +129,36 @@ export function ProductCard({
   )
 }
 
-export function useFilteredProducts(products: Product[]) {
-  const query = usePdvStore((s) => s.searchQuery)
-  const category = usePdvStore((s) => s.selectedCategory)
-  const [debounced, setDebounced] = useState(query)
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(query), 100)
-    return () => window.clearTimeout(timer)
-  }, [query])
-  return useMemo(() => {
-    const q = debounced.trim().toLowerCase().replace(/^#/, '')
-    return products
-      .filter((p) => p.isActive)
-      .filter((p) => {
-        if (category === 'todos') return true
-        if (category === 'promocoes') return p.discountPrice != null
-        if (category === 'suculentas') return /suculenta/i.test(p.name)
-        if (category === 'orquideas') return /orquídea|orquidea/i.test(p.name)
-        return p.category === category
-      })
-      .filter((p) =>
-        !q ||
-        p.name.toLowerCase().includes(q) ||
-        p.id.toLowerCase().includes(q) ||
-        p.slug.includes(q) ||
-        p.sku?.toLowerCase() === q ||
-        p.barcode === q,
-      )
-      .slice(0, 60)
-  }, [products, debounced, category])
-}
-
-export function ProductGrid({ products }: { products: Product[] }) {
+export function ProductGrid({
+  products,
+  page,
+  pages,
+  total,
+  onPageChange,
+  loading = false,
+}: {
+  products: Product[]
+  page: number
+  pages: number
+  total: number
+  onPageChange: (page: number) => void
+  loading?: boolean
+}) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-      {products.map((product, index) => <ProductCard key={product.id} product={product} shortcut={index < 9 ? index + 1 : undefined} />)}
-      {!products.length && <div className="col-span-full rounded-2xl border border-dashed border-neutral-300 bg-white py-16 text-center text-sm text-neutral-500">Nenhum produto encontrado. Tente outra busca.</div>}
-    </div>
+    <>
+      <div className={`grid grid-cols-2 gap-3 transition-opacity sm:gap-4 xl:grid-cols-3 ${loading ? 'opacity-50' : ''}`} aria-busy={loading}>
+        {products.map((product, index) => <ProductCard key={product.id} product={product} shortcut={index < 9 ? index + 1 : undefined} />)}
+        {!products.length && !loading && <div className="col-span-full rounded-2xl border border-dashed border-neutral-300 bg-white py-16 text-center text-sm text-neutral-500">Nenhum produto encontrado. Tente outra busca.</div>}
+      </div>
+      {total > 0 && (
+        <nav className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white px-4 py-3" aria-label="Paginação de produtos">
+          <p className="text-sm text-neutral-500">{total} {total === 1 ? 'produto' : 'produtos'} · Página {page} de {Math.max(pages, 1)}</p>
+          <div className="flex gap-2">
+            <button type="button" disabled={page <= 1 || loading} onClick={() => onPageChange(page - 1)} className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-neutral-200 px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="size-4" /> Anterior</button>
+            <button type="button" disabled={page >= pages || loading} onClick={() => onPageChange(page + 1)} className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-neutral-200 px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40">Próxima <ChevronRight className="size-4" /></button>
+          </div>
+        </nav>
+      )}
+    </>
   )
 }

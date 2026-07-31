@@ -76,7 +76,11 @@ export class ProductsService {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const { items, total } = await this.repo.findAllPaginated(
-      { search: query.search },
+      {
+        category: query.category,
+        search: query.search,
+        onlyActive: query.onlyActive === 'true',
+      },
       page,
       limit,
       true,

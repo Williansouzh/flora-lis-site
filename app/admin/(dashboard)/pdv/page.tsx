@@ -1,4 +1,4 @@
-import { cashSessionRepository, settingsRepository } from '@/lib/repositories'
+import { cashSessionRepository, settingsRepository, tenantRepository } from '@/lib/repositories'
 import { PdvTerminal } from '@/components/admin/pdv/pdv-terminal'
 import { StoreThemeStyle } from '@/components/site/store-theme-style'
 import { fiscalRepository } from '@/lib/repositories/fiscal.repository.api'
@@ -6,10 +6,11 @@ import { fiscalRepository } from '@/lib/repositories/fiscal.repository.api'
 export const dynamic = 'force-dynamic'
 
 export default async function PdvPage() {
-  const [caixa, settings, fiscal] = await Promise.all([
+  const [caixa, settings, fiscal, tenant] = await Promise.all([
     cashSessionRepository.current().catch(() => null),
     settingsRepository.getAdmin().catch(() => null),
     fiscalRepository.get().catch(() => null),
+    tenantRepository.current().catch(() => null),
   ])
 
   return (
@@ -19,6 +20,8 @@ export default async function PdvPage() {
         cashSession={caixa?.status === 'open' ? caixa : null}
         fiscalAvailable={Boolean(fiscal?.allowed && fiscal.profile?.enabled && !fiscal.profile.draftMode)}
         fiscalDefault={Boolean(fiscal?.profile?.pdvFiscalDefault)}
+        logoUrl={settings?.theme?.logoUrl}
+        storeName={tenant?.name}
       />
     </>
   )

@@ -66,6 +66,8 @@ export class ApiProductRepository implements IProductRepository {
         page: query.page ?? 1,
         limit: query.limit ?? 20,
         search: query.search?.trim() || undefined,
+        category: query.category,
+        onlyActive: query.onlyActive,
       },
     })
   }

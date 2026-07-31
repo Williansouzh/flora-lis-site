@@ -34,6 +34,8 @@ export interface AdminProductsQuery {
   page?: number
   limit?: number
   search?: string
+  category?: ProductCategory
+  onlyActive?: boolean
 }
 
 /** Arranjo do dia + prazo ABSOLUTO para pedir (null quando não há). */
