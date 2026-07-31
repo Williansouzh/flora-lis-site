@@ -1,5 +1,9 @@
 import * as Joi from 'joi';
 
+const AES_256_KEY_BASE64 = /^[A-Za-z0-9+/]{43}=$/;
+const AES_256_KEY_LIST_BASE64 =
+  /^(?:[A-Za-z0-9+/]{43}=)(?:,(?:[A-Za-z0-9+/]{43}=))*$/;
+
 /**
  * Validação das variáveis de ambiente no boot (fail-fast).
  * Se algo essencial faltar em produção, a API nem sobe — evita rodar com
@@ -16,10 +20,19 @@ export const envValidationSchema = Joi.object({
   }),
   SETTINGS_ENCRYPTION_KEY: Joi.when('NODE_ENV', {
     is: 'production',
-    then: Joi.string().base64().required(),
-    otherwise: Joi.string().base64().allow('').optional(),
+    then: Joi.string().pattern(AES_256_KEY_BASE64).required().messages({
+      'string.pattern.base':
+        'SETTINGS_ENCRYPTION_KEY deve ser base64 de exatamente 32 bytes.',
+    }),
+    otherwise: Joi.string()
+      .pattern(AES_256_KEY_BASE64)
+      .allow('')
+      .optional(),
   }),
-  SETTINGS_ENCRYPTION_PREVIOUS_KEYS: Joi.string().allow('').optional(),
+  SETTINGS_ENCRYPTION_PREVIOUS_KEYS: Joi.string()
+    .pattern(AES_256_KEY_LIST_BASE64)
+    .allow('')
+    .optional(),
   JWT_ADMIN_EXPIRES_IN: Joi.string().default('8h'),
   JWT_CUSTOMER_EXPIRES_IN: Joi.string().default('7d'),
   CORS_ORIGIN: Joi.string().default('http://localhost:3000'),
