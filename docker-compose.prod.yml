@@ -5,7 +5,7 @@
 #   AUTH_SECRET        — segredo JWT compartilhado (≥ 32 caracteres)
 #   SETTINGS_ENCRYPTION_KEY — `openssl rand -base64 32`; cifra tokens no Mongo
 #   CORS_ORIGIN        — URL do frontend, ex: https://floraelis.com.br
-#   MONGO_ROOT_*, MONGO_APP_PASSWORD e MONGO_BACKUP_PASSWORD — contas segregadas do Mongo
+#   MONGODB_URI        — connection string do MongoDB Atlas
 #
 # Variáveis geradas pelo CI (.image-tags no servidor):
 #   API_IMAGE          — ghcr.io/<owner>/<repo>/api:<sha>
@@ -52,12 +52,6 @@
 #                      site ainda roda em HTTP puro (senão o navegador descarta
 #                      o cookie Secure e o login entra em loop).
 #
-#   — Backup (profile `backup`; o deploy sobe num segundo passo) —
-#   BACKUP_INTERVAL_HOURS  intervalo entre dumps (default: 6)
-#   BACKUP_KEEP            quantos dumps manter no volume local (default: 28)
-#   BACKUP_S3_BUCKET       bucket para a cópia externa. SEM ELE o backup existe
-#                          só nesta instância e morre junto com ela.
-#
 #   — Virada da raiz para o site do SaaS —
 #   PLATFORM_ROOT_ENABLED  "true" faz o domínio raiz servir o site de vendas e
 #                          a loja padrão migrar para {slug}.{PLATFORM_DOMAIN}.
@@ -71,52 +65,13 @@
 x-auth-secret: &auth-secret ${AUTH_SECRET:?defina AUTH_SECRET no .env}
 
 services:
-  # Replica set de UM nó. Não é sobre alta disponibilidade — é o que habilita
-  # transações multi-documento (o checkout debita estoque, grava o pedido e o
-  # ledger atomicamente) e dá um oplog, sem o qual `mongodump` não tem snapshot
-  # consistente entre coleções.
-  #
-  # Migrar um volume standalone existente é seguro: o mongod sobe com os dados
-  # atuais e o `rs.initiate` abaixo só cria o oplog. Ainda assim, rode
-  # `scripts/backup-mongo.sh` ANTES da primeira subida com esta mudança.
-  mongo:
-    image: mongo:7
-    restart: unless-stopped
-    command: ['--replSet', 'rs0', '--bind_ip_all', '--auth', '--keyFile', '/run/secrets/mongo-keyfile']
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?defina MONGO_ROOT_USERNAME no .env}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?defina MONGO_ROOT_PASSWORD no .env}
-      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME:-flora_app}
-      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?defina MONGO_APP_PASSWORD no .env}
-      MONGO_BACKUP_USERNAME: ${MONGO_BACKUP_USERNAME:-flora_backup}
-      MONGO_BACKUP_PASSWORD: ${MONGO_BACKUP_PASSWORD:?defina MONGO_BACKUP_PASSWORD no .env}
-    volumes:
-      - mongo-data:/data/db
-      - ./mongo-init:/docker-entrypoint-initdb.d:ro
-      - ./secrets/mongo-keyfile:/run/secrets/mongo-keyfile:ro
-    # O healthcheck também inicializa o replica set na primeira vez: evita um
-    # serviço one-shot que precisaria rodar na ordem certa a cada deploy.
-    healthcheck:
-      test:
-        [
-          'CMD-SHELL',
-          'mongosh --quiet --username "$$MONGO_INITDB_ROOT_USERNAME" --password "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --eval "try { rs.status().ok } catch (e) { rs.initiate({_id:\"rs0\",members:[{_id:0,host:\"mongo:27017\"}]}).ok }"',
-        ]
-      interval: 10s
-      timeout: 10s
-      retries: 10
-      start_period: 20s
-
   api:
     image: ${API_IMAGE:?API_IMAGE não definido — rode o deploy via CI}
     restart: unless-stopped
-    depends_on:
-      mongo:
-        condition: service_healthy
     environment:
       NODE_ENV: production
       PORT: 4000
-      MONGODB_URI: mongodb://${MONGO_APP_USERNAME:-flora_app}:${MONGO_APP_PASSWORD:?defina MONGO_APP_PASSWORD}@mongo:27017/flora-lis?replicaSet=rs0&authSource=flora-lis
+      MONGODB_URI: ${MONGODB_URI:?defina a connection string do MongoDB Atlas no .env}
       AUTH_SECRET: *auth-secret
       SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY:?defina SETTINGS_ENCRYPTION_KEY no .env}
       SETTINGS_ENCRYPTION_PREVIOUS_KEYS: ${SETTINGS_ENCRYPTION_PREVIOUS_KEYS:-}
@@ -255,101 +210,13 @@ services:
     entrypoint: >
       /bin/sh -c "trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done"
 
-  # ── Backup automático ────────────────────────────────────────────────────
-  # Roda junto com a stack, não num crontab do host: um backup que depende de
-  # alguém lembrar de instalar não é backup. Dump a cada BACKUP_INTERVAL_HOURS
-  # (default 6h) direto no volume; o envio ao S3 é do serviço backup-sync.
-  #
-  # `--oplog` só funciona com replica set — é o que garante um snapshot
-  # consistente entre coleções (um pedido nunca é salvo sem o movimento de
-  # estoque correspondente).
-  #
-  # Restauração: scripts/restore-mongo.sh (LEIA antes de precisar).
-  backup:
-    image: mongo:7
-    restart: unless-stopped
-    # Profile `backup`: sai do `up` padrão e passa a subir num segundo comando,
-    # DEPOIS da aplicação. Não é para tornar o backup opcional — o deploy
-    # continua ligando os dois. É para desacoplar a falha: `compose pull` e
-    # `up` abortam por inteiro quando UMA imagem não resolve, e foi assim que
-    # uma tag errada num sidecar de backup impediu a subida do site.
-    profiles: ['backup']
-    depends_on:
-      mongo:
-        condition: service_healthy
-    volumes:
-      - backups-data:/backups
-    environment:
-      MONGO_URI: mongodb://${MONGO_BACKUP_USERNAME:-flora_backup}:${MONGO_BACKUP_PASSWORD:?defina MONGO_BACKUP_PASSWORD}@mongo:27017/flora-lis?replicaSet=rs0&authSource=flora-lis
-      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-6}
-      BACKUP_KEEP: ${BACKUP_KEEP:-28}
-    entrypoint:
-      - /bin/sh
-      - -c
-      - |
-        trap exit TERM
-        while :; do
-          TS=$$(date +%Y%m%d_%H%M%S)
-          echo "[backup] iniciando dump $$TS"
-          if mongodump --uri="$$MONGO_URI" --oplog --gzip \
-               --archive="/backups/flora-lis_$$TS.archive.gz"; then
-            echo "[backup] ok: flora-lis_$$TS.archive.gz"
-          else
-            echo "[backup] FALHOU em $$TS" >&2
-            rm -f "/backups/flora-lis_$$TS.archive.gz"
-          fi
-          # Retenção local: mantém os N dumps mais recentes.
-          ls -t /backups/flora-lis_*.archive.gz 2>/dev/null \
-            | tail -n +$$((BACKUP_KEEP + 1)) | xargs -r rm -f
-          sleep $$((BACKUP_INTERVAL_HOURS * 3600)) & wait $${!}
-        done
-
-  # Cópia externa dos dumps. Sem BACKUP_S3_BUCKET o serviço fica ocioso — o
-  # backup local continua, mas some junto com a instância se ela morrer.
-  backup-sync:
-    # Tag EXATA: `amazon/aws-cli:2` não existe no Docker Hub (só `latest` e
-    # versões completas). Usar a tag inexistente derrubava o `compose pull`
-    # inteiro e, com `set -e` no deploy, o `up -d` nem chegava a rodar — ou
-    # seja, uma imagem auxiliar de backup impedia o deploy da aplicação.
-    image: amazon/aws-cli:2.31.0
-    restart: unless-stopped
-    profiles: ['backup']
-    depends_on:
-      - backup
-    volumes:
-      - backups-data:/backups:ro
-    environment:
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
-      AWS_DEFAULT_REGION: ${S3_REGION:-us-east-1}
-      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
-    entrypoint:
-      - /bin/sh
-      - -c
-      - |
-        trap exit TERM
-        if [ -z "$$BACKUP_S3_BUCKET" ]; then
-          echo "[backup-sync] BACKUP_S3_BUCKET não definido — backup fica SÓ nesta instância."
-        fi
-        while :; do
-          if [ -n "$$BACKUP_S3_BUCKET" ]; then
-            aws s3 sync /backups "s3://$$BACKUP_S3_BUCKET/mongo/" \
-              --exclude "*" --include "flora-lis_*.archive.gz" \
-              && echo "[backup-sync] sincronizado em $$(date -Iseconds)"
-          fi
-          sleep 3600 & wait $${!}
-        done
-
   # Serviço one-shot para semear o banco (não sobe com `up` normal).
   seed:
     image: ${API_IMAGE:?API_IMAGE não definido}
     profiles: ['seed']
-    depends_on:
-      mongo:
-        condition: service_healthy
     environment:
       NODE_ENV: production
-      MONGODB_URI: mongodb://${MONGO_APP_USERNAME:-flora_app}:${MONGO_APP_PASSWORD:?defina MONGO_APP_PASSWORD}@mongo:27017/flora-lis?replicaSet=rs0&authSource=flora-lis
+      MONGODB_URI: ${MONGODB_URI:?defina a connection string do MongoDB Atlas no .env}
       AUTH_SECRET: *auth-secret
       ALLOW_PRODUCTION_SEED: ${ALLOW_PRODUCTION_SEED:-false}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
@@ -357,6 +224,4 @@ services:
     command: ['node', 'dist/database/seed.js']
 
 volumes:
-  mongo-data:
-  backups-data:
   uploads-data:

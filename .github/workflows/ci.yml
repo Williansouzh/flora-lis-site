@@ -354,15 +354,6 @@ jobs:
             require SETTINGS_ENCRYPTION_KEY
             require S3_BUCKET
             require S3_BASE_URL
-            require MONGO_ROOT_USERNAME
-            require MONGO_ROOT_PASSWORD
-            require MONGO_APP_PASSWORD
-            require MONGO_BACKUP_PASSWORD
-
-            if [ ! -s secrets/mongo-keyfile ]; then
-              echo "::error::secrets/mongo-keyfile ausente. Gere com openssl rand -base64 756, chown 999:999 e chmod 400."
-              env_errors=1
-            fi
 
             auth_secret="$(ev AUTH_SECRET)"
             if [ -n "$auth_secret" ] && [ "${#auth_secret}" -lt 32 ]; then
@@ -560,17 +551,6 @@ jobs:
               exit 1
             fi
             echo "Smoke pós-deploy aprovado para API e web em ${SHA}."
-
-            # Serviços de backup: sobem DEPOIS da aplicação e num comando que
-            # não aborta o deploy. `compose pull`/`up` falham por inteiro
-            # quando uma única imagem não resolve — uma tag errada aqui já
-            # impediu a subida do site. Backup quebrado é problema; site fora
-            # do ar por causa do backup é problema maior.
-            if ! docker compose -f docker-compose.prod.yml \
-              --env-file .env --env-file .image-tags \
-              --profile backup up -d; then
-              echo "::warning::Serviços de backup não subiram — a aplicação está no ar. Verifique docker compose --profile backup logs."
-            fi
 
             # Reclama o espaço das imagens da versão anterior (já fora de uso
             # após o up). Volumes NUNCA são tocados pelo image prune — os dados
