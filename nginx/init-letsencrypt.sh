@@ -52,11 +52,19 @@ compose() { docker compose -f docker-compose.prod.yml --env-file .env --env-file
 
 echo "### Domínio: $DOMAIN"
 
-# 1. Garante nginx no ar em HTTP-only (serve o site + desafio ACME).
+# 1. No HTTP-01, garante nginx em HTTP para servir o desafio. Wildcard usa
+# DNS-01 e não precisa derrubar o HTTPS vigente enquanto aguarda o TXT/cert.
 mkdir -p nginx "$data_path/conf" "$data_path/www"
-cp nginx/app.http.conf nginx/app.conf
-compose up -d nginx
-compose exec nginx nginx -s reload 2>/dev/null || true
+if [ "$wildcard" = "0" ]; then
+  cp nginx/app.http.conf nginx/app.conf
+  # O nginx pode ser preparado usando os containers atuais. Subir dependências
+  # aqui faria o Compose tentar baixar novamente as imagens privadas de API/web,
+  # embora a emissão do certificado não dependa delas.
+  compose up -d --no-deps nginx
+  compose exec nginx nginx -s reload 2>/dev/null || true
+else
+  echo "### DNS-01: mantendo o nginx atual até o certificado ser emitido."
+fi
 
 # 2. Parâmetros TLS recomendados (baixados uma vez).
 if [ ! -e "$data_path/conf/options-ssl-nginx.conf" ] || [ ! -e "$data_path/conf/ssl-dhparams.pem" ]; then

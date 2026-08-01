@@ -222,6 +222,10 @@ services:
       NODE_ENV: production
       MONGODB_URI: ${MONGODB_URI:?defina a connection string do MongoDB Atlas no .env}
       AUTH_SECRET: *auth-secret
+      SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY:?defina SETTINGS_ENCRYPTION_KEY no .env}
+      SETTINGS_ENCRYPTION_PREVIOUS_KEYS: ${SETTINGS_ENCRYPTION_PREVIOUS_KEYS:-}
+      # A seed não realiza login e não deve exigir transporte de OTP.
+      TWO_FACTOR_ENABLED: 'false'
       ALLOW_PRODUCTION_SEED: ${ALLOW_PRODUCTION_SEED:-false}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}

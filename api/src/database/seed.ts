@@ -427,7 +427,9 @@ async function seed() {
   assertProductionSeedIsExplicit()
   const logger = new Logger('Seed');
   const app = await NestFactory.createApplicationContext(AppModule, {
-    logger: ['error', 'warn'],
+    // Seeds também são executados manualmente em produção; mantenha os logs
+    // de progresso para o operador confirmar quantos documentos foram criados.
+    logger: ['log', 'error', 'warn'],
   });
 
   try {

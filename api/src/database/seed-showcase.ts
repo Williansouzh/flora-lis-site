@@ -388,7 +388,7 @@ async function seedShowcase() {
   }
 
   const app = await NestFactory.createApplicationContext(AppModule, {
-    logger: ['error', 'warn'],
+    logger: ['log', 'error', 'warn'],
   });
 
   try {

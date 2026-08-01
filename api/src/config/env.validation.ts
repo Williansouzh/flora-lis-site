@@ -61,8 +61,22 @@ export const envValidationSchema = Joi.object({
   // um Pix global faria o pagamento cair na conta da plataforma.
   GIFT_CARD_PRICE: Joi.number().integer().min(0).default(590),
   FRONTEND_URL: Joi.string().allow('').optional(),
-  // Email (todos opcionais — sem SMTP_HOST os emails ficam silenciosamente desabilitados)
-  SMTP_HOST: Joi.string().allow('').optional(),
+  // Email é opcional somente com 2FA desligado. Em produção, habilitar 2FA sem
+  // transporte deixaria todos os administradores presos na etapa do OTP.
+  SMTP_HOST: Joi.alternatives().conditional('NODE_ENV', {
+    is: 'production',
+    then: Joi.alternatives().conditional('TWO_FACTOR_ENABLED', {
+      is: 'true',
+      then: Joi.string().min(1).required().messages({
+        'any.required':
+          'TWO_FACTOR_ENABLED=true exige SMTP_HOST em produção.',
+        'string.empty':
+          'TWO_FACTOR_ENABLED=true exige SMTP_HOST em produção.',
+      }),
+      otherwise: Joi.string().allow('').optional(),
+    }),
+    otherwise: Joi.string().allow('').optional(),
+  }),
   SMTP_PORT: Joi.number().default(587),
   SMTP_SECURE: Joi.string().valid('true', 'false').default('false'),
   SMTP_USER: Joi.string().allow('').optional(),

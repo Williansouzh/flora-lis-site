@@ -295,7 +295,7 @@ export function StoreSignupForm({
             />
           </div>
           <div>
-            <Label htmlFor="password">Senha (mínimo 8 caracteres)</Label>
+            <Label htmlFor="password">Senha (mínimo 12 caracteres)</Label>
             <Input
               id="password"
               name="password"
@@ -304,7 +304,7 @@ export function StoreSignupForm({
               value={form.password}
               onChange={(e) => patch({ password: e.target.value })}
               required
-              minLength={8}
+              minLength={12}
               maxLength={72}
             />
           </div>

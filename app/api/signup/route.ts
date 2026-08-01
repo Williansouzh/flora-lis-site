@@ -13,7 +13,7 @@ const signupSchema = z.object({
     }),
   adminName: z.string().min(2, 'Informe seu nome.').max(80),
   email: z.string().email('Email inválido.'),
-  password: z.string().min(8, 'A senha deve ter no mínimo 8 caracteres.').max(72),
+  password: z.string().min(12, 'A senha deve ter no mínimo 12 caracteres.').max(72),
   personality: z.enum(STORE_PERSONALITIES).optional(),
   referralCode: z.string().regex(/^[A-Za-z0-9-]{4,24}$/).optional(),
 })
@@ -40,7 +40,13 @@ export async function POST(request: Request) {
     return NextResponse.json(result, { status: 201 })
   } catch (err) {
     if (err instanceof ApiError) {
-      return NextResponse.json({ error: err.message }, { status: err.status })
+      const firstIssue = Array.isArray(err.issues)
+        ? err.issues.find((issue): issue is string => typeof issue === 'string')
+        : undefined
+      return NextResponse.json(
+        { error: firstIssue ?? err.message },
+        { status: err.status },
+      )
     }
     throw err
   }
