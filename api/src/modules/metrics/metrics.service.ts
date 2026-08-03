@@ -9,38 +9,11 @@ import {
 } from '../stock/schemas/stock-movement.schema';
 import { StockLot, StockLotDocument } from '../stock/schemas/stock-lot.schema';
 import { Review, ReviewDocument } from '../reviews/schemas/review.schema';
-
-export interface StockMetrics {
-  period: { days: number; since: string };
-  sales: {
-    orders: number;
-    revenue: number;
-    grossRevenue: number;
-    discounts: number;
-    refunds: number;
-    cogs: number;
-    profit: number;
-    margin: number; // fração (0–1)
-    averageTicket: number;
-    itemsPerOrder: number;
-    previousRevenue: number;
-    revenueChange: number;
-  };
-  salesByOrigin: Record<string, { orders: number; revenue: number }>;
-  salesByPayment: Record<string, { orders: number; revenue: number }>;
-  topProducts: { productId: string; name: string; units: number; revenue: number; profit: number }[];
-  movements: { entrada: number; venda: number; perda: number; ajuste: number };
-  inventory: {
-    products: number;
-    units: number;
-    valuationCost: number;
-    valuationRetail: number;
-    lowStock: number;
-    outOfStock: number;
-  };
-  expiring: { lots: number; units: number };
-  ordersByStatus: Record<string, number>;
-}
+import {
+  emptySalesAggregate, fillDailyRevenue, salesSummary, storefrontSummary,
+  type SalesAggregate, type StockMetrics, type StorefrontStats,
+} from './metrics-model';
+export type { StockMetrics, StorefrontStats } from './metrics-model';
 
 /**
  * Números públicos da vitrine. Todos DERIVADOS do banco da própria loja — nada
@@ -48,17 +21,6 @@ export interface StockMetrics {
  * destrói a confiança quando um cliente percebe, e num SaaS o número falso
  * apareceria idêntico na vitrine de todas as floriculturas.
  */
-export interface StorefrontStats {
-  /** Pedidos efetivamente ENTREGUES (não "criados"). */
-  deliveredOrders: number;
-  /** Clientes distintos que já receberam um pedido. */
-  customersServed: number;
-  /** Produtos ativos no catálogo. */
-  activeProducts: number;
-  /** Média e volume das avaliações APROVADAS. */
-  rating: { average: number; count: number };
-}
-
 /**
  * KPIs de estoque/vendas derivados via aggregation pipelines (cálculo no banco,
  * não na aplicação). As consultas são independentes e rodam em paralelo.
@@ -104,15 +66,7 @@ export class MetricsService {
       ]),
     ]);
 
-    return {
-      deliveredOrders: orders[0]?.delivered ?? 0,
-      customersServed: orders[0]?.customers ?? 0,
-      activeProducts,
-      rating: {
-        average: rating[0] ? Math.round(rating[0].average * 10) / 10 : 0,
-        count: rating[0]?.count ?? 0,
-      },
-    };
+    return storefrontSummary(orders[0], activeProducts, rating[0]);
   }
 
   async overview(days: number): Promise<StockMetrics> {
@@ -135,26 +89,9 @@ export class MetricsService {
       this.topProductsAgg(since),
     ]);
 
-    const profit = sales.revenue - sales.cogs;
-    const revenueChange = previous.revenue > 0
-      ? (sales.revenue - previous.revenue) / previous.revenue
-      : sales.revenue > 0 ? 1 : 0;
     return {
       period: { days, since: since.toISOString() },
-      sales: {
-        orders: sales.orders,
-        revenue: sales.revenue,
-        grossRevenue: sales.grossRevenue,
-        discounts: sales.discounts,
-        refunds: sales.refunds,
-        cogs: sales.cogs,
-        profit,
-        margin: sales.revenue > 0 ? profit / sales.revenue : 0,
-        averageTicket: sales.orders > 0 ? Math.round(sales.revenue / sales.orders) : 0,
-        itemsPerOrder: sales.orders > 0 ? sales.units / sales.orders : 0,
-        previousRevenue: previous.revenue,
-        revenueChange,
-      },
+      sales: salesSummary(sales, previous),
       salesByOrigin: origins,
       salesByPayment: payments,
       topProducts,
@@ -166,15 +103,7 @@ export class MetricsService {
   }
 
   private async salesAgg(since: Date, before?: Date) {
-    const [row] = await this.orders.aggregate<{
-      orders: number;
-      revenue: number;
-      cogs: number;
-      grossRevenue: number;
-      discounts: number;
-      refunds: number;
-      units: number;
-    }>([
+    const [row] = await this.orders.aggregate<SalesAggregate>([
       { $match: {
         createdAt: { $gte: since, ...(before ? { $lt: before } : {}) },
         status: { $ne: 'cancelado' },
@@ -216,7 +145,7 @@ export class MetricsService {
         },
       },
     ]);
-    return row ?? { orders: 0, revenue: 0, grossRevenue: 0, discounts: 0, refunds: 0, cogs: 0, units: 0 };
+    return row ?? emptySalesAggregate();
   }
 
   private async breakdownAgg(since: Date, field: 'origin' | 'paymentMethod') {
@@ -339,16 +268,8 @@ export class MetricsService {
     ]);
 
     // Preenche dias sem pedidos com zero para o gráfico ficar contínuo.
-    const map = new Map(rows.map((r) => [r.date, r]));
-    const result: { date: string; revenue: number; orders: number }[] = [];
-    const d = new Date(since);
     const today = new Date();
     today.setHours(23, 59, 59, 999);
-    while (d <= today) {
-      const key = d.toISOString().slice(0, 10);
-      result.push(map.get(key) ?? { date: key, revenue: 0, orders: 0 });
-      d.setDate(d.getDate() + 1);
-    }
-    return result;
+    return fillDailyRevenue(rows, since, today);
   }
 }

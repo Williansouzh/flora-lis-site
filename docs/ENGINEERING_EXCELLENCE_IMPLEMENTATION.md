@@ -187,6 +187,10 @@ infraestrutura externa. A fonte de objetivos continua sendo
   caiu de 435 para 135 linhas após transporte SMTP/fila também virar adapter;
   os três boundaries de template têm gates de 100% e o transporte tem 97,87%
   de statements, 80% de branches e 100% de functions/lines;
+- o núcleo de derivação de `metrics.service.ts` foi isolado em modelo puro:
+  lucro, margem, ticket, itens/pedido, comparação de períodos, prova social e
+  série diária contínua saíram das pipelines; o service caiu de 354 para 275
+  linhas e o novo boundary tem cobertura integral e gate próprio;
 
 ## Baseline comprovada localmente
 
@@ -203,6 +207,7 @@ infraestrutura externa. A fonte de objetivos continua sendo
 | Catálogo e estoque web | 95,51% statements; 92,85% branches; 86% functions; 98,29% lines |
 | Templates de e-mail | 100% em statements, branches, functions e lines |
 | Transporte de e-mail | 97,87% statements; 80% branches; 100% functions e lines |
+| Modelo de métricas financeiras | 100% em statements, branches, functions e lines |
 | API unitária | 58 suítes, 574 testes, todos verdes |
 | API E2E transacional | 5 suítes, 128 testes sobre replica set, todos verdes |
 | Factories C0 | 7 agregados; reprodução por seed/clock verificada em 2 testes |
@@ -249,7 +254,7 @@ infraestrutura externa. A fonte de objetivos continua sendo
 | OrderWriteRepository | 100% em statements, branches, functions e lines |
 | FinanceQueryService | 100% statements/functions/lines; 80% branches |
 | FinancePurchaseService | 100% statements/functions/lines; 79,41% branches |
-| Grafo arquitetural | 652 arquivos; 1.749 dependências internas; zero ciclos |
+| Grafo arquitetural | 653 arquivos; 1.751 dependências internas; zero ciclos |
 | Bundle | vitrine 423,2/440 KB; painel exclusivo 542,9/545 KB; maior chunk 168,2/200 KB (gzip) |
 | Qualidade estática | lint e type-check web; lint e build API verdes |
 

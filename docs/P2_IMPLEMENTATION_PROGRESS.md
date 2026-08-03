@@ -128,6 +128,9 @@ Atualizado em 2026-07-24.
   transacionais, escaping, moeda, URLs e transporte SMTP/fila foram isolados.
   Os templates têm cobertura integral; o adapter cobre fallback Redis, retry
   estrito, best-effort, worker e remetente tenant-aware.
+- `metrics.service.ts` passou de 354 para 275 linhas; derivações de vendas,
+  margem, comparação, prova social e série diária foram isoladas em modelo
+  puro com cobertura integral e contratos reexportados pela fachada.
 - Todas as refatorações são de comportamento preservado: mesma marcação, mesmas
   chamadas de API e nenhuma mudança de contrato.
 
