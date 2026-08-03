@@ -2,25 +2,15 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
-  OnModuleInit,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { InjectConnection, InjectModel } from '@nestjs/mongoose';
-import { Connection, Model, Types } from 'mongoose';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
 import { randomBytes } from 'node:crypto';
-import { CacheInvalidationBus } from 'src/common/redis/cache-invalidation.bus';
 import { ApiEntity, toApiEntity } from 'src/common/schema.helpers';
 import { Tenant, TenantDocument, type TenantPlan } from './schemas/tenant.schema';
 import { PLAN_LIMITS, type PlanLimits } from './plans';
-
-const CACHE_TTL_MS = 60_000;
-/** Canal pub/sub que sinaliza às demais réplicas para limpar o cache local. */
-const CACHE_CHANNEL = 'tenant:cache:invalidate';
-
-interface CacheEntry {
-  tenant: TenantDocument | null;
-  expiresAt: number;
-}
+import { TenantPlatformQueryService } from './tenant-platform-query.service';
+import { TenantHostResolverService } from './tenant-host-resolver.service';
 
 const RESERVED_SLUGS = new Set([
   'www',
@@ -44,39 +34,12 @@ const RESERVED_SLUGS = new Set([
  * já é coerente.
  */
 @Injectable()
-export class TenantsService implements OnModuleInit {
-  private readonly cache = new Map<string, CacheEntry>();
-  private readonly platformDomain: string;
-  private readonly defaultSlug: string;
-  private readonly planPrices: Record<TenantPlan, number>;
-
+export class TenantsService {
   constructor(
     @InjectModel(Tenant.name) private readonly model: Model<TenantDocument>,
-    @InjectConnection() private readonly connection: Connection,
-    private readonly cacheBus: CacheInvalidationBus,
-    config: ConfigService,
-  ) {
-    this.platformDomain = (config.get<string>('platformDomain') ?? '').toLowerCase();
-    this.defaultSlug = config.get<string>('defaultTenantSlug') ?? 'flora-lis';
-    this.planPrices = {
-      free: 0,
-      essential: config.get<number>('essentialPlanPrice') ?? 7900,
-      pro: config.get<number>('proPlanPrice') ?? 14900,
-      complete: config.get<number>('completePlanPrice') ?? 24900,
-    };
-  }
-
-  async onModuleInit(): Promise<void> {
-    // Invalidação vinda de OUTRA réplica: limpa só o cache local (não republica,
-    // senão dois nós ecoariam a mensagem indefinidamente).
-    await this.cacheBus.subscribe(CACHE_CHANNEL, () => this.cache.clear());
-  }
-
-  /** Limpa o cache local e propaga a invalidação às demais réplicas. */
-  private invalidateCache(): void {
-    this.cache.clear();
-    this.cacheBus.publish(CACHE_CHANNEL);
-  }
+    private readonly hostResolver: TenantHostResolverService,
+    private readonly platformQueries: TenantPlatformQueryService,
+  ) {}
 
   /**
    * Resolve o tenant dono de um host HTTP:
@@ -85,22 +48,7 @@ export class TenantsService implements OnModuleInit {
    *  - qualquer outro host → busca por customDomain.
    */
   async resolveByHost(rawHost: string): Promise<TenantDocument | null> {
-    const host = normalizeHost(rawHost);
-    if (!host) return this.findBySlugCached(this.defaultSlug);
-
-    if (host === this.platformDomain || host === 'localhost' || isIpAddress(host)) {
-      return this.findBySlugCached(this.defaultSlug);
-    }
-
-    if (this.platformDomain && host.endsWith(`.${this.platformDomain}`)) {
-      const sub = host.slice(0, -(this.platformDomain.length + 1));
-      if (!sub || sub === 'www') return this.findBySlugCached(this.defaultSlug);
-      // Subdomínios aninhados (a.b.dominio) não são lojas válidas.
-      if (sub.includes('.')) return null;
-      return this.findBySlugCached(sub);
-    }
-
-    return this.findByCustomDomainCached(host);
+    return this.hostResolver.resolve(rawHost);
   }
 
   async findBySlug(slug: string): Promise<TenantDocument | null> {
@@ -149,29 +97,7 @@ export class TenantsService implements OnModuleInit {
     page = 1,
     limit = 20,
   ): Promise<{ items: ApiEntity<Tenant>[]; total: number }> {
-    const [documents, total] = await Promise.all([
-      this.model
-        .find()
-        .select(
-          [
-            'name',
-            'slug',
-            'customDomain',
-            'status',
-            'plan',
-            'planActivatedAt',
-            'onboardingCompleted',
-            'createdAt',
-          ].join(' '),
-        )
-        .sort({ createdAt: -1, _id: -1 })
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .lean()
-        .exec(),
-      this.model.countDocuments(),
-    ]);
-    return { items: documents.map(toApiEntity), total };
+    return this.platformQueries.listAllPaginated(page, limit);
   }
 
   /** Lojas ativas — usado pelos crons para iterar tenant a tenant. */
@@ -194,7 +120,7 @@ export class TenantsService implements OnModuleInit {
         referralCode: `FLORA-${randomBytes(4).toString('hex').toUpperCase()}`,
         referredByTenantId: referrer?._id ?? null,
       });
-      this.invalidateCache();
+      this.hostResolver.invalidate();
       return tenant;
     } catch (err) {
       if ((err as { code?: number }).code === 11000) {
@@ -205,20 +131,11 @@ export class TenantsService implements OnModuleInit {
   }
 
   async referralInfo(tenantId: string) {
-    const tenant = await this.model.findById(tenantId).select('referralCode').lean().exec();
-    return {
-      code: tenant?.referralCode ?? '',
-      referrals: await this.model.countDocuments({ referredByTenantId: new Types.ObjectId(tenantId) }),
-    };
+    return this.platformQueries.referralInfo(tenantId);
   }
 
   async publicStats(): Promise<{ liveStores: number }> {
-    return {
-      liveStores: await this.model.countDocuments({
-        status: 'active',
-        goLiveAt: { $ne: null, $lte: new Date() },
-      }),
-    };
+    return this.platformQueries.publicStats();
   }
 
   async update(
@@ -253,7 +170,7 @@ export class TenantsService implements OnModuleInit {
       .findByIdAndUpdate(id, { $set: patch }, { new: true, runValidators: true })
       .exec();
     if (!updated) throw new NotFoundException('Loja não encontrada.');
-    this.invalidateCache();
+    this.hostResolver.invalidate();
     return updated;
   }
 
@@ -331,7 +248,7 @@ export class TenantsService implements OnModuleInit {
   /** Remoção usada apenas na compensação do signup (admin falhou ao criar). */
   async remove(id: string): Promise<void> {
     await this.model.findByIdAndDelete(id).exec();
-    this.invalidateCache();
+    this.hostResolver.invalidate();
   }
 
   /**
@@ -344,71 +261,12 @@ export class TenantsService implements OnModuleInit {
       { products: number; orders: number; admins: number; ordersThisMonth: number }
     >
   > {
-    type Stats = {
-      products: number;
-      orders: number;
-      admins: number;
-      ordersThisMonth: number;
-    };
-    const counts = new Map<string, Stats>();
-    if (tenantIds.length === 0) return counts;
-    const ids = tenantIds.map((id) => new Types.ObjectId(id));
-    const monthStart = this.startOfCurrentMonth();
-    const ensure = (id: string) => {
-      let entry = counts.get(id);
-      if (!entry) {
-        entry = { products: 0, orders: 0, admins: 0, ordersThisMonth: 0 };
-        counts.set(id, entry);
-      }
-      return entry;
-    };
-
-    // `ordersThisMonth` sai da MESMA coleção de orders, só com o recorte do
-    // mês corrente — é a métrica que sustenta um fair-use/quota de pedidos por
-    // mês (medição antes de precificar).
-    const aggregations: {
-      name: string;
-      key: keyof Stats;
-      extra: Record<string, unknown>;
-    }[] = [
-      { name: 'products', key: 'products', extra: {} },
-      { name: 'orders', key: 'orders', extra: {} },
-      { name: 'adminusers', key: 'admins', extra: {} },
-      {
-        name: 'orders',
-        key: 'ordersThisMonth',
-        extra: { createdAt: { $gte: monthStart } },
-      },
-    ];
-    await Promise.all(
-      aggregations.map(async ({ name, key, extra }) => {
-        const rows = await this.connection
-          .collection(name)
-          .aggregate<{ _id: Types.ObjectId | null; total: number }>([
-            { $match: { tenantId: { $in: ids }, ...extra } },
-            { $group: { _id: '$tenantId', total: { $sum: 1 } } },
-          ])
-          .toArray();
-        for (const row of rows) {
-          if (row._id) ensure(row._id.toString())[key] = row.total;
-        }
-      }),
-    );
-    return counts;
+    return this.platformQueries.countsByTenant(tenantIds);
   }
 
   /** Pedidos da loja no mês corrente — alimenta o `usage` do painel da loja. */
   async ordersThisMonthForTenant(tenantId: string): Promise<number> {
-    return this.connection.collection('orders').countDocuments({
-      tenantId: new Types.ObjectId(tenantId),
-      createdAt: { $gte: this.startOfCurrentMonth() },
-    });
-  }
-
-  /** Início do mês corrente em UTC — recorte comum das métricas de volume. */
-  private startOfCurrentMonth(): Date {
-    const now = new Date();
-    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    return this.platformQueries.ordersThisMonthForTenant(tenantId);
   }
 
   /** Totais globais baratos para os cards, sem materializar documentos. */
@@ -427,48 +285,7 @@ export class TenantsService implements OnModuleInit {
     /** Receita recorrente mensal estimada, em centavos (pro × preço). */
     mrrCents: number;
   }> {
-    const now = new Date();
-    const cutoff30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const monthStart = this.startOfCurrentMonth();
-    const [tenants, proTenants, orders, ordersThisMonth, trials, pastDue, newLast30d] =
-      await Promise.all([
-        this.model.countDocuments(),
-        this.model.countDocuments({ plan: { $ne: 'free' } }),
-        this.connection.collection('orders').countDocuments(),
-        this.connection
-          .collection('orders')
-          .countDocuments({ createdAt: { $gte: monthStart } }),
-        this.model.countDocuments({
-          plan: 'free',
-          trialEndsAt: { $gt: now },
-        }),
-        this.model.countDocuments({
-          pastDueSince: { $ne: null },
-          plan: { $ne: 'free' },
-        }),
-        this.model.countDocuments({ createdAt: { $gte: cutoff30 } }),
-      ]);
-    return {
-      tenants,
-      proTenants,
-      orders,
-      ordersThisMonth,
-      trials,
-      pastDue,
-      newLast30d,
-      mrrCents: await this.estimatedMrr(),
-    };
-  }
-
-  private async estimatedMrr(): Promise<number> {
-    const rows = await this.model.aggregate<{ _id: TenantPlan; count: number }>([
-      { $match: { plan: { $ne: 'free' } } },
-      { $group: { _id: '$plan', count: { $sum: 1 } } },
-    ]);
-    return rows.reduce(
-      (total, row) => total + (this.planPrices[row._id] ?? 0) * row.count,
-      0,
-    );
+    return this.platformQueries.platformSummary();
   }
 
   private assertSlugAllowed(slug: string): void {
@@ -482,42 +299,8 @@ export class TenantsService implements OnModuleInit {
     }
   }
 
-  private async findBySlugCached(slug: string): Promise<TenantDocument | null> {
-    return this.cached(`slug:${slug}`, () => this.findBySlug(slug));
-  }
-
-  /**
-   * Só domínio VERIFICADO resolve tráfego. Sem o filtro de status, bastaria um
-   * lojista digitar o domínio de terceiros no painel para a plataforma passar a
-   * respondê-lo — a verificação por DNS existe justamente para isso.
-   */
-  private async findByCustomDomainCached(host: string): Promise<TenantDocument | null> {
-    return this.cached(`domain:${host}`, () =>
-      this.model
-        .findOne({ customDomain: host, customDomainStatus: 'verified' })
-        .exec(),
-    );
-  }
-
-  private async cached(
-    key: string,
-    loader: () => Promise<TenantDocument | null>,
-  ): Promise<TenantDocument | null> {
-    const hit = this.cache.get(key);
-    if (hit && hit.expiresAt > Date.now()) return hit.tenant;
-    const tenant = await loader();
-    // Hosts arbitrários também geram entradas (resultado null) — o teto evita
-    // crescimento sem limite sob scan de subdomínios.
-    if (this.cache.size >= 1000) this.cache.clear();
-    this.cache.set(key, { tenant, expiresAt: Date.now() + CACHE_TTL_MS });
-    return tenant;
-  }
 }
 
 function normalizeHost(raw: string): string {
   return raw.toLowerCase().trim().replace(/:\d+$/, '').replace(/^www\./, '');
-}
-
-function isIpAddress(host: string): boolean {
-  return /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(':');
 }

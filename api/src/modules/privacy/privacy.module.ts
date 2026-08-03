@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { TransactionRunner } from 'src/common/transaction.runner';
 import {
   Customer,
   CustomerSchema,
@@ -21,6 +22,6 @@ import { PrivacyService } from './privacy.service';
     ]),
   ],
   controllers: [PrivacyController],
-  providers: [PrivacyService],
+  providers: [PrivacyService, TransactionRunner],
 })
 export class PrivacyModule {}

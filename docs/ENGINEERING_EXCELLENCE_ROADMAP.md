@@ -7,6 +7,10 @@
 
 ## 1. Objetivo
 
+> **Estado de execução:** controles implementados, baselines verificadas e
+> pendências externas estão registrados em
+> [`ENGINEERING_EXCELLENCE_IMPLEMENTATION.md`](./ENGINEERING_EXCELLENCE_IMPLEMENTATION.md).
+
 Este documento define o plano para elevar a plataforma Flora & Lis a um nível
 de engenharia compatível com um SaaS multi-tenant que processa pedidos,
 pagamentos, estoque, dados pessoais e rotinas administrativas críticas.

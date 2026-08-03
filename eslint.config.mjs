@@ -20,6 +20,7 @@ const eslintConfig = [
       '.next-e2e/**',
       'playwright-report/**',
       'test-results/**',
+      'coverage/**',
       'node_modules/**',
       'api/**',
       'next-env.d.ts',

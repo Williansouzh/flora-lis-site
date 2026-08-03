@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { ClientSession, FilterQuery, Model, Types } from 'mongoose';
-import { SAFETY_LIST_LIMIT } from 'src/common/collection-limits';
-import { SKIP_TENANT_SCOPE } from 'src/common/tenant-scope.plugin';
-import { ApiEntity, toApiEntity } from 'src/common/schema.helpers';
+import { ClientSession } from 'mongoose';
+import { ApiEntity } from 'src/common/schema.helpers';
 import {
   Order,
   OrderDocument,
@@ -12,26 +9,25 @@ import {
   PaymentReconciliationIssue,
   PaymentStatus,
 } from './schemas/order.schema';
-
-/** Escapa caracteres especiais para uso seguro em RegExp. */
-function escapeRegex(input: string): string {
-  return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+import { OrderReadRepository } from './order-read.repository';
+import { OrderPaymentInitializationRepository } from './order-payment-initialization.repository';
+import { OrderRefundRepository } from './order-refund.repository';
+import { OrderWriteRepository } from './order-write.repository';
 
 @Injectable()
 export class OrdersRepository {
   constructor(
-    @InjectModel(Order.name) private readonly model: Model<OrderDocument>,
+    private readonly reads: OrderReadRepository,
+    private readonly paymentInitialization: OrderPaymentInitializationRepository,
+    private readonly refunds: OrderRefundRepository,
+    private readonly writes: OrderWriteRepository,
   ) {}
 
   async create(
     data: Partial<Order>,
     session?: ClientSession,
   ): Promise<OrderDocument> {
-    // `create` com sessão exige a forma de array — a sobrecarga de documento
-    // único do Mongoose ignora o segundo argumento.
-    const [order] = await this.model.create([data], { session });
-    return order;
+    return this.writes.create(data, session);
   }
 
   /**
@@ -39,30 +35,15 @@ export class OrdersRepository {
    * e-mail do cliente e sem lembrete enviado. Roda no contexto do tenant.
    */
   findAbandonedUnpaid(cutoff: Date): Promise<OrderDocument[]> {
-    return this.model
-      .find({
-        paymentStatus: 'pending',
-        recoveryEmailSentAt: null,
-        customerEmail: { $nin: [null, ''] },
-        createdAt: { $lte: cutoff },
-      })
-      .sort({ createdAt: 1 })
-      .limit(SAFETY_LIST_LIMIT)
-      .exec();
+    return this.reads.findAbandonedUnpaid(cutoff);
   }
 
   async markRecoverySent(id: string): Promise<void> {
-    await this.model
-      .updateOne({ _id: id }, { $set: { recoveryEmailSentAt: new Date() } })
-      .exec();
+    await this.writes.markRecoverySent(id);
   }
 
   findAll(): Promise<OrderDocument[]> {
-    return this.model
-      .find()
-      .sort({ createdAt: -1 })
-      .limit(SAFETY_LIST_LIMIT)
-      .exec();
+    return this.reads.findAll();
   }
 
   /**
@@ -70,31 +51,7 @@ export class OrdersRepository {
    * carregar campos financeiros/operacionais que não pertencem ao CSV.
    */
   streamForExport(tenantId: string): AsyncIterable<OrderDocument> {
-    return this.model
-      // O cursor sobrevive à request/AsyncLocalStorage. O tenant é capturado
-      // do contexto pelo service e fixado aqui antes de abrir o stream.
-      .find({ tenantId: new Types.ObjectId(tenantId) })
-      .setOptions({ [SKIP_TENANT_SCOPE]: true })
-      .select(
-        [
-          'createdAt',
-          'customerName',
-          'customerEmail',
-          'customerPhone',
-          'deliveryMethod',
-          'paymentMethod',
-          'status',
-          'subtotal',
-          'discount',
-          'deliveryFee',
-          'giftCardFee',
-          'total',
-          'items.name',
-          'items.quantity',
-        ].join(' '),
-      )
-      .sort({ createdAt: -1, _id: -1 })
-      .cursor();
+    return this.reads.streamForExport(tenantId);
   }
 
   /** Filtros da listagem admin de pedidos. */
@@ -108,45 +65,18 @@ export class OrdersRepository {
       maxTotal?: number;
     },
   ): Promise<{ items: ApiEntity<Order>[]; total: number }> {
-    const { page = 1, limit = 20, status, search, minTotal, maxTotal } = filter;
-    const query: FilterQuery<OrderDocument> = {};
-    if (status) query.status = status;
-    if (search?.trim()) {
-      const rx = new RegExp(escapeRegex(search.trim()), 'i');
-      query.$or = [{ customerName: rx }, { customerPhone: rx }];
-    }
-    if (minTotal != null || maxTotal != null) {
-      query.total = {};
-      if (minTotal != null) query.total.$gte = minTotal;
-      if (maxTotal != null) query.total.$lte = maxTotal;
-    }
-
-    const [documents, total] = await Promise.all([
-      this.model
-        .find(query)
-        .sort({ createdAt: -1 })
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .lean()
-        .exec(),
-      this.model.countDocuments(query),
-    ]);
-    return { items: documents.map(toApiEntity), total };
+    return this.reads.findAllPaginated(filter);
   }
 
   findById(
     id: string,
     session?: ClientSession,
   ): Promise<OrderDocument | null> {
-    return this.model.findById(id).session(session ?? null).exec();
+    return this.reads.findById(id, session);
   }
 
   findByCustomer(customerId: string): Promise<OrderDocument[]> {
-    return this.model
-      .find({ customerId: new Types.ObjectId(customerId) })
-      .sort({ createdAt: -1 })
-      .limit(SAFETY_LIST_LIMIT)
-      .exec();
+    return this.reads.findByCustomer(customerId);
   }
 
   async findByCustomerPaginated(
@@ -154,18 +84,7 @@ export class OrdersRepository {
     page = 1,
     limit = 20,
   ): Promise<{ items: ApiEntity<Order>[]; total: number }> {
-    const query = { customerId: new Types.ObjectId(customerId) };
-    const [documents, total] = await Promise.all([
-      this.model
-        .find(query)
-        .sort({ createdAt: -1 })
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .lean()
-        .exec(),
-      this.model.countDocuments(query),
-    ]);
-    return { items: documents.map(toApiEntity), total };
+    return this.reads.findByCustomerPaginated(customerId, page, limit);
   }
 
   /**
@@ -178,33 +97,15 @@ export class OrdersRepository {
     status: OrderStatus,
     session?: ClientSession,
   ): Promise<OrderDocument | null> {
-    const filter: FilterQuery<OrderDocument> = {
-      _id: id,
-      status: { $in: from },
-    };
-    if (status !== 'cancelado') {
-      // Uma solicitação de cancelamento financeiro bloqueia o avanço do
-      // fulfillment até o reembolso ser resolvido.
-      filter.$or = [
-        { refundStatus: 'not_required' },
-        { refundStatus: { $exists: false } },
-      ];
-    }
-    return this.model
-      .findOneAndUpdate(
-        filter,
-        { $set: { status } },
-        { new: false, session },
-      )
-      .exec();
+    return this.writes.transitionStatus(id, from, status, session);
   }
 
   findByGatewayPaymentId(gatewayPaymentId: string): Promise<OrderDocument | null> {
-    return this.model.findOne({ gatewayPaymentId }).exec();
+    return this.reads.findByGatewayPaymentId(gatewayPaymentId);
   }
 
   findByIdempotencyKey(key: string): Promise<OrderDocument | null> {
-    return this.model.findOne({ idempotencyKey: key }).exec();
+    return this.reads.findByIdempotencyKey(key);
   }
 
   /** Toma a saga de criação da cobrança com lease entre múltiplas instâncias. */
@@ -213,62 +114,7 @@ export class OrdersRepository {
     leaseUntil: Date,
     force = false,
   ): Promise<OrderDocument | null> {
-    const now = new Date();
-    const due = force
-      ? []
-      : [
-          {
-            $or: [
-              { paymentInitializationNextAttemptAt: null },
-              { paymentInitializationNextAttemptAt: { $exists: false } },
-              { paymentInitializationNextAttemptAt: { $lte: now } },
-            ],
-          },
-        ];
-    return this.model
-      .findOneAndUpdate(
-        {
-          _id: id,
-          $and: [
-            {
-              $or: [
-                { paymentInitializationStatus: 'pending' },
-                { paymentInitializationStatus: 'failed' },
-                { paymentInitializationStatus: { $exists: false } },
-                {
-                  paymentInitializationStatus: 'processing',
-                  paymentInitializationLeaseUntil: { $lte: now },
-                },
-              ],
-            },
-            {
-              $or: [
-                { pixCode: '' },
-                { pixCode: null },
-                { pixCode: { $exists: false } },
-              ],
-            },
-            {
-              $or: [
-                { gatewayPaymentId: null },
-                { gatewayPaymentId: '' },
-                { gatewayPaymentId: { $exists: false } },
-              ],
-            },
-            ...due,
-          ],
-        },
-        {
-          $set: {
-            paymentInitializationStatus: 'processing',
-            paymentInitializationLeaseUntil: leaseUntil,
-            paymentInitializationNextAttemptAt: null,
-          },
-          $inc: { paymentInitializationAttempts: 1 },
-        },
-        { new: true },
-      )
-      .exec();
+    return this.paymentInitialization.claim(id, leaseUntil, force);
   }
 
   completePaymentInitialization(
@@ -281,25 +127,7 @@ export class OrdersRepository {
       fallbackReason?: string;
     },
   ): Promise<OrderDocument | null> {
-    return this.model
-      .findOneAndUpdate(
-        { _id: id, paymentInitializationStatus: 'processing' },
-        {
-          $set: {
-            pixCode: input.pixCode,
-            gatewayPaymentId: input.gatewayPaymentId,
-            paymentRail: input.paymentRail,
-            paymentFallbackUsed: input.fallbackUsed,
-            paymentInitializationStatus: 'ready',
-            paymentInitializationLeaseUntil: null,
-            paymentInitializationNextAttemptAt: null,
-            paymentInitializationLastError: input.fallbackReason ?? '',
-            paymentReconciliationIssue: null,
-          },
-        },
-        { new: true },
-      )
-      .exec();
+    return this.paymentInitialization.complete(id, input);
   }
 
   failPaymentInitialization(
@@ -307,47 +135,12 @@ export class OrdersRepository {
     message: string,
     nextAttemptAt: Date,
   ): Promise<OrderDocument | null> {
-    return this.model
-      .findOneAndUpdate(
-        { _id: id, paymentInitializationStatus: 'processing' },
-        {
-          $set: {
-            paymentInitializationStatus: 'failed',
-            paymentInitializationLeaseUntil: null,
-            paymentInitializationNextAttemptAt: nextAttemptAt,
-            paymentInitializationLastError: message,
-            paymentReconciliationIssue: 'payment_initialization_failed',
-          },
-        },
-        { new: true },
-      )
-      .exec();
+    return this.paymentInitialization.fail(id, message, nextAttemptAt);
   }
 
   /** Inicializações interrompidas ou falhas cujo backoff venceu. */
   findPaymentInitializationsDue(limit = 25): Promise<OrderDocument[]> {
-    const now = new Date();
-    const stalePending = new Date(now.getTime() - 30_000);
-    return this.model
-      .find({
-        $or: [
-          {
-            paymentInitializationStatus: 'pending',
-            createdAt: { $lte: stalePending },
-          },
-          {
-            paymentInitializationStatus: 'failed',
-            paymentInitializationNextAttemptAt: { $lte: now },
-          },
-          {
-            paymentInitializationStatus: 'processing',
-            paymentInitializationLeaseUntil: { $lte: now },
-          },
-        ],
-      })
-      .sort({ paymentInitializationNextAttemptAt: 1, createdAt: 1 })
-      .limit(limit)
-      .exec();
+    return this.paymentInitialization.findDue(limit);
   }
 
   /**
@@ -355,48 +148,14 @@ export class OrdersRepository {
    * Aguarda dois minutos após a criação para privilegiar o webhook normal.
    */
   findPaymentsDueForReconciliation(limit = 50): Promise<OrderDocument[]> {
-    const now = Date.now();
-    const createdBefore = new Date(now - 2 * 60_000);
-    const checkedBefore = new Date(now - 10 * 60_000);
-
-    return this.model
-      .find({
-        // `$ne: null` sozinho também aceita campo ausente e faria pedidos
-        // legados sem gateway ocuparem o lote para sempre.
-        gatewayPaymentId: { $type: 'string', $ne: '' },
-        createdAt: { $lte: createdBefore },
-        $and: [
-          {
-            $or: [
-              { paymentStatus: 'pending' },
-              { paymentStatus: { $exists: false } },
-            ],
-          },
-          {
-            $or: [
-              { paymentLastCheckedAt: null },
-              { paymentLastCheckedAt: { $exists: false } },
-              { paymentLastCheckedAt: { $lte: checkedBefore } },
-            ],
-          },
-        ],
-      })
-      .sort({ paymentLastCheckedAt: 1, createdAt: 1 })
-      .limit(limit)
-      .exec();
+    return this.paymentInitialization.findReconciliationDue(limit);
   }
 
   markPaymentChecked(
     id: string,
     checkedAt: Date,
   ): Promise<OrderDocument | null> {
-    return this.model
-      .findByIdAndUpdate(
-        id,
-        { $set: { paymentLastCheckedAt: checkedAt } },
-        { new: true },
-      )
-      .exec();
+    return this.paymentInitialization.markChecked(id, checkedAt);
   }
 
   /** Reserva uma tentativa de reembolso com lease distribuído. */
@@ -404,65 +163,14 @@ export class OrdersRepository {
     id: string,
     leaseUntil: Date,
   ): Promise<OrderDocument | null> {
-    const now = new Date();
-    return this.model
-      .findOneAndUpdate(
-        {
-          _id: id,
-          paymentStatus: 'approved',
-          gatewayPaymentId: { $type: 'string', $ne: '' },
-          status: {
-            $in: [
-              'pendente',
-              'confirmado',
-              'em_preparo',
-              'em_entrega',
-              'cancelado',
-            ],
-          },
-          $or: [
-            { refundStatus: 'not_required' },
-            { refundStatus: 'failed' },
-            { refundStatus: { $exists: false } },
-            { refundStatus: 'processing', refundLeaseUntil: { $lte: now } },
-          ],
-        },
-        {
-          $set: {
-            refundStatus: 'processing',
-            refundRequestedAt: now,
-            refundLeaseUntil: leaseUntil,
-            refundNextAttemptAt: null,
-            refundLastError: '',
-          },
-          $inc: { refundAttempts: 1 },
-        },
-        { new: true },
-      )
-      .exec();
+    return this.refunds.claim(id, leaseUntil);
   }
 
   completeRefund(
     id: string,
     gatewayRefundId: string,
   ): Promise<OrderDocument | null> {
-    return this.model
-      .findOneAndUpdate(
-        { _id: id, refundStatus: 'processing' },
-        {
-          $set: {
-            refundStatus: 'refunded',
-            gatewayRefundId,
-            refundCompletedAt: new Date(),
-            refundLeaseUntil: null,
-            refundNextAttemptAt: null,
-            refundLastError: '',
-            paymentReconciliationIssue: null,
-          },
-        },
-        { new: true },
-      )
-      .exec();
+    return this.refunds.complete(id, gatewayRefundId);
   }
 
   failRefund(
@@ -470,21 +178,7 @@ export class OrdersRepository {
     message: string,
     nextAttemptAt: Date,
   ): Promise<OrderDocument | null> {
-    return this.model
-      .findOneAndUpdate(
-        { _id: id, refundStatus: 'processing' },
-        {
-          $set: {
-            refundStatus: 'failed',
-            refundLeaseUntil: null,
-            refundNextAttemptAt: nextAttemptAt,
-            refundLastError: message,
-            paymentReconciliationIssue: 'refund_failed',
-          },
-        },
-        { new: true },
-      )
-      .exec();
+    return this.refunds.fail(id, message, nextAttemptAt);
   }
 
   /**
@@ -494,23 +188,12 @@ export class OrdersRepository {
    * 409. Só depois disso o gateway é chamado.
    */
   reserveRefundAmount(id: string, amount: number): Promise<OrderDocument | null> {
-    return this.model
-      .findOneAndUpdate(
-        {
-          _id: id,
-          $expr: { $lte: [{ $add: ['$refundedAmount', amount] }, '$total'] },
-        },
-        { $inc: { refundedAmount: amount } },
-        { new: true },
-      )
-      .exec();
+    return this.refunds.reserveAmount(id, amount);
   }
 
   /** Desfaz a reserva quando o gateway recusa o reembolso (rollback). */
   async releaseRefundAmount(id: string, amount: number): Promise<void> {
-    await this.model
-      .updateOne({ _id: id }, { $inc: { refundedAmount: -amount } })
-      .exec();
+    await this.refunds.releaseAmount(id, amount);
   }
 
   /** Anexa uma resolução (devolução/substituição) ao histórico append-only. */
@@ -518,61 +201,19 @@ export class OrdersRepository {
     id: string,
     resolution: Record<string, unknown>,
   ): Promise<OrderDocument | null> {
-    return this.model
-      .findByIdAndUpdate(id, { $push: { resolutions: resolution } }, { new: true })
-      .exec();
+    return this.refunds.pushResolution(id, resolution);
   }
 
   /** Operações financeiras interrompidas que o worker pode retomar. */
   findRefundsDueForRecovery(limit = 25): Promise<OrderDocument[]> {
-    const now = new Date();
-    const cancellable = [
-      'pendente',
-      'confirmado',
-      'em_preparo',
-      'em_entrega',
-    ];
-    return this.model
-      .find({
-        paymentStatus: 'approved',
-        gatewayPaymentId: { $type: 'string', $ne: '' },
-        $or: [
-          { refundStatus: 'processing', refundLeaseUntil: { $lte: now } },
-          { refundStatus: 'failed', refundNextAttemptAt: { $lte: now } },
-          { refundStatus: 'refunded', status: { $in: cancellable } },
-          {
-            status: 'cancelado',
-            paymentReconciliationIssue: 'approved_after_order_cancelled',
-            $or: [
-              { refundStatus: 'not_required' },
-              { refundStatus: { $exists: false } },
-            ],
-          },
-        ],
-      })
-      .sort({ refundNextAttemptAt: 1, refundRequestedAt: 1 })
-      .limit(limit)
-      .exec();
+    return this.refunds.findDueForRecovery(limit);
   }
 
   markRefundUnavailable(
     id: string,
     message: string,
   ): Promise<OrderDocument | null> {
-    return this.model
-      .findByIdAndUpdate(
-        id,
-        {
-          $set: {
-            refundStatus: 'failed',
-            refundLastError: message,
-            paymentReconciliationIssue: 'refund_failed',
-          },
-          $inc: { refundAttempts: 1 },
-        },
-        { new: true },
-      )
-      .exec();
+    return this.refunds.markUnavailable(id, message);
   }
 
   /** Busca pelo token público — é o `external_reference` enviado ao gateway. */
@@ -580,10 +221,7 @@ export class OrdersRepository {
     accessToken: string,
     session?: ClientSession,
   ): Promise<OrderDocument | null> {
-    return this.model
-      .findOne({ accessToken })
-      .session(session ?? null)
-      .exec();
+    return this.reads.findByAccessToken(accessToken, session);
   }
 
   /**
@@ -597,22 +235,13 @@ export class OrdersRepository {
     gatewayPaymentId: string,
     session?: ClientSession,
   ): Promise<OrderDocument | null> {
-    return this.model
-      .findOneAndUpdate(
-        {
-          _id: id,
-          $or: [
-            { paymentStatus: { $in: from } },
-            // Compatibilidade com pedidos anteriores à criação do campo.
-            ...(from.includes('pending')
-              ? [{ paymentStatus: { $exists: false } }]
-              : []),
-          ],
-        },
-        { $set: { paymentStatus, gatewayPaymentId } },
-        { new: false, session },
-      )
-      .exec();
+    return this.writes.transitionPaymentStatus(
+      id,
+      from,
+      paymentStatus,
+      gatewayPaymentId,
+      session,
+    );
   }
 
   markPaymentReconciliationIssue(
@@ -620,12 +249,6 @@ export class OrdersRepository {
     issue: PaymentReconciliationIssue,
     session?: ClientSession,
   ): Promise<OrderDocument | null> {
-    return this.model
-      .findByIdAndUpdate(
-        id,
-        { $set: { paymentReconciliationIssue: issue } },
-        { new: true, session },
-      )
-      .exec();
+    return this.writes.markPaymentReconciliationIssue(id, issue, session);
   }
 }

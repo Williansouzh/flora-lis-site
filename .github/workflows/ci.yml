@@ -41,7 +41,7 @@ jobs:
         run: pnpm audit --prod --audit-level high
 
       - name: Lint
-        run: pnpm exec eslint "src/**/*.ts"
+        run: pnpm lint
 
       - name: Build
         run: pnpm build
@@ -49,8 +49,17 @@ jobs:
       - name: Verifica contrato OpenAPI versionado
         run: pnpm openapi:check
 
-      - name: Testes unitários
-        run: pnpm test
+      - name: Testes unitários e gate de cobertura
+        run: pnpm test:coverage
+
+      - name: Publica cobertura da API
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: api-coverage
+          path: api/coverage/
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Testes e2e
         run: pnpm test:e2e
@@ -97,6 +106,21 @@ jobs:
 
       - name: Type-check
         run: pnpm typecheck
+
+      - name: Verifica ciclos e fronteiras arquiteturais
+        run: pnpm architecture:check
+
+      - name: Testes unitários e gate de cobertura
+        run: pnpm test:coverage
+
+      - name: Publica cobertura do frontend
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: web-coverage
+          path: coverage/
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Verifica tipos gerados da API
         run: pnpm api:types:check

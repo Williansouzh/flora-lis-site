@@ -71,6 +71,7 @@ export class AbandonedOrderService {
       ? `https://${tenant.customDomain}`
       : `https://${tenant.slug}.${this.platformDomain}`;
 
+    let sent = 0;
     for (const order of orders) {
       const email = order.customerEmail;
       if (!email) continue;
@@ -81,9 +82,10 @@ export class AbandonedOrderService {
         orderUrl,
       });
       await this.orders.markRecoverySent(order.id as string);
+      sent += 1;
     }
     this.logger.log(
-      `Loja "${tenant.slug}": ${orders.length} lembrete(s) de pagamento enviado(s).`,
+      `Loja "${tenant.slug}": ${sent} lembrete(s) de pagamento enviado(s).`,
     );
   }
 }

@@ -4,12 +4,15 @@ import { getModelToken } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcryptjs';
 import request from 'supertest';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import { createTransactionalMongo } from './support/transactional-mongo';
+import { createTestDataFactory } from './support/test-data.factory';
 
 // Configura o ambiente ANTES de importar o AppModule (ConfigModule valida no boot).
-let mongod: MongoMemoryServer;
+let mongod: MongoMemoryReplSet;
 
 describe('Flora & Lis API (e2e)', () => {
+  const c0Data = createTestDataFactory({ seed: 100 });
   let app: INestApplication;
   let http: ReturnType<typeof request>;
   // Token de admin compartilhado: o login tem rate limit (5/min); logar uma vez.
@@ -23,7 +26,10 @@ describe('Flora & Lis API (e2e)', () => {
   };
 
   beforeAll(async () => {
-    mongod = await MongoMemoryServer.create();
+    // Checkout, estoque, pagamento e outbox dependem de transações reais.
+    // Standalone fazia o TransactionRunner cair em rollback best-effort e
+    // deixava testes verdes sem demonstrar atomicidade multi-documento.
+    mongod = await createTransactionalMongo();
     process.env.MONGODB_URI = mongod.getUri();
     process.env.AUTH_SECRET = 'segredo-de-teste-com-mais-de-32-caracteres!';
     process.env.NODE_ENV = 'test';
@@ -136,6 +142,13 @@ describe('Flora & Lis API (e2e)', () => {
     expect(res.headers.deprecation).toBe('true');
     expect(res.headers.sunset).toBe('Sun, 31 Jan 2027 23:59:59 GMT');
     expect(res.headers.link).toContain('/api/v1/health');
+  });
+
+  it('executa fluxos C0 sobre MongoDB com transações habilitadas', async () => {
+    const { TransactionRunner } = await import(
+      '../src/common/transaction.runner'
+    );
+    expect(await app.get(TransactionRunner).isSupported()).toBe(true);
   });
 
   it('expõe v1 com envelope estável e mantém o legado compatível', async () => {
@@ -1900,13 +1913,26 @@ describe('Flora & Lis API (e2e)', () => {
       expect(res.body.availableUntil).toBeNull();
     });
 
-    it('com produto e prazo em aberto, devolve o produto e um instante ABSOLUTO', async () => {
+    it('com produto escolhido, respeita o corte da loja e usa instante ABSOLUTO', async () => {
       await setCorte(23, produtoId);
       const res = await http.get('/api/daily-pick').expect(200);
 
+      const storeHour = Number(
+        new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/Sao_Paulo',
+          hour: '2-digit',
+          hourCycle: 'h23',
+        }).format(new Date()),
+      );
+      if (storeHour >= 23) {
+        // A suíte pode cruzar a virada UTC enquanto ainda é 23h na loja. Nesse
+        // caso o comportamento correto é fechar, não fingir um prazo futuro.
+        expect(res.body.product).toBeNull();
+        expect(res.body.availableUntil).toBeNull();
+        return;
+      }
+
       expect(res.body.product?.id).toBe(produtoId);
-      // ISO com fuso: o cliente conta até um instante, não até "23h" no
-      // relógio dele.
       const prazo = new Date(res.body.availableUntil);
       expect(Number.isNaN(prazo.getTime())).toBe(false);
       expect(prazo.getTime()).toBeGreaterThan(Date.now());
@@ -1978,43 +2004,26 @@ describe('Flora & Lis API (e2e)', () => {
   });
 
   describe('integridade concorrente de pedidos e cupons', () => {
-    const address = {
-      recipientName: 'Cliente Concorrência',
-      street: 'Rua Atômica',
-      number: '1',
-      neighborhood: 'Centro',
-      city: 'São Paulo',
-      state: 'SP',
-      zipCode: '01000-000',
-    };
-
     async function createProduct(name: string, stock: number) {
       const response = await http
         .post('/api/products')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({
+        .send(c0Data.product({
           name,
           shortDescription: 'Produto para teste de concorrência.',
           description: 'Produto criado para validar invariantes sob concorrência.',
-          category: 'presentes',
-          price: 5000,
-          images: ['/img.png'],
           stock,
-          isActive: true,
-          isFeatured: false,
-        })
+        }))
         .expect(201);
       return response.body.product;
     }
 
     function orderFor(productId: string, couponCode?: string) {
-      return {
+      return c0Data.order({
         customerName: 'Cliente Concorrência',
-        customerPhone: '(11) 99999-0000',
-        address,
         items: [{ productId, quantity: 1 }],
         ...(couponCode ? { couponCode } : {}),
-      };
+      });
     }
 
     it('cancelamento repetido devolve o estoque exatamente uma vez', async () => {
@@ -3112,35 +3121,20 @@ describe('Flora & Lis API (e2e)', () => {
       const product = await http
         .post('/api/products')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({
+        .send(c0Data.product({
           name,
           shortDescription: 'Produto para validar a outbox transacional.',
           description: 'Produto criado para testar efeitos pós-commit.',
-          category: 'presentes',
           price: 8100,
-          images: ['/img.png'],
-          stock: 1,
-          isActive: true,
-          isFeatured: false,
-        })
+        }))
         .expect(201);
       const created = await http
         .post('/api/orders')
-        .send({
+        .send(c0Data.order({
           customerName: 'Cliente Outbox',
-          customerPhone: '(11) 97777-1234',
           ...(customerEmail ? { customerEmail } : {}),
-          address: {
-            recipientName: 'Cliente Outbox',
-            street: 'Rua da Entrega',
-            number: '30',
-            neighborhood: 'Centro',
-            city: 'São Paulo',
-            state: 'SP',
-            zipCode: '01000-000',
-          },
           items: [{ productId: product.body.product.id, quantity: 1 }],
-        })
+        }))
         .expect(201);
       return { order: created.body.order, product: product.body.product };
     }
@@ -3178,6 +3172,40 @@ describe('Flora & Lis API (e2e)', () => {
       );
       expect(movements).toHaveLength(1);
       expect(movements[0].sourceKey).toBe(`order:${order.id}:sale:0`);
+    });
+
+    it('dois workers concorrentes adquirem um único lease e efeito', async () => {
+      const { order } = await createOrder('Produto Outbox Dois Workers');
+      const event = await eventByKey(`order.created:${order.id}`);
+      const notificationSpy = jest.spyOn(notifications, 'orderCreated');
+
+      await Promise.all([
+        runWithTenant(defaultTenantStore, () =>
+          worker.processEventNow(String(event._id)),
+        ),
+        runWithTenant(defaultTenantStore, () =>
+          worker.processEventNow(String(event._id)),
+        ),
+      ]);
+
+      expect((await eventByKey(`order.created:${order.id}`)).state).toBe(
+        'processed',
+      );
+      const targetNotificationCalls = notificationSpy.mock.calls.filter(
+        ([notifiedOrder]) =>
+          (notifiedOrder as { id: string }).id === order.id,
+      );
+      expect(targetNotificationCalls).toHaveLength(1);
+      const movements = await runWithTenant(defaultTenantStore, () =>
+        movementModel
+          .countDocuments({
+            orderId: new Types.ObjectId(order.id),
+            type: 'venda',
+          })
+          .exec(),
+      );
+      expect(movements).toBe(1);
+      notificationSpy.mockRestore();
     });
 
     it('retoma somente o e-mail após falha, sem repetir ledger/notificação', async () => {

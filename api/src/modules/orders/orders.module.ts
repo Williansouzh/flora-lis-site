@@ -36,6 +36,10 @@ import { OrderQueryService } from './order-query.service';
 import { FiscalModule } from '../fiscal/fiscal.module';
 import { IntegrationsModule } from '../integrations/integrations.module';
 import { FinanceModule } from '../finance/finance.module';
+import { OrderReadRepository } from './order-read.repository';
+import { OrderPaymentInitializationRepository } from './order-payment-initialization.repository';
+import { OrderRefundRepository } from './order-refund.repository';
+import { OrderWriteRepository } from './order-write.repository';
 
 @Module({
   imports: [
@@ -72,6 +76,10 @@ import { FinanceModule } from '../finance/finance.module';
     OrderStatusService,
     OrderQueryService,
     OrdersRepository,
+    OrderReadRepository,
+    OrderPaymentInitializationRepository,
+    OrderRefundRepository,
+    OrderWriteRepository,
     OutboxRepository,
     OutboxWorkerService,
     PaymentWebhookService,

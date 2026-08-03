@@ -5,7 +5,7 @@ import {
   type CallbackWithoutResultAndOptionalError,
   type PipelineStage,
 } from 'mongoose';
-import { currentTenantId, requireTenantId } from './tenant-context';
+import { requireTenantId } from './tenant-context';
 
 /**
  * Opção de query para pular o escopo de tenant conscientemente:
@@ -84,18 +84,24 @@ export function tenantScoped(
 
   // `required: true` valida no save; setamos antes, no validate.
   schema.pre('validate', function (next) {
-    if (!this.get('tenantId')) {
-      const id = currentTenantId();
-      if (id) this.set('tenantId', new Types.ObjectId(id));
+    try {
+      // O payload nunca escolhe o tenant. Mesmo que venha carimbado, o valor
+      // do contexto sobrescreve-o; sem contexto, a escrita falha fechada.
+      this.set(
+        'tenantId',
+        new Types.ObjectId(requireTenantId('validate')),
+      );
+      next();
+    } catch (err) {
+      next(err as Error);
     }
-    next();
   });
 
   schema.pre('insertMany', function (next, docs: Record<string, unknown>[]) {
     try {
-      const fallback = () => new Types.ObjectId(requireTenantId('insertMany'));
+      const tenantId = new Types.ObjectId(requireTenantId('insertMany'));
       for (const doc of docs) {
-        if (!doc.tenantId) doc.tenantId = fallback();
+        doc.tenantId = tenantId;
       }
       next();
     } catch (err) {

@@ -1,0 +1,26 @@
+import path from 'node:path'
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  resolve: { alias: { '@': path.resolve(import.meta.dirname) } },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./vitest.setup.ts'],
+    include: ['**/*.{test,spec}.{ts,tsx}'],
+    exclude: ['api/**', 'e2e/**', 'node_modules/**', '.next/**'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json-summary', 'lcov'],
+      include: [
+        'components/checkout/hooks/**/*.{ts,tsx}',
+        'components/checkout/checkout-date.ts',
+        'components/checkout/checkout-extras.tsx',
+        'components/checkout/checkout-core-sections.tsx',
+        'lib/validations/checkout.ts',
+        'store/checkout-ui-store.ts',
+      ],
+      thresholds: { statements: 60, branches: 60, functions: 60, lines: 60 },
+    },
+  },
+})

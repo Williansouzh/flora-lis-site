@@ -19,6 +19,7 @@ node_modules
 .next/
 playwright-report/
 test-results/
+coverage/
 .DS_Store
 
 # Imagens enviadas em runtime (admin)

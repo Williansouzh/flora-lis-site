@@ -6,9 +6,10 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { ClientSession, Model, Types } from 'mongoose';
 import * as bcrypt from 'bcryptjs';
 import type { AuthenticatedUser } from 'src/common/roles';
+import { TransactionRunner } from 'src/common/transaction.runner';
 import { AuditService } from '../audit/audit.service';
 import {
   Customer,
@@ -69,6 +70,7 @@ export class PrivacyService {
     @InjectModel(Registration.name)
     private readonly registrations: Model<RegistrationDocument>,
     private readonly audit: AuditService,
+    private readonly tx: TransactionRunner,
   ) {}
 
   // ——— Exportação ———
@@ -144,14 +146,24 @@ export class PrivacyService {
     if (!passwordOk) throw new UnauthorizedException('Senha incorreta.');
 
     const orderFilter = this.customerOrderFilter(customerId, customer.email);
-    await this.assertNoOpenOrders(orderFilter);
-
-    const ordersAnonymized = await this.anonymizeOrders(orderFilter);
-    const registrationsDeleted = await this.deleteRegistrations(
-      customer.email,
-      customer.phone || undefined,
+    const { ordersAnonymized, registrationsDeleted } = await this.tx.run(
+      async (session) => {
+        await this.assertNoOpenOrders(orderFilter, session);
+        const anonymized = await this.anonymizeOrders(orderFilter, session);
+        const deleted = await this.deleteRegistrations(
+          customer.email,
+          customer.phone || undefined,
+          session,
+        );
+        await this.customers
+          .deleteOne({ _id: customer._id }, { session })
+          .exec();
+        return {
+          ordersAnonymized: anonymized,
+          registrationsDeleted: deleted,
+        };
+      },
     );
-    await this.customers.deleteOne({ _id: customer._id }).exec();
 
     await this.audit.record({
       action: 'lgpd.erase',
@@ -180,11 +192,22 @@ export class PrivacyService {
     const orderFilter = account
       ? this.customerOrderFilter(String(account._id), account.email)
       : this.guestOrderFilter(email, phone);
-    await this.assertNoOpenOrders(orderFilter);
-
-    const ordersAnonymized = await this.anonymizeOrders(orderFilter);
-    const registrationsDeleted = await this.deleteRegistrations(email, phone);
-    if (account) await this.customers.deleteOne({ _id: account._id }).exec();
+    const { ordersAnonymized, registrationsDeleted } = await this.tx.run(
+      async (session) => {
+        await this.assertNoOpenOrders(orderFilter, session);
+        const anonymized = await this.anonymizeOrders(orderFilter, session);
+        const deleted = await this.deleteRegistrations(email, phone, session);
+        if (account) {
+          await this.customers
+            .deleteOne({ _id: account._id }, { session })
+            .exec();
+        }
+        return {
+          ordersAnonymized: anonymized,
+          registrationsDeleted: deleted,
+        };
+      },
+    );
 
     await this.audit.record({
       action: 'lgpd.erase',
@@ -245,11 +268,14 @@ export class PrivacyService {
 
   private async assertNoOpenOrders(
     orderFilter: Record<string, unknown>,
+    session?: ClientSession,
   ): Promise<void> {
-    const open = await this.orders.countDocuments({
+    const query = this.orders.countDocuments({
       ...orderFilter,
       status: { $nin: [...TERMINAL_ORDER_STATUSES] },
     });
+    if (session) query.session(session);
+    const open = await query.exec();
     if (open > 0) {
       throw new ConflictException(
         `Existe(m) ${open} pedido(s) em andamento. Conclua ou cancele antes ` +
@@ -266,6 +292,7 @@ export class PrivacyService {
    */
   private async anonymizeOrders(
     orderFilter: Record<string, unknown>,
+    session?: ClientSession,
   ): Promise<number> {
     const result = await this.orders.updateMany(orderFilter, {
       $set: {
@@ -277,19 +304,23 @@ export class PrivacyService {
         customerId: null,
         privacyErasedAt: new Date(),
       },
-    });
+    }, { session });
     return result.modifiedCount;
   }
 
   private async deleteRegistrations(
     email?: string,
     phone?: string,
+    session?: ClientSession,
   ): Promise<number> {
     const clauses: Record<string, unknown>[] = [];
     if (email) clauses.push({ email });
     if (phone) clauses.push({ phone });
     if (clauses.length === 0) return 0;
-    const result = await this.registrations.deleteMany({ $or: clauses });
+    const result = await this.registrations.deleteMany(
+      { $or: clauses },
+      { session },
+    );
     return result.deletedCount;
   }
 

@@ -34,12 +34,25 @@ export interface PixCharge {
 @Injectable()
 export class PixService {
   buildCharge({ amount, txid, key, receiverName, city }: PixChargeInput): PixCharge {
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      throw new Error('O valor da cobrança Pix deve ser positivo e em centavos.');
+    }
+    const pixKey = key.trim();
+    if (!pixKey || pixKey.length > 77) {
+      throw new Error('A chave Pix deve ter entre 1 e 77 caracteres.');
+    }
     const name = sanitize(receiverName, 25);
     const merchantCity = sanitize(city, 15);
+    if (!name || !merchantCity) {
+      throw new Error('Nome e cidade do recebedor Pix são obrigatórios.');
+    }
     const reference = sanitizeTxid(txid);
     const value = (amount / 100).toFixed(2);
+    if (value.length > 13) {
+      throw new Error('O valor da cobrança excede o limite do BR Code Pix.');
+    }
 
-    const merchantAccount = tlv('00', 'br.gov.bcb.pix') + tlv('01', key);
+    const merchantAccount = tlv('00', 'br.gov.bcb.pix') + tlv('01', pixKey);
     const additionalData = tlv('05', reference);
 
     const payload =
@@ -57,7 +70,7 @@ export class PixService {
     const withCrcMarker = `${payload}6304`;
     const brcode = `${withCrcMarker}${crc16(withCrcMarker)}`;
 
-    return { brcode, key, receiverName };
+    return { brcode, key: pixKey, receiverName };
   }
 }
 

@@ -5,6 +5,10 @@ import { ProductsModule } from '../products/products.module';
 import { Tenant, TenantSchema } from './schemas/tenant.schema';
 import { TenantBootstrapService } from './tenant-bootstrap.service';
 import { TenantsController } from './tenants.controller';
+import { TenantsController as TenantDomainsController } from './tenant-domains.controller';
+import { TenantsController as TenantGoLiveController } from './tenant-go-live.controller';
+import { TenantsController as TenantPlatformController } from './tenant-platform.controller';
+import { TenantsController as TenantSignupController } from './tenant-signup.controller';
 import { TenantsService } from './tenants.service';
 import { CustomDomainService } from './custom-domain.service';
 import { TenantPurgeService } from './tenant-purge.service';
@@ -12,6 +16,8 @@ import { AiCopyService } from './ai-copy.service';
 import { PlanReconciliationService } from './plan-reconciliation.service';
 import { GoLiveService } from './go-live.service';
 import { SettingsModule } from '../settings/settings.module';
+import { TenantPlatformQueryService } from './tenant-platform-query.service';
+import { TenantHostResolverService } from './tenant-host-resolver.service';
 
 /**
  * Global: o TenantsService é usado pelo middleware de resolução (toda request)
@@ -30,7 +36,13 @@ import { SettingsModule } from '../settings/settings.module';
     // importa TenantsModule (usa o TenantsService @Global), então sem ciclo.
     SettingsModule,
   ],
-  controllers: [TenantsController],
+  controllers: [
+    TenantsController,
+    TenantDomainsController,
+    TenantGoLiveController,
+    TenantPlatformController,
+    TenantSignupController,
+  ],
   providers: [
     TenantsService,
     TenantBootstrapService,
@@ -39,6 +51,8 @@ import { SettingsModule } from '../settings/settings.module';
     AiCopyService,
     PlanReconciliationService,
     GoLiveService,
+    TenantPlatformQueryService,
+    TenantHostResolverService,
   ],
   exports: [
     TenantsService,

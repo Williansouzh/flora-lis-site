@@ -1,0 +1,236 @@
+import type { Model } from 'mongoose';
+import { OutboxWorkerService } from './outbox-worker.service';
+import type { OutboxEventDocument } from './schemas/outbox-event.schema';
+import type { OrdersRepository } from '../orders/orders.repository';
+import type { StockService } from '../stock/stock.service';
+import type { NotificationsService } from '../notifications/notifications.service';
+import type { MailService } from '../mail/mail.service';
+import type { TenantsService } from '../tenants/tenants.service';
+import type { TransactionRunner } from 'src/common/transaction.runner';
+import type { ConfigService } from '@nestjs/config';
+import type { FiscalService } from '../fiscal/fiscal.service';
+import type { IntegrationsService } from '../integrations/integrations.service';
+import type { FinanceService } from '../finance/finance.service';
+
+function query<T>(value: T) {
+  return { exec: jest.fn().mockResolvedValue(value) };
+}
+
+function build(overrides: Partial<OutboxEventDocument> = {}) {
+  const event = {
+    _id: 'event-1',
+    id: 'event-1',
+    aggregateId: 'order-1',
+    type: 'order.status_changed',
+    attempts: 1,
+    payload: { status: 'confirmado' },
+    completedSteps: [],
+    ...overrides,
+  } as unknown as OutboxEventDocument;
+  const events = {
+    findOneAndUpdate: jest.fn().mockReturnValue(query(event)),
+    findOne: jest.fn().mockReturnValue({
+      session: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(event),
+    }),
+    updateOne: jest.fn().mockImplementation(() => query({ modifiedCount: 1 })),
+  } as unknown as Model<OutboxEventDocument>;
+  const order = {
+    id: 'order-1', customerName: 'Ana', customerEmail: null,
+    origin: 'storefront', status: 'confirmado', paymentStatus: 'approved',
+    total: 15000,
+    items: [{ name: 'Rosas', quantity: 1, unitPrice: 15000 }],
+    accessToken: 'access',
+  };
+  const orders = { findById: jest.fn().mockResolvedValue(order) } as unknown as OrdersRepository;
+  const stock = { recordSales: jest.fn().mockResolvedValue(undefined) } as unknown as StockService;
+  const notifications = {
+    orderCreated: jest.fn().mockResolvedValue(undefined),
+    orderStatusChanged: jest.fn().mockResolvedValue(undefined),
+  } as unknown as NotificationsService;
+  const mail = {
+    sendOrderConfirmation: jest.fn().mockResolvedValue(undefined),
+    sendOrderStatusChanged: jest.fn().mockResolvedValue(undefined),
+  } as unknown as MailService;
+  const tenants = { listActive: jest.fn().mockResolvedValue([]) } as unknown as TenantsService;
+  const tx = {
+    run: jest.fn().mockImplementation((fn: (session?: undefined) => unknown) => fn(undefined)),
+  } as unknown as TransactionRunner;
+  const config = { get: jest.fn().mockReturnValue('https://flora.test') } as unknown as ConfigService;
+  const fiscal = { emit: jest.fn().mockResolvedValue(undefined) } as unknown as FiscalService;
+  const integrations = { deliver: jest.fn().mockResolvedValue(undefined) } as unknown as IntegrationsService;
+  const finance = { ensureOrderReceivable: jest.fn().mockResolvedValue(undefined) } as unknown as FinanceService;
+  const service = new OutboxWorkerService(
+    events, orders, stock, notifications, mail, tenants, tx, config,
+    fiscal, integrations, finance,
+  );
+  return {
+    service, events, orders, stock, notifications, mail, integrations, finance,
+    fiscal, tx,
+  };
+}
+
+describe('OutboxWorkerService', () => {
+  it('sem lease não executa efeito observável', async () => {
+    const { service, events, notifications, integrations, finance } = build();
+    (events.findOneAndUpdate as jest.Mock).mockReturnValue(query(null));
+
+    await service.processEventNow('event-1');
+
+    expect(finance.ensureOrderReceivable).not.toHaveBeenCalled();
+    expect(notifications.orderStatusChanged).not.toHaveBeenCalled();
+    expect(integrations.deliver).not.toHaveBeenCalled();
+  });
+
+  it('replay pula etapas já concluídas e finaliza sem duplicá-las', async () => {
+    const { service, events, notifications, integrations, finance } = build({
+      completedSteps: ['finance', 'notification', 'email', 'webhook'],
+    });
+
+    await service.processEventNow('event-1');
+
+    expect(finance.ensureOrderReceivable).not.toHaveBeenCalled();
+    expect(notifications.orderStatusChanged).not.toHaveBeenCalled();
+    expect(integrations.deliver).not.toHaveBeenCalled();
+    expect(events.updateOne).toHaveBeenLastCalledWith(
+      { _id: 'event-1', state: 'processing' },
+      { $set: expect.objectContaining({ state: 'processed', lastError: '' }) },
+    );
+  });
+
+  it('persiste cada checkpoint antes de seguir ao próximo efeito', async () => {
+    const { service, events, notifications, integrations, finance } = build();
+
+    await service.processEventNow('event-1');
+
+    expect(finance.ensureOrderReceivable).toHaveBeenCalledTimes(1);
+    expect(notifications.orderStatusChanged).toHaveBeenCalledTimes(1);
+    expect(integrations.deliver).toHaveBeenCalledTimes(1);
+    const steps = (events.updateOne as jest.Mock).mock.calls
+      .map((call) => call[1]?.$addToSet?.completedSteps)
+      .filter(Boolean);
+    expect(steps).toEqual(['finance', 'notification', 'email', 'webhook']);
+  });
+
+  it('falha é reagendada e não vaza bearer token', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-08-01T12:00:00Z'));
+    const { service, events, finance, notifications } = build();
+    (finance.ensureOrderReceivable as jest.Mock).mockRejectedValue(
+      new Error('erro Bearer token-privado'),
+    );
+
+    await service.processEventNow('event-1');
+
+    expect(notifications.orderStatusChanged).not.toHaveBeenCalled();
+    expect(events.updateOne).toHaveBeenLastCalledWith(
+      { _id: 'event-1', state: 'processing' },
+      { $set: expect.objectContaining({
+        state: 'failed',
+        lastError: 'erro Bearer [redacted]',
+        nextAttemptAt: new Date('2026-08-01T12:00:30Z'),
+      }) },
+    );
+    jest.useRealTimers();
+  });
+
+  it('evento fiscal usa somente o adapter fiscal e encerra', async () => {
+    const { service, events, fiscal, notifications, integrations, finance } = build({
+      type: 'fiscal.emit',
+    });
+
+    await service.processEventNow('event-1');
+
+    expect(fiscal.emit).toHaveBeenCalledTimes(1);
+    expect(finance.ensureOrderReceivable).not.toHaveBeenCalled();
+    expect(notifications.orderStatusChanged).not.toHaveBeenCalled();
+    expect(integrations.deliver).not.toHaveBeenCalled();
+    expect(events.updateOne).toHaveBeenLastCalledWith(
+      { _id: 'event-1', state: 'processing' },
+      { $set: expect.objectContaining({ state: 'processed' }) },
+    );
+  });
+
+  it('pedido removido deixa o evento recuperável sem executar adapters', async () => {
+    const { service, events, orders, notifications, integrations, finance } = build();
+    (orders.findById as jest.Mock).mockResolvedValue(null);
+
+    await service.processEventNow('event-1');
+
+    expect(finance.ensureOrderReceivable).not.toHaveBeenCalled();
+    expect(notifications.orderStatusChanged).not.toHaveBeenCalled();
+    expect(integrations.deliver).not.toHaveBeenCalled();
+    expect(events.updateOne).toHaveBeenLastCalledWith(
+      { _id: 'event-1', state: 'processing' },
+      { $set: expect.objectContaining({
+        state: 'failed', lastError: 'Pedido referenciado pela outbox não existe.',
+      }) },
+    );
+  });
+
+  it('snapshot de status inválido falha fechado antes da notificação', async () => {
+    const { service, events, notifications, integrations } = build({
+      payload: { status: 'inventado' },
+      completedSteps: ['finance'],
+    });
+
+    await service.processEventNow('event-1');
+
+    expect(notifications.orderStatusChanged).not.toHaveBeenCalled();
+    expect(integrations.deliver).not.toHaveBeenCalled();
+    expect(events.updateOne).toHaveBeenLastCalledWith(
+      { _id: 'event-1', state: 'processing' },
+      { $set: expect.objectContaining({ state: 'failed', lastError: 'Status inválido na outbox.' }) },
+    );
+  });
+
+  it('order.created grava ledger na transação e envia confirmação', async () => {
+    const saleEntry = {
+      productId: 'product-1', productName: 'Rosas', quantity: 1, resultingStock: 4,
+    };
+    const { service, events, orders, stock, notifications, mail, tx } = build({
+      type: 'order.created',
+      payload: { saleEntries: [saleEntry] },
+    });
+    (orders.findById as jest.Mock).mockResolvedValue({
+      id: 'order-1', customerName: 'Ana', customerEmail: 'ana@example.com',
+      origin: 'storefront', status: 'pendente', paymentStatus: 'pending',
+      total: 15000, accessToken: 'access',
+      items: [{ name: 'Rosas', quantity: 1, unitPrice: 15000 }],
+    });
+
+    await service.processEventNow('event-1');
+
+    expect(tx.run).toHaveBeenCalledTimes(1);
+    expect(stock.recordSales).toHaveBeenCalledWith('order-1', [saleEntry], undefined);
+    expect(notifications.orderCreated).toHaveBeenCalledTimes(1);
+    expect(mail.sendOrderConfirmation).toHaveBeenCalledWith(
+      'ana@example.com',
+      expect.objectContaining({ orderId: 'order-1', frontendUrl: 'https://flora.test' }),
+      true,
+    );
+    const steps = (events.updateOne as jest.Mock).mock.calls
+      .map((call) => call[1]?.$addToSet?.completedSteps)
+      .filter(Boolean);
+    expect(steps).toEqual(['ledger', 'finance', 'notification', 'email', 'webhook']);
+  });
+
+  it.each([
+    [null, 'Evento order.created sem entradas de estoque.'],
+    [[{ productId: 'p1', productName: 'Rosas', quantity: '1', resultingStock: 4 }],
+      'Entrada de estoque inválida na outbox.'],
+  ])('order.created inválido falha antes do ledger', async (saleEntries, message) => {
+    const { service, events, stock, notifications } = build({
+      type: 'order.created',
+      payload: saleEntries === null ? {} : { saleEntries },
+    });
+
+    await service.processEventNow('event-1');
+
+    expect(stock.recordSales).not.toHaveBeenCalled();
+    expect(notifications.orderCreated).not.toHaveBeenCalled();
+    expect(events.updateOne).toHaveBeenLastCalledWith(
+      { _id: 'event-1', state: 'processing' },
+      { $set: expect.objectContaining({ state: 'failed', lastError: message }) },
+    );
+  });
+});

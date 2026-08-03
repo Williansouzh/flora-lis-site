@@ -2,6 +2,7 @@ import {
   BadGatewayException,
   BadRequestException,
   ConflictException,
+  NotFoundException,
 } from '@nestjs/common';
 import { OrderResolutionService } from './order-resolution.service';
 import type { OrdersRepository } from './orders.repository';
@@ -59,6 +60,13 @@ function build(order: OrderDocument) {
 }
 
 describe('OrderResolutionService.refund', () => {
+  it.each([0, -1, 1.5])('recusa valor inválido: %s', async (amount) => {
+    const { service, repo } = build(makeOrder());
+    await expect(service.refund(OID, { amount, reason: 'teste' }, ACTOR))
+      .rejects.toBeInstanceOf(BadRequestException);
+    expect(repo.reserveRefundAmount).not.toHaveBeenCalled();
+  });
+
   it('recusa reembolso sem pagamento aprovado', async () => {
     const { service } = build(makeOrder({ paymentStatus: 'pending' }));
     await expect(
@@ -127,6 +135,68 @@ describe('OrderResolutionService.refund', () => {
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
+
+  it.each([0, -1, 1.5, 3])('recusa quantidade devolvida inválida: %s', async (quantity) => {
+    const { service } = build(makeOrder());
+    await expect(service.refund(
+      OID,
+      { amount: 1000, reason: 'x', items: [{ productId: 'p1', quantity }] },
+      ACTOR,
+    )).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('recusa quando outra operação consumiu o saldo antes da reserva', async () => {
+    const { service, repo, mp } = build(makeOrder());
+    (repo.reserveRefundAmount as jest.Mock).mockResolvedValue(null);
+
+    await expect(service.refund(OID, { amount: 3000, reason: 'x' }, ACTOR))
+      .rejects.toBeInstanceOf(ConflictException);
+    expect(mp.refundPaymentPartial).not.toHaveBeenCalled();
+  });
+
+  it('libera a reserva e remove bearer quando a credencial está ausente', async () => {
+    const order = makeOrder({ paymentRail: 'mercadopago', gatewayPaymentId: 'MP1' });
+    const { service, settings, repo, mp } = build(order);
+    (settings.getMercadoPagoAccessToken as jest.Mock).mockResolvedValue('');
+
+    await expect(service.refund(OID, { amount: 3000, reason: 'x' }, ACTOR))
+      .rejects.toThrow(/Token do Mercado Pago não configurado/);
+    expect(repo.releaseRefundAmount).toHaveBeenCalledWith(OID, 3000);
+    expect(mp.refundPaymentPartial).not.toHaveBeenCalled();
+  });
+
+  it('redige credencial do erro do gateway e limita a mensagem', async () => {
+    const order = makeOrder({ paymentRail: 'mercadopago', gatewayPaymentId: 'MP1' });
+    const { service, mp } = build(order);
+    (mp.refundPaymentPartial as jest.Mock).mockRejectedValue(
+      new Error(`Bearer secret-token ${'x'.repeat(400)}`),
+    );
+
+    await expect(service.refund(OID, { amount: 3000, reason: 'x' }, ACTOR))
+      .rejects.toThrow(expect.not.stringContaining('secret-token'));
+  });
+
+  it('registra resolução como não reestocada quando a reposição falha', async () => {
+    const { service, stock, repo } = build(makeOrder());
+    (stock.restock as jest.Mock).mockRejectedValue(new Error('estoque offline'));
+
+    await service.refund(OID, {
+      amount: 3000, reason: 'avaria',
+      items: [{ productId: 'p1', quantity: 1 }], restock: true,
+    }, ACTOR);
+    expect(repo.pushResolution).toHaveBeenCalledWith(
+      OID, expect.objectContaining({ restocked: false }),
+    );
+  });
+
+  it('falha se o pedido desaparecer ao anexar a resolução', async () => {
+    const { service, repo, audit } = build(makeOrder());
+    (repo.pushResolution as jest.Mock).mockResolvedValue(null);
+
+    await expect(service.refund(OID, { amount: 1000, reason: 'x' }, ACTOR))
+      .rejects.toBeInstanceOf(NotFoundException);
+    expect(audit.record).not.toHaveBeenCalled();
+  });
 });
 
 describe('OrderResolutionService.substitute', () => {
@@ -167,5 +237,83 @@ describe('OrderResolutionService.substitute', () => {
         ACTOR,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it.each([0, -1, 1.5])('recusa quantidade de substituição inválida: %s', async (quantity) => {
+    const { service, stock } = build(makeOrder());
+    await expect(service.substitute(
+      OID,
+      { originalProductId: 'p1', substituteProductId: 'p2', quantity, reason: 'x' },
+      ACTOR,
+    )).rejects.toBeInstanceOf(BadRequestException);
+    expect(stock.adjust).not.toHaveBeenCalled();
+  });
+
+  it('recusa substituir um produto por ele mesmo', async () => {
+    const { service } = build(makeOrder());
+    await expect(service.substitute(
+      OID,
+      { originalProductId: 'p1', substituteProductId: 'p1', quantity: 1, reason: 'x' },
+      ACTOR,
+    )).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('devolve o original ao estoque e audita a substituição', async () => {
+    const { service, stock, repo, audit } = build(makeOrder());
+    await service.substitute(OID, {
+      originalProductId: 'p1', substituteProductId: 'p2', quantity: 1,
+      reason: 'preferência', restockOriginal: true,
+    }, ACTOR, 'ip');
+
+    expect(stock.restock).toHaveBeenCalledWith(
+      'p1', 1, expect.stringContaining('Substituição'), 'op@loja.com',
+    );
+    expect(repo.pushResolution).toHaveBeenCalledWith(
+      OID, expect.objectContaining({ restocked: true }),
+    );
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({
+      action: 'order.substitution', ip: 'ip',
+    }));
+  });
+
+  it('persiste substituição como não reestocada se o retorno falha', async () => {
+    const { service, stock, repo } = build(makeOrder());
+    (stock.restock as jest.Mock).mockRejectedValue(new Error('falha'));
+    await service.substitute(OID, {
+      originalProductId: 'p1', substituteProductId: 'p2', quantity: 1,
+      reason: 'x', restockOriginal: true,
+    }, ACTOR);
+    expect(repo.pushResolution).toHaveBeenCalledWith(
+      OID, expect.objectContaining({ restocked: false }),
+    );
+  });
+
+  it('recusa identificador inválido ou pedido inexistente', async () => {
+    const invalid = build(makeOrder());
+    await expect(invalid.service.substitute(
+      'inválido',
+      { originalProductId: 'p1', substituteProductId: 'p2', quantity: 1, reason: 'x' },
+      ACTOR,
+    )).rejects.toBeInstanceOf(NotFoundException);
+    expect(invalid.repo.findById).not.toHaveBeenCalled();
+
+    const missing = build(makeOrder());
+    (missing.repo.findById as jest.Mock).mockResolvedValue(null);
+    await expect(missing.service.substitute(
+      OID,
+      { originalProductId: 'p1', substituteProductId: 'p2', quantity: 1, reason: 'x' },
+      ACTOR,
+    )).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('falha quando o pedido desaparece ao registrar a substituição', async () => {
+    const { service, repo, audit } = build(makeOrder());
+    (repo.pushResolution as jest.Mock).mockResolvedValue(null);
+    await expect(service.substitute(
+      OID,
+      { originalProductId: 'p1', substituteProductId: 'p2', quantity: 1, reason: 'x' },
+      ACTOR,
+    )).rejects.toBeInstanceOf(NotFoundException);
+    expect(audit.record).not.toHaveBeenCalled();
   });
 });

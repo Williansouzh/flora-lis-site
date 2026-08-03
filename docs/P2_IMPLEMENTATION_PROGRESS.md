@@ -88,8 +88,11 @@ Atualizado em 2026-07-24.
   `my-password-section`); o container ficou com 116 linhas.
 - `checkout-form.tsx` teve a lógica de negócio extraída para
   `components/checkout/hooks/` (`use-cep-lookup` com auto-fill + cotação de
-  frete, `use-coupon` com validação e publicação no store da UI). O que resta
-  no arquivo é predominantemente a marcação do formulário.
+  frete, `use-coupon` com validação e publicação no store da UI e
+  `use-checkout-submission` com idempotência/retry). Dados do cliente,
+  fulfillment/endereço, cupom, cartão, retirada e ações também foram separados
+  em componentes testáveis; o arquivo principal agora é um container de 163
+  linhas dedicado a stores, hooks e composição.
 - Todas as refatorações são de comportamento preservado: mesma marcação, mesmas
   chamadas de API e nenhuma mudança de contrato.
 

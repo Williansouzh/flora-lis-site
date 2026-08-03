@@ -41,51 +41,6 @@
         ]
       }
     },
-    "/api/v1/tenants/signup": {
-      "post": {
-        "operationId": "Tenants_signup",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SignupTenantDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {},
-                    "meta": {
-                      "$ref": "#/components/schemas/ApiResponseMeta"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/ApiErrorResponse"
-          }
-        },
-        "summary": "Cadastro de nova loja (tenant) na plataforma.",
-        "tags": [
-          "tenants"
-        ]
-      }
-    },
     "/api/v1/tenants/current": {
       "get": {
         "operationId": "Tenants_current",
@@ -289,122 +244,6 @@
           }
         ],
         "summary": "Gera título/subtítulo/tagline da vitrine por IA.",
-        "tags": [
-          "tenants"
-        ]
-      }
-    },
-    "/api/v1/tenants/me/go-live": {
-      "get": {
-        "operationId": "Tenants_goLiveStatus",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {},
-                    "meta": {
-                      "$ref": "#/components/schemas/ApiResponseMeta"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/ApiErrorResponse"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Checklist de pré-voo e estado de publicação da loja.",
-        "tags": [
-          "tenants"
-        ]
-      },
-      "post": {
-        "operationId": "Tenants_publish",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {},
-                    "meta": {
-                      "$ref": "#/components/schemas/ApiResponseMeta"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/ApiErrorResponse"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Publica a loja (vitrine no ar) após o pré-voo.",
-        "tags": [
-          "tenants"
-        ]
-      },
-      "delete": {
-        "operationId": "Tenants_unpublish",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {},
-                    "meta": {
-                      "$ref": "#/components/schemas/ApiResponseMeta"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/ApiErrorResponse"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Despublica a loja (volta a rascunho).",
         "tags": [
           "tenants"
         ]
@@ -618,6 +457,122 @@
           }
         ],
         "summary": "Domínios próprios verificados (emissor de TLS).",
+        "tags": [
+          "tenants"
+        ]
+      }
+    },
+    "/api/v1/tenants/me/go-live": {
+      "get": {
+        "operationId": "Tenants_goLiveStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Checklist de pré-voo e estado de publicação da loja.",
+        "tags": [
+          "tenants"
+        ]
+      },
+      "post": {
+        "operationId": "Tenants_publish",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Publica a loja (vitrine no ar) após o pré-voo.",
+        "tags": [
+          "tenants"
+        ]
+      },
+      "delete": {
+        "operationId": "Tenants_unpublish",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Despublica a loja (volta a rascunho).",
         "tags": [
           "tenants"
         ]
@@ -912,6 +867,51 @@
           }
         ],
         "summary": "Redefine a senha de um admin de loja (suporte).",
+        "tags": [
+          "tenants"
+        ]
+      }
+    },
+    "/api/v1/tenants/signup": {
+      "post": {
+        "operationId": "Tenants_signup",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupTenantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "summary": "Cadastro de nova loja (tenant) na plataforma.",
         "tags": [
           "tenants"
         ]
@@ -7938,53 +7938,6 @@
       }
     },
     "schemas": {
-      "SignupTenantDto": {
-        "type": "object",
-        "properties": {
-          "referralCode": {
-            "type": "string",
-            "example": "FLORA-A1B2C3"
-          },
-          "storeName": {
-            "type": "string",
-            "example": "Floricultura Jardim Secreto"
-          },
-          "slug": {
-            "type": "string",
-            "example": "jardim-secreto",
-            "description": "Endereço da loja: {slug}.plataforma — minúsculas, números e hífens."
-          },
-          "adminName": {
-            "type": "string",
-            "example": "Maria Silva"
-          },
-          "email": {
-            "type": "string",
-            "example": "maria@jardimsecreto.com.br"
-          },
-          "password": {
-            "type": "string",
-            "minLength": 12
-          },
-          "personality": {
-            "type": "string",
-            "enum": [
-              "romantica",
-              "sofisticada",
-              "natural",
-              "moderna",
-              "vibrante"
-            ]
-          }
-        },
-        "required": [
-          "storeName",
-          "slug",
-          "adminName",
-          "email",
-          "password"
-        ]
-      },
       "StoreProfileDto": {
         "type": "object",
         "properties": {
@@ -8087,6 +8040,53 @@
           }
         },
         "required": [
+          "password"
+        ]
+      },
+      "SignupTenantDto": {
+        "type": "object",
+        "properties": {
+          "referralCode": {
+            "type": "string",
+            "example": "FLORA-A1B2C3"
+          },
+          "storeName": {
+            "type": "string",
+            "example": "Floricultura Jardim Secreto"
+          },
+          "slug": {
+            "type": "string",
+            "example": "jardim-secreto",
+            "description": "Endereço da loja: {slug}.plataforma — minúsculas, números e hífens."
+          },
+          "adminName": {
+            "type": "string",
+            "example": "Maria Silva"
+          },
+          "email": {
+            "type": "string",
+            "example": "maria@jardimsecreto.com.br"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12
+          },
+          "personality": {
+            "type": "string",
+            "enum": [
+              "romantica",
+              "sofisticada",
+              "natural",
+              "moderna",
+              "vibrante"
+            ]
+          }
+        },
+        "required": [
+          "storeName",
+          "slug",
+          "adminName",
+          "email",
           "password"
         ]
       },

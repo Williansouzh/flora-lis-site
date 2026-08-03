@@ -1,0 +1,257 @@
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import type { TransactionRunner } from 'src/common/transaction.runner';
+import type { CouponsService } from '../coupons/coupons.service';
+import type { DeliveryZonesService } from '../delivery-zones/delivery-zones.service';
+import type { OutboxRepository } from '../outbox/outbox.repository';
+import type { PickupPointsService } from '../pickup-points/pickup-points.service';
+import type { ProductsRepository } from '../products/products.repository';
+import type { SettingsService } from '../settings/settings.service';
+import { CheckoutService } from './checkout.service';
+import type { CreateOrderDto } from './dto/create-order.dto';
+import type { OrdersRepository } from './orders.repository';
+import type { PaymentInitializationService } from './payment-initialization.service';
+import type { OrderDocument } from './schemas/order.schema';
+
+const PRODUCT_ID = '507f1f77bcf86cd799439011';
+const CUSTOMER_ID = '507f1f77bcf86cd799439012';
+const ADDRESS = {
+  recipientName: 'Ana', street: 'Rua A', number: '10', neighborhood: 'Centro',
+  city: 'Fortaleza', state: 'CE', zipCode: '60000-000',
+};
+const DTO: CreateOrderDto = {
+  idempotencyKey: '8f2c9dd4-7938-4c8d-85e3-cfb44a8177bc',
+  customerName: 'Ana Silva',
+  customerPhone: '(85) 99999-9999',
+  customerEmail: 'ana@example.com',
+  deliveryMethod: 'entrega',
+  address: ADDRESS,
+  items: [{ productId: PRODUCT_ID, quantity: 2 }],
+};
+const PRODUCT = {
+  id: PRODUCT_ID, name: 'Rosas', price: 10000, discountPrice: 8000,
+  cost: 3000, stock: 5, isActive: true, variants: [],
+};
+const CREATED = {
+  id: '507f1f77bcf86cd799439099', accessToken: 'access',
+  paymentInitializationStatus: 'pending', pixCode: '', gatewayPaymentId: null,
+} as unknown as OrderDocument;
+
+function build(session: object | undefined = undefined) {
+  const repo = {
+    findByIdempotencyKey: jest.fn().mockResolvedValue(null),
+    create: jest.fn().mockResolvedValue(CREATED),
+  } as unknown as OrdersRepository;
+  const products = {
+    findById: jest.fn().mockResolvedValue(PRODUCT),
+    decrementStock: jest.fn().mockResolvedValue({ ...PRODUCT, stock: 3 }),
+  } as unknown as ProductsRepository;
+  const coupons = {
+    validate: jest.fn().mockResolvedValue({
+      discountAmount: 1000, coupon: { id: 'coupon-1' },
+    }),
+    claimUsage: jest.fn().mockResolvedValue(true),
+  } as unknown as CouponsService;
+  const pickupPoints = {
+    findById: jest.fn().mockResolvedValue({
+      id: 'pickup-1', name: 'Loja Centro', isActive: true,
+      street: 'Rua B', number: '20', complement: 'Sala 2',
+      neighborhood: 'Centro', city: 'Fortaleza', state: 'CE',
+    }),
+  } as unknown as PickupPointsService;
+  const settingsService = {
+    getCheckoutSettings: jest.fn().mockResolvedValue({
+      settings: { giftCardPrice: 500 }, mercadoPagoAccessToken: 'mp-token',
+    }),
+  } as unknown as SettingsService;
+  const deliveryZones = {
+    quote: jest.fn().mockResolvedValue({ fee: 1500, zoneName: 'Centro' }),
+  } as unknown as DeliveryZonesService;
+  const tx = {
+    run: jest.fn().mockImplementation((fn: (value?: object) => unknown) => fn(session)),
+  } as unknown as TransactionRunner;
+  const outbox = { enqueue: jest.fn().mockResolvedValue(undefined) } as unknown as OutboxRepository;
+  const paymentInitialization = {
+    initialize: jest.fn().mockImplementation((order: OrderDocument) => Promise.resolve(order)),
+  } as unknown as PaymentInitializationService;
+  const service = new CheckoutService(
+    repo, products, coupons, pickupPoints, settingsService, deliveryZones,
+    tx, outbox, paymentInitialization,
+  );
+  return {
+    service, repo, products, coupons, pickupPoints, settingsService,
+    deliveryZones, tx, outbox, paymentInitialization,
+  };
+}
+
+describe('CheckoutService', () => {
+  it('recusa carrinho vazio antes de acessar dependências', async () => {
+    const { service, products } = build();
+    await expect(service.create({ ...DTO, items: [] }))
+      .rejects.toBeInstanceOf(BadRequestException);
+    expect(products.findById).not.toHaveBeenCalled();
+  });
+
+  it('retry idempotente retorna o pedido existente sem novo débito', async () => {
+    const { service, repo, products, paymentInitialization } = build();
+    (repo.findByIdempotencyKey as jest.Mock).mockResolvedValue(CREATED);
+
+    await expect(service.create(DTO)).resolves.toBe(CREATED);
+
+    expect(products.decrementStock).not.toHaveBeenCalled();
+    expect(paymentInitialization.initialize).toHaveBeenCalledWith(CREATED, true);
+  });
+
+  it('exige endereço na entrega e ponto ativo na retirada', async () => {
+    const missingAddress = build();
+    await expect(missingAddress.service.create({ ...DTO, address: undefined }))
+      .rejects.toBeInstanceOf(BadRequestException);
+
+    const missingPoint = build();
+    await expect(missingPoint.service.create({
+      ...DTO, deliveryMethod: 'retirada', address: undefined, pickupPointId: undefined,
+    })).rejects.toBeInstanceOf(BadRequestException);
+
+    const inactive = build();
+    (inactive.pickupPoints.findById as jest.Mock).mockResolvedValue({ isActive: false });
+    await expect(inactive.service.create({
+      ...DTO, deliveryMethod: 'retirada', address: undefined, pickupPointId: 'pickup-1',
+    })).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('retirada congela snapshot e não cobra frete', async () => {
+    const { service, repo, deliveryZones } = build();
+    await service.create({
+      ...DTO, deliveryMethod: 'retirada', address: undefined, pickupPointId: 'pickup-1',
+    });
+
+    expect(deliveryZones.quote).not.toHaveBeenCalled();
+    expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({
+      deliveryMethod: 'retirada', address: null, deliveryFee: 0,
+      pickupPoint: expect.objectContaining({
+        pointId: 'pickup-1', address: 'Rua B, 20 - Sala 2 — Centro, Fortaleza/CE',
+      }),
+    }), undefined);
+  });
+
+  it('recusa produto inativo, falta de estoque e variação inválida', async () => {
+    const unavailable = build();
+    (unavailable.products.findById as jest.Mock).mockResolvedValue({ ...PRODUCT, isActive: false });
+    await expect(unavailable.service.create(DTO)).rejects.toBeInstanceOf(ConflictException);
+
+    const noStock = build();
+    (noStock.products.findById as jest.Mock).mockResolvedValue({ ...PRODUCT, stock: 1 });
+    await expect(noStock.service.create(DTO)).rejects.toBeInstanceOf(ConflictException);
+
+    const needsVariant = build();
+    (needsVariant.products.findById as jest.Mock).mockResolvedValue({
+      ...PRODUCT, variants: [{ label: 'M', price: 12000 }],
+    });
+    await expect(needsVariant.service.create(DTO)).rejects.toBeInstanceOf(BadRequestException);
+
+    const invalidVariant = build();
+    (invalidVariant.products.findById as jest.Mock).mockResolvedValue({
+      ...PRODUCT, variants: [{ label: 'M', price: 12000 }],
+    });
+    await expect(invalidVariant.service.create({
+      ...DTO, items: [{ ...DTO.items[0], variantLabel: 'X' }],
+    })).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('recalcula preço, promoção, frete, cartão e cupom no servidor', async () => {
+    const { service, repo, coupons, outbox, paymentInitialization } = build();
+    await service.create({
+      ...DTO,
+      couponCode: 'FLORA10',
+      giftCard: { message: 'Feliz aniversário!', from: 'João', to: 'Ana' },
+      deliveryDate: '2026-08-10',
+    }, CUSTOMER_ID);
+
+    expect(coupons.validate).toHaveBeenCalledWith('FLORA10', 16000);
+    expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({
+      subtotal: 20000,
+      discount: 5000,
+      giftCardFee: 500,
+      deliveryFee: 1500,
+      total: 17000,
+      customerId: expect.objectContaining({}),
+      items: [expect.objectContaining({ unitPrice: 8000, unitCost: 3000, quantity: 2 })],
+    }), undefined);
+    expect(coupons.claimUsage).toHaveBeenCalledWith('coupon-1', undefined);
+    expect(outbox.enqueue).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'order.created', payload: { saleEntries: [expect.objectContaining({ resultingStock: 3 })] },
+    }), undefined);
+    expect(paymentInitialization.initialize).toHaveBeenCalledWith(
+      CREATED, true,
+      expect.objectContaining({ mercadoPagoAccessToken: 'mp-token' }),
+    );
+  });
+
+  it('variação escolhida substitui preço promocional e preserva label', async () => {
+    const { service, products, repo } = build();
+    (products.findById as jest.Mock).mockResolvedValue({
+      ...PRODUCT, variants: [{ label: 'M', price: 12000 }],
+    });
+
+    await service.create({
+      ...DTO, items: [{ ...DTO.items[0], variantLabel: 'M' }],
+    });
+
+    expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({
+      subtotal: 24000, total: 25500,
+      items: [expect.objectContaining({ variantLabel: 'M', unitPrice: 12000 })],
+    }), undefined);
+  });
+
+  it('falha no segundo débito compensa o primeiro fora de transação', async () => {
+    const { service, products, repo } = build();
+    const secondId = '507f1f77bcf86cd799439022';
+    (products.findById as jest.Mock)
+      .mockResolvedValueOnce(PRODUCT)
+      .mockResolvedValueOnce({ ...PRODUCT, id: secondId, name: 'Lírios' });
+    (products.decrementStock as jest.Mock)
+      .mockResolvedValueOnce({ ...PRODUCT, stock: 4 })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ ...PRODUCT, stock: 5 });
+
+    await expect(service.create({
+      ...DTO,
+      items: [{ productId: PRODUCT_ID, quantity: 1 }, { productId: secondId, quantity: 1 }],
+    })).rejects.toBeInstanceOf(ConflictException);
+
+    expect(products.decrementStock).toHaveBeenLastCalledWith(PRODUCT_ID, -1);
+    expect(repo.create).not.toHaveBeenCalled();
+  });
+
+  it('falha com sessão delega rollback ao Mongo', async () => {
+    const session = { id: 'session' };
+    const { service, products } = build(session);
+    (products.decrementStock as jest.Mock).mockResolvedValue(null);
+
+    await expect(service.create(DTO)).rejects.toBeInstanceOf(ConflictException);
+
+    expect(products.decrementStock).toHaveBeenCalledTimes(1);
+    expect(products.decrementStock).toHaveBeenCalledWith(PRODUCT_ID, 2, session);
+  });
+
+  it('corrida na chave idempotente devolve o vencedor após rollback', async () => {
+    const { service, repo, products, paymentInitialization } = build();
+    (products.decrementStock as jest.Mock).mockRejectedValue(new Error('duplicate key'));
+    (repo.findByIdempotencyKey as jest.Mock)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(CREATED);
+
+    await expect(service.create(DTO)).resolves.toBe(CREATED);
+    expect(paymentInitialization.initialize).toHaveBeenCalledWith(CREATED, true);
+  });
+
+  it('cupom esgotado aborta pedido e compensa estoque sem sessão', async () => {
+    const { service, products, coupons, outbox } = build();
+    (coupons.claimUsage as jest.Mock).mockResolvedValue(false);
+
+    await expect(service.create({ ...DTO, couponCode: 'ULTIMO' }))
+      .rejects.toBeInstanceOf(ConflictException);
+
+    expect(products.decrementStock).toHaveBeenLastCalledWith(PRODUCT_ID, -2);
+    expect(outbox.enqueue).not.toHaveBeenCalled();
+  });
+});

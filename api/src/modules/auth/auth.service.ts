@@ -251,9 +251,10 @@ export class AuthService {
     if (!user) return;
 
     if (!this.mail.isEnabled) {
-      this.logger.warn(
-        `Reset de senha solicitado para ${email}, mas SMTP não está configurado — email não enviado.`,
-      );
+      this.logger.warn({
+        event: 'password_reset_email_unavailable',
+        tenantId: currentTenantId() ?? 'platform',
+      });
       return;
     }
 
@@ -272,11 +273,17 @@ export class AuthService {
   /** Conclui o reset: valida o token, marca como usado e troca a senha. */
   async resetPassword(token: string, newPassword: string): Promise<void> {
     const tokenHash = createHash('sha256').update(token).digest('hex');
-    const reset = await this.resetModel.findOne({
-      tokenHash,
-      used: false,
-      expiresAt: { $gt: new Date() },
-    });
+    // Consome por compare-and-swap antes de alterar a credencial. Duas
+    // requisições concorrentes não conseguem validar o mesmo link.
+    const reset = await this.resetModel.findOneAndUpdate(
+      {
+        tokenHash,
+        used: false,
+        expiresAt: { $gt: new Date() },
+      },
+      { $set: { used: true } },
+      { new: true },
+    );
     // findById do usuário é tenant-escopado: um link emitido na loja A não
     // redefine senha se usado no host da loja B.
     const user = reset
@@ -286,11 +293,14 @@ export class AuthService {
       throw new BadRequestException('Link inválido ou expirado. Solicite um novo.');
     }
 
-    await this.resetModel.updateOne({ _id: reset._id }, { used: true });
     const passwordHash = await bcrypt.hash(newPassword, 10);
     await this.users.updatePasswordHash(user.id, passwordHash);
     await this.authAttempts.clear('admin-password', user.email, undefined);
-    this.logger.log(`Senha redefinida via email para ${user.email}.`);
+    this.logger.log({
+      event: 'password_reset_completed',
+      tenantId: currentTenantId() ?? 'platform',
+      userId: user.id,
+    });
   }
 
   async revokeAdminSessions(userId: string): Promise<void> {

@@ -27,7 +27,7 @@ function product(over: Record<string, unknown> = {}) {
   };
 }
 
-function build(prod: Record<string, unknown> | null = product()) {
+function build(prod: Record<string, unknown> | null = product(), session: object | null = null) {
   const created: Record<string, unknown>[] = [];
   const products = {
     findById: jest.fn().mockResolvedValue(prod),
@@ -40,8 +40,9 @@ function build(prod: Record<string, unknown> | null = product()) {
     }),
   } as unknown as OrdersRepository;
   const stock = { recordSales: jest.fn().mockResolvedValue(undefined) } as unknown as StockService;
-  // Runner executa o callback sem sessão (null) — como no fallback sem replica set.
-  const tx = { run: jest.fn().mockImplementation((fn: (s: null) => unknown) => fn(null)) } as unknown as TransactionRunner;
+  const tx = {
+    run: jest.fn().mockImplementation((fn: (s: object | null) => unknown) => fn(session)),
+  } as unknown as TransactionRunner;
   const audit = { record: jest.fn().mockResolvedValue(undefined) } as unknown as AuditService;
   const cashSessions = {
     currentSessionIdFor: jest.fn().mockResolvedValue(null),
@@ -56,7 +57,10 @@ function build(prod: Record<string, unknown> | null = product()) {
   const service = new PosSaleService(
     repo, products, stock, tx, audit, cashSessions, fiscal, fiscalProfiles, finance,
   );
-  return { service, repo, products, stock, audit, cashSessions, fiscal, fiscalProfiles, finance, created };
+  return {
+    service, repo, products, stock, tx, audit, cashSessions, fiscal,
+    fiscalProfiles, finance, created,
+  };
 }
 
 const dto = (over: Partial<CreatePosSaleDto> = {}): CreatePosSaleDto => ({
@@ -147,5 +151,116 @@ describe('PosSaleService', () => {
   it('recusa estoque insuficiente', async () => {
     const { service } = build(product({ stock: 1 }));
     await expect(service.create(dto(), OPERATOR)).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('exige variação quando o produto possui opções e recusa label inválida', async () => {
+    const variants = [
+      { label: 'M', price: 6500 },
+      { label: 'G', price: 7500 },
+    ];
+    const missing = build(product({ variants }));
+    await expect(missing.service.create(dto(), OPERATOR))
+      .rejects.toBeInstanceOf(BadRequestException);
+
+    const invalid = build(product({ variants }));
+    await expect(invalid.service.create(dto({
+      items: [{ productId: 'p1', variantLabel: 'X', quantity: 2 }],
+    }), OPERATOR)).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('usa preço da variação, custo e sessão de caixa no snapshot', async () => {
+    const { service, cashSessions, created } = build(product({
+      price: 5000, discountPrice: 4000, cost: 2500,
+      variants: [{ label: 'M', price: 6500 }],
+    }));
+    (cashSessions.currentSessionIdFor as jest.Mock).mockResolvedValue('cash-1');
+
+    await service.create(dto({
+      items: [{ productId: 'p1', variantLabel: 'M', quantity: 2 }],
+      payments: [{ method: 'dinheiro', amount: 13000 }],
+    }), OPERATOR);
+
+    expect(created[0]).toMatchObject({
+      subtotal: 13000, total: 13000, cashSessionId: 'cash-1',
+      items: [{ variantLabel: 'M', unitPrice: 6500, unitCost: 2500, quantity: 2 }],
+    });
+  });
+
+  it('congela preço promocional e contabiliza a promoção como desconto', async () => {
+    const { service, created } = build(product({ price: 5000, discountPrice: 4000 }));
+    await service.create(dto({
+      discount: 500,
+      payments: [{ method: 'pix', amount: 7500 }],
+    }), OPERATOR);
+
+    expect(created[0]).toMatchObject({ subtotal: 10000, discount: 2500, total: 7500 });
+  });
+
+  it('compensa débitos anteriores quando a corrida perde estoque sem transação', async () => {
+    const { service, products, repo, stock } = build();
+    (products.findById as jest.Mock)
+      .mockResolvedValueOnce(product({ id: 'p1', name: 'Rosas' }))
+      .mockResolvedValueOnce(product({ id: 'p2', name: 'Lírios' }));
+    (products.decrementStock as jest.Mock)
+      .mockResolvedValueOnce({ stock: 9 })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ stock: 10 });
+
+    await expect(service.create(dto({
+      items: [
+        { productId: 'p1', quantity: 1 },
+        { productId: 'p2', quantity: 1 },
+      ],
+    }), OPERATOR)).rejects.toBeInstanceOf(ConflictException);
+
+    expect(products.decrementStock).toHaveBeenNthCalledWith(3, 'p1', -1);
+    expect(repo.create).not.toHaveBeenCalled();
+    expect(stock.recordSales).not.toHaveBeenCalled();
+  });
+
+  it('deixa o rollback para o Mongo quando existe sessão transacional', async () => {
+    const session = { id: 'mongo-session' };
+    const { service, products } = build(product(), session);
+    (products.decrementStock as jest.Mock).mockResolvedValue(null);
+
+    await expect(service.create(dto(), OPERATOR))
+      .rejects.toBeInstanceOf(ConflictException);
+    expect(products.decrementStock).toHaveBeenCalledTimes(1);
+    expect(products.decrementStock).toHaveBeenCalledWith('p1', 2, session);
+  });
+
+  it('propaga falha do ledger e compensa estoque fora de transação', async () => {
+    const { service, products, stock } = build();
+    (stock.recordSales as jest.Mock).mockRejectedValue(new Error('ledger offline'));
+
+    await expect(service.create(dto(), OPERATOR)).rejects.toThrow('ledger offline');
+    expect(products.decrementStock).toHaveBeenNthCalledWith(2, 'p1', -2);
+  });
+
+  it('registra recebível e emite NFC-e por solicitação explícita', async () => {
+    const { service, finance, fiscal } = build();
+    await service.create(dto({ fiscal: true }), OPERATOR);
+
+    expect(finance.ensureOrderReceivable).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'ord1' }),
+    );
+    expect(fiscal.request).toHaveBeenCalledWith('ord1', 'nfce', undefined);
+  });
+
+  it('emite NF-e com CNPJ quando o perfil define fiscal como padrão', async () => {
+    const { service, fiscalProfiles, fiscal } = build();
+    (fiscalProfiles.get as jest.Mock).mockResolvedValue({
+      allowed: true, profile: { pdvFiscalDefault: true }, readiness: [],
+    });
+    const buyerCnpj = '12345678000199';
+
+    await service.create(dto({ buyerCnpj }), OPERATOR);
+    expect(fiscal.request).toHaveBeenCalledWith('ord1', 'nfe', buyerCnpj);
+  });
+
+  it('não emite documento quando perfil ou política não permitem', async () => {
+    const { service, fiscal } = build();
+    await service.create(dto({ fiscal: false }), OPERATOR);
+    expect(fiscal.request).not.toHaveBeenCalled();
   });
 });
