@@ -156,19 +156,28 @@ infraestrutura externa. A fonte de objetivos continua sendo
   pickers estruturais, pickers de conteúdo e primitivas acessíveis comuns; o
   arquivo principal caiu de 861 para 390 linhas e os três boundaries ficaram
   com cobertura integral em 6 testes de interação;
+- `campaigns-manager.tsx` foi separado em container/listagem, editor,
+  controles, modelo puro e workflow assíncrono; o manager caiu de 656 para 126
+  linhas, o total distribuído caiu para 592 linhas e 15 testes cobrem datas,
+  payload, templates, IA, create/update, retry, produtos e exclusão confirmada;
+- `finance.service.ts`, hotspot com 54 decisões, foi dividido em boundary de
+  consulta/configuração e boundary de compras/recebimento, mantendo a fachada
+  usada pelos demais módulos; o serviço central caiu de 354 para 201 linhas e
+  os novos serviços ganharam 12 testes e gates próprios;
 
 ## Baseline comprovada localmente
 
 | Controle | Resultado |
 | --- | --- |
-| Frontend unitário | 11 suítes, 52 testes, todos verdes |
-| Frontend crítico | 93,51% statements; 85,66% branches; 88,88% functions; 94,59% lines |
+| Frontend unitário | 15 suítes, 67 testes, todos verdes |
+| Frontend crítico | 94,66% statements; 85,83% branches; 90,55% functions; 95,77% lines |
 | Onboarding | 86,95% statements; 75,51% branches; 75,55% functions; 89,10% lines |
 | Pickers de layout | 100% em statements, branches, functions e lines |
-| API unitária | 52 suítes, 531 testes, todos verdes |
+| Campanhas | 98,13% statements; 86,36% branches; 95,56% functions; 100% lines |
+| API unitária | 54 suítes, 543 testes, todos verdes |
 | API E2E transacional | 5 suítes, 128 testes sobre replica set, todos verdes |
 | Factories C0 | 7 agregados; reprodução por seed/clock verificada em 2 testes |
-| API global | 46,95% statements; 38,65% branches; 37,10% functions; 46,91% lines |
+| API global | 48,05% statements; 40,06% branches; 38,61% functions; 47,94% lines |
 | AuthService | 86,25% statements; 66,03% branches; 76,92% functions; 86,88% lines |
 | Webhook de pagamento | 95,86% statements; 100% branches/functions; 95,49% lines |
 | Worker de outbox | 84,29% statements; 78,94% branches; 78,57% functions; 85,08% lines |
@@ -209,8 +218,10 @@ infraestrutura externa. A fonte de objetivos continua sendo
 | OrderPaymentInitializationRepository | 100% em statements, branches, functions e lines |
 | OrderRefundRepository | 100% em statements, branches, functions e lines |
 | OrderWriteRepository | 100% em statements, branches, functions e lines |
-| Grafo arquitetural | 624 arquivos; 1.677 dependências internas; zero ciclos |
-| Bundle | vitrine 423,2/440 KB; painel exclusivo 541,3/545 KB; maior chunk 168,3/200 KB (gzip) |
+| FinanceQueryService | 100% statements/functions/lines; 80% branches |
+| FinancePurchaseService | 100% statements/functions/lines; 79,41% branches |
+| Grafo arquitetural | 630 arquivos; 1.694 dependências internas; zero ciclos |
+| Bundle | vitrine 423,2/440 KB; painel exclusivo 541,4/545 KB; maior chunk 168,3/200 KB (gzip) |
 | Qualidade estática | lint e type-check web; lint e build API verdes |
 
 ## Backlog local ordenado por risco

@@ -62,6 +62,8 @@ linhas, decisões, imports e quantidade de arquivos client-side.
 | 2026-08-03 | Dados, entrega e endereço saíram de `checkout-form.tsx` | container intermediário: 379 linhas, 11 decisões, 21 imports | container: 163 linhas; seções centrais: 283 linhas; demais boundaries preservados | 5 testes adicionais (21 no lote); cobertura crítica 95,71/84,90/90/96,03; build e bundle verdes |
 | 2026-08-03 | Workflow e etapas saíram de `onboarding-wizard.tsx` | wizard: 624 linhas, 48 decisões, 11 imports | container: 113 linhas, 7 decisões; workflow: 161 linhas; apresentação: 234 linhas; modelo: 51 linhas | 14 testes; boundaries com 86,95% statements e 75,51% branches; falhas parciais e retry cobertos |
 | 2026-08-03 | Conteúdo e primitivas saíram de `layout-pickers.tsx` | arquivo visual: 861 linhas, 18 decisões, 4 imports | pickers estruturais: 390 linhas; conteúdo: 160 linhas; primitivas: 53 linhas | 6 testes interagem com todas as famílias; três boundaries com cobertura integral; total distribuído reduzido para 603 linhas |
+| 2026-08-03 | Editor, workflow e modelo saíram de `campaigns-manager.tsx` | manager: 656 linhas, 33 decisões, 12 imports | manager: 126 linhas; editor: 233; controles: 59; workflow: 76; modelo: 98 | 15 testes; 98,13% statements e 86,36% branches no domínio; total distribuído reduzido para 592 linhas |
+| 2026-08-03 | Consultas e compras saíram de `finance.service.ts` | service: 354 linhas, 54 decisões, 10 imports | fachada/lançamentos: 201 linhas; consultas: 119 linhas; compras: 107 linhas | 12 testes; ambos com 100% statements/functions/lines e >= 79% branches; OpenAPI preservado |
 
-Após as extrações, o inventário do gate contém 624 arquivos, 1.677
+Após as extrações, o inventário do gate contém 630 arquivos, 1.694
 dependências internas resolvidas e continua sem ciclos.

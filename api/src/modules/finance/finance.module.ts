@@ -4,6 +4,8 @@ import { Product, ProductSchema } from '../products/schemas/product.schema';
 import { StockModule } from '../stock/stock.module';
 import { FinanceController } from './finance.controller';
 import { FinanceService } from './finance.service';
+import { FinancePurchaseService } from './finance-purchase.service';
+import { FinanceQueryService } from './finance-query.service';
 import {
   CashAccount, CashAccountSchema, FinancialCategory, FinancialCategorySchema,
   FinancialEntry, FinancialEntrySchema, FinancialSettlement, FinancialSettlementSchema,
@@ -24,7 +26,7 @@ import {
     StockModule,
   ],
   controllers: [FinanceController],
-  providers: [FinanceService],
+  providers: [FinanceService, FinancePurchaseService, FinanceQueryService],
   exports: [FinanceService],
 })
 export class FinanceModule {}

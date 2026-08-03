@@ -102,6 +102,15 @@ Atualizado em 2026-07-24.
   imports existente. Wireframes de conteúdo foram agrupados separadamente e
   `PickerGroup`, `PickerOption`, paleta e barras passaram a ser primitivas
   compartilhadas; todas as variantes e callbacks têm cobertura integral.
+- `campaigns-manager.tsx` passou de 656 para 126 linhas. Modelo de datas,
+  templates, validação e payload, hook de IA/persistência, editor e controles
+  de produtos/publicação foram isolados; criação, PUT de edição, erros
+  retryable, confirmação de exclusão e upsert da listagem ficaram testados.
+- `finance.service.ts` passou de 354 para 201 linhas sem alterar o controller:
+  bootstrap, configuração, dashboard, fluxo de caixa e listagens foram para
+  `FinanceQueryService`; criação, pedido e recebimento de compras foram para
+  `FinancePurchaseService`. Os 12 testes protegem parcelas, catálogo, custo de
+  estoque, recebimento parcial, contas a pagar idempotentes e filtros.
 - Todas as refatorações são de comportamento preservado: mesma marcação, mesmas
   chamadas de API e nenhuma mudança de contrato.
 

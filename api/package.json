@@ -357,6 +357,18 @@
         "branches": 100,
         "functions": 100,
         "lines": 100
+      },
+      "src/modules/finance/finance-query.service.ts": {
+        "statements": 100,
+        "branches": 80,
+        "functions": 100,
+        "lines": 100
+      },
+      "src/modules/finance/finance-purchase.service.ts": {
+        "statements": 100,
+        "branches": 79,
+        "functions": 100,
+        "lines": 100
       }
     }
   }
