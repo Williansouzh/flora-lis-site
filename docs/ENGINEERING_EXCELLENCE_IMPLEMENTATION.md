@@ -182,6 +182,11 @@ infraestrutura externa. A fonte de objetivos continua sendo
   linhas, respectivamente, e o total combinado caiu de 677 para 414 linhas;
   43 testes protegem debounce, create/update/delete, margem, estoque baixo,
   validade FEFO, payloads de entrada/ajuste/perda, falhas e revalidação;
+- `mail.service.ts` teve composição de cobrança, onboarding, recuperação,
+  OTP, reset, pedido/status e estoque extraída para templates puros; o serviço
+  caiu de 435 para 135 linhas após transporte SMTP/fila também virar adapter;
+  os três boundaries de template têm gates de 100% e o transporte tem 97,87%
+  de statements, 80% de branches e 100% de functions/lines;
 
 ## Baseline comprovada localmente
 
@@ -196,7 +201,9 @@ infraestrutura externa. A fonte de objetivos continua sendo
 | Seções de aparência | 74,33% statements; 98,82% branches; 67,77% functions; 74,10% lines |
 | Configurações web | 92,59% statements; 91,66% branches; 84% functions; 91,66% lines |
 | Catálogo e estoque web | 95,51% statements; 92,85% branches; 86% functions; 98,29% lines |
-| API unitária | 54 suítes, 543 testes, todos verdes |
+| Templates de e-mail | 100% em statements, branches, functions e lines |
+| Transporte de e-mail | 97,87% statements; 80% branches; 100% functions e lines |
+| API unitária | 58 suítes, 574 testes, todos verdes |
 | API E2E transacional | 5 suítes, 128 testes sobre replica set, todos verdes |
 | Factories C0 | 7 agregados; reprodução por seed/clock verificada em 2 testes |
 | API global | 48,05% statements; 40,06% branches; 38,61% functions; 47,94% lines |
@@ -242,7 +249,7 @@ infraestrutura externa. A fonte de objetivos continua sendo
 | OrderWriteRepository | 100% em statements, branches, functions e lines |
 | FinanceQueryService | 100% statements/functions/lines; 80% branches |
 | FinancePurchaseService | 100% statements/functions/lines; 79,41% branches |
-| Grafo arquitetural | 648 arquivos; 1.741 dependências internas; zero ciclos |
+| Grafo arquitetural | 652 arquivos; 1.749 dependências internas; zero ciclos |
 | Bundle | vitrine 423,2/440 KB; painel exclusivo 542,9/545 KB; maior chunk 168,2/200 KB (gzip) |
 | Qualidade estática | lint e type-check web; lint e build API verdes |
 

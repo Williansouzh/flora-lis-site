@@ -1,16 +1,6 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import * as nodemailer from 'nodemailer';
-import type { Transporter } from 'nodemailer';
+import { Injectable } from '@nestjs/common';
 import { currentTenant } from 'src/common/tenant-context';
-import { MailQueue, type MailMessage } from './mail.queue';
-import {
-  escapeHtml,
-  escapeHtmlAttribute,
-  formatBRL,
-  orderUrl,
-  safeHttpUrl,
-} from './mail-template.utils';
+import { MailTransport } from './mail.transport';
 import {
   cartRecoveryTemplate,
   onboardingNudgeTemplate,
@@ -19,50 +9,21 @@ import {
   trialEndingTemplate,
   welcomeTemplate,
 } from './mail-billing.templates';
+import {
+  orderConfirmationTemplate,
+  orderStatusTemplate,
+  otpTemplate,
+  passwordResetTemplate,
+  stockAlertTemplate,
+} from './mail-transactional.templates';
 
 @Injectable()
-export class MailService implements OnModuleInit {
-  private readonly logger = new Logger(MailService.name);
-  private transporter: Transporter | null = null;
-  private readonly from: string;
-  private readonly enabled: boolean;
-
-  constructor(
-    private readonly config: ConfigService,
-    private readonly queue: MailQueue,
-  ) {
-    const host = this.config.get<string>('smtpHost');
-    this.from = this.config.get<string>('smtpFrom') ?? 'Flora & Lis <noreply@floraelis.com.br>';
-    this.enabled = !!host;
-
-    if (this.enabled) {
-      this.transporter = nodemailer.createTransport({
-        host,
-        port: this.config.get<number>('smtpPort') ?? 587,
-        secure: this.config.get<boolean>('smtpSecure') ?? false,
-        auth: {
-          user: this.config.get<string>('smtpUser'),
-          pass: this.config.get<string>('smtpPass'),
-        },
-      });
-      this.logger.log(`Email habilitado via ${host}`);
-    } else {
-      this.logger.warn('SMTP_HOST não configurado — emails desabilitados.');
-    }
-  }
+export class MailService {
+  constructor(private readonly transport: MailTransport) {}
 
   /** True quando o SMTP está configurado e os emails serão realmente enviados. */
   get isEnabled(): boolean {
-    return this.enabled;
-  }
-
-  onModuleInit(): void {
-    // O worker entrega com throwOnFailure=true para que uma falha rejeite o job
-    // e o BullMQ reprograme o retry (o backoff é da própria fila).
-    if (this.queue.isEnabled) {
-      this.queue.process((message) => this.deliver(message, true));
-      this.logger.log('Envio de e-mail em segundo plano (fila) ativo.');
-    }
+    return this.transport.isEnabled;
   }
 
   /**
@@ -76,21 +37,8 @@ export class MailService implements OnModuleInit {
   }
 
   async sendOtp(to: string, name: string, code: string): Promise<void> {
-    const safeName = escapeHtml(name);
-    await this.send(to, `🌸 Código de verificação — ${this.storeName}`, `
-      <div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
-        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${safeName} 👋</h1>
-        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
-          Use o código abaixo para concluir o seu acesso ao painel administrativo:
-        </p>
-        <div style="text-align:center;background:#fff;border:2px solid #c9974d;border-radius:8px;padding:20px;margin:0 0 24px">
-          <span style="font-size:36px;font-weight:bold;letter-spacing:10px;color:#7a2e3d">${code}</span>
-        </div>
-        <p style="color:#7a6a5f;font-size:13px;margin:0">
-          O código expira em <strong>10 minutos</strong>. Se você não solicitou este acesso, ignore este email.
-        </p>
-      </div>
-    `);
+    const message = otpTemplate(this.storeName, name, code);
+    await this.transport.send(to, message.subject, message.html);
   }
 
   async sendOrderConfirmation(to: string, orderData: {
@@ -101,42 +49,8 @@ export class MailService implements OnModuleInit {
     accessToken: string;
     frontendUrl: string;
   }, throwOnFailure = false): Promise<void> {
-    const { customerName, orderId, total, items, accessToken, frontendUrl } = orderData;
-    const itemsHtml = items.map(i =>
-      `<tr>
-        <td style="padding:8px 0;color:#3d2b1f;font-size:14px">${escapeHtml(i.name)}</td>
-        <td style="padding:8px 0;color:#7a6a5f;font-size:14px;text-align:center">${i.quantity}</td>
-        <td style="padding:8px 0;color:#3d2b1f;font-size:14px;text-align:right">${formatBRL(i.unitPrice * i.quantity)}</td>
-      </tr>`
-    ).join('');
-
-    await this.send(to, `✅ Pedido recebido — ${this.storeName}`, `
-      <div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
-        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 4px">Pedido recebido! 🌸</h1>
-        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">Olá, ${escapeHtml(customerName)}. Recebemos seu pedido e em breve entraremos em contato.</p>
-        <table style="width:100%;border-collapse:collapse;margin:0 0 16px">
-          <thead>
-            <tr style="border-bottom:1px solid #ecddcf">
-              <th style="text-align:left;padding:8px 0;color:#7a6a5f;font-size:12px;font-weight:normal">Produto</th>
-              <th style="text-align:center;padding:8px 0;color:#7a6a5f;font-size:12px;font-weight:normal">Qtd</th>
-              <th style="text-align:right;padding:8px 0;color:#7a6a5f;font-size:12px;font-weight:normal">Valor</th>
-            </tr>
-          </thead>
-          <tbody>${itemsHtml}</tbody>
-          <tfoot>
-            <tr style="border-top:1px solid #ecddcf">
-              <td colspan="2" style="padding:12px 0;font-weight:bold;color:#3d2b1f">Total</td>
-              <td style="padding:12px 0;font-weight:bold;color:#7a2e3d;text-align:right;font-size:16px">${formatBRL(total)}</td>
-            </tr>
-          </tfoot>
-        </table>
-        <a href="${escapeHtmlAttribute(orderUrl(frontendUrl, orderId, accessToken))}"
-           style="display:inline-block;background:#7a2e3d;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px">
-          Ver pedido
-        </a>
-        <p style="color:#7a6a5f;font-size:12px;margin:24px 0 0">Pagamento via Pix — o código está disponível na página do pedido.</p>
-      </div>
-    `, throwOnFailure);
+    const message = orderConfirmationTemplate(this.storeName, orderData);
+    await this.transport.send(to, message.subject, message.html, throwOnFailure);
   }
 
   async sendOrderStatusChanged(to: string, orderData: {
@@ -147,72 +61,18 @@ export class MailService implements OnModuleInit {
     accessToken: string;
     frontendUrl: string;
   }, throwOnFailure = false): Promise<void> {
-    const { customerName, orderId, status, statusLabel, accessToken, frontendUrl } = orderData;
-    const emoji: Record<string, string> = {
-      confirmado: '✅', em_preparo: '🌸', em_entrega: '🚚', entregue: '🎉', cancelado: '❌',
-    };
-    await this.send(to, `${emoji[status] ?? '📦'} Pedido ${statusLabel} — ${this.storeName}`, `
-      <div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
-        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">${emoji[status] ?? '📦'} ${escapeHtml(statusLabel)}</h1>
-        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
-          Olá, ${escapeHtml(customerName)}! O status do seu pedido foi atualizado para <strong>${escapeHtml(statusLabel)}</strong>.
-        </p>
-        <a href="${escapeHtmlAttribute(orderUrl(frontendUrl, orderId, accessToken))}"
-           style="display:inline-block;background:#7a2e3d;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-size:14px">
-          Ver pedido
-        </a>
-      </div>
-    `, throwOnFailure);
+    const message = orderStatusTemplate(this.storeName, orderData);
+    await this.transport.send(to, message.subject, message.html, throwOnFailure);
   }
 
   async sendStockAlert(to: string, lots: { productName: string; quantity: number; expiresAt: Date }[]): Promise<void> {
-    const rows = lots.map(l =>
-      `<tr>
-        <td style="padding:8px 0;color:#3d2b1f;font-size:14px">${escapeHtml(l.productName)}</td>
-        <td style="padding:8px 0;color:#7a6a5f;font-size:14px;text-align:center">${l.quantity} un.</td>
-        <td style="padding:8px 0;color:#b3261e;font-size:14px;text-align:right">${l.expiresAt.toLocaleDateString('pt-BR')}</td>
-      </tr>`
-    ).join('');
-
-    await this.send(to, `⚠️ Lotes próximos do vencimento — ${this.storeName}`, `
-      <div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
-        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">⚠️ Alerta de estoque</h1>
-        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">Os seguintes lotes vencem nos próximos 3 dias:</p>
-        <table style="width:100%;border-collapse:collapse">
-          <thead>
-            <tr style="border-bottom:1px solid #ecddcf">
-              <th style="text-align:left;padding:8px 0;color:#7a6a5f;font-size:12px;font-weight:normal">Produto</th>
-              <th style="text-align:center;padding:8px 0;color:#7a6a5f;font-size:12px;font-weight:normal">Qtd</th>
-              <th style="text-align:right;padding:8px 0;color:#7a6a5f;font-size:12px;font-weight:normal">Vence em</th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>
-        <p style="color:#7a6a5f;font-size:12px;margin:24px 0 0">Acesse o painel para ajustar o estoque.</p>
-      </div>
-    `);
+    const message = stockAlertTemplate(this.storeName, lots);
+    await this.transport.send(to, message.subject, message.html);
   }
 
   async sendPasswordReset(to: string, name: string, link: string): Promise<void> {
-    const storeName = escapeHtml(this.storeName);
-    await this.send(to, `🔑 Redefinição de senha — ${storeName}`, `
-      <div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
-        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${escapeHtml(name)} 👋</h1>
-        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
-          Recebemos um pedido para redefinir a senha do painel de <strong>${storeName}</strong>.
-          Clique no botão abaixo para escolher uma nova senha:
-        </p>
-        <div style="text-align:center;margin:0 0 24px">
-          <a href="${escapeHtmlAttribute(safeHttpUrl(link))}" style="display:inline-block;background:#7a2e3d;color:#fbf6f2;text-decoration:none;padding:14px 32px;border-radius:999px;font-size:15px">
-            Redefinir minha senha
-          </a>
-        </div>
-        <p style="color:#7a6a5f;font-size:13px;margin:0">
-          O link expira em <strong>30 minutos</strong> e só pode ser usado uma vez.
-          Se você não solicitou, ignore este email — sua senha continua a mesma.
-        </p>
-      </div>
-    `);
+    const message = passwordResetTemplate(this.storeName, name, link);
+    await this.transport.send(to, message.subject, message.html);
   }
 
   // ── Cobrança da plataforma (régua de dunning e teste gratuito) ────────────
@@ -225,7 +85,7 @@ export class MailService implements OnModuleInit {
     p: { name: string; storeName: string; daysLeft: number; billingUrl: string },
   ): Promise<void> {
     const message = paymentFailedTemplate(p);
-    await this.send(to, message.subject, message.html);
+    await this.transport.send(to, message.subject, message.html);
   }
 
   /** Fim do período de graça: recursos do plano pago foram removidos. */
@@ -234,7 +94,7 @@ export class MailService implements OnModuleInit {
     p: { name: string; storeName: string; billingUrl: string },
   ): Promise<void> {
     const message = planDowngradedTemplate(p);
-    await this.send(to, message.subject, message.html);
+    await this.transport.send(to, message.subject, message.html);
   }
 
   /** Teste gratuito perto do fim. */
@@ -243,7 +103,7 @@ export class MailService implements OnModuleInit {
     p: { name: string; storeName: string; daysLeft: number; billingUrl: string },
   ): Promise<void> {
     const message = trialEndingTemplate(p);
-    await this.send(to, message.subject, message.html);
+    await this.transport.send(to, message.subject, message.html);
   }
 
   /** Boas-vindas logo após criar a loja. */
@@ -252,7 +112,7 @@ export class MailService implements OnModuleInit {
     p: { name: string; storeName: string; setupUrl: string },
   ): Promise<void> {
     const message = welcomeTemplate(p);
-    await this.send(to, message.subject, message.html);
+    await this.transport.send(to, message.subject, message.html);
   }
 
   /** Lembrete de pagamento para um pedido não pago (carrinho abandonado). */
@@ -261,7 +121,7 @@ export class MailService implements OnModuleInit {
     p: { name: string; storeName: string; orderUrl: string },
   ): Promise<void> {
     const message = cartRecoveryTemplate(p);
-    await this.send(to, message.subject, message.html);
+    await this.transport.send(to, message.subject, message.html);
   }
 
   /** Lembrete para quem criou a loja mas não concluiu a configuração. */
@@ -270,69 +130,6 @@ export class MailService implements OnModuleInit {
     p: { name: string; storeName: string; setupUrl: string },
   ): Promise<void> {
     const message = onboardingNudgeTemplate(p);
-    await this.send(to, message.subject, message.html);
-  }
-
-  /**
-   * Renderiza o remetente (com o contexto de tenant do chamador) e despacha.
-   *
-   * `throwOnFailure=true` (e-mails transacionais do outbox) exige entrega
-   * SÍNCRONA: o chamador acopla o próprio retry ao resultado. Os demais (avisos
-   * em massa dos crons) vão para a fila quando ela existe — assim um SMTP lento
-   * não segura o loop do cron. Se o enfileiramento falhar, cai no envio inline.
-   */
-  private async send(
-    to: string,
-    subject: string,
-    html: string,
-    throwOnFailure = false,
-  ): Promise<void> {
-    if (!this.enabled || !this.transporter) return;
-    const message: MailMessage = { from: this.buildFrom(), to, subject, html };
-
-    if (!throwOnFailure && this.queue.isEnabled) {
-      try {
-        await this.queue.add(message);
-        return;
-      } catch (err) {
-        this.logger.warn(
-          `Fila de e-mail indisponível, enviando inline: ${
-            err instanceof Error ? err.message : 'erro desconhecido'
-          }`,
-        );
-      }
-    }
-
-    await this.deliver(message, throwOnFailure);
-  }
-
-  /** Entrega efetiva via SMTP. Usada inline e pelo worker da fila. */
-  private async deliver(
-    message: MailMessage,
-    throwOnFailure = false,
-  ): Promise<void> {
-    if (!this.transporter) return;
-    try {
-      await this.transporter.sendMail(message);
-    } catch (err) {
-      this.logger.error(`Falha ao enviar email para ${message.to}`, err as Error);
-      if (throwOnFailure) throw err;
-    }
-  }
-
-  /**
-   * Remetente com o NOME da loja e o endereço do SMTP da plataforma
-   * ("Jardim Secreto <noreply@plataforma.com.br>"). O endereço não pode ser o
-   * da loja: só temos autorização de envio (SPF/DKIM) para o domínio da
-   * plataforma — remetente forjado cairia em spam.
-   */
-  private buildFrom(): string {
-    const tenant = currentTenant();
-    if (!tenant) return this.from;
-
-    // Extrai o endereço de `SMTP_FROM` ("Nome <email>" ou só "email").
-    const address = this.from.match(/<([^>]+)>/)?.[1] ?? this.from;
-    const name = tenant.name.replace(/["<>\\]/g, '').trim();
-    return name ? `"${name}" <${address}>` : this.from;
+    await this.transport.send(to, message.subject, message.html);
   }
 }

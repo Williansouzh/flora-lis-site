@@ -369,6 +369,30 @@
         "branches": 79,
         "functions": 100,
         "lines": 100
+      },
+      "src/modules/mail/mail-template.utils.ts": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 100,
+        "lines": 100
+      },
+      "src/modules/mail/mail-billing.templates.ts": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 100,
+        "lines": 100
+      },
+      "src/modules/mail/mail-transactional.templates.ts": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 100,
+        "lines": 100
+      },
+      "src/modules/mail/mail.transport.ts": {
+        "statements": 90,
+        "branches": 75,
+        "functions": 90,
+        "lines": 90
       }
     }
   }

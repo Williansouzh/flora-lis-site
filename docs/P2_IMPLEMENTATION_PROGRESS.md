@@ -124,6 +124,10 @@ Atualizado em 2026-07-24.
   linhas. Busca paginada, mutações, margem, alertas, tabela, operação de estoque
   e histórico FEFO foram isolados; 43 testes cobrem debounce, CRUD, falhas,
   revalidação, custo, validade, estoque baixo e movimentos assinados do ledger.
+- `mail.service.ts` passou de 435 para 135 linhas: templates de lifecycle e
+  transacionais, escaping, moeda, URLs e transporte SMTP/fila foram isolados.
+  Os templates têm cobertura integral; o adapter cobre fallback Redis, retry
+  estrito, best-effort, worker e remetente tenant-aware.
 - Todas as refatorações são de comportamento preservado: mesma marcação, mesmas
   chamadas de API e nenhuma mudança de contrato.
 
