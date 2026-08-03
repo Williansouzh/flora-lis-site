@@ -98,6 +98,10 @@ Atualizado em 2026-07-24.
   ficaram em hook próprio, e as seis etapas foram isoladas da orquestração. Os
   14 testes cobrem seleção, normalização, geração de copy, persistência parcial,
   retry, skip, acessibilidade dos cards e prévia do tema.
+- `layout-pickers.tsx` passou de 861 para 390 linhas, mantendo a fachada de
+  imports existente. Wireframes de conteúdo foram agrupados separadamente e
+  `PickerGroup`, `PickerOption`, paleta e barras passaram a ser primitivas
+  compartilhadas; todas as variantes e callbacks têm cobertura integral.
 - Todas as refatorações são de comportamento preservado: mesma marcação, mesmas
   chamadas de API e nenhuma mudança de contrato.
 

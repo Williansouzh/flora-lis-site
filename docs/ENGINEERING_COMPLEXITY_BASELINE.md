@@ -61,6 +61,7 @@ linhas, decisões, imports e quantidade de arquivos client-side.
 | 2026-08-03 | Submissão e seções auxiliares saíram de `checkout-form.tsx` | form: 578 linhas, 29 decisões, 21 imports | container: 379 linhas, 11 decisões, 21 imports; apresentação: 186 linhas; hook: 56 linhas; cutoff: 6 linhas | 16 testes novos; cobertura crítica 96,03/82,92/90,32/96,42; bundle por público dentro do budget |
 | 2026-08-03 | Dados, entrega e endereço saíram de `checkout-form.tsx` | container intermediário: 379 linhas, 11 decisões, 21 imports | container: 163 linhas; seções centrais: 283 linhas; demais boundaries preservados | 5 testes adicionais (21 no lote); cobertura crítica 95,71/84,90/90/96,03; build e bundle verdes |
 | 2026-08-03 | Workflow e etapas saíram de `onboarding-wizard.tsx` | wizard: 624 linhas, 48 decisões, 11 imports | container: 113 linhas, 7 decisões; workflow: 161 linhas; apresentação: 234 linhas; modelo: 51 linhas | 14 testes; boundaries com 86,95% statements e 75,51% branches; falhas parciais e retry cobertos |
+| 2026-08-03 | Conteúdo e primitivas saíram de `layout-pickers.tsx` | arquivo visual: 861 linhas, 18 decisões, 4 imports | pickers estruturais: 390 linhas; conteúdo: 160 linhas; primitivas: 53 linhas | 6 testes interagem com todas as famílias; três boundaries com cobertura integral; total distribuído reduzido para 603 linhas |
 
-Após as extrações, o inventário do gate contém 622 arquivos, 1.673
+Após as extrações, o inventário do gate contém 624 arquivos, 1.677
 dependências internas resolvidas e continua sem ciclos.

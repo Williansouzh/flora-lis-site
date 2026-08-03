@@ -152,14 +152,19 @@ infraestrutura externa. A fonte de objetivos continua sendo
   persistência/IA e apresentação por etapa; o container caiu de 624 para 113
   linhas, as falhas parciais entre aparência e conclusão ficaram testáveis e
   os novos boundaries ganharam 14 testes;
+- `layout-pickers.tsx`, maior arquivo visual da baseline, foi dividido entre
+  pickers estruturais, pickers de conteúdo e primitivas acessíveis comuns; o
+  arquivo principal caiu de 861 para 390 linhas e os três boundaries ficaram
+  com cobertura integral em 6 testes de interação;
 
 ## Baseline comprovada localmente
 
 | Controle | Resultado |
 | --- | --- |
-| Frontend unitário | 10 suítes, 46 testes, todos verdes |
-| Frontend crítico | 91,76% statements; 80,39% branches; 82,35% functions; 92,95% lines |
+| Frontend unitário | 11 suítes, 52 testes, todos verdes |
+| Frontend crítico | 93,51% statements; 85,66% branches; 88,88% functions; 94,59% lines |
 | Onboarding | 86,95% statements; 75,51% branches; 75,55% functions; 89,10% lines |
+| Pickers de layout | 100% em statements, branches, functions e lines |
 | API unitária | 52 suítes, 531 testes, todos verdes |
 | API E2E transacional | 5 suítes, 128 testes sobre replica set, todos verdes |
 | Factories C0 | 7 agregados; reprodução por seed/clock verificada em 2 testes |
@@ -204,7 +209,7 @@ infraestrutura externa. A fonte de objetivos continua sendo
 | OrderPaymentInitializationRepository | 100% em statements, branches, functions e lines |
 | OrderRefundRepository | 100% em statements, branches, functions e lines |
 | OrderWriteRepository | 100% em statements, branches, functions e lines |
-| Grafo arquitetural | 622 arquivos; 1.673 dependências internas; zero ciclos |
+| Grafo arquitetural | 624 arquivos; 1.677 dependências internas; zero ciclos |
 | Bundle | vitrine 423,2/440 KB; painel exclusivo 541,3/545 KB; maior chunk 168,3/200 KB (gzip) |
 | Qualidade estática | lint e type-check web; lint e build API verdes |
 
