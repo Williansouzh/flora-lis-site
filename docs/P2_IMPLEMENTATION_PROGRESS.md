@@ -111,6 +111,10 @@ Atualizado em 2026-07-24.
   `FinanceQueryService`; criação, pedido e recebimento de compras foram para
   `FinancePurchaseService`. Os 12 testes protegem parcelas, catálogo, custo de
   estoque, recebimento parcial, contas a pagar idempotentes e filtros.
+- `platform-manager.tsx` passou de 553 para 215 linhas. Linha da loja, usuários,
+  reset privilegiado de senha, modal de purge e fetcher foram isolados; 19
+  testes cobrem paginação, revalidação SWR, plano, suspensão, impersonação por
+  fragment, confirmação por slug e aviso de storage órfão.
 - Todas as refatorações são de comportamento preservado: mesma marcação, mesmas
   chamadas de API e nenhuma mudança de contrato.
 

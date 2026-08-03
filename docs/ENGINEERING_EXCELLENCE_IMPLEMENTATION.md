@@ -164,16 +164,21 @@ infraestrutura externa. A fonte de objetivos continua sendo
   consulta/configuração e boundary de compras/recebimento, mantendo a fachada
   usada pelos demais módulos; o serviço central caiu de 354 para 201 linhas e
   os novos serviços ganharam 12 testes e gates próprios;
+- `platform-manager.tsx` foi dividido em container paginado, linha expansível,
+  usuários, confirmação destrutiva e fetcher; o arquivo principal caiu de 553
+  para 215 linhas, o total distribuído caiu para 392 e 19 testes protegem
+  paginação, plano, suspensão, impersonação, senha e purge/storage parcial;
 
 ## Baseline comprovada localmente
 
 | Controle | Resultado |
 | --- | --- |
-| Frontend unitário | 15 suítes, 67 testes, todos verdes |
-| Frontend crítico | 94,66% statements; 85,83% branches; 90,55% functions; 95,77% lines |
+| Frontend unitário | 20 suítes, 86 testes, todos verdes |
+| Frontend crítico | 93,97% statements; 85,80% branches; 88,01% functions; 95,92% lines |
 | Onboarding | 86,95% statements; 75,51% branches; 75,55% functions; 89,10% lines |
 | Pickers de layout | 100% em statements, branches, functions e lines |
 | Campanhas | 98,13% statements; 86,36% branches; 95,56% functions; 100% lines |
+| Plataforma web | 96% statements; 91,52% branches; 90% functions; 100% lines nos componentes extraídos |
 | API unitária | 54 suítes, 543 testes, todos verdes |
 | API E2E transacional | 5 suítes, 128 testes sobre replica set, todos verdes |
 | Factories C0 | 7 agregados; reprodução por seed/clock verificada em 2 testes |
@@ -220,7 +225,7 @@ infraestrutura externa. A fonte de objetivos continua sendo
 | OrderWriteRepository | 100% em statements, branches, functions e lines |
 | FinanceQueryService | 100% statements/functions/lines; 80% branches |
 | FinancePurchaseService | 100% statements/functions/lines; 79,41% branches |
-| Grafo arquitetural | 630 arquivos; 1.694 dependências internas; zero ciclos |
+| Grafo arquitetural | 634 arquivos; 1.710 dependências internas; zero ciclos |
 | Bundle | vitrine 423,2/440 KB; painel exclusivo 541,4/545 KB; maior chunk 168,3/200 KB (gzip) |
 | Qualidade estática | lint e type-check web; lint e build API verdes |
 

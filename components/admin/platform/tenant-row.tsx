@@ -1,0 +1,74 @@
+import { ChevronDown, ChevronUp, Gem, LoaderCircle, LogIn, PauseCircle, PlayCircle, Sprout, Trash2 } from 'lucide-react'
+import { adminFetch } from '@/lib/api/admin-fetch'
+import { plural } from '@/lib/utils/format'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import type { PlatformTenant, PlatformTenantPatch } from '@/lib/repositories/tenant.repository.api'
+import { TenantUsers } from './tenant-users'
+
+const PLAN_LABELS = {
+  free: 'Grátis', essential: 'Essencial', pro: 'Profissional', complete: 'Completo',
+} as const
+
+export function TenantRow({ tenant, platformDomain, expanded, busy, onToggle, onPatch, onRequestDelete }: {
+  tenant: PlatformTenant; platformDomain: string; expanded: boolean; busy: boolean
+  onToggle: () => void; onPatch: (patch: PlatformTenantPatch) => void; onRequestDelete: () => void
+}) {
+  const suspended = tenant.status === 'suspended'
+  const storeUrl = tenant.customDomain ? `https://${tenant.customDomain}` : `https://${tenant.slug}.${platformDomain}`
+  async function handleImpersonate() {
+    const response = await adminFetch(`/api/admin/platform/tenants/${tenant.id}/impersonate`, { method: 'POST' })
+    const data = await response.json().catch(() => ({})) as { code?: string; storeUrl?: string }
+    if (response.ok && data.code && data.storeUrl) {
+      window.open(`${data.storeUrl}/admin/entrar#g=${encodeURIComponent(data.code)}`, '_blank', 'noopener')
+    }
+  }
+  return <>
+    <tr className="border-b border-border/60">
+      <td className="px-4 py-3"><p className="font-medium text-foreground">{tenant.name}</p>
+        <a href={storeUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-texto-suave underline-offset-2 hover:underline">
+          {tenant.customDomain ?? `${tenant.slug}.${platformDomain}`}
+        </a></td>
+      <td className="px-4 py-3"><Badge variant={tenant.plan !== 'free' ? 'dourado' : 'neutral'}>
+        {tenant.plan !== 'free' ? <Gem className="size-3" /> : <Sprout className="size-3" />}{PLAN_LABELS[tenant.plan]}
+      </Badge></td>
+      <td className="px-4 py-3"><Badge variant={suspended ? 'esgotado' : 'vinho'}>{suspended ? 'Suspensa' : 'Ativa'}</Badge></td>
+      <td className="px-4 py-3 text-texto-suave">{tenant.stats.products}</td>
+      <td className="px-4 py-3 text-texto-suave">{tenant.stats.orders}</td>
+      <td className="px-4 py-3 text-texto-suave">{tenant.stats.ordersThisMonth}</td>
+      <td className="px-4 py-3 text-texto-suave">{new Date(tenant.createdAt).toLocaleDateString('pt-BR')}</td>
+      <td className="px-4 py-3"><span className="flex items-center justify-end gap-1">
+        {busy && <LoaderCircle aria-label="Atualizando loja" className="size-4 animate-spin text-texto-suave" />}
+        <Button variant="ghost" size="icon" onClick={onToggle}
+          aria-label={expanded ? 'Recolher detalhes' : 'Expandir detalhes'} aria-expanded={expanded}>
+          {expanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+        </Button>
+      </span></td>
+    </tr>
+    {expanded && <tr className="border-b border-border/60 bg-creme/50"><td colSpan={8} className="px-4 py-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" onClick={handleImpersonate}><LogIn className="size-3.5" />Entrar como loja</Button>
+        <label className="flex items-center gap-2 text-sm text-texto-suave">Plano
+          <select value={tenant.plan} disabled={busy}
+            onChange={(event) => onPatch({ plan: event.target.value as PlatformTenant['plan'] })}
+            className="rounded-md border border-border bg-background px-3 py-2 text-foreground">
+            {Object.entries(PLAN_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <Button variant={suspended ? 'outline' : 'destructive'} size="sm" disabled={busy} onClick={() => {
+          if (suspended || window.confirm(`Suspender a loja "${tenant.name}"? O site dela sai do ar.`)) {
+            onPatch({ status: suspended ? 'active' : 'suspended' })
+          }
+        }}>
+          {suspended ? <><PlayCircle className="size-3.5" /> Reativar loja</> : <><PauseCircle className="size-3.5" /> Suspender loja</>}
+        </Button>
+        {suspended && <Button variant="destructive" size="sm" disabled={busy} onClick={onRequestDelete}>
+          <Trash2 className="size-3.5" /> Excluir definitivamente
+        </Button>}
+        <span className="ml-auto text-xs text-texto-suave">{plural(tenant.stats.admins, 'usuário')} ·{' '}
+          {tenant.onboardingCompleted ? 'onboarding concluído' : 'em onboarding'}</span>
+      </div>
+      <TenantUsers tenantId={tenant.id} />
+    </td></tr>}
+  </>
+}
