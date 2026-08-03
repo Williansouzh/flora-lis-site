@@ -4,6 +4,21 @@ import * as nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
 import { currentTenant } from 'src/common/tenant-context';
 import { MailQueue, type MailMessage } from './mail.queue';
+import {
+  escapeHtml,
+  escapeHtmlAttribute,
+  formatBRL,
+  orderUrl,
+  safeHttpUrl,
+} from './mail-template.utils';
+import {
+  cartRecoveryTemplate,
+  onboardingNudgeTemplate,
+  paymentFailedTemplate,
+  planDowngradedTemplate,
+  trialEndingTemplate,
+  welcomeTemplate,
+} from './mail-billing.templates';
 
 @Injectable()
 export class MailService implements OnModuleInit {
@@ -209,24 +224,8 @@ export class MailService implements OnModuleInit {
     to: string,
     p: { name: string; storeName: string; daysLeft: number; billingUrl: string },
   ): Promise<void> {
-    const prazo =
-      p.daysLeft <= 1 ? 'ainda hoje' : `nos próximos ${p.daysLeft} dias`;
-    await this.send(to, `⚠️ Não conseguimos renovar o plano de ${p.storeName}`, `
-      ${billingShell(`
-        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${p.name}</h1>
-        <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">
-          A cobrança do plano <strong>Profissional</strong> de
-          <strong>${p.storeName}</strong> não foi aprovada. Pode ter sido um
-          cartão vencido ou sem limite — acontece.
-        </p>
-        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
-          Sua loja continua funcionando normalmente. Atualize o pagamento
-          <strong>${prazo}</strong> para não perder o gateway de pagamento, o
-          domínio próprio e o catálogo ilimitado.
-        </p>
-        ${billingButton(p.billingUrl, 'Atualizar pagamento')}
-      `)}
-    `);
+    const message = paymentFailedTemplate(p);
+    await this.send(to, message.subject, message.html);
   }
 
   /** Fim do período de graça: recursos do plano pago foram removidos. */
@@ -234,21 +233,8 @@ export class MailService implements OnModuleInit {
     to: string,
     p: { name: string; storeName: string; billingUrl: string },
   ): Promise<void> {
-    await this.send(to, `O plano de ${p.storeName} voltou para o Grátis`, `
-      ${billingShell(`
-        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${p.name}</h1>
-        <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">
-          Como não conseguimos renovar a assinatura, <strong>${p.storeName}</strong>
-          voltou ao plano <strong>Grátis</strong>.
-        </p>
-        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
-          Sua loja, seus produtos e seus pedidos continuam no ar — nada foi
-          apagado. O que saiu foram os recursos do Profissional. Reative quando
-          quiser, em um clique.
-        </p>
-        ${billingButton(p.billingUrl, 'Reativar o Profissional')}
-      `)}
-    `);
+    const message = planDowngradedTemplate(p);
+    await this.send(to, message.subject, message.html);
   }
 
   /** Teste gratuito perto do fim. */
@@ -256,22 +242,8 @@ export class MailService implements OnModuleInit {
     to: string,
     p: { name: string; storeName: string; daysLeft: number; billingUrl: string },
   ): Promise<void> {
-    const quando = p.daysLeft <= 1 ? 'amanhã' : `em ${p.daysLeft} dias`;
-    await this.send(to, `Seu teste do Profissional termina ${quando}`, `
-      ${billingShell(`
-        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${p.name}</h1>
-        <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">
-          O teste gratuito do plano <strong>Profissional</strong> de
-          <strong>${p.storeName}</strong> termina <strong>${quando}</strong>.
-        </p>
-        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
-          Para continuar com catálogo ilimitado, recebimento por gateway e
-          domínio próprio, assine agora. Se preferir, não faça nada: a loja
-          segue no plano Grátis, sem cobrança e sem perder dados.
-        </p>
-        ${billingButton(p.billingUrl, 'Assinar o Profissional')}
-      `)}
-    `);
+    const message = trialEndingTemplate(p);
+    await this.send(to, message.subject, message.html);
   }
 
   /** Boas-vindas logo após criar a loja. */
@@ -279,20 +251,8 @@ export class MailService implements OnModuleInit {
     to: string,
     p: { name: string; storeName: string; setupUrl: string },
   ): Promise<void> {
-    await this.send(to, `Bem-vinda à sua nova loja, ${p.storeName}! 🌸`, `
-      ${billingShell(`
-        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${p.name}</h1>
-        <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">
-          <strong>${p.storeName}</strong> já está no ar! Agora é deixar a loja
-          com a sua cara: escolha um visual, conte pra gente o que você vende e
-          cadastre seus primeiros produtos.
-        </p>
-        <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">
-          Preparamos um passo a passo rápido no seu painel — leva poucos minutos.
-        </p>
-        ${billingButton(p.setupUrl, 'Configurar minha loja')}
-      `)}
-    `);
+    const message = welcomeTemplate(p);
+    await this.send(to, message.subject, message.html);
   }
 
   /** Lembrete de pagamento para um pedido não pago (carrinho abandonado). */
@@ -300,17 +260,8 @@ export class MailService implements OnModuleInit {
     to: string,
     p: { name: string; storeName: string; orderUrl: string },
   ): Promise<void> {
-    await this.send(to, `Seu pedido em ${p.storeName} está te esperando 🌸`, `
-      ${billingShell(`
-        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${p.name}</h1>
-        <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">
-          Vimos que você começou um pedido em <strong>${p.storeName}</strong> mas
-          o pagamento ainda não foi concluído. As flores certas fazem toda a
-          diferença — que tal finalizar agora?
-        </p>
-        ${billingButton(p.orderUrl, 'Concluir meu pedido')}
-      `)}
-    `);
+    const message = cartRecoveryTemplate(p);
+    await this.send(to, message.subject, message.html);
   }
 
   /** Lembrete para quem criou a loja mas não concluiu a configuração. */
@@ -318,17 +269,8 @@ export class MailService implements OnModuleInit {
     to: string,
     p: { name: string; storeName: string; setupUrl: string },
   ): Promise<void> {
-    await this.send(to, `Falta pouco para ${p.storeName} vender online`, `
-      ${billingShell(`
-        <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${p.name}</h1>
-        <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">
-          Notamos que <strong>${p.storeName}</strong> ainda não concluiu a
-          configuração inicial. Em poucos minutos você define o visual e cadastra
-          seus produtos — e a loja fica pronta para receber pedidos.
-        </p>
-        ${billingButton(p.setupUrl, 'Concluir a configuração')}
-      `)}
-    `);
+    const message = onboardingNudgeTemplate(p);
+    await this.send(to, message.subject, message.html);
   }
 
   /**
@@ -393,43 +335,4 @@ export class MailService implements OnModuleInit {
     const name = tenant.name.replace(/["<>\\]/g, '').trim();
     return name ? `"${name}" <${address}>` : this.from;
   }
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>'"]/g, (character) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;',
-  })[character] as string);
-}
-
-function escapeHtmlAttribute(value: string): string {
-  return escapeHtml(value);
-}
-
-function safeHttpUrl(value: string): string {
-  const url = new URL(value);
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-    throw new Error('URL de email deve usar HTTP(S).');
-  }
-  return url.toString();
-}
-
-function orderUrl(base: string, orderId: string, token: string): string {
-  const url = new URL(`/checkout/sucesso/${encodeURIComponent(orderId)}`, safeHttpUrl(base));
-  url.searchParams.set('token', token);
-  return url.toString();
-}
-
-function formatBRL(cents: number): string {
-  return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-}
-
-/** Moldura comum dos e-mails de cobrança da plataforma. */
-function billingShell(inner: string): string {
-  return `<div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;padding:32px;background:#f3ede4;border:1px solid #e0d6c7">${inner}</div>`;
-}
-
-function billingButton(url: string, label: string): string {
-  return `<div style="text-align:center">
-      <a href="${url}" style="display:inline-block;background:#5c1a2a;color:#f3ede4;text-decoration:none;padding:14px 32px;font-size:14px">${label}</a>
-    </div>`;
 }

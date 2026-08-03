@@ -67,6 +67,7 @@ linhas, decisões, imports e quantidade de arquivos client-side.
 | 2026-08-03 | Usuários e operações privilegiadas saíram de `platform-manager.tsx` | manager: 553 linhas | container: 215 linhas; linha da loja: 74; usuários: 67; modal: 33; fetcher: 3 | 19 testes; extraídos com 96% statements, 91,52% branches e 100% lines; total distribuído reduzido para 392 linhas |
 | 2026-08-03 | Identidade/layout e conteúdo/home saíram de `appearance-manager.tsx` | manager após crescimento funcional: 548 linhas | container: 199 linhas; identidade/layout: 88; conteúdo/home: 78 | 6 testes novos; 98,82% branches nos boundaries; total distribuído reduzido para 365 linhas |
 | 2026-08-03 | Estado, persistência, operações e pagamentos saíram de `settings-manager.tsx` | manager: 441 linhas | container: 53 linhas; operações: 88; pagamentos: 78; hook: 42; modelo: 62 | 19 testes; domínio com 92,59% statements e 91,66% branches; total distribuído reduzido para 323 linhas |
+| 2026-08-03 | Catálogo, mutações, margem e estoque saíram de `products-manager.tsx` e `stock-manager.tsx` | managers: 382 + 295 = 677 linhas | containers: 46 + 19 linhas; boundaries de catálogo: 183; boundaries de estoque: 166; total: 414 | 43 testes; domínio com 95,51% statements e 92,85% branches; custo inválido e falha de delete deixaram de ser silenciosos |
 
-Após as extrações, o inventário do gate contém 640 arquivos, 1.726
+Após as extrações, o inventário do gate contém 648 arquivos, 1.741
 dependências internas resolvidas e continua sem ciclos.

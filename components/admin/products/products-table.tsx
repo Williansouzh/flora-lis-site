@@ -1,0 +1,60 @@
+import { Boxes, ImageOff, Pencil, Trash2 } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { SmartImage } from '@/components/ui/smart-image'
+import { formatCurrency } from '@/lib/utils/format'
+import { CATEGORY_LABELS, type Product } from '@/types/product'
+import { isLowStock, marginBand, marginPct } from './product-model'
+
+interface Props {
+  products: Product[]
+  onStock: (product: Product) => void
+  onEdit: (product: Product) => void
+  onDelete: (product: Product) => void
+}
+
+export function ProductsTable({ products, onStock, onEdit, onDelete }: Props) {
+  return <div className="overflow-x-auto rounded-xl border border-border bg-background">
+    <table className="w-full min-w-[720px] text-left text-sm">
+      <thead className="border-b border-border bg-creme/50 text-texto-suave"><tr>
+        {['Produto', 'Categoria', 'Preço', 'Margem', 'Estoque', 'Status'].map((label) =>
+          <th key={label} className="px-4 py-3 font-medium">{label}</th>)}
+        <th className="px-4 py-3 font-medium text-right">Ações</th>
+      </tr></thead>
+      <tbody className="divide-y divide-border">{products.map((product) => {
+        const margin = marginPct(product)
+        const band = margin === null ? null : marginBand(margin)
+        return <tr key={product.id}>
+          <td className="px-4 py-3"><div className="flex items-center gap-3">
+            <span className="relative block size-10 shrink-0 overflow-hidden bg-muted">
+              {product.images[0] ? <SmartImage src={product.images[0]} alt="" fill sizes="40px" className="object-cover" />
+                : <span className="flex h-full items-center justify-center text-texto-suave"><ImageOff className="size-3.5" strokeWidth={1.5} /></span>}
+            </span><span className="font-medium text-foreground">{product.name}</span>
+          </div></td>
+          <td className="px-4 py-3 text-texto-suave">{CATEGORY_LABELS[product.category]}</td>
+          <td className="px-4 py-3 text-foreground">{formatCurrency(product.discountPrice ?? product.price)}</td>
+          <td className="px-4 py-3">{margin === null
+            ? <span className="text-texto-suave" title="Sem custo cadastrado — informe o custo em Estoque para acompanhar a margem.">—</span>
+            : <span className={band?.className} title={band?.hint}>{margin}%</span>}</td>
+          <td className="px-4 py-3 text-foreground"><span className="inline-flex items-center gap-2">{product.stock}
+            {isLowStock(product) && <Badge variant="esgotado">{product.stock === 0 ? 'Esgotado' : 'Baixo'}</Badge>}
+          </span></td>
+          <td className="px-4 py-3"><Badge variant={product.isActive ? 'rosa' : 'esgotado'}>{product.isActive ? 'Ativo' : 'Inativo'}</Badge></td>
+          <td className="px-4 py-3"><div className="flex justify-end gap-2">
+            <Action label={`Gerenciar estoque de ${product.name}`} onClick={() => onStock(product)}><Boxes className="size-4" /></Action>
+            <Action label={`Editar ${product.name}`} onClick={() => onEdit(product)}><Pencil className="size-4" /></Action>
+            <Action label={`Excluir ${product.name}`} destructive onClick={() => onDelete(product)}><Trash2 className="size-4" /></Action>
+          </div></td>
+        </tr>
+      })}</tbody>
+    </table>
+  </div>
+}
+
+function Action({ label, onClick, destructive, children }: {
+  label: string; onClick: () => void; destructive?: boolean; children: React.ReactNode
+}) {
+  return <button type="button" onClick={onClick} aria-label={label}
+    className={`rounded-md p-1.5 text-texto-suave ${destructive ? 'hover:bg-destructive/10 hover:text-destructive' : 'hover:bg-creme hover:text-foreground'}`}>
+    {children}
+  </button>
+}

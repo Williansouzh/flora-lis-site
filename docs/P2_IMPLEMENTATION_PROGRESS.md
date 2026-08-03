@@ -120,6 +120,10 @@ Atualizado em 2026-07-24.
   payload, persistência/revalidação, operações da loja e pagamentos foram
   isolados; 19 testes cobrem valores e cutoff inválidos, erros e retry da API,
   segredo do Mercado Pago, contingência Pix, catálogo e sanitização do WhatsApp.
+- `products-manager.tsx` e `stock-manager.tsx` passaram de 382/295 para 46/19
+  linhas. Busca paginada, mutações, margem, alertas, tabela, operação de estoque
+  e histórico FEFO foram isolados; 43 testes cobrem debounce, CRUD, falhas,
+  revalidação, custo, validade, estoque baixo e movimentos assinados do ledger.
 - Todas as refatorações são de comportamento preservado: mesma marcação, mesmas
   chamadas de API e nenhuma mudança de contrato.
 
