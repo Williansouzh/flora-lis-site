@@ -133,6 +133,9 @@ Atualizado em 2026-07-24.
   pagamento, ranking e receita diária ficaram em query service; movimentos,
   valuation e validade ficaram em boundary de estoque. Os três têm cobertura
   integral e contratos públicos preservados.
+- `auth.service.ts` iniciou decomposição C0 com boundary criptográfico para
+  tokens opacos, hashes SHA-256/HMAC e links de reset HTTP(S); o boundary tem
+  cobertura integral e preserva os testes concorrentes de uso único.
 - Todas as refatorações são de comportamento preservado: mesma marcação, mesmas
   chamadas de API e nenhuma mudança de contrato.
 

@@ -194,6 +194,9 @@ infraestrutura externa. A fonte de objetivos continua sendo
   movimentos, valuation, baixo/esgotado e validade foram para outro query
   service; a fachada caiu de 354 para 59 linhas, o total para 260 e os três
   novos boundaries têm cobertura integral e gates próprios;
+- o primeiro boundary C0 de `auth.service.ts` centralizou geração e hash de
+  tokens opacos, HMAC de OTP e URL de reset; o link agora normaliza path/query,
+  codifica o token e rejeita protocolos fora de HTTP(S), com gate integral;
 
 ## Baseline comprovada localmente
 
@@ -213,6 +216,7 @@ infraestrutura externa. A fonte de objetivos continua sendo
 | Modelo de métricas financeiras | 100% em statements, branches, functions e lines |
 | Queries de vendas e métricas | 100% em statements, branches, functions e lines |
 | Queries de estoque e métricas | 100% em statements, branches, functions e lines |
+| Tokens de credenciais de autenticação | 100% em statements, branches, functions e lines |
 | API unitária | 58 suítes, 574 testes, todos verdes |
 | API E2E transacional | 5 suítes, 128 testes sobre replica set, todos verdes |
 | Factories C0 | 7 agregados; reprodução por seed/clock verificada em 2 testes |
@@ -259,7 +263,7 @@ infraestrutura externa. A fonte de objetivos continua sendo
 | OrderWriteRepository | 100% em statements, branches, functions e lines |
 | FinanceQueryService | 100% statements/functions/lines; 80% branches |
 | FinancePurchaseService | 100% statements/functions/lines; 79,41% branches |
-| Grafo arquitetural | 655 arquivos; 1.759 dependências internas; zero ciclos |
+| Grafo arquitetural | 656 arquivos; 1.760 dependências internas; zero ciclos |
 | Bundle | vitrine 423,2/440 KB; painel exclusivo 542,9/545 KB; maior chunk 168,2/200 KB (gzip) |
 | Qualidade estática | lint e type-check web; lint e build API verdes |
 

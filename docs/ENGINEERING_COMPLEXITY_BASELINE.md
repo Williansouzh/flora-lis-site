@@ -70,6 +70,7 @@ linhas, decisões, imports e quantidade de arquivos client-side.
 | 2026-08-03 | Catálogo, mutações, margem e estoque saíram de `products-manager.tsx` e `stock-manager.tsx` | managers: 382 + 295 = 677 linhas | containers: 46 + 19 linhas; boundaries de catálogo: 183; boundaries de estoque: 166; total: 414 | 43 testes; domínio com 95,51% statements e 92,85% branches; custo inválido e falha de delete deixaram de ser silenciosos |
 | 2026-08-03 | Templates e transporte saíram de `mail.service.ts` | service: 435 linhas | fachada: 135; transporte: 63; templates transacionais: 86; lifecycle: 66; utilitários: 37; total: 387 | 39 testes no domínio; templates com cobertura integral e transporte 97,87/80/100/100; SMTP/fila/retry e protocolos hostis cobertos |
 | 2026-08-03 | Derivações e pipelines saíram de `metrics.service.ts` | service: 354 linhas | fachada: 59; queries de venda: 83; queries de estoque: 47; modelo/contratos: 71; total: 260 | 18 testes; queries/modelo com cobertura integral; refunds, valuation, validade, timezone, lucro, defaults e composição protegidos |
+| 2026-08-03 | Primitivas de credenciais saíram de `auth.service.ts` | service: 409 linhas | service: 406; boundary criptográfico: 23 | 7 testes e cobertura integral; entropia, SHA-256, HMAC tenant/user-bound, encoding e protocolo do reset protegidos |
 
-Após as extrações, o inventário do gate contém 655 arquivos, 1.759
+Após as extrações, o inventário do gate contém 656 arquivos, 1.760
 dependências internas resolvidas e continua sem ciclos.

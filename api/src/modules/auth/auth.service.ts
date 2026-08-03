@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import {
   BadRequestException,
   Injectable,
@@ -30,6 +30,7 @@ import {
   ImpersonationGrant,
   ImpersonationGrantDocument,
 } from './schemas/impersonation-grant.schema';
+import { generateOpaqueToken, hashOpaqueToken, hashOtp, passwordResetUrl } from './auth-credential-tokens';
 
 export interface AuthResult {
   accessToken: string;
@@ -134,7 +135,7 @@ export class AuthService {
     await this.otpModel.deleteMany({ adminUserId: new Types.ObjectId(user.id) });
     await this.otpModel.create({
       adminUserId: new Types.ObjectId(user.id),
-      codeHash: this.hashOtp(user.id, code),
+      codeHash: hashOtp(this.config.get<string>('authSecret') as string, user.id, code),
       expiresAt,
       used: false,
     });
@@ -168,7 +169,7 @@ export class AuthService {
     // conseguem reutilizar o mesmo desafio.
     const otp = await this.otpModel.findOneAndUpdate({
       adminUserId: new Types.ObjectId(payload.sub),
-      codeHash: this.hashOtp(payload.sub, code),
+      codeHash: hashOtp(this.config.get<string>('authSecret') as string, payload.sub, code),
       used: false,
       expiresAt: { $gt: new Date() },
     }, { $set: { used: true } }, { new: true });
@@ -258,21 +259,21 @@ export class AuthService {
       return;
     }
 
-    const token = randomBytes(32).toString('hex');
-    const tokenHash = createHash('sha256').update(token).digest('hex');
+    const token = generateOpaqueToken();
+    const tokenHash = hashOpaqueToken(token);
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
 
     await this.resetModel.deleteMany({ adminUserId: user._id });
     await this.resetModel.create({ adminUserId: user._id, tokenHash, expiresAt });
 
-    const link = `${resetBaseUrl}/admin/recuperar-senha?token=${token}`;
+    const link = passwordResetUrl(resetBaseUrl, token);
     // O MailService assina o email com o nome da loja do contexto atual.
     void this.mail.sendPasswordReset(user.email, user.name, link);
   }
 
   /** Conclui o reset: valida o token, marca como usado e troca a senha. */
   async resetPassword(token: string, newPassword: string): Promise<void> {
-    const tokenHash = createHash('sha256').update(token).digest('hex');
+    const tokenHash = hashOpaqueToken(token);
     // Consome por compare-and-swap antes de alterar a credencial. Duas
     // requisições concorrentes não conseguem validar o mesmo link.
     const reset = await this.resetModel.findOneAndUpdate(
@@ -328,9 +329,9 @@ export class AuthService {
       throw new NotFoundException('A loja não tem um administrador master.');
     }
 
-    const code = randomBytes(32).toString('hex');
+    const code = generateOpaqueToken();
     await this.impersonationGrants.create({
-      codeHash: createHash('sha256').update(code).digest('hex'),
+      codeHash: hashOpaqueToken(code),
       tenantId: new Types.ObjectId(tenantId),
       adminUserId: master._id,
       impersonatedBy: new Types.ObjectId(superadmin.sub),
@@ -360,7 +361,7 @@ export class AuthService {
     if (!tenantId) throw new UnauthorizedException('Loja não resolvida.');
     const grant = await this.impersonationGrants.findOneAndUpdate(
       {
-        codeHash: createHash('sha256').update(code).digest('hex'),
+        codeHash: hashOpaqueToken(code),
         tenantId: new Types.ObjectId(tenantId),
         used: false,
         expiresAt: { $gt: new Date() },
@@ -402,8 +403,4 @@ export class AuthService {
     };
   }
 
-  private hashOtp(userId: string, code: string): string {
-    const secret = this.config.get<string>('authSecret') as string;
-    return createHmac('sha256', secret).update(`${userId}:${code}`).digest('hex');
-  }
 }
