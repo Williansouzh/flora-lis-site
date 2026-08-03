@@ -399,6 +399,18 @@
         "branches": 100,
         "functions": 100,
         "lines": 100
+      },
+      "src/modules/metrics/metrics-sales-query.service.ts": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 100,
+        "lines": 100
+      },
+      "src/modules/metrics/metrics-inventory-query.service.ts": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 100,
+        "lines": 100
       }
     }
   }

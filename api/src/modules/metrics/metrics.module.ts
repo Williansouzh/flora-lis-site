@@ -16,6 +16,8 @@ import { MetricsController } from './metrics.controller';
 import { StorefrontStatsController } from './storefront-stats.controller';
 import { FunnelController } from './funnel.controller';
 import { MetricsService } from './metrics.service';
+import { MetricsSalesQueryService } from './metrics-sales-query.service';
+import { MetricsInventoryQueryService } from './metrics-inventory-query.service';
 import { FunnelService } from './funnel.service';
 
 /**
@@ -34,6 +36,6 @@ import { FunnelService } from './funnel.service';
     ]),
   ],
   controllers: [MetricsController, StorefrontStatsController, FunnelController],
-  providers: [MetricsService, FunnelService],
+  providers: [MetricsService, MetricsSalesQueryService, MetricsInventoryQueryService, FunnelService],
 })
 export class MetricsModule {}
