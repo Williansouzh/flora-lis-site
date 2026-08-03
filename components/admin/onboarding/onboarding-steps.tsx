@@ -216,7 +216,10 @@ export function ThemePreview({ theme, storeName }: { theme: Partial<StoreTheme>;
     <div className="overflow-hidden rounded-xl border border-border shadow-sm" style={{ backgroundColor: theme.backgroundColor }}>
       <div className="flex items-center justify-between px-4 py-3" style={{ color: theme.primaryColor }}>
         <span className="text-sm font-medium" style={{ fontFamily: headingFont }}>
-          {theme.logoUrl ? <img src={theme.logoUrl} alt={storeName} className="h-6 w-auto" /> : storeName}
+          {theme.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={theme.logoUrl} alt={storeName} className="h-6 w-auto" />
+          ) : storeName}
         </span>
         <span className="size-2 rounded-full" style={{ backgroundColor: theme.accentColor }} />
       </div>

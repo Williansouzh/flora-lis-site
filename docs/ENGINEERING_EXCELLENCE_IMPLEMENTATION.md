@@ -148,13 +148,18 @@ infraestrutura externa. A fonte de objetivos continua sendo
   dados do cliente, entrega/endereço, cupom, cartão, retirada e CTAs viraram
   componentes diretamente testáveis; o container caiu de 578 para 163 linhas
   e ganhou 21 testes neste lote;
+- `onboarding-wizard.tsx` foi dividido em container, modelo puro, workflow de
+  persistência/IA e apresentação por etapa; o container caiu de 624 para 113
+  linhas, as falhas parciais entre aparência e conclusão ficaram testáveis e
+  os novos boundaries ganharam 14 testes;
 
 ## Baseline comprovada localmente
 
 | Controle | Resultado |
 | --- | --- |
-| Frontend unitário | 7 suítes, 32 testes, todos verdes |
-| Frontend crítico | 95,71% statements; 84,90% branches; 90% functions; 96,03% lines |
+| Frontend unitário | 10 suítes, 46 testes, todos verdes |
+| Frontend crítico | 91,76% statements; 80,39% branches; 82,35% functions; 92,95% lines |
+| Onboarding | 86,95% statements; 75,51% branches; 75,55% functions; 89,10% lines |
 | API unitária | 52 suítes, 531 testes, todos verdes |
 | API E2E transacional | 5 suítes, 128 testes sobre replica set, todos verdes |
 | Factories C0 | 7 agregados; reprodução por seed/clock verificada em 2 testes |
@@ -199,8 +204,8 @@ infraestrutura externa. A fonte de objetivos continua sendo
 | OrderPaymentInitializationRepository | 100% em statements, branches, functions e lines |
 | OrderRefundRepository | 100% em statements, branches, functions e lines |
 | OrderWriteRepository | 100% em statements, branches, functions e lines |
-| Grafo arquitetural | 619 arquivos; 1.669 dependências internas; zero ciclos |
-| Bundle | vitrine 423,2/440 KB; painel exclusivo 540,9/545 KB; maior chunk 168,3/200 KB (gzip) |
+| Grafo arquitetural | 622 arquivos; 1.673 dependências internas; zero ciclos |
+| Bundle | vitrine 423,2/440 KB; painel exclusivo 541,3/545 KB; maior chunk 168,3/200 KB (gzip) |
 | Qualidade estática | lint e type-check web; lint e build API verdes |
 
 ## Backlog local ordenado por risco

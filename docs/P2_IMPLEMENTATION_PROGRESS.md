@@ -93,6 +93,11 @@ Atualizado em 2026-07-24.
   fulfillment/endereço, cupom, cartão, retirada e ações também foram separados
   em componentes testáveis; o arquivo principal agora é um container de 163
   linhas dedicado a stores, hooks e composição.
+- `onboarding-wizard.tsx` passou de 624 para 113 linhas: derivação de preset e
+  payload ficou em modelo puro, chamadas sequenciais de aparência/tenant e IA
+  ficaram em hook próprio, e as seis etapas foram isoladas da orquestração. Os
+  14 testes cobrem seleção, normalização, geração de copy, persistência parcial,
+  retry, skip, acessibilidade dos cards e prévia do tema.
 - Todas as refatorações são de comportamento preservado: mesma marcação, mesmas
   chamadas de API e nenhuma mudança de contrato.
 
