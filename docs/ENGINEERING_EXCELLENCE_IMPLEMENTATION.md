@@ -168,17 +168,27 @@ infraestrutura externa. A fonte de objetivos continua sendo
   usuários, confirmação destrutiva e fetcher; o arquivo principal caiu de 553
   para 215 linhas, o total distribuído caiu para 392 e 19 testes protegem
   paginação, plano, suspensão, impersonação, senha e purge/storage parcial;
+- a segunda rodada de `appearance-manager.tsx` extraiu identidade/layout e
+  conteúdo/home para boundaries próprios; após o crescimento funcional desde
+  a primeira extração, o container caiu de 548 para 199 linhas e o conjunto
+  distribuído para 365, com 6 testes novos e 98,82% de branches;
+- `settings-manager.tsx` foi separado em modelo puro de payload, workflow de
+  persistência e boundaries de operações e pagamentos; o manager caiu de 441
+  para 53 linhas, o conjunto distribuído caiu para 323 e 19 testes protegem
+  validação, revalidação, credenciais, Pix, catálogo e interações do formulário;
 
 ## Baseline comprovada localmente
 
 | Controle | Resultado |
 | --- | --- |
-| Frontend unitário | 20 suítes, 86 testes, todos verdes |
-| Frontend crítico | 93,97% statements; 85,80% branches; 88,01% functions; 95,92% lines |
+| Frontend unitário | 24 suítes, 111 testes, todos verdes |
+| Frontend crítico | 89,66% statements; 86,65% branches; 79,07% functions; 90,66% lines |
 | Onboarding | 86,95% statements; 75,51% branches; 75,55% functions; 89,10% lines |
 | Pickers de layout | 100% em statements, branches, functions e lines |
 | Campanhas | 98,13% statements; 86,36% branches; 95,56% functions; 100% lines |
 | Plataforma web | 96% statements; 91,52% branches; 90% functions; 100% lines nos componentes extraídos |
+| Seções de aparência | 74,33% statements; 98,82% branches; 67,77% functions; 74,10% lines |
+| Configurações web | 92,59% statements; 91,66% branches; 84% functions; 91,66% lines |
 | API unitária | 54 suítes, 543 testes, todos verdes |
 | API E2E transacional | 5 suítes, 128 testes sobre replica set, todos verdes |
 | Factories C0 | 7 agregados; reprodução por seed/clock verificada em 2 testes |
@@ -225,8 +235,8 @@ infraestrutura externa. A fonte de objetivos continua sendo
 | OrderWriteRepository | 100% em statements, branches, functions e lines |
 | FinanceQueryService | 100% statements/functions/lines; 80% branches |
 | FinancePurchaseService | 100% statements/functions/lines; 79,41% branches |
-| Grafo arquitetural | 634 arquivos; 1.710 dependências internas; zero ciclos |
-| Bundle | vitrine 423,2/440 KB; painel exclusivo 541,4/545 KB; maior chunk 168,3/200 KB (gzip) |
+| Grafo arquitetural | 640 arquivos; 1.726 dependências internas; zero ciclos |
+| Bundle | vitrine 423,2/440 KB; painel exclusivo 542,3/545 KB; maior chunk 168,3/200 KB (gzip) |
 | Qualidade estática | lint e type-check web; lint e build API verdes |
 
 ## Backlog local ordenado por risco

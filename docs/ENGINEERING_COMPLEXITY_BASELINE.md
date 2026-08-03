@@ -65,6 +65,8 @@ linhas, decisões, imports e quantidade de arquivos client-side.
 | 2026-08-03 | Editor, workflow e modelo saíram de `campaigns-manager.tsx` | manager: 656 linhas, 33 decisões, 12 imports | manager: 126 linhas; editor: 233; controles: 59; workflow: 76; modelo: 98 | 15 testes; 98,13% statements e 86,36% branches no domínio; total distribuído reduzido para 592 linhas |
 | 2026-08-03 | Consultas e compras saíram de `finance.service.ts` | service: 354 linhas, 54 decisões, 10 imports | fachada/lançamentos: 201 linhas; consultas: 119 linhas; compras: 107 linhas | 12 testes; ambos com 100% statements/functions/lines e >= 79% branches; OpenAPI preservado |
 | 2026-08-03 | Usuários e operações privilegiadas saíram de `platform-manager.tsx` | manager: 553 linhas | container: 215 linhas; linha da loja: 74; usuários: 67; modal: 33; fetcher: 3 | 19 testes; extraídos com 96% statements, 91,52% branches e 100% lines; total distribuído reduzido para 392 linhas |
+| 2026-08-03 | Identidade/layout e conteúdo/home saíram de `appearance-manager.tsx` | manager após crescimento funcional: 548 linhas | container: 199 linhas; identidade/layout: 88; conteúdo/home: 78 | 6 testes novos; 98,82% branches nos boundaries; total distribuído reduzido para 365 linhas |
+| 2026-08-03 | Estado, persistência, operações e pagamentos saíram de `settings-manager.tsx` | manager: 441 linhas | container: 53 linhas; operações: 88; pagamentos: 78; hook: 42; modelo: 62 | 19 testes; domínio com 92,59% statements e 91,66% branches; total distribuído reduzido para 323 linhas |
 
-Após as extrações, o inventário do gate contém 634 arquivos, 1.710
+Após as extrações, o inventário do gate contém 640 arquivos, 1.726
 dependências internas resolvidas e continua sem ciclos.

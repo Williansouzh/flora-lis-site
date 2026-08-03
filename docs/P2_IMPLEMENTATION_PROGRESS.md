@@ -79,10 +79,11 @@ Atualizado em 2026-07-24.
   `order-item`, `order-details` e `payment-reconciliation-alert`. O container
   ficou com 108 linhas e o detalhe expandido — antes ~90 linhas duplicadas
   entre os modos card e lista — passou a existir uma vez só.
-- `appearance-manager.tsx` (504 linhas) foi dividido em `components/admin/appearance/`:
-  `use-appearance` (tema, seções e salvamento), `color-field`, `style-pickers`
-  (fontes, cantos e hero) e `home-sections-editor`. O container ficou com 246
-  linhas, só de composição.
+- `appearance-manager.tsx` foi dividido em `components/admin/appearance/`:
+  `use-appearance` (tema, seções e salvamento), campos/pickers, identidade e
+  layout, conteúdo e home. Após novas funcionalidades elevarem o arquivo a 548
+  linhas, a segunda rodada deixou o container com 199 e o conjunto distribuído
+  com 365 linhas.
 - `team-manager.tsx` (430 linhas) teve seus subcomponentes internos movidos
   para `components/admin/team/` (`team-row`, `add-user-section`,
   `my-password-section`); o container ficou com 116 linhas.
@@ -115,6 +116,10 @@ Atualizado em 2026-07-24.
   reset privilegiado de senha, modal de purge e fetcher foram isolados; 19
   testes cobrem paginação, revalidação SWR, plano, suspensão, impersonação por
   fragment, confirmação por slug e aviso de storage órfão.
+- `settings-manager.tsx` passou de 441 para 53 linhas. Modelo de formulário e
+  payload, persistência/revalidação, operações da loja e pagamentos foram
+  isolados; 19 testes cobrem valores e cutoff inválidos, erros e retry da API,
+  segredo do Mercado Pago, contingência Pix, catálogo e sanitização do WhatsApp.
 - Todas as refatorações são de comportamento preservado: mesma marcação, mesmas
   chamadas de API e nenhuma mudança de contrato.
 
