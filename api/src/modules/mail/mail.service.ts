@@ -10,6 +10,8 @@ import {
   welcomeTemplate,
 } from './mail-billing.templates';
 import {
+  type CustomOrderRequestData,
+  customOrderRequestTemplate,
   orderConfirmationTemplate,
   orderStatusTemplate,
   otpTemplate,
@@ -67,6 +69,12 @@ export class MailService {
 
   async sendStockAlert(to: string, lots: { productName: string; quantity: number; expiresAt: Date }[]): Promise<void> {
     const message = stockAlertTemplate(this.storeName, lots);
+    await this.transport.send(to, message.subject, message.html);
+  }
+
+  /** Avisa a loja (email de alerta configurado) sobre um pedido personalizado novo. */
+  async sendCustomOrderRequest(to: string, data: CustomOrderRequestData): Promise<void> {
+    const message = customOrderRequestTemplate(this.storeName, data);
     await this.transport.send(to, message.subject, message.html);
   }
 

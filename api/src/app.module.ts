@@ -34,6 +34,7 @@ import { CashSessionsModule } from './modules/cash-sessions/cash-sessions.module
 import { HealthModule } from './modules/health/health.module';
 import { CouponsModule } from './modules/coupons/coupons.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
+import { CustomOrdersModule } from './modules/custom-orders/custom-orders.module';
 import { TenantsModule } from './modules/tenants/tenants.module';
 import { TenantResolverMiddleware } from './modules/tenants/tenant-resolver.middleware';
 import { BillingModule } from './modules/billing/billing.module';
@@ -89,6 +90,7 @@ import { FinanceModule } from './modules/finance/finance.module';
     HealthModule,
     CouponsModule,
     ReviewsModule,
+    CustomOrdersModule,
     BillingModule,
     DeliveryZonesModule,
     AuditModule,

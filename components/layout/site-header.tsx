@@ -17,6 +17,7 @@ import type {
 const NAV_LINKS = [
   { href: '/', label: 'Início' },
   { href: '/produtos', label: 'Coleções' },
+  { href: '/pedido-personalizado', label: 'Monte sua cesta' },
   { href: '/eventos', label: 'Eventos' },
   { href: '/sobre', label: 'Sobre' },
 ]

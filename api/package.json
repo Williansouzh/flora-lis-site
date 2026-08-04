@@ -172,6 +172,12 @@
         "functions": 100,
         "lines": 100
       },
+      "src/modules/custom-orders/custom-orders.service.ts": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 100,
+        "lines": 100
+      },
       "src/common/tenant-scope.plugin.ts": {
         "statements": 97,
         "branches": 75,

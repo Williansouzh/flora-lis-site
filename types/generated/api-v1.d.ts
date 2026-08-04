@@ -679,6 +679,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/custom-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista solicitações de pedido personalizado (admin). */
+        get: operations["CustomOrders_findAll"];
+        put?: never;
+        /** Envia solicitação de pedido personalizado (público). */
+        post: operations["CustomOrders_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/custom-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalhe de uma solicitação de pedido personalizado (admin). */
+        get: operations["CustomOrders_findOne"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Atualiza status/orçamento de uma solicitação (admin). */
+        patch: operations["CustomOrders_update"];
+        trace?: never;
+    };
     "/api/v1/customers/me": {
         parameters: {
             query?: never;
@@ -2368,6 +2404,26 @@ export interface components {
             /** @description Para percent: 1–100. Para fixed: centavos. */
             value: number;
         };
+        CreateCustomOrderRequestDto: {
+            /** @enum {string} */
+            budgetRange?: "ate_100" | "100_200" | "200_350" | "acima_350" | "sem_preferencia";
+            cardMessage?: string;
+            colorPalette?: ("brancas" | "rosa_pastel" | "vermelhas_vibrantes" | "tons_outono" | "mix_colorido")[];
+            /** @enum {string} */
+            containerType: "cesta_vime" | "caixa" | "vaso" | "buque_papel" | "outro";
+            customerEmail?: string;
+            customerName: string;
+            customerPhone: string;
+            /** @description Data desejada (ISO 8601). */
+            desiredDate?: string;
+            flowerPreferences?: ("rosas" | "girassois" | "lirios" | "orquideas" | "hortensias" | "sem_preferencia")[];
+            notes?: string;
+            /** @enum {string} */
+            occasion?: "aniversario" | "romance" | "luto" | "agradecimento" | "nascimento" | "casamento" | "outro";
+            ribbon?: string;
+            /** @enum {string} */
+            size: "pequeno" | "medio" | "grande";
+        };
         CreateDeliveryZoneDto: {
             /**
              * @description Taxa em centavos. 0 = grátis.
@@ -2820,6 +2876,13 @@ export interface components {
             maxUses?: Record<string, unknown>;
             minOrder?: number;
             value?: number;
+        };
+        UpdateCustomOrderRequestDto: {
+            adminNotes?: string;
+            /** @description Valor orçado, em centavos. */
+            quotedPrice?: number;
+            /** @enum {string} */
+            status?: "pending" | "quoted" | "approved" | "rejected";
         };
         UpdateDeliveryZoneDto: {
             /**
@@ -4179,6 +4242,116 @@ export interface operations {
         requestBody?: never;
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    CustomOrders_findAll: {
+        parameters: {
+            query?: {
+                /** @description Itens por página (máximo 100). */
+                limit?: number;
+                /** @description Página (1-based). */
+                page?: number;
+                status?: "pending" | "quoted" | "approved" | "rejected";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    CustomOrders_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCustomOrderRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    CustomOrders_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    CustomOrders_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCustomOrderRequestDto"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

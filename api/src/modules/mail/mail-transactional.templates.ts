@@ -73,6 +73,51 @@ export function stockAlertTemplate(storeName: string, lots: { productName: strin
   };
 }
 
+const CUSTOM_ORDER_OCCASION_LABELS: Record<string, string> = {
+  aniversario: 'Aniversário', romance: 'Romance', luto: 'Luto',
+  agradecimento: 'Agradecimento', nascimento: 'Nascimento', casamento: 'Casamento', outro: 'Outro',
+};
+const CUSTOM_ORDER_CONTAINER_LABELS: Record<string, string> = {
+  cesta_vime: 'Cesta de vime', caixa: 'Caixa', vaso: 'Vaso',
+  buque_papel: 'Buquê em papel', outro: 'Outro',
+};
+const CUSTOM_ORDER_SIZE_LABELS: Record<string, string> = {
+  pequeno: 'Pequeno', medio: 'Médio', grande: 'Grande',
+};
+const CUSTOM_ORDER_BUDGET_LABELS: Record<string, string> = {
+  ate_100: 'Até R$ 100', '100_200': 'R$ 100 a R$ 200', '200_350': 'R$ 200 a R$ 350',
+  acima_350: 'Acima de R$ 350', sem_preferencia: 'Sem preferência',
+};
+
+export interface CustomOrderRequestData {
+  customerName: string; customerPhone: string;
+  occasion: string | null; containerType: string; size: string;
+  budgetRange: string | null; desiredDate: Date | null; notes: string;
+}
+
+export function customOrderRequestTemplate(storeName: string, data: CustomOrderRequestData): MailTemplate {
+  const rows: [string, string][] = [
+    ['Ocasião', data.occasion ? (CUSTOM_ORDER_OCCASION_LABELS[data.occasion] ?? data.occasion) : 'Não informada'],
+    ['Recipiente', CUSTOM_ORDER_CONTAINER_LABELS[data.containerType] ?? data.containerType],
+    ['Tamanho', CUSTOM_ORDER_SIZE_LABELS[data.size] ?? data.size],
+    ['Orçamento', data.budgetRange ? (CUSTOM_ORDER_BUDGET_LABELS[data.budgetRange] ?? data.budgetRange) : 'Não informado'],
+    ['Data desejada', data.desiredDate ? data.desiredDate.toLocaleDateString('pt-BR') : 'Não informada'],
+  ];
+  const tableRows = rows.map(([label, value]) => `<tr>
+    <td style="padding:6px 0;color:#7a6a5f;font-size:13px">${escapeHtml(label)}</td>
+    <td style="padding:6px 0;color:#3d2b1f;font-size:13px;text-align:right">${escapeHtml(value)}</td>
+  </tr>`).join('');
+  return { subject: `🧺 Novo pedido personalizado — ${storeName}`, html: `
+    <div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
+      <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">🧺 Novo pedido personalizado</h1>
+      <p style="color:#5a4a42;font-size:15px;margin:0 0 16px"><strong>${escapeHtml(data.customerName)}</strong> · ${escapeHtml(data.customerPhone)}</p>
+      <table style="width:100%;border-collapse:collapse;margin:0 0 16px">${tableRows}</table>
+      ${data.notes ? `<p style="color:#5a4a42;font-size:13px;margin:0 0 16px"><strong>Observações:</strong> ${escapeHtml(data.notes)}</p>` : ''}
+      <p style="color:#7a6a5f;font-size:12px;margin:0">Acesse "Pedidos personalizados" no painel para orçar e responder ao cliente.</p>
+    </div>`,
+  };
+}
+
 export function passwordResetTemplate(storeName: string, name: string, link: string): MailTemplate {
   const safeStore = escapeHtml(storeName);
   return { subject: `🔑 Redefinição de senha — ${storeName}`, html: `

@@ -6957,6 +6957,233 @@
         ]
       }
     },
+    "/api/v1/custom-orders": {
+      "post": {
+        "operationId": "CustomOrders_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomOrderRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "summary": "Envia solicitação de pedido personalizado (público).",
+        "tags": [
+          "custom-orders"
+        ]
+      },
+      "get": {
+        "operationId": "CustomOrders_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Página (1-based).",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Itens por página (máximo 100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "quoted",
+                "approved",
+                "rejected"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lista solicitações de pedido personalizado (admin).",
+        "tags": [
+          "custom-orders"
+        ]
+      }
+    },
+    "/api/v1/custom-orders/{id}": {
+      "get": {
+        "operationId": "CustomOrders_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Detalhe de uma solicitação de pedido personalizado (admin).",
+        "tags": [
+          "custom-orders"
+        ]
+      },
+      "patch": {
+        "operationId": "CustomOrders_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCustomOrderRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Atualiza status/orçamento de uma solicitação (admin).",
+        "tags": [
+          "custom-orders"
+        ]
+      }
+    },
     "/api/v1/billing/plans": {
       "get": {
         "operationId": "Billing_plans",
@@ -9849,6 +10076,128 @@
           "customerName",
           "rating"
         ]
+      },
+      "CreateCustomOrderRequestDto": {
+        "type": "object",
+        "properties": {
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "customerEmail": {
+            "type": "string"
+          },
+          "occasion": {
+            "type": "string",
+            "enum": [
+              "aniversario",
+              "romance",
+              "luto",
+              "agradecimento",
+              "nascimento",
+              "casamento",
+              "outro"
+            ]
+          },
+          "containerType": {
+            "type": "string",
+            "enum": [
+              "cesta_vime",
+              "caixa",
+              "vaso",
+              "buque_papel",
+              "outro"
+            ]
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "pequeno",
+              "medio",
+              "grande"
+            ]
+          },
+          "colorPalette": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "brancas",
+                "rosa_pastel",
+                "vermelhas_vibrantes",
+                "tons_outono",
+                "mix_colorido"
+              ]
+            }
+          },
+          "flowerPreferences": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "rosas",
+                "girassois",
+                "lirios",
+                "orquideas",
+                "hortensias",
+                "sem_preferencia"
+              ]
+            }
+          },
+          "ribbon": {
+            "type": "string"
+          },
+          "cardMessage": {
+            "type": "string"
+          },
+          "budgetRange": {
+            "type": "string",
+            "enum": [
+              "ate_100",
+              "100_200",
+              "200_350",
+              "acima_350",
+              "sem_preferencia"
+            ]
+          },
+          "desiredDate": {
+            "type": "string",
+            "description": "Data desejada (ISO 8601)."
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "customerName",
+          "customerPhone",
+          "containerType",
+          "size"
+        ]
+      },
+      "UpdateCustomOrderRequestDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "quoted",
+              "approved",
+              "rejected"
+            ]
+          },
+          "quotedPrice": {
+            "type": "number",
+            "description": "Valor orçado, em centavos.",
+            "minimum": 0
+          },
+          "adminNotes": {
+            "type": "string"
+          }
+        }
       },
       "ChangePlanDto": {
         "type": "object",
