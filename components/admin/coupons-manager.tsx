@@ -2,24 +2,28 @@
 
 import { useState } from 'react'
 import useSWR from 'swr'
-import { Plus, Tag, Trash2, ToggleLeft, ToggleRight } from 'lucide-react'
+import { Controller, useForm, useWatch } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Banknote, LoaderCircle, Percent, Plus, Tag, Trash2, ToggleLeft, ToggleRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import { FormField } from '@/components/ui/form-field'
+import { FormSection, FormGrid, FormGridItem } from '@/components/ui/form-section'
+import { RadioCardGroup } from '@/components/ui/radio-card-group'
+import { InputCurrency } from '@/components/ui/input-currency'
+import { InputPercent } from '@/components/ui/input-percent'
 import { AdminPagination } from '@/components/admin/admin-pagination'
 import { formatCurrency, plural } from '@/lib/utils/format'
 import { EmptyState } from '@/components/admin/empty-state'
-import type {
-  Coupon,
-  CreateCouponInput,
-  PaginatedCoupons,
-} from '@/lib/repositories/coupon.repository.api'
+import { couponSchema, type CouponFormValues } from '@/lib/validations/coupon'
+import type { Coupon, PaginatedCoupons } from '@/lib/repositories/coupon.repository.api'
 import { adminFetch } from '@/lib/api/admin-fetch'
 
 const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
+const PAGE_SIZE = 20
 
-const EMPTY_FORM: CreateCouponInput = {
+const EMPTY_FORM: CouponFormValues = {
   code: '',
   type: 'percent',
   value: 10,
@@ -28,7 +32,26 @@ const EMPTY_FORM: CreateCouponInput = {
   expiresAt: null,
 }
 
-const PAGE_SIZE = 20
+const TYPE_OPTIONS = [
+  { value: 'percent', label: 'Percentual', description: 'Desconto em % sobre o total.', icon: Percent },
+  { value: 'fixed', label: 'Valor fixo', description: 'Desconto em reais.', icon: Banknote },
+]
+
+function CouponRulePreview({ type, value, minOrder, maxUses, expiresAt }: CouponFormValues) {
+  const discount = type === 'percent' ? `${value || 0}%` : formatCurrency(value || 0)
+  const condition = minOrder && minOrder > 0 ? `em compras acima de ${formatCurrency(minOrder)}` : 'em qualquer compra'
+  return (
+    <div className="rounded-lg border border-dashed border-border bg-creme/40 p-4 text-sm">
+      <p className="text-foreground">
+        O cliente economiza <strong className="text-vinho">{discount}</strong> {condition}.
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {maxUses ? `Válido para até ${maxUses} usos` : 'Sem limite de usos'}
+        {expiresAt ? ` · expira em ${new Date(expiresAt).toLocaleDateString('pt-BR')}` : ' · sem data de expiração'}
+      </p>
+    </div>
+  )
+}
 
 export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
   const [page, setPage] = useState(1)
@@ -41,33 +64,37 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
   const total = data?.total ?? 0
   const pages = data?.pages ?? 1
 
-  const [form, setForm] = useState<CreateCouponInput>(EMPTY_FORM)
-  const [creating, setCreating] = useState(false)
   const [showForm, setShowForm] = useState(false)
+  const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function handleCreate(e: React.FormEvent) {
-    e.preventDefault()
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<CouponFormValues>({
+    resolver: zodResolver(couponSchema),
+    defaultValues: EMPTY_FORM,
+  })
+  const watched = useWatch({ control })
+  const type = useWatch({ control, name: 'type' })
+
+  async function onSubmit(values: CouponFormValues) {
     setCreating(true)
     setError(null)
     try {
       const res = await adminFetch('/api/admin/coupons', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...form,
-          code: form.code.toUpperCase(),
-          value: Number(form.value),
-          minOrder: Number(form.minOrder ?? 0),
-          maxUses: form.maxUses ? Number(form.maxUses) : null,
-          expiresAt: form.expiresAt || null,
-        }),
+        body: JSON.stringify({ ...values, code: values.code.toUpperCase() }),
       })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
         throw new Error(body.message ?? body.error ?? 'Erro ao criar cupom.')
       }
-      setForm(EMPTY_FORM)
+      reset(EMPTY_FORM)
       setShowForm(false)
       setPage(1)
       await mutate()
@@ -109,84 +136,97 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
       </div>
 
       {showForm && (
-        <form
-          onSubmit={handleCreate}
-          className="rounded-xl border border-border bg-background p-5 space-y-4"
-        >
-          <h2 className="font-heading text-lg text-foreground">Criar cupom</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label>Código</Label>
-              <Input
-                value={form.code}
-                onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
-                placeholder="FLORES10"
-                required
+        <FormSection title="Criar cupom">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+            <FormField id="type" label="Tipo de desconto" required>
+              <Controller
+                control={control}
+                name="type"
+                render={({ field }) => (
+                  <RadioCardGroup id="type" options={TYPE_OPTIONS} value={field.value} onChange={field.onChange} />
+                )}
               />
+            </FormField>
+
+            <FormGrid>
+              <FormGridItem span={4}>
+                <FormField id="code" label="Código" required helper="O cliente digita isso no checkout." error={errors.code?.message}>
+                  <Input
+                    placeholder="FLORES10"
+                    {...register('code', {
+                      onChange: (event) => {
+                        event.target.value = event.target.value.toUpperCase()
+                      },
+                    })}
+                  />
+                </FormField>
+              </FormGridItem>
+              <FormGridItem span={4}>
+                <FormField id="value" label={type === 'percent' ? 'Desconto (%)' : 'Desconto (R$)'} required error={errors.value?.message}>
+                  <Controller
+                    control={control}
+                    name="value"
+                    render={({ field }) =>
+                      type === 'percent' ? (
+                        <InputPercent value={field.value} onChange={(v) => field.onChange(v ?? 0)} onBlur={field.onBlur} />
+                      ) : (
+                        <InputCurrency value={field.value} onChange={(v) => field.onChange(v ?? 0)} onBlur={field.onBlur} />
+                      )
+                    }
+                  />
+                </FormField>
+              </FormGridItem>
+              <FormGridItem span={4}>
+                <FormField id="minOrder" label="Pedido mínimo" helper="Em branco = sem mínimo." error={errors.minOrder?.message}>
+                  <Controller
+                    control={control}
+                    name="minOrder"
+                    render={({ field }) => (
+                      <InputCurrency value={field.value} onChange={field.onChange} onBlur={field.onBlur} />
+                    )}
+                  />
+                </FormField>
+              </FormGridItem>
+              <FormGridItem span={6}>
+                <FormField id="maxUses" label="Máx. de usos" helper="Em branco = ilimitado." error={errors.maxUses?.message}>
+                  <Input
+                    type="number"
+                    min={1}
+                    placeholder="Ilimitado"
+                    {...register('maxUses', {
+                      setValueAs: (v) => (v === '' || v == null ? null : Number(v)),
+                    })}
+                  />
+                </FormField>
+              </FormGridItem>
+              <FormGridItem span={6}>
+                <FormField id="expiresAt" label="Expira em" helper="Opcional." error={errors.expiresAt?.message}>
+                  <Input
+                    type="datetime-local"
+                    {...register('expiresAt', {
+                      setValueAs: (v) => (v ? new Date(v).toISOString() : null),
+                    })}
+                  />
+                </FormField>
+              </FormGridItem>
+            </FormGrid>
+
+            <CouponRulePreview {...(watched as CouponFormValues)} />
+
+            {error && (
+              <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
+            )}
+            <div className="flex gap-2">
+              <Button type="submit" disabled={creating}>
+                {creating && <LoaderCircle className="size-4 animate-spin" />}
+                Criar cupom
+              </Button>
+              <Button type="button" variant="outline" onClick={() => { setShowForm(false); reset(EMPTY_FORM) }}>
+                Cancelar
+              </Button>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>Tipo</Label>
-              <select
-                value={form.type}
-                onChange={(e) => setForm({ ...form, type: e.target.value as 'percent' | 'fixed' })}
-                className="h-10 rounded-md border border-input bg-background px-3 text-sm"
-              >
-                <option value="percent">Percentual (%)</option>
-                <option value="fixed">Valor fixo (R$)</option>
-              </select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>{form.type === 'percent' ? 'Desconto (%)' : 'Desconto (R$)'}</Label>
-              <Input
-                type="number"
-                min={1}
-                max={form.type === 'percent' ? 100 : undefined}
-                step={form.type === 'percent' ? 1 : 0.01}
-                value={form.type === 'percent' ? form.value : form.value / 100}
-                onChange={(e) => {
-                  const n = parseFloat(e.target.value)
-                  setForm({ ...form, value: form.type === 'percent' ? n : Math.round(n * 100) })
-                }}
-                required
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>Pedido mínimo (R$)</Label>
-              <Input
-                type="number"
-                min={0}
-                step={0.01}
-                value={(form.minOrder ?? 0) / 100}
-                onChange={(e) => setForm({ ...form, minOrder: Math.round(parseFloat(e.target.value) * 100) })}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>Máx. de usos (deixe vazio = ilimitado)</Label>
-              <Input
-                type="number"
-                min={1}
-                value={form.maxUses ?? ''}
-                onChange={(e) => setForm({ ...form, maxUses: e.target.value ? Number(e.target.value) : null })}
-                placeholder="Ilimitado"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>Expira em (opcional)</Label>
-              <Input
-                type="datetime-local"
-                value={form.expiresAt ? form.expiresAt.replace('Z', '') : ''}
-                onChange={(e) => setForm({ ...form, expiresAt: e.target.value ? new Date(e.target.value).toISOString() : null })}
-              />
-            </div>
-          </div>
-          {error && (
-            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
-          )}
-          <div className="flex gap-2">
-            <Button type="submit" disabled={creating}>Criar cupom</Button>
-            <Button type="button" variant="outline" onClick={() => setShowForm(false)}>Cancelar</Button>
-          </div>
-        </form>
+          </form>
+        </FormSection>
       )}
 
       {coupons.length === 0 ? (
