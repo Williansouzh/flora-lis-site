@@ -3,38 +3,117 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import {
-  Banknote, Check, CreditCard, LoaderCircle, Minus,
-  Plus, QrCode, ReceiptText, ShoppingBasket, Tag, Trash2, X,
+  Banknote, Check, CreditCard, GripVertical, LayoutGrid, List, LoaderCircle, Minus,
+  Pencil, Plus, QrCode, ReceiptText, ShoppingBasket, Tag, Trash2, X,
 } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils/format'
 import { pdvTotals, usePdvStore, type CartItem } from '@/stores/pdv-store'
 import type { PosPaymentMethod } from '@/types/order'
+import { UpsellStrip } from './upsell'
 
 export function ComandaItem({ item }: { item: CartItem }) {
   const change = usePdvStore((s) => s.changeQuantity)
   const remove = usePdvStore((s) => s.removeItem)
+  const setItemNote = usePdvStore((s) => s.setItemNote)
+  const reorderCart = usePdvStore((s) => s.reorderCart)
   const [removing, setRemoving] = useState(false)
+  const [noteOpen, setNoteOpen] = useState(false)
+  const [dragOver, setDragOver] = useState(false)
   const removeAnimated = () => {
     setRemoving(true)
     window.setTimeout(() => remove(item.key), 150)
   }
   return (
-    <li className={`grid grid-cols-[40px_1fr_auto] gap-2.5 py-3 transition duration-150 ${removing ? 'translate-x-8 opacity-0' : ''}`}>
-      <Image src={item.image} alt="" width={40} height={40} className="size-10 rounded-[var(--radius-sm)] object-cover" />
-      <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-neutral-900">{item.name}{item.variantLabel ? ` · ${item.variantLabel}` : ''}</p>
-        <p className="text-xs text-neutral-500">{formatCurrency(item.unitPrice)} cada</p>
-        <div className="mt-2 flex items-center gap-1.5">
-          <button type="button" onClick={() => change(item.key, -1)} aria-label={`Diminuir ${item.name}`} className="grid size-8 place-items-center rounded-full border border-neutral-200 hover:border-[var(--color-primary)]"><Minus className="size-3.5" /></button>
-          <span key={item.quantity} className="w-6 animate-[pdv-bounce_.18s_ease-out] text-center text-sm font-bold tabular-nums">{item.quantity}</span>
-          <button type="button" onClick={() => change(item.key, 1)} disabled={item.quantity >= item.maxStock} aria-label={`Aumentar ${item.name}`} className="grid size-8 place-items-center rounded-full border border-neutral-200 hover:border-[var(--color-primary)] disabled:opacity-40"><Plus className="size-3.5" /></button>
+    <li
+      draggable
+      onDragStart={(event) => event.dataTransfer.setData('text/plain', item.key)}
+      onDragOver={(event) => {
+        event.preventDefault()
+        if (!dragOver) setDragOver(true)
+      }}
+      onDragLeave={() => setDragOver(false)}
+      onDrop={(event) => {
+        event.preventDefault()
+        setDragOver(false)
+        const fromKey = event.dataTransfer.getData('text/plain')
+        if (fromKey) reorderCart(fromKey, item.key)
+      }}
+      className={`rounded-lg py-3 transition duration-150 ${removing ? 'translate-x-8 opacity-0' : ''} ${dragOver ? 'bg-[color-mix(in_srgb,var(--color-primary)_6%,transparent)]' : ''}`}
+    >
+      <div className="grid grid-cols-[16px_40px_1fr_auto] gap-2.5">
+        <span className="mt-1.5 cursor-grab text-neutral-300 active:cursor-grabbing" aria-hidden="true"><GripVertical className="size-4" /></span>
+        <Image src={item.image} alt="" width={40} height={40} className="size-10 rounded-[var(--radius-sm)] object-cover" />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-neutral-900">{item.name}{item.variantLabel ? ` · ${item.variantLabel}` : ''}</p>
+          <p className="text-xs text-neutral-500">{formatCurrency(item.unitPrice)} cada</p>
+          <div className="mt-2 flex items-center gap-1.5">
+            <button type="button" onClick={() => change(item.key, -1)} aria-label={`Diminuir ${item.name}`} className="grid size-8 place-items-center rounded-full border border-neutral-200 hover:border-[var(--color-primary)]"><Minus className="size-3.5" /></button>
+            <span key={item.quantity} className="w-6 animate-[pdv-bounce_.18s_ease-out] text-center text-sm font-bold tabular-nums">{item.quantity}</span>
+            <button type="button" onClick={() => change(item.key, 1)} disabled={item.quantity >= item.maxStock} aria-label={`Aumentar ${item.name}`} className="grid size-8 place-items-center rounded-full border border-neutral-200 hover:border-[var(--color-primary)] disabled:opacity-40"><Plus className="size-3.5" /></button>
+            <button type="button" onClick={() => setNoteOpen((open) => !open)} aria-label={`Observação para ${item.name}`} aria-pressed={noteOpen} className={`grid size-8 place-items-center rounded-full border transition ${noteOpen || item.note ? 'border-[var(--color-primary)] text-[var(--color-primary)]' : 'border-neutral-200 text-neutral-400 hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]'}`}><Pencil className="size-3.5" /></button>
+          </div>
+        </div>
+        <div className="flex flex-col items-end justify-between">
+          <button type="button" onClick={removeAnimated} aria-label={`Remover ${item.name}`} className="grid size-8 place-items-center rounded-full text-red-600 hover:bg-red-50"><Trash2 className="size-4" /></button>
+          <strong className="text-sm tabular-nums">{formatCurrency(item.unitPrice * item.quantity)}</strong>
         </div>
       </div>
-      <div className="flex flex-col items-end justify-between">
-        <button type="button" onClick={removeAnimated} aria-label={`Remover ${item.name}`} className="grid size-8 place-items-center rounded-full text-red-600 hover:bg-red-50"><Trash2 className="size-4" /></button>
-        <strong className="text-sm tabular-nums">{formatCurrency(item.unitPrice * item.quantity)}</strong>
-      </div>
+      {noteOpen ? (
+        <input
+          autoFocus
+          value={item.note}
+          onChange={(event) => setItemNote(item.key, event.target.value)}
+          onBlur={() => setNoteOpen(false)}
+          onKeyDown={(event) => event.key === 'Enter' && setNoteOpen(false)}
+          placeholder="Ex.: trocar fita por cetim rosê, entregar após 14h…"
+          aria-label={`Observação de ${item.name}`}
+          className="ml-[58px] mt-2 h-9 w-[calc(100%-58px)] rounded-md border border-neutral-200 px-2.5 text-xs outline-none focus:border-[var(--color-primary)]"
+        />
+      ) : item.note ? (
+        <p className="ml-[58px] mt-1.5 max-w-[calc(100%-58px)] truncate text-xs italic text-neutral-500">&ldquo;{item.note}&rdquo;</p>
+      ) : null}
     </li>
+  )
+}
+
+export function ComandaBasketView({ items }: { items: CartItem[] }) {
+  const change = usePdvStore((s) => s.changeQuantity)
+  const remove = usePdvStore((s) => s.removeItem)
+  return (
+    <ul className="space-y-3">
+      {items.map((item, index) => (
+        <li key={item.key} className="flex items-center gap-3 rounded-[var(--radius-md)] border border-neutral-100 bg-[#FAFAF8] p-2.5 shadow-sm">
+          <span className="grid size-6 shrink-0 place-items-center rounded-full border border-neutral-200 bg-white text-[10px] font-semibold text-neutral-500">{index + 1}</span>
+          <div className="relative size-16 shrink-0 overflow-hidden rounded-[var(--radius-sm)] bg-neutral-100">
+            <Image src={item.image} alt="" fill sizes="64px" className="object-cover" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-neutral-900">{item.name}{item.variantLabel ? ` · ${item.variantLabel}` : ''}</p>
+            <p className="text-xs tabular-nums text-neutral-500">{item.quantity} × {formatCurrency(item.unitPrice)}</p>
+            {item.note && <p className="mt-0.5 truncate text-xs italic text-neutral-500">&ldquo;{item.note}&rdquo;</p>}
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            <strong className="text-sm tabular-nums">{formatCurrency(item.unitPrice * item.quantity)}</strong>
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={() => change(item.key, -1)} aria-label={`Diminuir ${item.name}`} className="grid size-6 place-items-center rounded-full border border-neutral-200 hover:border-[var(--color-primary)]"><Minus className="size-3" /></button>
+              <button type="button" onClick={() => change(item.key, 1)} disabled={item.quantity >= item.maxStock} aria-label={`Aumentar ${item.name}`} className="grid size-6 place-items-center rounded-full border border-neutral-200 hover:border-[var(--color-primary)] disabled:opacity-40"><Plus className="size-3" /></button>
+              <button type="button" onClick={() => remove(item.key)} aria-label={`Remover ${item.name}`} className="grid size-6 place-items-center rounded-full text-red-600 hover:bg-red-50"><Trash2 className="size-3" /></button>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function ComandaViewToggle() {
+  const view = usePdvStore((s) => s.comandaView)
+  const setView = usePdvStore((s) => s.setComandaView)
+  return (
+    <div className="flex rounded-full border border-neutral-200 p-0.5" role="group" aria-label="Modo de visualização da comanda">
+      <button type="button" onClick={() => setView('list')} aria-pressed={view === 'list'} aria-label="Visualização em lista" title="Lista" className={`grid size-7 place-items-center rounded-full transition ${view === 'list' ? 'bg-[var(--color-primary)] text-white' : 'text-neutral-400 hover:text-neutral-600'}`}><List className="size-3.5" /></button>
+      <button type="button" onClick={() => setView('basket')} aria-pressed={view === 'basket'} aria-label="Visualização em cesta" title="Cesta" className={`grid size-7 place-items-center rounded-full transition ${view === 'basket' ? 'bg-[var(--color-primary)] text-white' : 'text-neutral-400 hover:text-neutral-600'}`}><LayoutGrid className="size-3.5" /></button>
+    </div>
   )
 }
 
@@ -110,12 +189,19 @@ export function ComandaPanel({ onFinalize, onDiscount, success }: { onFinalize: 
     <aside id="comanda-panel" className="flex h-full min-h-[calc(100vh-5rem)] flex-col bg-white p-4 shadow-[-8px_0_24px_rgba(0,0,0,.06)] lg:border-l lg:border-neutral-200">
       <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
         <h2 className="font-sans text-lg font-bold">Comanda <span className="font-normal text-neutral-400">· {itemCount} {itemCount === 1 ? 'item' : 'itens'}</span></h2>
-        <ShoppingBasket className="size-5 text-[var(--color-primary)]" />
+        {state.cart.length ? <ComandaViewToggle /> : <ShoppingBasket className="size-5 text-[var(--color-primary)]" />}
       </div>
       <div className="min-h-40 flex-1 overflow-y-auto">
-        {state.cart.length ? <ul className="divide-y divide-neutral-100">{state.cart.map((item) => <ComandaItem key={item.key} item={item} />)}</ul> : <div className="flex h-full min-h-64 flex-col items-center justify-center px-5 text-center"><div className="grid size-16 place-items-center rounded-full bg-neutral-100 text-neutral-400"><ShoppingBasket className="size-8" /></div><p className="mt-4 font-bold text-neutral-700">Nenhum item na comanda</p><p className="mt-1 max-w-64 text-sm leading-5 text-neutral-500">Busque um produto ou pressione 1–9 para adicionar</p></div>}
+        {state.cart.length ? (
+          state.comandaView === 'basket'
+            ? <div className="py-3"><ComandaBasketView items={state.cart} /></div>
+            : <ul className="divide-y divide-neutral-100">{state.cart.map((item) => <ComandaItem key={item.key} item={item} />)}</ul>
+        ) : (
+          <div className="flex h-full min-h-64 flex-col items-center justify-center px-5 text-center"><div className="grid size-16 place-items-center rounded-full bg-neutral-100 text-neutral-400"><ShoppingBasket className="size-8" /></div><p className="mt-4 font-bold text-neutral-700">Nenhum item na comanda</p><p className="mt-1 max-w-64 text-sm leading-5 text-neutral-500">Busque um produto ou pressione 1–9 para adicionar</p></div>
+        )}
       </div>
       <div className="border-t border-neutral-200 pt-4">
+        <UpsellStrip />
         <div className="space-y-2 text-sm">
           <div className="flex justify-between text-neutral-500"><span>Subtotal</span><span className="tabular-nums">{formatCurrency(subtotal)}</span></div>
           <div className="flex justify-between text-neutral-500"><span>Desconto</span><span className="tabular-nums">− {formatCurrency(discount)}</span></div>

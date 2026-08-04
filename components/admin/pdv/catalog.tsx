@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { ChevronLeft, ChevronRight, Plus, Search, X } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils/format'
 import { usePdvStore } from '@/stores/pdv-store'
-import type { Product } from '@/types/product'
+import { CATEGORY_LABELS, type Product } from '@/types/product'
 
 const CATEGORIES = [
   ['todos', 'Todos'],
@@ -70,6 +70,17 @@ export function CategoryPills({ onChange }: { onChange?: () => void }) {
   )
 }
 
+function StockIndicator({ stock, out }: { stock: number; out: boolean }) {
+  const tone = out ? 'bg-neutral-400' : stock <= 5 ? 'bg-[#d4a373]' : 'bg-[#2d6a4f]'
+  const label = out ? 'Esgotado' : stock <= 5 ? `Últimas unidades · ${stock} em estoque` : `Disponível · ${stock} em estoque`
+  return (
+    <span className="inline-flex items-center gap-1.5" title={label}>
+      <span className={`size-1.5 rounded-full ${tone}`} aria-hidden="true" />
+      <span className="text-xs text-neutral-500">{out ? 'Esgotado' : stock <= 5 ? 'Últimas unidades' : 'Disponível'}</span>
+    </span>
+  )
+}
+
 export function ProductCard({
   product,
   shortcut,
@@ -92,34 +103,37 @@ export function ProductCard({
   }
 
   return (
-    <article className={`group relative overflow-visible rounded-[var(--radius-md)] border border-neutral-100 bg-white shadow-sm transition duration-150 hover:shadow-md ${out ? 'grayscale opacity-50' : ''} ${pulse ? 'scale-[1.02]' : ''}`}>
-      {shortcut && (
-        <span className="absolute left-2 top-2 z-20 grid size-5 place-items-center rounded bg-black/70 text-[11px] font-bold text-white">
-          {shortcut}
+    <article className={`group relative overflow-visible rounded-[var(--radius-md)] border border-neutral-100 bg-white shadow-sm transition duration-300 hover:shadow-lg ${out ? 'grayscale opacity-50' : ''} ${pulse ? 'scale-[1.02]' : ''}`}>
+      <div className="relative aspect-[4/5] overflow-hidden rounded-t-[var(--radius-md)] bg-neutral-100">
+        <Image src={product.images[0] || '/placeholder.svg'} alt={product.name} fill sizes="(max-width: 768px) 50vw, 260px" className="object-cover transition-transform duration-[600ms] ease-out group-hover:scale-[1.03]" />
+        {shortcut && (
+          <span className="absolute left-2.5 top-2.5 z-20 grid size-6 place-items-center rounded-full border border-white/60 bg-black/25 text-[11px] font-medium text-white backdrop-blur-sm">
+            {shortcut}
+          </span>
+        )}
+        <span className="absolute right-2.5 top-2.5 z-20 rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-700 backdrop-blur-sm">
+          {CATEGORY_LABELS[product.category]}
         </span>
-      )}
-      <div className="relative aspect-square overflow-hidden rounded-t-[var(--radius-md)] bg-neutral-100">
-        <Image src={product.images[0] || '/placeholder.svg'} alt={product.name} fill sizes="(max-width: 768px) 50vw, 260px" className="object-cover transition duration-300 group-hover:scale-[1.03]" />
         {out && <div className="absolute inset-0 grid place-items-center bg-black/55 text-sm font-extrabold tracking-widest text-white">ESGOTADO</div>}
         {flying && <div className="pointer-events-none absolute inset-4 z-30 rounded-full bg-[var(--color-primary)]/70 animate-[pdv-fly_.4s_ease-in_forwards]" />}
       </div>
-      <div className="flex min-h-44 flex-col p-3">
-        <h3 className="line-clamp-2 min-h-10 font-sans text-sm font-semibold leading-5 text-neutral-900">{product.name}</h3>
-        <p className="mt-1 text-base font-bold text-[var(--color-primary)]">{formatCurrency(price)}</p>
-        <p className={`mt-0.5 text-xs ${product.stock <= 5 && !out ? 'font-semibold text-amber-700' : 'text-neutral-500'}`}>
-          {out ? 'Sem estoque' : product.stock <= 5 ? `Só ${product.stock} unidades` : `${product.stock} em estoque`}
-        </p>
+      <div className="flex min-h-40 flex-col gap-1.5 p-4">
+        <h3 className="line-clamp-2 min-h-10 font-heading text-sm font-semibold leading-5 text-neutral-900">{product.name}</h3>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-base font-bold tabular-nums text-[var(--color-primary)]">{formatCurrency(price)}</p>
+          <StockIndicator stock={product.stock} out={out} />
+        </div>
         {!out && (
           product.variants?.length ? (
             <div className="mt-auto grid grid-cols-2 gap-1.5 pt-3">
               {product.variants.slice(0, 4).map((variant) => (
-                <button key={variant.label} type="button" onClick={() => add(variant.label, variant.price)} className="min-h-12 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-1 text-xs font-semibold text-white transition hover:brightness-110 active:scale-[.98]" aria-label={`Adicionar ${product.name}, ${variant.label}`}>
+                <button key={variant.label} type="button" onClick={() => add(variant.label, variant.price)} className="min-h-12 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-1 text-xs font-semibold text-white transition-colors duration-300 group-hover:bg-[#c9974d] active:scale-[.98]" aria-label={`Adicionar ${product.name}, ${variant.label}`}>
                   <Plus className="mr-1 inline size-3.5" />{variant.label}
                 </button>
               ))}
             </div>
           ) : (
-            <button type="button" onClick={() => add()} className="mt-auto flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-2 py-3 font-semibold text-white transition hover:brightness-110 active:scale-[.98]">
+            <button type="button" onClick={() => add()} className="mt-auto flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-2 py-3 font-semibold text-white transition-colors duration-300 group-hover:bg-[#c9974d] active:scale-[.98]">
               <Plus className="size-4" /> Adicionar
             </button>
           )
@@ -146,7 +160,7 @@ export function ProductGrid({
 }) {
   return (
     <>
-      <div className={`grid grid-cols-2 gap-3 transition-opacity sm:gap-4 xl:grid-cols-3 ${loading ? 'opacity-50' : ''}`} aria-busy={loading}>
+      <div className={`grid grid-cols-2 gap-4 transition-opacity sm:gap-5 xl:grid-cols-3 ${loading ? 'opacity-50' : ''}`} aria-busy={loading}>
         {products.map((product, index) => <ProductCard key={product.id} product={product} shortcut={index < 9 ? index + 1 : undefined} />)}
         {!products.length && !loading && <div className="col-span-full rounded-2xl border border-dashed border-neutral-300 bg-white py-16 text-center text-sm text-neutral-500">Nenhum produto encontrado. Tente outra busca.</div>}
       </div>

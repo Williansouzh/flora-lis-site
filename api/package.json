@@ -107,10 +107,10 @@
         "lines": 95
       },
       "src/modules/auth/auth.service.ts": {
-        "statements": 86,
-        "branches": 66,
-        "functions": 76,
-        "lines": 86
+        "statements": 99,
+        "branches": 84,
+        "functions": 100,
+        "lines": 100
       },
       "src/modules/outbox/outbox-worker.service.ts": {
         "statements": 84,

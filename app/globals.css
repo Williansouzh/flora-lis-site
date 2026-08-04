@@ -201,6 +201,10 @@
     from { transform: scale(.4) rotate(-20deg); opacity: 0; }
     to { transform: scale(1) rotate(0); opacity: 1; }
   }
+  @keyframes pdv-slide-up {
+    from { transform: translateY(8px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
 
   /* Olho-de-seção: 10px, caixa alta, tracking largo. */
   .eyebrow {

@@ -2,7 +2,7 @@
 
 import { create } from 'zustand'
 import type { PosPaymentMethod } from '@/types/order'
-import type { Product } from '@/types/product'
+import type { Product, ProductCategory } from '@/types/product'
 
 export interface CartItem {
   key: string
@@ -13,9 +13,12 @@ export interface CartItem {
   unitPrice: number
   quantity: number
   maxStock: number
+  category: ProductCategory
+  note: string
 }
 
 type DiscountKind = 'fixed' | 'percent'
+type ComandaView = 'list' | 'basket'
 
 interface PdvState {
   cart: CartItem[]
@@ -26,6 +29,8 @@ interface PdvState {
   discountKind: DiscountKind
   discountValue: number
   isProcessing: boolean
+  comandaView: ComandaView
+  lastAddedCategory: ProductCategory | null
   setSearchQuery: (value: string) => void
   setSelectedCategory: (value: string) => void
   setPaymentMethod: (value: PosPaymentMethod | null) => void
@@ -35,6 +40,9 @@ interface PdvState {
   addProduct: (product: Product, variantLabel?: string | null, price?: number) => void
   changeQuantity: (key: string, delta: number) => void
   removeItem: (key: string) => void
+  setItemNote: (key: string, note: string) => void
+  reorderCart: (fromKey: string, toKey: string) => void
+  setComandaView: (view: ComandaView) => void
   resetSale: () => void
 }
 
@@ -45,12 +53,14 @@ const initialSale = {
   discountKind: 'fixed' as DiscountKind,
   discountValue: 0,
   isProcessing: false,
+  lastAddedCategory: null as ProductCategory | null,
 }
 
 export const usePdvStore = create<PdvState>((set) => ({
   ...initialSale,
   searchQuery: '',
   selectedCategory: 'todos',
+  comandaView: 'list',
   setSearchQuery: (searchQuery) => set({ searchQuery }),
   setSelectedCategory: (selectedCategory) => set({ selectedCategory }),
   setPaymentMethod: (paymentMethod) => set({ paymentMethod, cashReceived: 0 }),
@@ -69,6 +79,7 @@ export const usePdvStore = create<PdvState>((set) => ({
           cart: state.cart.map((item) =>
             item.key === key ? { ...item, quantity: item.quantity + 1 } : item,
           ),
+          lastAddedCategory: product.category,
         }
       }
       return {
@@ -83,8 +94,11 @@ export const usePdvStore = create<PdvState>((set) => ({
             unitPrice: price ?? product.discountPrice ?? product.price,
             quantity: 1,
             maxStock: product.stock,
+            category: product.category,
+            note: '',
           },
         ],
+        lastAddedCategory: product.category,
       }
     }),
   changeQuantity: (key, delta) =>
@@ -99,6 +113,22 @@ export const usePdvStore = create<PdvState>((set) => ({
     })),
   removeItem: (key) =>
     set((state) => ({ cart: state.cart.filter((item) => item.key !== key) })),
+  setItemNote: (key, note) =>
+    set((state) => ({
+      cart: state.cart.map((item) => (item.key === key ? { ...item, note } : item)),
+    })),
+  reorderCart: (fromKey, toKey) =>
+    set((state) => {
+      if (fromKey === toKey) return state
+      const fromIndex = state.cart.findIndex((item) => item.key === fromKey)
+      const toIndex = state.cart.findIndex((item) => item.key === toKey)
+      if (fromIndex < 0 || toIndex < 0) return state
+      const cart = [...state.cart]
+      const [moved] = cart.splice(fromIndex, 1)
+      cart.splice(toIndex, 0, moved)
+      return { cart }
+    }),
+  setComandaView: (comandaView) => set({ comandaView }),
   resetSale: () => set(initialSale),
 }))
 

@@ -50,6 +50,11 @@ services:
       CORS_ORIGIN: http://localhost:3000
       FISCAL_PROVIDER_URL: ${FISCAL_PROVIDER_URL:-}
       FISCAL_PROVIDER_TOKEN: ${FISCAL_PROVIDER_TOKEN:-}
+      # Sem SMTP local, 2FA fica desligado por padrão em dev (evita travar o
+      # boot exigindo SMTP_HOST); ligue TWO_FACTOR_ENABLED=true no .env se
+      # tiver SMTP configurado.
+      TWO_FACTOR_ENABLED: ${TWO_FACTOR_ENABLED:-false}
+      SMTP_HOST: ${SMTP_HOST:-}
       # Superadmin da plataforma (gestão de TODAS as lojas). Os dois juntos
       # criam/atualizam o usuário no boot; vazios, o boot só ignora. Mesma
       # fiação do docker-compose.prod.yml — sem isto o .env da raiz não chega

@@ -1,4 +1,4 @@
-import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import type { JwtService } from '@nestjs/jwt';
 import type { Model } from 'mongoose';
@@ -40,6 +40,7 @@ function build(twoFactorEnabled = false, mailEnabled = true) {
     }),
     findAllByTenant: jest.fn().mockResolvedValue([USER]),
     updatePasswordHash: jest.fn().mockResolvedValue(undefined),
+    revokeSessions: jest.fn().mockResolvedValue(true),
   } as unknown as UsersService;
   const customers = {
     register: jest.fn(),
@@ -54,6 +55,7 @@ function build(twoFactorEnabled = false, mailEnabled = true) {
       twoFactorEnabled,
       authSecret: 'auth-secret-tests',
       jwtAdminExpiresIn: '1h',
+      jwtCustomerExpiresIn: '30d',
       platformDomain: 'flora.test',
     })[key]),
   } as unknown as ConfigService;
@@ -305,5 +307,108 @@ describe('AuthService — credenciais de uso único', () => {
       action: 'support.impersonate', entityId: TENANT.tenantId,
     }));
     expect(result.storeUrl).toBe('https://flores.flora.test');
+  });
+
+  it('recusa subir em produção com 2FA exigido sem SMTP configurado', () => {
+    const originalEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      expect(() => build(true, false)).toThrow(
+        'TWO_FACTOR_ENABLED=true exige SMTP_HOST em produção. Configure SMTP ou desabilite 2FA conscientemente.',
+      );
+    } finally {
+      process.env.NODE_ENV = originalEnv;
+    }
+  });
+
+  it('desliga 2FA sem travar o boot quando falta SMTP fora de produção', async () => {
+    const { service, jwt } = build(true, false);
+
+    const result = await service.loginAdmin({
+      email: USER.email, password: 'Senha#123',
+    });
+
+    expect(result).toMatchObject({ accessToken: 'signed-session' });
+    expect(jwt.signAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ sub: USER.id }),
+      { expiresIn: '1h' },
+    );
+  });
+
+  it('cadastro de cliente já retorna sessão autenticada', async () => {
+    const { service, customers, jwt } = build();
+    (customers.register as jest.Mock).mockResolvedValue({
+      id: 'cust-1', name: 'Bia', email: 'bia@example.com', tenantId: TENANT.tenantId,
+    });
+    const dto = { name: 'Bia', email: 'bia@example.com', password: 'Senha#123' };
+
+    const result = await service.registerCustomer(dto);
+
+    expect(customers.register).toHaveBeenCalledWith(dto);
+    expect(jwt.signAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ sub: 'cust-1', role: 'customer', tenantId: TENANT.tenantId }),
+      { expiresIn: '30d' },
+    );
+    expect(result).toMatchObject({ accessToken: 'signed-session' });
+  });
+
+  it('login de cliente válido limpa tentativas e emite sessão', async () => {
+    const { service, customers, authAttempts, jwt } = build();
+    (customers.findByEmail as jest.Mock).mockResolvedValue({
+      id: 'cust-1', name: 'Bia', email: 'bia@example.com',
+      tenantId: TENANT.tenantId, passwordHash: bcrypt.hashSync('Senha#123', 4),
+    });
+
+    const result = await service.loginCustomer(
+      { email: 'bia@example.com', password: 'Senha#123' }, '203.0.113.5',
+    );
+
+    expect(authAttempts.clear).toHaveBeenCalledWith(
+      'customer-password', 'bia@example.com', '203.0.113.5',
+    );
+    expect(jwt.signAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ sub: 'cust-1', role: 'customer' }),
+      { expiresIn: '30d' },
+    );
+    expect(result).toMatchObject({ accessToken: 'signed-session' });
+  });
+
+  it('login de cliente com senha incorreta registra falha sem emitir sessão', async () => {
+    const { service, customers, authAttempts, jwt } = build();
+    (customers.findByEmail as jest.Mock).mockResolvedValue(undefined);
+
+    await expect(service.loginCustomer(
+      { email: 'nope@example.com', password: 'errada' },
+    )).rejects.toBeInstanceOf(UnauthorizedException);
+
+    expect(authAttempts.recordFailure).toHaveBeenCalledWith(
+      'customer-password', 'nope@example.com', undefined,
+    );
+    expect(jwt.signAsync).not.toHaveBeenCalled();
+  });
+
+  it('revoga sessões de administrador existente e recusa usuário inexistente', async () => {
+    const { service, users } = build();
+
+    await expect(service.revokeAdminSessions(USER.id)).resolves.toBeUndefined();
+
+    (users.revokeSessions as jest.Mock).mockResolvedValue(false);
+    await expect(service.revokeAdminSessions(USER.id)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
+  it('recusa impersonação quando a loja não tem administrador master', async () => {
+    const { service, users, impersonationGrants } = build();
+    (users.findAllByTenant as jest.Mock).mockResolvedValue([{ ...USER, role: 'gerente' }]);
+    const actor = {
+      sub: '507f1f77bcf86cd799439099', email: 'support@example.com',
+      name: 'Support', role: 'superadmin' as const,
+    };
+
+    await expect(service.impersonate(TENANT.tenantId, actor)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(impersonationGrants.create).not.toHaveBeenCalled();
   });
 });

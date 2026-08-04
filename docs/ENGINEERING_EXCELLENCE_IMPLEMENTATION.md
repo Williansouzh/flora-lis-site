@@ -197,6 +197,15 @@ infraestrutura externa. A fonte de objetivos continua sendo
 - o primeiro boundary C0 de `auth.service.ts` centralizou geração e hash de
   tokens opacos, HMAC de OTP e URL de reset; o link agora normaliza path/query,
   codifica o token e rejeita protocolos fora de HTTP(S), com gate integral;
+- `auth.service.ts` fechou a lacuna de branches deixada pela extração acima
+  (66,03%, abaixo da própria trava de functions do arquivo, que estava
+  vermelha em 75% contra o mínimo de 76%): oito cenários novos cobrem a
+  recusa de boot em produção sem SMTP com 2FA exigido, o fallback que desliga
+  o 2FA fora de produção sem SMTP, cadastro e login de cliente (sucesso e
+  senha incorreta), revogação de sessão de admin inexistente e impersonação
+  sem administrador master na loja; o arquivo foi para 99,23% statements,
+  84,9% branches, 100% functions/lines e o gate próprio subiu de 86/66/76/86
+  para 99/84/100/100;
 
 ## Baseline comprovada localmente
 
@@ -221,7 +230,7 @@ infraestrutura externa. A fonte de objetivos continua sendo
 | API E2E transacional | 5 suítes, 128 testes sobre replica set, todos verdes |
 | Factories C0 | 7 agregados; reprodução por seed/clock verificada em 2 testes |
 | API global | 48,05% statements; 40,06% branches; 38,61% functions; 47,94% lines |
-| AuthService | 86,25% statements; 66,03% branches; 76,92% functions; 86,88% lines |
+| AuthService | 99,23% statements; 84,9% branches; 100% functions; 100% lines |
 | Webhook de pagamento | 95,86% statements; 100% branches/functions; 95,49% lines |
 | Worker de outbox | 84,29% statements; 78,94% branches; 78,57% functions; 85,08% lines |
 | Máquina de estados | 98,01% statements; 81,63% branches; 100% functions/lines |
@@ -269,10 +278,21 @@ infraestrutura externa. A fonte de objetivos continua sendo
 
 ## Backlog local ordenado por risco
 
-1. Elevar branches C0 primeiro a 60% e depois a 75%; elevar a baseline global
-   somente junto de testes de invariantes.
-2. Separar os hotspots de tenants, pedidos e componentes listados no ADR 0002
-   em lotes verticais, cada um protegido antes da extração.
+1. ~~Elevar branches C0 primeiro a 60% e depois a 75%~~ — todos os módulos C0
+   com gate próprio listados na tabela acima estão em >= 75% de branches
+   (`tenant-scope.plugin.ts` no limite, em exatos 75%); a baseline global de
+   branches (40,06%) já passou da meta inicial de 35%. Elevar a baseline
+   global além disso continua condicionado a testes de invariantes, não a
+   cobertura por si.
+2. ~~Separar os hotspots de tenants, pedidos e componentes listados no ADR
+   0002~~ — os oito hotspots da baseline de complexidade foram extraídos (ver
+   tabela de evolução em `ENGINEERING_COMPLEXITY_BASELINE.md`).
+3. Próximo item de risco em aberto: `tenant-scope.plugin.ts` está exatamente
+   no piso de 75% de branches (é o isolamento multi-tenant, C0 por definição)
+   — vale reforçar antes que uma mudança futura o derrube abaixo do gate.
+   Fora isso, os itens abertos do roadmap são os externos listados em
+   "Aceite externo ainda aberto" (Core Web Vitals, carga/soak, CSP enforce,
+   MFA forte, restore drill, dashboards).
 
 ## Aceite externo ainda aberto
 
