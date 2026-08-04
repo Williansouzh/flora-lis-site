@@ -2,12 +2,19 @@
 
 import { useState } from 'react'
 import useSWR from 'swr'
+import { Controller, useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { LoaderCircle, Pencil, Plus, Trash2, Truck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import { FormField } from '@/components/ui/form-field'
+import { FormSection, FormGrid, FormGridItem } from '@/components/ui/form-section'
+import { InputCEP } from '@/components/ui/input-cep'
+import { InputCurrency } from '@/components/ui/input-currency'
+import { ToggleField } from '@/components/ui/toggle-field'
 import { formatCurrency } from '@/lib/utils/format'
+import { deliveryZoneSchema, type DeliveryZoneFormValues } from '@/lib/validations/delivery-zone'
 import type { DeliveryZone } from '@/lib/repositories/delivery-zone.repository.api'
 import { EmptyState } from '@/components/admin/empty-state'
 import { adminFetch } from '@/lib/api/admin-fetch'
@@ -20,21 +27,11 @@ function numberToCep(value: number): string {
   return `${digits.slice(0, 5)}-${digits.slice(5)}`
 }
 
-interface ZoneFormState {
-  id: string | null
-  name: string
-  zipStart: string
-  zipEnd: string
-  feeInput: string
-  isActive: boolean
-}
-
-const EMPTY_FORM: ZoneFormState = {
-  id: null,
+const EMPTY_FORM: DeliveryZoneFormValues = {
   name: '',
   zipStart: '',
   zipEnd: '',
-  feeInput: '',
+  fee: 0,
   isActive: true,
 }
 
@@ -50,53 +47,49 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
   )
   const zones = data?.zones ?? initial
 
-  const [form, setForm] = useState<ZoneFormState>(EMPTY_FORM)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  function patchForm(patch: Partial<ZoneFormState>) {
-    setForm((f) => ({ ...f, ...patch }))
-  }
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<DeliveryZoneFormValues>({
+    resolver: zodResolver(deliveryZoneSchema),
+    defaultValues: EMPTY_FORM,
+  })
 
   function startEdit(zone: DeliveryZone) {
-    setForm({
-      id: zone.id,
+    setEditingId(zone.id)
+    setError(null)
+    reset({
       name: zone.name,
       zipStart: numberToCep(zone.zipStart),
       zipEnd: numberToCep(zone.zipEnd),
-      feeInput: (zone.fee / 100).toFixed(2).replace('.', ','),
+      fee: zone.fee,
       isActive: zone.isActive,
     })
-    setError(null)
   }
 
-  async function handleSubmit() {
-    const fee = Math.round(parseFloat(form.feeInput.replace(',', '.')) * 100)
-    if (!form.name.trim() || isNaN(fee) || fee < 0) {
-      setError('Preencha nome e taxa válida (≥ R$ 0,00).')
-      return
-    }
-    if (!/^\d{5}-?\d{3}$/.test(form.zipStart) || !/^\d{5}-?\d{3}$/.test(form.zipEnd)) {
-      setError('CEPs devem estar no formato 00000-000.')
-      return
-    }
+  function cancelEdit() {
+    setEditingId(null)
+    setError(null)
+    reset(EMPTY_FORM)
+  }
 
+  async function onSubmit(values: DeliveryZoneFormValues) {
     setSaving(true)
     setError(null)
     try {
-      const isEdit = form.id !== null
       const res = await adminFetch(
-        isEdit ? `/api/admin/delivery-zones/${form.id}` : '/api/admin/delivery-zones',
+        editingId ? `/api/admin/delivery-zones/${editingId}` : '/api/admin/delivery-zones',
         {
-          method: isEdit ? 'PUT' : 'POST',
+          method: editingId ? 'PUT' : 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: form.name.trim(),
-            zipStart: form.zipStart,
-            zipEnd: form.zipEnd,
-            fee,
-            isActive: form.isActive,
-          }),
+          body: JSON.stringify(values),
         },
       )
       if (!res.ok) {
@@ -104,7 +97,8 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
         throw new Error(body.error ?? 'Erro ao salvar a zona.')
       }
       await mutate()
-      setForm(EMPTY_FORM)
+      setEditingId(null)
+      reset(EMPTY_FORM)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro inesperado.')
     } finally {
@@ -119,7 +113,7 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
     })
     if (res.ok || res.status === 204) {
       await mutate()
-      if (form.id === zone.id) setForm(EMPTY_FORM)
+      if (editingId === zone.id) cancelEdit()
     }
   }
 
@@ -136,80 +130,81 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
         </div>
       </header>
 
-      {/* ─── Formulário ─── */}
-      <section className="rounded-xl border border-border bg-background p-6 space-y-4">
-        <h2 className="font-heading text-lg text-foreground">
-          {form.id ? 'Editar zona' : 'Nova zona'}
-        </h2>
-        <div className="grid gap-4 md:grid-cols-4">
-          <div>
-            <Label htmlFor="zone-name">Nome</Label>
-            <Input
-              id="zone-name"
-              value={form.name}
-              onChange={(e) => patchForm({ name: e.target.value })}
-              placeholder="Centro"
-            />
-          </div>
-          <div>
-            <Label htmlFor="zone-start">CEP inicial</Label>
-            <Input
-              id="zone-start"
-              value={form.zipStart}
-              onChange={(e) => patchForm({ zipStart: e.target.value })}
-              placeholder="01000-000"
-              inputMode="numeric"
-            />
-          </div>
-          <div>
-            <Label htmlFor="zone-end">CEP final</Label>
-            <Input
-              id="zone-end"
-              value={form.zipEnd}
-              onChange={(e) => patchForm({ zipEnd: e.target.value })}
-              placeholder="01499-999"
-              inputMode="numeric"
-            />
-          </div>
-          <div>
-            <Label htmlFor="zone-fee">Taxa (R$)</Label>
-            <div className="relative">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-texto-suave">
-                R$
-              </span>
-              <Input
-                id="zone-fee"
-                className="pl-9"
-                value={form.feeInput}
-                onChange={(e) => patchForm({ feeInput: e.target.value })}
-                placeholder="15,00"
-                inputMode="decimal"
+      <FormSection
+        title={editingId ? 'Editar zona' : 'Nova zona'}
+        description="O CEP inicial e final definem a faixa — não é um endereço a buscar, então não há preenchimento automático de rua/bairro aqui."
+      >
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <FormGrid>
+            <FormGridItem span={4}>
+              <FormField id="zone-name" label="Nome" required error={errors.name?.message}>
+                <Input placeholder="Centro" {...register('name')} />
+              </FormField>
+            </FormGridItem>
+            <FormGridItem span={3}>
+              <FormField id="zone-start" label="CEP inicial" required error={errors.zipStart?.message}>
+                <Controller
+                  control={control}
+                  name="zipStart"
+                  render={({ field }) => (
+                    <InputCEP value={field.value} onChange={field.onChange} onBlur={field.onBlur} />
+                  )}
+                />
+              </FormField>
+            </FormGridItem>
+            <FormGridItem span={3}>
+              <FormField id="zone-end" label="CEP final" required error={errors.zipEnd?.message}>
+                <Controller
+                  control={control}
+                  name="zipEnd"
+                  render={({ field }) => (
+                    <InputCEP value={field.value} onChange={field.onChange} onBlur={field.onBlur} />
+                  )}
+                />
+              </FormField>
+            </FormGridItem>
+            <FormGridItem span={2}>
+              <FormField id="zone-fee" label="Taxa" required error={errors.fee?.message}>
+                <Controller
+                  control={control}
+                  name="fee"
+                  render={({ field }) => (
+                    <InputCurrency value={field.value} onChange={(cents) => field.onChange(cents ?? 0)} onBlur={field.onBlur} />
+                  )}
+                />
+              </FormField>
+            </FormGridItem>
+          </FormGrid>
+
+          <Controller
+            control={control}
+            name="isActive"
+            render={({ field }) => (
+              <ToggleField
+                id="zone-active"
+                label="Zona ativa"
+                description="Zonas inativas não entram na cotação de frete."
+                checked={field.value}
+                onCheckedChange={field.onChange}
+                className="max-w-xs"
               />
-            </div>
-          </div>
-        </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={form.isActive}
-            onChange={(e) => patchForm({ isActive: e.target.checked })}
-            className="size-4"
+            )}
           />
-          Zona ativa
-        </label>
-        <div className="flex items-center gap-3">
-          <Button onClick={handleSubmit} disabled={saving}>
-            {saving ? <LoaderCircle className="size-4 animate-spin" /> : <Plus className="size-4" />}
-            {form.id ? 'Salvar alterações' : 'Adicionar zona'}
-          </Button>
-          {form.id && (
-            <Button variant="outline" onClick={() => setForm(EMPTY_FORM)}>
-              Cancelar edição
+
+          <div className="flex items-center gap-3">
+            <Button type="submit" disabled={saving}>
+              {saving ? <LoaderCircle className="size-4 animate-spin" /> : <Plus className="size-4" />}
+              {editingId ? 'Salvar alterações' : 'Adicionar zona'}
             </Button>
-          )}
-          {error && <p className="text-sm text-destructive">{error}</p>}
-        </div>
-      </section>
+            {editingId && (
+              <Button type="button" variant="outline" onClick={cancelEdit}>
+                Cancelar edição
+              </Button>
+            )}
+            {error && <p className="text-sm text-destructive">{error}</p>}
+          </div>
+        </form>
+      </FormSection>
 
       {/* ─── Lista ─── */}
       <section className="overflow-x-auto rounded-xl border border-border bg-background">

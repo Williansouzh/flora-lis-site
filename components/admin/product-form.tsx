@@ -1,15 +1,20 @@
 'use client'
 
-import { useFieldArray, useForm, useWatch } from 'react-hook-form'
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { LoaderCircle, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/select'
-import { FieldError } from '@/components/ui/field-error'
+import { FormField } from '@/components/ui/form-field'
+import { FormSection, FormGrid, FormGridItem } from '@/components/ui/form-section'
+import { FormActions } from '@/components/ui/form-actions'
+import { InputCurrency } from '@/components/ui/input-currency'
+import { ToggleField } from '@/components/ui/toggle-field'
+import { useFormAutosave, readDraft } from '@/hooks/use-form-autosave'
 import { productSchema, type ProductFormValues } from '@/lib/validations/product'
+import { formatCurrency } from '@/lib/utils/format'
 import { CATEGORY_LABELS, PRODUCT_CATEGORIES, type Product } from '@/types/product'
 import { ProductImagesField } from './product-images-field'
 
@@ -21,17 +26,71 @@ interface ProductFormProps {
   maxImages: number
 }
 
+const FISCAL_FIELDS = [
+  ['ncm', 'NCM (8 dígitos)'], ['cest', 'CEST'], ['origem', 'Origem (0–8)'],
+  ['cfop', 'CFOP'], ['csosn', 'CSOSN'], ['cst', 'CST'], ['unidade', 'Unidade'],
+] as const
+
+function ProductPreviewStrip({
+  name,
+  price,
+  discountPrice,
+  image,
+}: {
+  name: string
+  price: number | undefined
+  discountPrice: number | null | undefined
+  image: string | undefined
+}) {
+  const effectivePrice = discountPrice ?? price
+  return (
+    <div className="flex items-center gap-4 rounded-xl border border-dashed border-border bg-creme/40 p-4">
+      <div className="size-16 shrink-0 overflow-hidden rounded-lg border border-border bg-card">
+        {image ? (
+          // Preview ao vivo com URL arbitrária (upload recente) — <img> simples.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={image} alt="" className="size-full object-cover" />
+        ) : (
+          <div className="size-full bg-muted" />
+        )}
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          Como aparece na loja
+        </p>
+        <p className="truncate font-heading text-lg text-foreground">
+          {name || 'Nome do produto'}
+        </p>
+        <p className="text-sm">
+          {discountPrice != null && price ? (
+            <>
+              <span className="mr-2 text-muted-foreground line-through">{formatCurrency(price)}</span>
+              <span className="font-semibold text-vinho">{formatCurrency(discountPrice)}</span>
+            </>
+          ) : (
+            <span className="font-semibold text-vinho">
+              {effectivePrice ? formatCurrency(effectivePrice) : 'R$ 0,00'}
+            </span>
+          )}
+        </p>
+      </div>
+    </div>
+  )
+}
+
 export function ProductForm({
   product,
   onSubmit,
   submitting,
   maxImages,
 }: ProductFormProps) {
+  const draftKey = `product-draft:${product?.id ?? 'new'}`
   const {
     register,
     handleSubmit,
     setValue,
     control,
+    watch,
     formState: { errors },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
@@ -61,7 +120,7 @@ export function ProductForm({
           cst: product.cst ?? '',
           unidade: product.unidade ?? 'UN',
         }
-      : {
+      : readDraft<ProductFormValues>(draftKey) ?? {
           sku: '',
           barcode: '',
           category: 'romance',
@@ -79,119 +138,117 @@ export function ProductForm({
   const variantsField = useFieldArray({ control, name: 'variants' })
   // `useWatch` (e não `watch`): compatível com o React Compiler.
   const images = useWatch({ control, name: 'images' })
+  const name = useWatch({ control, name: 'name' })
+  const price = useWatch({ control, name: 'price' })
+  const discountPrice = useWatch({ control, name: 'discountPrice' })
+  const isActive = useWatch({ control, name: 'isActive' })
+  const isFeatured = useWatch({ control, name: 'isFeatured' })
+
+  // Rascunho só faz sentido em cadastro novo — editar um produto existente já
+  // parte de dados salvos, então autosave local ficaria sempre redundante.
+  const { savedAt, clearDraft } = useFormAutosave(draftKey, watch, !product)
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div>
-        <Label htmlFor="name">Nome</Label>
-        <Input id="name" {...register('name')} />
-        <FieldError message={errors.name?.message} />
-      </div>
+    <form
+      onSubmit={handleSubmit(async (values) => {
+        await onSubmit(values)
+        clearDraft()
+      })}
+      className="space-y-6"
+    >
+      <ProductPreviewStrip name={name} price={price} discountPrice={discountPrice} image={images?.[0]} />
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <Label htmlFor="sku">SKU interno</Label>
-          <Input id="sku" placeholder="BUQ-001" {...register('sku')} />
-          <FieldError message={errors.sku?.message} />
-        </div>
-        <div>
-          <Label htmlFor="barcode">Código de barras (EAN/GTIN)</Label>
-          <Input id="barcode" inputMode="numeric" placeholder="7891234567895" {...register('barcode')} />
-          <FieldError message={errors.barcode?.message} />
-        </div>
-      </div>
+      <FormSection title="Informações básicas" description="Nome, descrição e categoria do produto.">
+        <FormGrid>
+          <FormGridItem span={8}>
+            <FormField id="name" label="Nome" required error={errors.name?.message}>
+              <Input placeholder="Ex.: Buquê Jardim de Lis" {...register('name')} />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={4}>
+            <FormField id="category" label="Categoria" required error={errors.category?.message}>
+              <NativeSelect {...register('category')}>
+                {PRODUCT_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
+                ))}
+              </NativeSelect>
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={6}>
+            <FormField id="sku" label="SKU interno" helper="Código próprio de controle, opcional." error={errors.sku?.message}>
+              <Input placeholder="BUQ-001" {...register('sku')} />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={6}>
+            <FormField id="barcode" label="Código de barras (EAN/GTIN)" helper="Para o leitor no PDV, opcional." error={errors.barcode?.message}>
+              <Input inputMode="numeric" placeholder="7891234567895" {...register('barcode')} />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={12}>
+            <FormField id="shortDescription" label="Resumo" required helper="Aparece nos cards de produto da loja." error={errors.shortDescription?.message}>
+              <Input placeholder="Ex.: Rosas vermelhas com folhagem nobre" {...register('shortDescription')} />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={12}>
+            <FormField id="description" label="Descrição completa" required error={errors.description?.message}>
+              <Textarea rows={4} {...register('description')} />
+            </FormField>
+          </FormGridItem>
+        </FormGrid>
+      </FormSection>
 
-      <div>
-        <Label htmlFor="shortDescription">Resumo</Label>
-        <Input id="shortDescription" {...register('shortDescription')} />
-        <FieldError message={errors.shortDescription?.message} />
-      </div>
+      <FormSection title="Preços e estoque" description="Digite só os números — a formatação em reais é automática.">
+        <FormGrid>
+          <FormGridItem span={4}>
+            <FormField id="price" label="Preço" required error={errors.price?.message}>
+              <Controller
+                control={control}
+                name="price"
+                render={({ field }) => (
+                  <InputCurrency value={field.value} onChange={(cents) => field.onChange(cents ?? 0)} onBlur={field.onBlur} />
+                )}
+              />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={4}>
+            <FormField id="discountPrice" label="Preço promocional" helper="Em branco quando não há promoção." error={errors.discountPrice?.message}>
+              <Controller
+                control={control}
+                name="discountPrice"
+                render={({ field }) => (
+                  <InputCurrency value={field.value} onChange={field.onChange} onBlur={field.onBlur} />
+                )}
+              />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={4}>
+            <FormField id="cost" label="Custo unitário" helper="Para calcular margem — o cliente não vê." error={errors.cost?.message}>
+              <Controller
+                control={control}
+                name="cost"
+                render={({ field }) => (
+                  <InputCurrency value={field.value} onChange={field.onChange} onBlur={field.onBlur} />
+                )}
+              />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={6}>
+            <FormField id="stock" label="Estoque" required error={errors.stock?.message}>
+              <Input type="number" {...register('stock', { valueAsNumber: true })} />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={6}>
+            <FormField id="lowStockThreshold" label="Alerta de estoque baixo (≤)" helper="Avisa quando o estoque cair a este nível." error={errors.lowStockThreshold?.message}>
+              <Input type="number" {...register('lowStockThreshold', { valueAsNumber: true })} />
+            </FormField>
+          </FormGridItem>
+        </FormGrid>
+      </FormSection>
 
-      <div>
-        <Label htmlFor="description">Descrição completa</Label>
-        <Textarea id="description" rows={3} {...register('description')} />
-        <FieldError message={errors.description?.message} />
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <Label htmlFor="category">Categoria</Label>
-          <NativeSelect id="category" {...register('category')}>
-            {PRODUCT_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {CATEGORY_LABELS[c]}
-              </option>
-            ))}
-          </NativeSelect>
-          <FieldError message={errors.category?.message} />
-        </div>
-        <div>
-          <Label htmlFor="stock">Estoque</Label>
-          <Input
-            id="stock"
-            type="number"
-            {...register('stock', { valueAsNumber: true })}
-          />
-          <FieldError message={errors.stock?.message} />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <Label htmlFor="lowStockThreshold">Alerta de estoque baixo (≤)</Label>
-          <Input
-            id="lowStockThreshold"
-            type="number"
-            {...register('lowStockThreshold', { valueAsNumber: true })}
-          />
-          <FieldError message={errors.lowStockThreshold?.message} />
-        </div>
-        <div>
-          <Label htmlFor="cost">Custo unitário (centavos)</Label>
-          <Input
-            id="cost"
-            type="number"
-            {...register('cost', {
-              setValueAs: (v) => (v === '' || v == null ? undefined : Number(v)),
-            })}
-          />
-          <FieldError message={errors.cost?.message} />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <Label htmlFor="price">Preço (centavos)</Label>
-          <Input
-            id="price"
-            type="number"
-            {...register('price', { valueAsNumber: true })}
-          />
-          <FieldError message={errors.price?.message} />
-        </div>
-        <div>
-          <Label htmlFor="discountPrice">Preço promo. (centavos)</Label>
-          <Input
-            id="discountPrice"
-            type="number"
-            {...register('discountPrice', {
-              setValueAs: (v) => (v === '' || v == null ? undefined : Number(v)),
-            })}
-          />
-          <FieldError message={errors.discountPrice?.message} />
-        </div>
-      </div>
-
-      {/* ─── Variações (tamanho/cor) ─── */}
-      <div className="space-y-2 rounded-lg border border-border p-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <Label>Variações (opcional)</Label>
-            <p className="text-xs text-muted-foreground">
-              Ex.: tamanhos P/M/G ou cores, cada uma com preço próprio. O
-              estoque é compartilhado entre as variações.
-            </p>
-          </div>
+      <FormSection
+        title="Variações"
+        description="Tamanhos ou cores, cada um com preço próprio. O estoque é compartilhado entre elas."
+        action={
           <Button
             type="button"
             variant="outline"
@@ -202,83 +259,112 @@ export function ProductForm({
             <Plus className="size-3.5" />
             Adicionar
           </Button>
-        </div>
-        {variantsField.fields.map((field, index) => (
-          <div key={field.id} className="flex items-start gap-2">
-            <div className="flex-1">
-              <Input
-                placeholder="Nome (ex.: M)"
-                aria-label={`Nome da variação ${index + 1}`}
-                {...register(`variants.${index}.label`)}
-              />
-              <FieldError message={errors.variants?.[index]?.label?.message} />
-            </div>
-            <div className="flex-1">
-              <Input
-                type="number"
-                placeholder="Preço (centavos)"
-                aria-label={`Preço da variação ${index + 1}`}
-                {...register(`variants.${index}.price`, { valueAsNumber: true })}
-              />
-              <FieldError message={errors.variants?.[index]?.price?.message} />
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => variantsField.remove(index)}
-              aria-label={`Remover variação ${index + 1}`}
-            >
-              <Trash2 className="size-4 text-destructive" />
-            </Button>
+        }
+      >
+        {variantsField.fields.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Sem variações — o produto usa preço único.</p>
+        ) : (
+          <div className="space-y-3">
+            {variantsField.fields.map((field, index) => (
+              <div key={field.id} className="flex items-start gap-2">
+                <div className="flex-1">
+                  <FormField
+                    id={`variant-label-${index}`}
+                    label={`Nome da variação ${index + 1}`}
+                    error={errors.variants?.[index]?.label?.message}
+                  >
+                    <Input placeholder="Nome (ex.: M)" {...register(`variants.${index}.label`)} />
+                  </FormField>
+                </div>
+                <div className="flex-1">
+                  <FormField
+                    id={`variant-price-${index}`}
+                    label={`Preço da variação ${index + 1}`}
+                    error={errors.variants?.[index]?.price?.message}
+                  >
+                    <Controller
+                      control={control}
+                      name={`variants.${index}.price`}
+                      render={({ field: priceField }) => (
+                        <InputCurrency
+                          value={priceField.value}
+                          onChange={(cents) => priceField.onChange(cents ?? 0)}
+                          onBlur={priceField.onBlur}
+                        />
+                      )}
+                    />
+                  </FormField>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="mt-1"
+                  onClick={() => variantsField.remove(index)}
+                  aria-label={`Remover variação ${index + 1}`}
+                >
+                  <Trash2 className="size-4 text-destructive" />
+                </Button>
+              </div>
+            ))}
           </div>
-        ))}
-        <FieldError message={errors.variants?.root?.message ?? errors.variants?.message} />
-      </div>
+        )}
+        {(errors.variants?.root?.message ?? errors.variants?.message) && (
+          <p role="alert" className="mt-2 text-xs text-destructive">
+            {errors.variants?.root?.message ?? errors.variants?.message}
+          </p>
+        )}
+      </FormSection>
 
-      <ProductImagesField
-        value={images ?? []}
-        onChange={(urls) => setValue('images', urls, { shouldValidate: true })}
-        maxImages={maxImages}
-        error={errors.images?.message ?? errors.images?.root?.message}
-      />
+      <FormSection title="Imagens" description="A primeira foto é a capa — aparece no catálogo e no carrinho.">
+        <ProductImagesField
+          value={images ?? []}
+          onChange={(urls) => setValue('images', urls, { shouldValidate: true })}
+          maxImages={maxImages}
+          error={errors.images?.message ?? errors.images?.root?.message}
+        />
+      </FormSection>
 
-      <fieldset className="rounded-lg border border-border p-4">
-        <legend className="px-2 font-semibold text-bordo">Tributação fiscal</legend>
-        <p className="mb-3 text-xs text-muted-foreground">
-          Preencha com orientação do contador. Campos incompletos impedem a transmissão, mas não o cadastro.
-        </p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {([
-            ['ncm', 'NCM (8 dígitos)'], ['cest', 'CEST'], ['origem', 'Origem (0–8)'],
-            ['cfop', 'CFOP'], ['csosn', 'CSOSN'], ['cst', 'CST'], ['unidade', 'Unidade'],
-          ] as const).map(([name, label]) => (
-            <div key={name}>
-              <Label htmlFor={name}>{label}</Label>
-              <Input id={name} {...register(name)} />
-              <FieldError message={errors[name]?.message} />
-            </div>
-          ))}
+      <FormSection title="Visibilidade">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <ToggleField
+            id="isActive"
+            label="Ativo"
+            description="Produto visível e comprável na loja."
+            checked={isActive}
+            onCheckedChange={(checked) => setValue('isActive', checked)}
+          />
+          <ToggleField
+            id="isFeatured"
+            label="Destaque"
+            description="Aparece na vitrine de destaques da home."
+            checked={isFeatured}
+            onCheckedChange={(checked) => setValue('isFeatured', checked)}
+          />
         </div>
-      </fieldset>
+      </FormSection>
 
-      <div className="flex gap-6">
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" {...register('isActive')} className="size-4" />
-          Ativo
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" {...register('isFeatured')} className="size-4" />
-          Destaque
-        </label>
-      </div>
+      <FormSection
+        title="Tributação fiscal"
+        description="Preencha com orientação do contador. Campos incompletos impedem a transmissão, mas não o cadastro."
+      >
+        <FormGrid>
+          {FISCAL_FIELDS.map(([field, label]) => (
+            <FormGridItem key={field} span={3}>
+              <FormField id={field} label={label} error={errors[field]?.message}>
+                <Input {...register(field)} />
+              </FormField>
+            </FormGridItem>
+          ))}
+        </FormGrid>
+      </FormSection>
 
-      <div className="flex justify-end pt-2">
+      <FormActions status={savedAt ? `Rascunho salvo às ${savedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : undefined}>
         <Button type="submit" disabled={submitting}>
           {submitting && <LoaderCircle className="size-4 animate-spin" />}
           {product ? 'Salvar alterações' : 'Criar produto'}
         </Button>
-      </div>
+      </FormActions>
     </form>
   )
 }
