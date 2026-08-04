@@ -38,7 +38,7 @@ describe('PaymentSettings', () => {
     const patch = vi.fn()
     render(<PaymentSettings settings={settings} form={baseForm} patch={patch} />)
     expect(screen.getByText(/não geram código de pagamento/)).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Chave Pix'), { target: { value: 'pix@flora.test' } })
+    fireEvent.change(screen.getByLabelText('Chave Pix', { exact: false }), { target: { value: 'pix@flora.test' } })
     fireEvent.change(screen.getByLabelText('Cidade'), { target: { value: 'FORTALEZA' } })
     expect(patch).toHaveBeenCalledWith({ pixKey: 'pix@flora.test' })
     expect(patch).toHaveBeenCalledWith({ pixCity: 'FORTALEZA' })

@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { adminFetch } from '@/lib/api/admin-fetch'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { FormField } from '@/components/ui/form-field'
 import { ImageUploadField } from '@/components/admin/image-upload-field'
 import type { ShowcaseItem, ShowcaseItemInput } from '@/types/showcase'
 
@@ -152,33 +152,29 @@ export function ShowcaseManager({ initial }: { initial: ShowcaseItem[] }) {
             onChange={(url) => patch({ imageUrl: url })}
           />
           <div className="space-y-4">
-            <div>
-              <Label htmlFor="sc-name">Nome da loja</Label>
+            <FormField id="sc-name" label="Nome da loja">
               <Input
-                id="sc-name"
                 value={form.storeName}
                 onChange={(e) => patch({ storeName: e.target.value })}
                 placeholder="Floricultura Jardim Secreto"
                 maxLength={120}
               />
-            </div>
-            <div>
-              <Label htmlFor="sc-url">Link da loja (opcional)</Label>
+            </FormField>
+            <FormField id="sc-url" label="Link da loja" helper="Opcional.">
               <Input
-                id="sc-url"
                 value={form.url}
                 onChange={(e) => patch({ url: e.target.value })}
                 placeholder="https://jardim-secreto.floraelis.com.br"
               />
-            </div>
+            </FormField>
             <div className="w-28">
-              <Label htmlFor="sc-order">Ordem</Label>
-              <Input
-                id="sc-order"
-                type="number"
-                value={form.order}
-                onChange={(e) => patch({ order: e.target.value })}
-              />
+              <FormField id="sc-order" label="Ordem">
+                <Input
+                  type="number"
+                  value={form.order}
+                  onChange={(e) => patch({ order: e.target.value })}
+                />
+              </FormField>
             </div>
           </div>
         </div>

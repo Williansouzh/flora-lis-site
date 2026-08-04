@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { LoaderCircle, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/select'
+import { FormField } from '@/components/ui/form-field'
+import { FormSection, FormGrid, FormGridItem } from '@/components/ui/form-section'
 import type { TeamRole } from '@/lib/repositories/team.repository.api'
 
 export interface NewUserForm {
@@ -45,63 +46,65 @@ export function AddUserSection({
   }
 
   return (
-    <section className="rounded-xl border border-border bg-background p-6">
-      <h2 className="mb-4 flex items-center gap-2 font-heading text-lg text-foreground">
-        <UserPlus className="size-5 text-bordo" /> Adicionar à equipe
-      </h2>
-      <form onSubmit={handleSubmit} className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <FormSection
+      title="Adicionar à equipe"
+      action={<UserPlus className="size-5 text-bordo" />}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <FormGrid>
+          <FormGridItem span={4}>
+            <FormField id="new-name" label="Nome" required>
+              <Input
+                name="name"
+                autoComplete="name"
+                value={form.name}
+                onChange={(e) => patch({ name: e.target.value })}
+                required
+                minLength={2}
+                maxLength={80}
+              />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={4}>
+            <FormField id="new-email" label="Email" required>
+              <Input
+                name="email"
+                type="email"
+                autoComplete="email"
+                value={form.email}
+                onChange={(e) => patch({ email: e.target.value })}
+                required
+              />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={4}>
+            <FormField id="new-password" label="Senha inicial" required>
+              <Input
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                value={form.password}
+                onChange={(e) => patch({ password: e.target.value })}
+                required
+                minLength={8}
+                maxLength={72}
+              />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={4}>
+            <FormField id="new-role" label="Papel" required>
+              <NativeSelect
+                value={form.role}
+                onChange={(e) => patch({ role: e.target.value as TeamRole })}
+              >
+                <option value="gerente">Gerente</option>
+                <option value="master">Proprietário</option>
+                <option value="caixa">Caixa (balcão)</option>
+              </NativeSelect>
+            </FormField>
+          </FormGridItem>
+        </FormGrid>
         <div>
-          <Label htmlFor="new-name">Nome</Label>
-          <Input
-            id="new-name"
-            name="name"
-            autoComplete="name"
-            value={form.name}
-            onChange={(e) => patch({ name: e.target.value })}
-            required
-            minLength={2}
-            maxLength={80}
-          />
-        </div>
-        <div>
-          <Label htmlFor="new-email">Email</Label>
-          <Input
-            id="new-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            value={form.email}
-            onChange={(e) => patch({ email: e.target.value })}
-            required
-          />
-        </div>
-        <div>
-          <Label htmlFor="new-password">Senha inicial</Label>
-          <Input
-            id="new-password"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            value={form.password}
-            onChange={(e) => patch({ password: e.target.value })}
-            required
-            minLength={8}
-            maxLength={72}
-          />
-        </div>
-        <div>
-          <Label htmlFor="new-role">Papel</Label>
-          <NativeSelect
-            id="new-role"
-            value={form.role}
-            onChange={(e) => patch({ role: e.target.value as TeamRole })}
-          >
-            <option value="gerente">Gerente</option>
-            <option value="master">Proprietário</option>
-            <option value="caixa">Caixa (balcão)</option>
-          </NativeSelect>
-        </div>
-        <div className="md:col-span-2 lg:col-span-4">
           <Button type="submit" disabled={busy}>
             {busy && <LoaderCircle className="size-4 animate-spin" />}
             Adicionar usuário
@@ -112,6 +115,6 @@ export function AddUserSection({
           </p>
         </div>
       </form>
-    </section>
+    </FormSection>
   )
 }

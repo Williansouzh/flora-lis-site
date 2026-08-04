@@ -1,8 +1,9 @@
 import { LoaderCircle, Megaphone, Sparkles, Wand2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { FormField } from '@/components/ui/form-field'
+import { FormSection, FormGrid, FormGridItem } from '@/components/ui/form-section'
 import { ImageUploadField } from '@/components/admin/image-upload-field'
 import { ColorField } from '@/components/admin/appearance/color-field'
 import { CAMPAIGN_TEMPLATES, type Campaign } from '@/types/campaign'
@@ -79,138 +80,130 @@ export function CampaignForm({
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Coluna 1 — básico + hero */}
-        <section className="space-y-4 rounded-xl border border-border bg-background p-6">
-          <h2 className="font-heading text-lg text-foreground">Identidade</h2>
-          <div>
-            <Label htmlFor="c-name">Nome da campanha</Label>
-            <Input
-              id="c-name"
-              value={form.name}
-              onChange={(e) => patch({ name: e.target.value })}
-              placeholder="Dia das Mães 2026"
-              maxLength={120}
+        <FormSection title="Identidade">
+          <div className="space-y-4">
+            <FormField id="c-name" label="Nome da campanha">
+              <Input
+                value={form.name}
+                onChange={(e) => patch({ name: e.target.value })}
+                placeholder="Dia das Mães 2026"
+                maxLength={120}
+              />
+            </FormField>
+            <FormGrid>
+              <FormGridItem span={6}>
+                <FormField id="c-start" label="Início">
+                  <Input
+                    type="datetime-local"
+                    value={form.startsAt}
+                    onChange={(e) => patch({ startsAt: e.target.value })}
+                  />
+                </FormField>
+              </FormGridItem>
+              <FormGridItem span={6}>
+                <FormField id="c-end" label="Término">
+                  <Input
+                    type="datetime-local"
+                    value={form.endsAt}
+                    onChange={(e) => patch({ endsAt: e.target.value })}
+                  />
+                </FormField>
+              </FormGridItem>
+            </FormGrid>
+            <ColorField
+              id="c-accent"
+              label="Cor de destaque"
+              hint="Sobrepõe o accent do tema enquanto a campanha está no ar."
+              value={form.accentColor || '#c67b6a'}
+              onChange={(v) => patch({ accentColor: v })}
             />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="c-start">Início</Label>
+            <FormField id="c-hero-title" label="Título do hero">
               <Input
-                id="c-start"
-                type="datetime-local"
-                value={form.startsAt}
-                onChange={(e) => patch({ startsAt: e.target.value })}
+                value={form.heroTitle}
+                onChange={(e) => patch({ heroTitle: e.target.value })}
+                maxLength={120}
               />
-            </div>
-            <div>
-              <Label htmlFor="c-end">Término</Label>
-              <Input
-                id="c-end"
-                type="datetime-local"
-                value={form.endsAt}
-                onChange={(e) => patch({ endsAt: e.target.value })}
+            </FormField>
+            <FormField id="c-hero-sub" label="Subtítulo do hero">
+              <Textarea
+                value={form.heroSubtitle}
+                onChange={(e) => patch({ heroSubtitle: e.target.value })}
+                rows={2}
+                maxLength={200}
               />
-            </div>
-          </div>
-          <ColorField
-            id="c-accent"
-            label="Cor de destaque"
-            hint="Sobrepõe o accent do tema enquanto a campanha está no ar."
-            value={form.accentColor || '#c67b6a'}
-            onChange={(v) => patch({ accentColor: v })}
-          />
-          <div>
-            <Label htmlFor="c-hero-title">Título do hero</Label>
-            <Input
-              id="c-hero-title"
-              value={form.heroTitle}
-              onChange={(e) => patch({ heroTitle: e.target.value })}
-              maxLength={120}
+            </FormField>
+            <ImageUploadField
+              label="Imagem do hero"
+              hint="Foto de fundo do banner da campanha."
+              value={form.heroImage}
+              onChange={(url) => patch({ heroImage: url })}
             />
+            <FormGrid>
+              <FormGridItem span={6}>
+                <FormField id="c-cta" label="Texto do botão">
+                  <Input
+                    value={form.ctaLabel}
+                    onChange={(e) => patch({ ctaLabel: e.target.value })}
+                    maxLength={60}
+                  />
+                </FormField>
+              </FormGridItem>
+              <FormGridItem span={6}>
+                <FormField id="c-cta-href" label="Link do botão" helper="Opcional.">
+                  <Input
+                    value={form.ctaHref}
+                    onChange={(e) => patch({ ctaHref: e.target.value })}
+                    placeholder="/produtos"
+                  />
+                </FormField>
+              </FormGridItem>
+            </FormGrid>
           </div>
-          <div>
-            <Label htmlFor="c-hero-sub">Subtítulo do hero</Label>
-            <Textarea
-              id="c-hero-sub"
-              value={form.heroSubtitle}
-              onChange={(e) => patch({ heroSubtitle: e.target.value })}
-              rows={2}
-              maxLength={200}
-            />
-          </div>
-          <ImageUploadField
-            label="Imagem do hero"
-            hint="Foto de fundo do banner da campanha."
-            value={form.heroImage}
-            onChange={(url) => patch({ heroImage: url })}
-          />
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="c-cta">Texto do botão</Label>
-              <Input
-                id="c-cta"
-                value={form.ctaLabel}
-                onChange={(e) => patch({ ctaLabel: e.target.value })}
-                maxLength={60}
-              />
-            </div>
-            <div>
-              <Label htmlFor="c-cta-href">Link do botão (opcional)</Label>
-              <Input
-                id="c-cta-href"
-                value={form.ctaHref}
-                onChange={(e) => patch({ ctaHref: e.target.value })}
-                placeholder="/produtos"
-              />
-            </div>
-          </div>
-        </section>
+        </FormSection>
 
         {/* Coluna 2 — faixa + coleção + publicação */}
-        <section className="space-y-4 rounded-xl border border-border bg-background p-6">
-          <h2 className="font-heading text-lg text-foreground">Faixa e coleção</h2>
-          <div>
-            <Label htmlFor="c-announce">Faixa de anúncio</Label>
-            <Input
-              id="c-announce"
-              value={form.announcementText}
-              onChange={(e) => patch({ announcementText: e.target.value })}
-              placeholder="Dia das Mães chegando 🌷 encomende com antecedência."
-              maxLength={160}
-            />
-          </div>
-          <ToggleRow
-            label="Mostrar contagem regressiva até o término"
-            checked={form.showCountdown}
-            onChange={(v) => patch({ showCountdown: v })}
-          />
-          <div>
-            <Label htmlFor="c-coll">Título da coleção na home</Label>
-            <Input
-              id="c-coll"
-              value={form.collectionTitle}
-              onChange={(e) => patch({ collectionTitle: e.target.value })}
-              placeholder="Presentes para o Dia das Mães"
-              maxLength={120}
-            />
-          </div>
-
-          <ProductPicker
-            products={products}
-            selected={form.productIds}
-            onChange={(ids) => patch({ productIds: ids })}
-          />
-
-          <div className="border-t border-border pt-4">
+        <FormSection title="Faixa e coleção">
+          <div className="space-y-4">
+            <FormField id="c-announce" label="Faixa de anúncio">
+              <Input
+                value={form.announcementText}
+                onChange={(e) => patch({ announcementText: e.target.value })}
+                placeholder="Dia das Mães chegando 🌷 encomende com antecedência."
+                maxLength={160}
+              />
+            </FormField>
             <ToggleRow
-              label="Publicar (fica no ar durante a janela de datas)"
-              checked={form.published}
-              onChange={(v) => patch({ published: v })}
+              label="Mostrar contagem regressiva até o término"
+              checked={form.showCountdown}
+              onChange={(v) => patch({ showCountdown: v })}
             />
-            <p className="mt-1 text-xs text-texto-suave">
-              Rascunho nunca aparece na vitrine, mesmo dentro das datas.
-            </p>
+            <FormField id="c-coll" label="Título da coleção na home">
+              <Input
+                value={form.collectionTitle}
+                onChange={(e) => patch({ collectionTitle: e.target.value })}
+                placeholder="Presentes para o Dia das Mães"
+                maxLength={120}
+              />
+            </FormField>
+
+            <ProductPicker
+              products={products}
+              selected={form.productIds}
+              onChange={(ids) => patch({ productIds: ids })}
+            />
+
+            <div className="border-t border-border pt-4">
+              <ToggleRow
+                label="Publicar (fica no ar durante a janela de datas)"
+                checked={form.published}
+                onChange={(v) => patch({ published: v })}
+              />
+              <p className="mt-1 text-xs text-texto-suave">
+                Rascunho nunca aparece na vitrine, mesmo dentro das datas.
+              </p>
+            </div>
           </div>
-        </section>
+        </FormSection>
       </div>
 
       {error && (

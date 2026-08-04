@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { KeyRound, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { FormField } from '@/components/ui/form-field'
+import { FormSection, FormGrid, FormGridItem } from '@/components/ui/form-section'
 import { adminFetch } from '@/lib/api/admin-fetch'
 
 /** Troca da própria senha — disponível para qualquer papel do painel. */
@@ -36,43 +37,44 @@ export function MyPasswordSection() {
   }
 
   return (
-    <section className="rounded-xl border border-border bg-background p-6">
-      <h2 className="mb-4 flex items-center gap-2 font-heading text-lg text-foreground">
-        <KeyRound className="size-5 text-bordo" /> Minha senha
-      </h2>
-      <form onSubmit={handleSubmit} className="grid items-end gap-4 md:grid-cols-3">
-        <div>
-          <Label htmlFor="current-password">Senha atual</Label>
-          <Input
-            id="current-password"
-            name="current-password"
-            type="password"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            autoComplete="current-password"
-            required
-          />
-        </div>
-        <div>
-          <Label htmlFor="new-my-password">Nova senha (mín. 8)</Label>
-          <Input
-            id="new-my-password"
-            name="new-password"
-            type="password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            autoComplete="new-password"
-            required
-            minLength={8}
-            maxLength={72}
-          />
-        </div>
-        <div>
-          <Button type="submit" disabled={busy}>
-            {busy && <LoaderCircle className="size-4 animate-spin" />}
-            Trocar senha
-          </Button>
-        </div>
+    <FormSection title="Minha senha" action={<KeyRound className="size-5 text-bordo" />}>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <FormGrid>
+          <FormGridItem span={4}>
+            <FormField id="current-password" label="Senha atual" required>
+              <Input
+                name="current-password"
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={4}>
+            <FormField id="new-my-password" label="Nova senha" required helper="Mínimo de 8 caracteres.">
+              <Input
+                name="new-password"
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                autoComplete="new-password"
+                required
+                minLength={8}
+                maxLength={72}
+              />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={4}>
+            <div className="flex items-end">
+              <Button type="submit" disabled={busy}>
+                {busy && <LoaderCircle className="size-4 animate-spin" />}
+                Trocar senha
+              </Button>
+            </div>
+          </FormGridItem>
+        </FormGrid>
       </form>
       {feedback && (
         <p
@@ -82,6 +84,6 @@ export function MyPasswordSection() {
           {feedback.text}
         </p>
       )}
-    </section>
+    </FormSection>
   )
 }

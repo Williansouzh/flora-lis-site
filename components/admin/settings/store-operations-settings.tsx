@@ -1,7 +1,9 @@
 import { MessageCircle } from 'lucide-react'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/select'
+import { FormField } from '@/components/ui/form-field'
+import { FormSection, FormGrid, FormGridItem } from '@/components/ui/form-section'
+import { InputCurrency } from '@/components/ui/input-currency'
 import { formatCurrency } from '@/lib/utils/format'
 import type { AdminAppSettings } from '@/types/settings'
 import type { SettingsFormState } from './settings-form-model'
@@ -15,74 +17,71 @@ interface Props {
   patch: (value: Partial<SettingsFormState>) => void
 }
 
+/** `SettingsFormState` guarda preço/taxa como string em reais (contrato já testado
+ * em `settings-form-model.test.ts`) — o `InputCurrency` trabalha em centavos, então
+ * a conversão acontece só aqui, na borda entre os dois. */
+function toCents(input: string): number | undefined {
+  const value = Math.round(Number.parseFloat(input.replace(',', '.')) * 100)
+  return Number.isNaN(value) ? undefined : value
+}
+function fromCents(cents: number | undefined): string {
+  return cents != null ? (cents / 100).toFixed(2).replace('.', ',') : ''
+}
+
 export function StoreOperationsSettings({ settings, form, products, patch }: Props) {
   return <>
-    <section className="rounded-xl border border-border bg-background p-6 space-y-4">
-      <h2 className="font-heading text-lg text-foreground">Cartão com mensagem</h2>
-      <p className="text-sm text-texto-suave">
-        Preço adicional cobrado quando o cliente solicita um cartão personalizado. Atual:{' '}
-        <strong>{formatCurrency(settings.giftCardPrice)}</strong>.
-      </p>
+    <FormSection title="Cartão com mensagem" description={<>Preço adicional cobrado quando o cliente solicita um cartão personalizado. Atual: <strong>{formatCurrency(settings.giftCardPrice)}</strong>.</>}>
       <div className="w-48">
-        <Label htmlFor="gift-card-price">Preço (R$)</Label>
-        <div className="relative">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-texto-suave">R$</span>
-          <Input id="gift-card-price" className="pl-9" value={form.priceInput}
-            onChange={(event) => patch({ priceInput: event.target.value })} placeholder="5,90" inputMode="decimal" />
-        </div>
+        <FormField id="gift-card-price" label="Preço (R$)">
+          <InputCurrency
+            value={toCents(form.priceInput)}
+            onChange={(cents) => patch({ priceInput: fromCents(cents) })}
+          />
+        </FormField>
       </div>
-    </section>
+    </FormSection>
 
-    <section className="rounded-xl border border-border bg-background p-6 space-y-4">
-      <h2 className="font-heading text-lg text-foreground">Entrega</h2>
-      <p className="text-sm text-texto-suave">
-        Taxa cobrada em pedidos com entrega. Use R$ 0,00 para frete grátis. Atual:{' '}
-        <strong>{formatCurrency(settings.deliveryFee ?? 0)}</strong>.
-      </p>
-      <div className="w-48">
-        <Label htmlFor="delivery-fee">Taxa de entrega (R$)</Label>
-        <div className="relative">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-texto-suave">R$</span>
-          <Input id="delivery-fee" className="pl-9" value={form.deliveryFeeInput}
-            onChange={(event) => patch({ deliveryFeeInput: event.target.value })} placeholder="15,00" inputMode="decimal" />
-        </div>
-      </div>
-      <div>
-        <Label htmlFor="delivery-cutoff">Hora de corte para entrega no mesmo dia (0–23h)</Label>
-        <p className="mb-2 text-xs text-texto-suave">Após este horário, o cliente não poderá selecionar o dia atual como data de entrega.</p>
-        <Input id="delivery-cutoff" type="number" min={0} max={23} value={form.deliveryCutoff}
-          onChange={(event) => patch({ deliveryCutoff: event.target.value })} className="w-24" />
-      </div>
-      <div>
-        <Label htmlFor="daily-pick">Arranjo do dia</Label>
-        <p className="mb-2 text-xs text-texto-suave">
-          Destacado no topo do site com uma contagem regressiva até a hora de corte acima. Escolha manual:
-          o rótulo promete curadoria, então nada é sorteado automaticamente. Sem produto escolhido, a seção não aparece.
-        </p>
-        <NativeSelect id="daily-pick" value={form.dailyPick}
-          onChange={(event) => patch({ dailyPick: event.target.value })} className="max-w-md">
-          <option value="">Nenhum (ocultar a seção)</option>
-          {(products ?? []).map((product) => <option key={product.id} value={product.id}>
-            {product.name}{product.stock <= 0 ? ' — esgotado' : ''}
-          </option>)}
-        </NativeSelect>
-        {form.dailyPick && !products?.some((product) => product.id === form.dailyPick) &&
-          <p className="mt-2 text-xs text-destructive">O produto selecionado não está mais ativo — a seção está oculta no site.</p>}
-      </div>
-    </section>
+    <FormSection title="Entrega">
+      <FormGrid>
+        <FormGridItem span={4}>
+          <FormField id="delivery-fee" label="Taxa de entrega" helper="R$ 0,00 = frete grátis.">
+            <InputCurrency
+              value={toCents(form.deliveryFeeInput)}
+              onChange={(cents) => patch({ deliveryFeeInput: fromCents(cents) })}
+            />
+          </FormField>
+        </FormGridItem>
+        <FormGridItem span={4}>
+          <FormField id="delivery-cutoff" label="Hora de corte (0–23h)" helper="Após este horário, o cliente não pode escolher entrega no mesmo dia.">
+            <Input type="number" min={0} max={23} value={form.deliveryCutoff}
+              onChange={(event) => patch({ deliveryCutoff: event.target.value })} />
+          </FormField>
+        </FormGridItem>
+        <FormGridItem span={12}>
+          <FormField id="daily-pick" label="Arranjo do dia" helper="Destacado no topo do site com contagem regressiva até a hora de corte. Escolha manual — sem produto escolhido, a seção não aparece.">
+            <NativeSelect value={form.dailyPick}
+              onChange={(event) => patch({ dailyPick: event.target.value })}>
+              <option value="">Nenhum (ocultar a seção)</option>
+              {(products ?? []).map((product) => (
+                <option key={product.id} value={product.id}>
+                  {product.name}{product.stock <= 0 ? ' — esgotado' : ''}
+                </option>
+              ))}
+            </NativeSelect>
+          </FormField>
+          {form.dailyPick && !products?.some((product) => product.id === form.dailyPick) &&
+            <p className="mt-2 text-xs text-destructive">O produto selecionado não está mais ativo — a seção está oculta no site.</p>}
+        </FormGridItem>
+      </FormGrid>
+    </FormSection>
 
-    <section className="rounded-xl border border-border bg-background p-6 space-y-4">
-      <div className="flex items-center gap-2">
-        <MessageCircle className="size-5 text-green-600" />
-        <h2 className="font-heading text-lg text-foreground">WhatsApp</h2>
-      </div>
-      <div>
-        <Label htmlFor="whatsapp-number">Número da loja (formato internacional, somente dígitos)</Label>
-        <p className="mb-2 text-xs text-texto-suave">Exibido no botão flutuante do site e nos links de confirmação. Ex: 5511999999999</p>
-        <Input id="whatsapp-number" placeholder="5511999999999" value={form.whatsappNumber}
+    <FormSection title="WhatsApp">
+      <div className="mb-4 flex items-center gap-2 text-green-600"><MessageCircle className="size-5" /></div>
+      <FormField id="whatsapp-number" label="Número da loja" helper="Formato internacional, somente dígitos. Exibido no botão flutuante do site e nos links de confirmação. Ex: 5511999999999" className="max-w-xs">
+        <Input placeholder="5511999999999" value={form.whatsappNumber}
           onChange={(event) => patch({ whatsappNumber: event.target.value.replace(/\D/g, '') })}
-          inputMode="numeric" className="max-w-xs" />
-      </div>
-    </section>
+          inputMode="numeric" />
+      </FormField>
+    </FormSection>
   </>
 }

@@ -5,7 +5,7 @@ import { useState, type FormEvent } from 'react'
 import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { FormField } from '@/components/ui/form-field'
 
 export function LoginForm() {
   const [pendingToken, setPendingToken] = useState('')
@@ -46,21 +46,18 @@ export function LoginForm() {
       {pendingToken ? (
         <>
           <p className="text-sm text-texto-suave">Enviamos um código de 6 dígitos para o e-mail do administrador.</p>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="code">Código de verificação</Label>
-            <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required className="text-center text-xl tracking-[0.5em]" />
-          </div>
+          <FormField id="code" label="Código de verificação" required>
+            <Input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required className="text-center text-xl tracking-[0.5em]" />
+          </FormField>
         </>
       ) : (
         <>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="email">E-mail</Label>
-            <Input id="email" name="email" type="email" autoComplete="username" required />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="password">Senha</Label>
-            <Input id="password" name="password" type="password" autoComplete="current-password" required />
-          </div>
+          <FormField id="email" label="E-mail" required>
+            <Input name="email" type="email" autoComplete="username" required />
+          </FormField>
+          <FormField id="password" label="Senha" required>
+            <Input name="password" type="password" autoComplete="current-password" required />
+          </FormField>
         </>
       )}
       {error && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}

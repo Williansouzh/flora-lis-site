@@ -38,7 +38,7 @@ export function EventForm({ event, onSubmit, submitting }: EventFormProps) {
           date: event.date.slice(0, 16),
           location: event.location,
           image: event.image,
-          price: event.price / 100,
+          price: event.price,
           capacity: event.capacity,
           isActive: event.isActive,
         }
@@ -52,72 +52,76 @@ export function EventForm({ event, onSubmit, submitting }: EventFormProps) {
 
   // `useWatch` (e não `watch`): compatível com o React Compiler.
   const image = useWatch({ control, name: 'image' })
+  const isActive = useWatch({ control, name: 'isActive' })
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div>
-        <Label htmlFor="title">Título</Label>
-        <Input id="title" {...register('title')} />
-        <FieldError message={errors.title?.message} />
-      </div>
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <FormSection title="Informações do evento">
+        <FormGrid>
+          <FormGridItem span={12}>
+            <FormField id="title" label="Título" required error={errors.title?.message}>
+              <Input {...register('title')} />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={12}>
+            <FormField id="shortDescription" label="Resumo" required error={errors.shortDescription?.message}>
+              <Input {...register('shortDescription')} />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={12}>
+            <FormField id="description" label="Descrição completa" required error={errors.description?.message}>
+              <Textarea rows={3} {...register('description')} />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={6}>
+            <FormField id="date" label="Data e hora" required error={errors.date?.message}>
+              <Input type="datetime-local" {...register('date')} />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={6}>
+            <FormField id="location" label="Local" required error={errors.location?.message}>
+              <Input {...register('location')} />
+            </FormField>
+          </FormGridItem>
+        </FormGrid>
+      </FormSection>
 
-      <div>
-        <Label htmlFor="shortDescription">Resumo</Label>
-        <Input id="shortDescription" {...register('shortDescription')} />
-        <FieldError message={errors.shortDescription?.message} />
-      </div>
+      <FormSection title="Preço e capacidade">
+        <FormGrid>
+          <FormGridItem span={6}>
+            <FormField id="price" label="Preço" required helper="R$ 0,00 = gratuito." error={errors.price?.message}>
+              <Controller
+                control={control}
+                name="price"
+                render={({ field }) => (
+                  <InputCurrency value={field.value} onChange={(cents) => field.onChange(cents ?? 0)} onBlur={field.onBlur} />
+                )}
+              />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={6}>
+            <FormField id="capacity" label="Capacidade" required error={errors.capacity?.message}>
+              <Input type="number" {...register('capacity', { valueAsNumber: true })} />
+            </FormField>
+          </FormGridItem>
+        </FormGrid>
+      </FormSection>
 
-      <div>
-        <Label htmlFor="description">Descrição completa</Label>
-        <Textarea id="description" rows={3} {...register('description')} />
-        <FieldError message={errors.description?.message} />
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <Label htmlFor="date">Data e hora</Label>
-          <Input id="date" type="datetime-local" {...register('date')} />
-          <FieldError message={errors.date?.message} />
-        </div>
-        <div>
-          <Label htmlFor="location">Local</Label>
-          <Input id="location" {...register('location')} />
-          <FieldError message={errors.location?.message} />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <Label htmlFor="price">Preço (R$)</Label>
-          <Input
-            id="price"
-            type="number"
-            step="0.01"
-            {...register('price', { valueAsNumber: true })}
-          />
-          <FieldError message={errors.price?.message} />
-        </div>
-        <div>
-          <Label htmlFor="capacity">Capacidade</Label>
-          <Input
-            id="capacity"
-            type="number"
-            {...register('capacity', { valueAsNumber: true })}
-          />
-          <FieldError message={errors.capacity?.message} />
-        </div>
-      </div>
-
-      <ProductImageField
-        value={image}
-        onChange={(url) => setValue('image', url, { shouldValidate: true })}
-        error={errors.image?.message}
-      />
-
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" {...register('isActive')} className="size-4" />
-        Ativo (visível no site)
-      </label>
+      <FormSection title="Imagem e visibilidade">
+        <ProductImageField
+          value={image}
+          onChange={(url) => setValue('image', url, { shouldValidate: true })}
+          error={errors.image?.message}
+        />
+        <ToggleField
+          id="isActive"
+          label="Ativo"
+          description="Visível no site."
+          checked={isActive}
+          onCheckedChange={(checked) => setValue('isActive', checked)}
+          className="mt-4"
+        />
+      </FormSection>
 
       <div className="flex justify-end pt-2">
         <Button type="submit" disabled={submitting}>

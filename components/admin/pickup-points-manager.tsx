@@ -2,16 +2,18 @@
 
 import { useState } from 'react'
 import useSWR from 'swr'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { LoaderCircle, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Modal } from '@/components/ui/modal'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/select'
-import { FieldError } from '@/components/ui/field-error'
+import { FormField } from '@/components/ui/form-field'
+import { FormGrid, FormGridItem } from '@/components/ui/form-section'
+import { InputCEP } from '@/components/ui/input-cep'
+import { ToggleField } from '@/components/ui/toggle-field'
 import { BRAZILIAN_STATES } from '@/lib/constants'
 import {
   pickupPointSchema,
@@ -179,6 +181,8 @@ function PickupPointForm({
   const {
     register,
     handleSubmit,
+    setValue,
+    control,
     formState: { errors },
   } = useForm<PickupPointFormValues>({
     resolver: zodResolver(pickupPointSchema),
@@ -197,65 +201,85 @@ function PickupPointForm({
         }
       : { state: 'SP', isActive: true },
   })
+  const isActive = useWatch({ control, name: 'isActive' })
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div>
-        <Label htmlFor="pp-name">Nome do ponto</Label>
-        <Input id="pp-name" {...register('name')} />
-        <FieldError message={errors.name?.message} />
-      </div>
-      <div className="grid grid-cols-3 gap-4">
-        <div className="col-span-2">
-          <Label htmlFor="pp-street">Rua</Label>
-          <Input id="pp-street" {...register('street')} />
-          <FieldError message={errors.street?.message} />
-        </div>
-        <div>
-          <Label htmlFor="pp-number">Número</Label>
-          <Input id="pp-number" {...register('number')} />
-          <FieldError message={errors.number?.message} />
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <Label htmlFor="pp-complement">Complemento</Label>
-          <Input id="pp-complement" {...register('complement')} />
-        </div>
-        <div>
-          <Label htmlFor="pp-neighborhood">Bairro</Label>
-          <Input id="pp-neighborhood" {...register('neighborhood')} />
-          <FieldError message={errors.neighborhood?.message} />
-        </div>
-      </div>
-      <div className="grid grid-cols-6 gap-4">
-        <div className="col-span-3">
-          <Label htmlFor="pp-city">Cidade</Label>
-          <Input id="pp-city" {...register('city')} />
-          <FieldError message={errors.city?.message} />
-        </div>
-        <div className="col-span-1">
-          <Label htmlFor="pp-state">UF</Label>
-          <NativeSelect id="pp-state" {...register('state')}>
-            {BRAZILIAN_STATES.map((uf) => (
-              <option key={uf} value={uf}>{uf}</option>
-            ))}
-          </NativeSelect>
-        </div>
-        <div className="col-span-2">
-          <Label htmlFor="pp-zip">CEP</Label>
-          <Input id="pp-zip" placeholder="00000-000" {...register('zipCode')} />
-          <FieldError message={errors.zipCode?.message} />
-        </div>
-      </div>
-      <div>
-        <Label htmlFor="pp-hours">Horário (opcional)</Label>
-        <Input id="pp-hours" placeholder="Seg–Sex 9h–18h" {...register('hours')} />
-      </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" {...register('isActive')} className="size-4" />
-        Ativo (visível no checkout)
-      </label>
+      <FormField id="pp-name" label="Nome do ponto" required error={errors.name?.message}>
+        <Input {...register('name')} />
+      </FormField>
+
+      <FormGrid>
+        <FormGridItem span={4}>
+          <FormField id="pp-zip" label="CEP" required helper="Preenche rua, bairro, cidade e UF." error={errors.zipCode?.message}>
+            <Controller
+              control={control}
+              name="zipCode"
+              render={({ field }) => (
+                <InputCEP
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  onResolved={(address) => {
+                    setValue('street', address.street, { shouldValidate: true })
+                    setValue('neighborhood', address.neighborhood, { shouldValidate: true })
+                    setValue('city', address.city, { shouldValidate: true })
+                    setValue('state', address.state as PickupPointFormValues['state'], { shouldValidate: true })
+                  }}
+                />
+              )}
+            />
+          </FormField>
+        </FormGridItem>
+        <FormGridItem span={6}>
+          <FormField id="pp-street" label="Rua" required error={errors.street?.message}>
+            <Input {...register('street')} />
+          </FormField>
+        </FormGridItem>
+        <FormGridItem span={2}>
+          <FormField id="pp-number" label="Número" required error={errors.number?.message}>
+            <Input {...register('number')} />
+          </FormField>
+        </FormGridItem>
+        <FormGridItem span={6}>
+          <FormField id="pp-complement" label="Complemento" helper="Opcional.">
+            <Input {...register('complement')} />
+          </FormField>
+        </FormGridItem>
+        <FormGridItem span={6}>
+          <FormField id="pp-neighborhood" label="Bairro" required error={errors.neighborhood?.message}>
+            <Input {...register('neighborhood')} />
+          </FormField>
+        </FormGridItem>
+        <FormGridItem span={8}>
+          <FormField id="pp-city" label="Cidade" required error={errors.city?.message}>
+            <Input {...register('city')} />
+          </FormField>
+        </FormGridItem>
+        <FormGridItem span={4}>
+          <FormField id="pp-state" label="UF" required error={errors.state?.message}>
+            <NativeSelect {...register('state')}>
+              {BRAZILIAN_STATES.map((uf) => (
+                <option key={uf} value={uf}>{uf}</option>
+              ))}
+            </NativeSelect>
+          </FormField>
+        </FormGridItem>
+        <FormGridItem span={12}>
+          <FormField id="pp-hours" label="Horário" helper="Opcional.">
+            <Input placeholder="Seg–Sex 9h–18h" {...register('hours')} />
+          </FormField>
+        </FormGridItem>
+      </FormGrid>
+
+      <ToggleField
+        id="pp-active"
+        label="Ativo"
+        description="Visível como opção de retirada no checkout."
+        checked={isActive}
+        onCheckedChange={(checked) => setValue('isActive', checked)}
+      />
+
       <div className="flex justify-end pt-2">
         <Button type="submit" disabled={submitting}>
           {submitting && <LoaderCircle className="size-4 animate-spin" />}

@@ -18,8 +18,10 @@ export const eventSchema = z.object({
   date: z.string().min(1, 'Informe a data do evento.'),
   location: z.string().min(2, 'Informe o local.'),
   image: z.string().min(1, 'Adicione uma imagem de capa.'),
-  // Preço em reais no formulário; convertido para centavos na submissão.
-  price: z.coerce.number().min(0, 'Preço inválido.'),
+  // Em centavos (0 = gratuito) — mesma unidade do resto do sistema e do
+  // `CreateEventDto` da API. Antes o formulário guardava reais e nunca
+  // convertia na submissão: um evento de R$ 29,90 salvava como 29 centavos.
+  price: z.number({ message: 'Informe o preço.' }).int().min(0, 'Preço inválido.'),
   capacity: z.coerce.number().int().min(1, 'Informe a capacidade.'),
   isActive: z.boolean(),
 })

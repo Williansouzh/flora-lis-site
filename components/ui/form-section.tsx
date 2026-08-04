@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 
 export interface FormSectionProps {
   title: string
-  description?: string
+  description?: React.ReactNode
   /** Ações no canto superior direito da seção (ex.: botão "Adicionar"). */
   action?: React.ReactNode
   className?: string

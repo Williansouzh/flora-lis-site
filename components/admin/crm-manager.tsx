@@ -2,9 +2,26 @@
 
 import { useState } from 'react'
 import useSWR from 'swr'
-import { BellRing, Check, Plus, Users } from 'lucide-react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { BellRing, Check, LoaderCircle, Plus, Users } from 'lucide-react'
 import { adminFetch } from '@/lib/api/admin-fetch'
 import { formatCurrency } from '@/lib/utils/format'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { NativeSelect } from '@/components/ui/select'
+import { Modal } from '@/components/ui/modal'
+import { FormField } from '@/components/ui/form-field'
+import { crmReminderSchema, type CrmReminderFormValues } from '@/lib/validations/crm-reminder'
+
+const OCCASION_LABELS: Record<CrmReminderFormValues['occasion'], string> = {
+  aniversario: 'Aniversário',
+  casamento: 'Casamento',
+  namoro: 'Namoro',
+  maes: 'Dia das Mães',
+  outra: 'Outra data',
+}
 
 interface Contact {
   email: string
@@ -71,11 +88,64 @@ export function CrmManager() {
 }
 
 function ReminderDialog({ contact, onClose, onSaved }: { contact: Contact | null; onClose: () => void; onSaved: () => void }) {
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const values = Object.fromEntries(new FormData(event.currentTarget))
-    const response = await adminFetch('/api/admin/crm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...values, yearly: true }) })
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<CrmReminderFormValues>({
+    resolver: zodResolver(crmReminderSchema),
+    defaultValues: {
+      customerName: contact?.name ?? '',
+      customerEmail: contact?.email ?? '',
+      customerPhone: contact?.phone ?? '',
+      occasion: 'aniversario',
+      nextDate: '',
+      notes: '',
+    },
+  })
+
+  async function onSubmit(values: CrmReminderFormValues) {
+    const response = await adminFetch('/api/admin/crm', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...values, yearly: true }),
+    })
     if (response.ok) onSaved()
   }
-  return <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"><form onSubmit={submit} className="w-full max-w-md space-y-4 rounded-xl bg-background p-6 shadow-xl"><h2 className="font-heading text-2xl text-bordo">Nova data importante</h2><input name="customerName" defaultValue={contact?.name} required placeholder="Nome do cliente" className="h-11 w-full rounded-lg border px-3" /><input name="customerEmail" type="email" defaultValue={contact?.email} required placeholder="E-mail" className="h-11 w-full rounded-lg border px-3" /><input name="customerPhone" defaultValue={contact?.phone} placeholder="Telefone" className="h-11 w-full rounded-lg border px-3" /><select name="occasion" className="h-11 w-full rounded-lg border px-3"><option value="aniversario">Aniversário</option><option value="casamento">Casamento</option><option value="namoro">Namoro</option><option value="maes">Dia das Mães</option><option value="outra">Outra data</option></select><input name="nextDate" type="date" required className="h-11 w-full rounded-lg border px-3" /><textarea name="notes" placeholder="Preferências e observações" className="min-h-20 w-full rounded-lg border p-3" /><div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="min-h-11 px-4">Cancelar</button><button className="min-h-11 rounded-lg bg-vinho px-5 font-semibold text-white">Salvar</button></div></form></div>
+
+  return (
+    <Modal open onClose={onClose} title="Nova data importante">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <FormField id="customerName" label="Nome do cliente" required error={errors.customerName?.message}>
+          <Input {...register('customerName')} />
+        </FormField>
+        <FormField id="customerEmail" label="E-mail" required error={errors.customerEmail?.message}>
+          <Input type="email" {...register('customerEmail')} />
+        </FormField>
+        <FormField id="customerPhone" label="Telefone" helper="Opcional." error={errors.customerPhone?.message}>
+          <Input {...register('customerPhone')} />
+        </FormField>
+        <FormField id="occasion" label="Ocasião" required>
+          <NativeSelect {...register('occasion')}>
+            {Object.entries(OCCASION_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </NativeSelect>
+        </FormField>
+        <FormField id="nextDate" label="Data" required error={errors.nextDate?.message}>
+          <Input type="date" {...register('nextDate')} />
+        </FormField>
+        <FormField id="notes" label="Preferências e observações" helper="Opcional." error={errors.notes?.message}>
+          <Textarea rows={3} {...register('notes')} />
+        </FormField>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting && <LoaderCircle className="size-4 animate-spin" />}
+            Salvar
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  )
 }

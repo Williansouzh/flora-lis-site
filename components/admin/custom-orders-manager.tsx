@@ -6,6 +6,7 @@ import { Check, Gift, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { AdminPagination } from '@/components/admin/admin-pagination'
 import { EmptyState } from '@/components/admin/empty-state'
+import { InputCurrency } from '@/components/ui/input-currency'
 import { adminFetch } from '@/lib/api/admin-fetch'
 import { formatCurrency, formatDate } from '@/lib/utils/format'
 import {
@@ -42,30 +43,24 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 }
 
 function QuoteForm({ onQuote }: { onQuote: (cents: number) => Promise<void> }) {
-  const [value, setValue] = useState('')
+  const [cents, setCents] = useState<number | undefined>(undefined)
   const [saving, setSaving] = useState(false)
-  const cents = Math.round(Number(value.replace(',', '.')) * 100)
 
   return (
     <div className="flex items-center gap-2">
-      <div className="relative">
-        <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-texto-suave">R$</span>
-        <input
-          type="number"
-          min="0"
-          step="0.01"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="0,00"
-          className="h-9 w-28 rounded-md border border-border bg-background pl-8 pr-2 text-sm outline-none focus:border-vinho"
-        />
-      </div>
+      <label htmlFor="quote-value" className="sr-only">Valor do orçamento</label>
+      <InputCurrency
+        id="quote-value"
+        value={cents}
+        onChange={setCents}
+        className="h-9 w-32 pl-8 text-sm"
+      />
       <button
         type="button"
         disabled={!cents || saving}
         onClick={async () => {
           setSaving(true)
-          await onQuote(cents)
+          await onQuote(cents ?? 0)
           setSaving(false)
         }}
         className="rounded-md bg-vinho px-3 py-2 text-xs font-semibold text-creme disabled:opacity-40"

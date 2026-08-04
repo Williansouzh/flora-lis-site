@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Check, Copy, Globe, LoaderCircle, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { FormField } from '@/components/ui/form-field'
 import type { DomainInstructions } from '@/lib/repositories/tenant.repository.api'
 import { adminFetch } from '@/lib/api/admin-fetch'
 
@@ -162,14 +162,14 @@ export function DomainManager({
             }}
           >
             <div className="min-w-[16rem] flex-1">
-              <Label htmlFor="domain">Endereço</Label>
-              <Input
-                id="domain"
-                value={domain}
-                onChange={(e) => setDomain(e.target.value)}
-                placeholder="www.minhaflora.com.br"
-                autoComplete="off"
-              />
+              <FormField id="domain" label="Endereço">
+                <Input
+                  value={domain}
+                  onChange={(e) => setDomain(e.target.value)}
+                  placeholder="www.minhaflora.com.br"
+                  autoComplete="off"
+                />
+              </FormField>
             </div>
             <Button type="submit" disabled={busy !== null || !domain.trim()}>
               {busy === 'request' && (

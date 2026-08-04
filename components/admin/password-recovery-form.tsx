@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { CheckCircle2, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { FormField } from '@/components/ui/form-field'
 
 /** Etapa 1: pede o email e dispara o link de redefinição. */
 function RequestForm() {
@@ -62,17 +62,15 @@ function RequestForm() {
         Informe o email do seu acesso e enviaremos um link para criar uma nova
         senha.
       </p>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="email">E-mail</Label>
+      <FormField id="email" label="E-mail" required>
         <Input
-          id="email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="username"
           required
         />
-      </div>
+      </FormField>
       {error && (
         <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
@@ -128,10 +126,8 @@ function ResetForm({ token }: { token: string }) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <p className="text-sm text-texto-suave">Escolha a sua nova senha.</p>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="password">Nova senha (mínimo 8 caracteres)</Label>
+      <FormField id="password" label="Nova senha" required helper="Mínimo de 8 caracteres.">
         <Input
-          id="password"
           name="password"
           type="password"
           value={password}
@@ -141,11 +137,9 @@ function ResetForm({ token }: { token: string }) {
           maxLength={72}
           required
         />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="confirm">Confirme a nova senha</Label>
+      </FormField>
+      <FormField id="confirm" label="Confirme a nova senha" required>
         <Input
-          id="confirm"
           name="password-confirmation"
           type="password"
           value={confirm}
@@ -155,7 +149,7 @@ function ResetForm({ token }: { token: string }) {
           maxLength={72}
           required
         />
-      </div>
+      </FormField>
       {error && (
         <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
