@@ -108,6 +108,16 @@ Quando o gateway está configurado:
 - **Venda por WhatsApp** como **microserviço** separado (conversa no serviço;
   produto/pedido/pagamento/fiscal no core): [`WHATSAPP_SERVICE_ROADMAP.md`](WHATSAPP_SERVICE_ROADMAP.md).
 
+### Fidelização (implementado, desligado por padrão)
+- Pontos, cashback com razão append-only, níveis, avaliações de compra
+  verificada, cupons contextuais e o motor de ciclos do Clube das Flores.
+  Guia completo em [`FIDELIZACAO.md`](FIDELIZACAO.md); as decisões estruturais
+  (razão vs. saldo, teto de empilhamento, identidade do comprador) estão na
+  [ADR 0003](adr/0003-fidelizacao-razao-e-empilhamento.md).
+- Pendência conhecida: **cobrança automática** da assinatura depende da API de
+  pre-approval do gateway, ainda não integrada — hoje o ciclo gera recebível e
+  a loja cobra pelo trilho atual.
+
 ### Financeiro operacional (planejado)
 - Fornecedores, compras, contas a pagar/receber, baixas e fluxo de caixa
   projetado, sem transformar o produto em contabilidade completa:
