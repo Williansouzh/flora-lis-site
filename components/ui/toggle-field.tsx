@@ -1,7 +1,5 @@
 'use client'
 
-import * as React from 'react'
-import { Switch as SwitchPrimitive } from '@base-ui/react/switch'
 import { cn } from '@/lib/utils'
 
 export interface ToggleFieldProps {
@@ -18,6 +16,11 @@ export interface ToggleFieldProps {
  * Switch para estados binários (Ativo/Inativo, Destaque, Entrega/Retirada)
  * no lugar de checkbox — o rótulo fica ao lado, clicável, com a mesma altura
  * de toque dos outros campos.
+ *
+ * `role="switch"` num `<button>` em vez do Switch do Base UI: o primitivo
+ * arrastava o core do Base UI para o bundle do painel (~14 KB gzip, estourando
+ * o budget) para entregar o mesmo contrato de acessibilidade que estes ~10
+ * atributos já dão. Mesmo padrão do `ToggleRow` de campanhas, que é anterior.
  */
 export function ToggleField({
   id,
@@ -28,39 +31,54 @@ export function ToggleField({
   disabled,
   className,
 }: ToggleFieldProps) {
+  const descriptionId = description && id ? `${id}-description` : undefined
   return (
-    <label
-      htmlFor={id}
+    <div
       className={cn(
-        'flex cursor-pointer items-start justify-between gap-4 rounded-lg border border-border bg-card px-4 py-3',
-        disabled && 'cursor-not-allowed opacity-50',
+        'flex items-start justify-between gap-4 rounded-lg border border-border bg-card px-4 py-3',
+        disabled && 'opacity-50',
         className,
       )}
     >
       <span>
-        <span className="block text-sm font-medium text-foreground">{label}</span>
+        <label
+          htmlFor={id}
+          className={cn(
+            'block text-sm font-medium text-foreground',
+            disabled ? 'cursor-not-allowed' : 'cursor-pointer',
+          )}
+        >
+          {label}
+        </label>
         {description && (
-          <span className="mt-0.5 block text-xs text-muted-foreground">{description}</span>
+          <span id={descriptionId} className="mt-0.5 block text-xs text-muted-foreground">
+            {description}
+          </span>
         )}
       </span>
-      <SwitchPrimitive.Root
+      <button
+        type="button"
         id={id}
-        checked={checked}
-        onCheckedChange={onCheckedChange}
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        aria-describedby={descriptionId}
         disabled={disabled}
+        onClick={() => onCheckedChange(!checked)}
         className={cn(
-          'relative inline-flex h-6 w-10 shrink-0 items-center rounded-full border border-input bg-muted transition-colors',
-          'data-[checked]:border-vinho data-[checked]:bg-vinho',
+          'relative inline-flex h-6 w-10 shrink-0 items-center rounded-full border transition-colors',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2',
+          checked ? 'border-vinho bg-vinho' : 'border-input bg-muted',
+          disabled ? 'cursor-not-allowed' : 'cursor-pointer',
         )}
       >
-        <SwitchPrimitive.Thumb
+        <span
           className={cn(
-            'block size-4 translate-x-1 rounded-full bg-background shadow transition-transform',
-            'data-[checked]:translate-x-5',
+            'block size-4 rounded-full bg-background shadow transition-transform',
+            checked ? 'translate-x-5' : 'translate-x-1',
           )}
         />
-      </SwitchPrimitive.Root>
-    </label>
+      </button>
+    </div>
   )
 }

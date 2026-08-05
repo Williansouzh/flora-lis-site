@@ -1,4 +1,5 @@
 import {
+  customOrderRequestTemplate,
   orderConfirmationTemplate,
   orderStatusTemplate,
   otpTemplate,
@@ -55,5 +56,56 @@ describe('transactional mail templates', () => {
     expect(() => orderStatusTemplate('Loja', {
       customerName: 'Ana', orderId: 'o1', status: 'ok', statusLabel: 'Ok', accessToken: 't', frontendUrl: 'data:text/html,x',
     })).toThrow();
+  });
+
+  describe('pedido personalizado', () => {
+    it('traduz os códigos do configurador e escapa o contato do cliente', () => {
+      // Data construída em horário local: `toLocaleDateString` também usa o
+      // local, então a asserção não depende do fuso do runner de CI.
+      const message = customOrderRequestTemplate('Loja', {
+        customerName: 'Ana & Bia', customerPhone: '<11> 99999-0000',
+        occasion: 'aniversario', containerType: 'cesta_vime', size: 'medio',
+        budgetRange: '100_200', desiredDate: new Date(2026, 8, 10), notes: '<sem lírios>',
+      });
+
+      expect(message.subject).toBe('🧺 Novo pedido personalizado — Loja');
+      expect(message.html).toContain('Ana &amp; Bia');
+      expect(message.html).toContain('&lt;11&gt; 99999-0000');
+      expect(message.html).toContain('Aniversário');
+      expect(message.html).toContain('Cesta de vime');
+      expect(message.html).toContain('Médio');
+      expect(message.html).toContain('R$ 100 a R$ 200');
+      expect(message.html).toContain('10/09/2026');
+      expect(message.html).toContain('&lt;sem lírios&gt;');
+      expect(message.html).toContain('Observações');
+    });
+
+    it('rotula o que o cliente não informou em vez de deixar vazio', () => {
+      const message = customOrderRequestTemplate('Loja', {
+        customerName: 'Ana', customerPhone: '11999990000',
+        occasion: null, containerType: 'caixa', size: 'pequeno',
+        budgetRange: null, desiredDate: null, notes: '',
+      });
+
+      expect(message.html).toContain('Não informada'); // ocasião e data
+      expect(message.html).toContain('Não informado'); // orçamento
+      expect(message.html).not.toContain('Observações');
+    });
+
+    it('exibe o código cru quando o valor não tem rótulo conhecido', () => {
+      // Protege contra um enum novo na API que ainda não tenha tradução aqui:
+      // o e-mail mostra o código em vez de "undefined".
+      const message = customOrderRequestTemplate('Loja', {
+        customerName: 'Ana', customerPhone: '11999990000',
+        occasion: 'formatura', containerType: 'terrario', size: 'gigante',
+        budgetRange: 'acima_1000', desiredDate: null, notes: '',
+      });
+
+      expect(message.html).toContain('formatura');
+      expect(message.html).toContain('terrario');
+      expect(message.html).toContain('gigante');
+      expect(message.html).toContain('acima_1000');
+      expect(message.html).not.toContain('undefined');
+    });
   });
 });
