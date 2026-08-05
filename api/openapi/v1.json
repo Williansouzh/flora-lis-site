@@ -4644,6 +4644,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "email",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -4674,6 +4682,555 @@
         "summary": "Valida um cupom para um subtotal (checkout).",
         "tags": [
           "coupons"
+        ]
+      }
+    },
+    "/api/v1/coupons/{id}/performance": {
+      "get": {
+        "operationId": "Coupons_performance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Usos, receita e clientes únicos de um cupom (admin).",
+        "tags": [
+          "coupons"
+        ]
+      }
+    },
+    "/api/v1/loyalty/program": {
+      "get": {
+        "operationId": "Loyalty_getProgram",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Configuração do programa de fidelidade (admin).",
+        "tags": [
+          "loyalty"
+        ]
+      },
+      "put": {
+        "operationId": "Loyalty_updateProgram",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLoyaltyProgramDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Atualiza o programa de fidelidade (admin).",
+        "tags": [
+          "loyalty"
+        ]
+      }
+    },
+    "/api/v1/loyalty/accounts": {
+      "get": {
+        "operationId": "Loyalty_listAccounts",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Página (1-based).",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Itens por página (máximo 100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Clientes do programa, do mais valioso ao menos (admin).",
+        "tags": [
+          "loyalty"
+        ]
+      }
+    },
+    "/api/v1/loyalty/liability": {
+      "get": {
+        "operationId": "Loyalty_liability",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Passivo de cashback e pontos em aberto (admin).",
+        "tags": [
+          "loyalty"
+        ]
+      }
+    },
+    "/api/v1/loyalty/accounts/{id}/adjust": {
+      "post": {
+        "operationId": "Loyalty_adjust",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustLoyaltyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ajusta manualmente o saldo de um cliente (admin).",
+        "tags": [
+          "loyalty"
+        ]
+      }
+    },
+    "/api/v1/loyalty/me": {
+      "get": {
+        "operationId": "Loyalty_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Carteira, nível e jardim do cliente autenticado.",
+        "tags": [
+          "loyalty"
+        ]
+      }
+    },
+    "/api/v1/loyalty/me/statement": {
+      "get": {
+        "operationId": "Loyalty_statement",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Página (1-based).",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Itens por página (máximo 100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Extrato de pontos e cashback do cliente.",
+        "tags": [
+          "loyalty"
+        ]
+      }
+    },
+    "/api/v1/loyalty/me/opt-in": {
+      "post": {
+        "operationId": "Loyalty_optIn",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Adere ao programa de fidelidade.",
+        "tags": [
+          "loyalty"
+        ]
+      }
+    },
+    "/api/v1/loyalty/me/opt-out": {
+      "post": {
+        "operationId": "Loyalty_optOut",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sai do programa e zera o saldo acumulado.",
+        "tags": [
+          "loyalty"
+        ]
+      }
+    },
+    "/api/v1/audit": {
+      "get": {
+        "operationId": "Audit_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Histórico de ações administrativas da loja.",
+        "tags": [
+          "audit"
         ]
       }
     },
@@ -6596,7 +7153,59 @@
             "$ref": "#/components/responses/ApiErrorResponse"
           }
         },
-        "summary": "Envia avaliação de produto (público).",
+        "summary": "Envia avaliação de produto comprado (público).",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/reviews/order/{orderId}": {
+      "get": {
+        "operationId": "Reviews_orderForReview",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "summary": "Itens avaliáveis de um pedido (público, por token).",
         "tags": [
           "reviews"
         ]
@@ -6635,6 +7244,14 @@
               "maximum": 100,
               "default": 20,
               "type": "number"
+            }
+          },
+          {
+            "name": "occasion",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -6919,7 +7536,115 @@
             "bearer": []
           }
         ],
-        "summary": "Aprova avaliação (admin).",
+        "summary": "Aprova avaliação e credita pontos (admin).",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/reviews/{id}/reply": {
+      "patch": {
+        "operationId": "Reviews_reply",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Responde uma avaliação (admin).",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/reviews/{id}/pin": {
+      "patch": {
+        "operationId": "Reviews_pin",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Fixa ou desafixa uma avaliação (admin).",
         "tags": [
           "reviews"
         ]
@@ -7421,71 +8146,6 @@
         "summary": "Webhook de assinaturas (Mercado Pago preapproval).",
         "tags": [
           "billing"
-        ]
-      }
-    },
-    "/api/v1/audit": {
-      "get": {
-        "operationId": "Audit_list",
-        "parameters": [
-          {
-            "name": "page",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "action",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "properties": {
-                    "data": {},
-                    "meta": {
-                      "$ref": "#/components/schemas/ApiResponseMeta"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/ApiErrorResponse"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Histórico de ações administrativas da loja.",
-        "tags": [
-          "audit"
         ]
       }
     },
@@ -9650,6 +10310,10 @@
             "type": "string",
             "example": "FLORES10"
           },
+          "useCashback": {
+            "type": "number",
+            "description": "Cashback a usar, em centavos."
+          },
           "extraFields": {
             "description": "Respostas dos campos extras da loja, com rótulo já congelado pelo BFF.",
             "type": "array",
@@ -10013,12 +10677,13 @@
             "type": "string",
             "enum": [
               "percent",
-              "fixed"
+              "fixed",
+              "free_shipping"
             ]
           },
           "value": {
             "type": "number",
-            "description": "Para percent: 1–100. Para fixed: centavos."
+            "description": "Para percent: 1–100. Para fixed: centavos. Ignorado em free_shipping."
           },
           "minOrder": {
             "type": "number",
@@ -10027,6 +10692,21 @@
           "maxUses": {
             "type": "object",
             "description": "Máximo de usos. null = ilimitado."
+          },
+          "perCustomerLimit": {
+            "type": "object",
+            "description": "Quantas vezes o MESMO cliente pode usar. null = sem limite individual."
+          },
+          "targetEmail": {
+            "type": "string",
+            "description": "Cupom pessoal: só vale para este e-mail."
+          },
+          "categories": {
+            "description": "Categorias em que o cupom vale. Vazio = catálogo inteiro.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "expiresAt": {
             "type": "object",
@@ -10054,10 +10734,249 @@
           "maxUses": {
             "type": "object"
           },
+          "perCustomerLimit": {
+            "type": "object"
+          },
           "expiresAt": {
             "type": "object"
           }
         }
+      },
+      "ReviewPointsDto": {
+        "type": "object",
+        "properties": {
+          "ratingOnly": {
+            "type": "number"
+          },
+          "withText": {
+            "type": "number"
+          },
+          "withLongText": {
+            "type": "number"
+          },
+          "withPhoto": {
+            "type": "number"
+          },
+          "withPhotoAndLongText": {
+            "type": "number"
+          },
+          "longTextMinLength": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "ratingOnly",
+          "withText",
+          "withLongText",
+          "withPhoto",
+          "withPhotoAndLongText",
+          "longTextMinLength"
+        ]
+      },
+      "CategoryCashbackDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string"
+          },
+          "percent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "categoryId",
+          "percent"
+        ]
+      },
+      "CouponAutomationDto": {
+        "type": "object",
+        "properties": {
+          "abandonedCartPercent": {
+            "type": "number",
+            "description": "0 = lembrete de carrinho sem cupom."
+          },
+          "abandonedCartValidDays": {
+            "type": "number"
+          },
+          "winBackPercent": {
+            "type": "number",
+            "description": "0 = não reativa por cupom."
+          },
+          "winBackAfterDays": {
+            "type": "number"
+          },
+          "winBackValidDays": {
+            "type": "number"
+          },
+          "occasionPercent": {
+            "type": "number",
+            "description": "0 = lembra a data sem cupom."
+          },
+          "occasionReminderDays": {
+            "type": "number"
+          },
+          "occasionValidDays": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "abandonedCartPercent",
+          "abandonedCartValidDays",
+          "winBackPercent",
+          "winBackAfterDays",
+          "winBackValidDays",
+          "occasionPercent",
+          "occasionReminderDays",
+          "occasionValidDays"
+        ]
+      },
+      "LoyaltyTierDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "florista_vip"
+          },
+          "name": {
+            "type": "string",
+            "example": "Florista VIP"
+          },
+          "minOrders": {
+            "type": "number"
+          },
+          "minFlowerKinds": {
+            "type": "number",
+            "description": "Categorias distintas já compradas."
+          },
+          "minSpent": {
+            "type": "number",
+            "description": "Total gasto acumulado, em centavos."
+          },
+          "discountPercent": {
+            "type": "number",
+            "description": "Desconto automático do nível (0–50%)."
+          },
+          "freeShipping": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "minOrders",
+          "minFlowerKinds",
+          "minSpent",
+          "discountPercent",
+          "freeShipping"
+        ]
+      },
+      "UpdateLoyaltyProgramDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "requireOptIn": {
+            "type": "boolean",
+            "description": "Exige aceite do titular antes de acumular. Manter ligado é o padrão seguro sob a LGPD — o programa registra histórico de ocasião."
+          },
+          "pointsPerBrl": {
+            "type": "number"
+          },
+          "pointCentsValue": {
+            "type": "number",
+            "description": "Centavos por ponto no resgate."
+          },
+          "pointsMinRedemption": {
+            "type": "number"
+          },
+          "pointsExpiryDays": {
+            "type": "number",
+            "description": "Validade dos pontos em dias. 0 = nunca."
+          },
+          "reviewPoints": {
+            "$ref": "#/components/schemas/ReviewPointsDto"
+          },
+          "referralPoints": {
+            "type": "number"
+          },
+          "referralInviteePercent": {
+            "type": "number"
+          },
+          "cashbackPercent": {
+            "type": "number"
+          },
+          "cashbackByCategory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryCashbackDto"
+            }
+          },
+          "cashbackMinRedemption": {
+            "type": "number"
+          },
+          "cashbackExpiryDays": {
+            "type": "number",
+            "description": "Validade do cashback em dias. 0 = nunca."
+          },
+          "couponStackingMode": {
+            "type": "string",
+            "enum": [
+              "best_of",
+              "cumulative"
+            ],
+            "description": "best_of: vale o maior entre cupom e nível. cumulative: soma os dois, ainda limitado por maxTotalDiscountPercent."
+          },
+          "maxTotalDiscountPercent": {
+            "type": "number",
+            "description": "Teto de desconto sobre a mercadoria."
+          },
+          "maxCashbackPercentOfOrder": {
+            "type": "number",
+            "description": "Quanto do pedido pode ser pago com cashback. Abaixo de 100 para o total nunca cair a zero (Pix de R$ 0,00 é cobrança inválida)."
+          },
+          "allowCashbackWithCoupon": {
+            "type": "boolean"
+          },
+          "automation": {
+            "$ref": "#/components/schemas/CouponAutomationDto"
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyTierDto"
+            }
+          }
+        }
+      },
+      "AdjustLoyaltyDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "points",
+              "cashback"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "description": "Positivo credita, negativo debita. Pontos são inteiros; cashback em centavos."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Motivo registrado no extrato e na auditoria."
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Chave de idempotência. Sem ela, o mesmo ajuste enviado duas vezes credita duas vezes."
+          }
+        },
+        "required": [
+          "kind",
+          "amount",
+          "reason"
+        ]
       },
       "CreateDeliveryZoneDto": {
         "type": "object",
@@ -10254,8 +11173,13 @@
           "productId": {
             "type": "string"
           },
-          "customerName": {
-            "type": "string"
+          "orderId": {
+            "type": "string",
+            "description": "Pedido entregue que contém o produto."
+          },
+          "accessToken": {
+            "type": "string",
+            "description": "Token público do pedido (link do e-mail)."
           },
           "rating": {
             "type": "number",
@@ -10267,12 +11191,39 @@
           },
           "photoUrl": {
             "type": "string"
+          },
+          "occasion": {
+            "type": "string",
+            "enum": [
+              "aniversario",
+              "namoro",
+              "casamento",
+              "maes",
+              "nascimento",
+              "formatura",
+              "agradecimento",
+              "luto",
+              "corporativo",
+              "outra"
+            ]
           }
         },
         "required": [
           "productId",
-          "customerName",
+          "orderId",
+          "accessToken",
           "rating"
+        ]
+      },
+      "ReplyReviewDto": {
+        "type": "object",
+        "properties": {
+          "reply": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reply"
         ]
       },
       "CreateCustomOrderRequestDto": {

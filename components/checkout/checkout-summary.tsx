@@ -14,11 +14,20 @@ export function CheckoutSummary() {
   const giftCardPrice = useCheckoutUiStore((s) => s.giftCardPrice)
   const deliveryFee = useCheckoutUiStore((s) => s.deliveryFee)
   const couponDiscount = useCheckoutUiStore((s) => s.couponDiscount)
+  const cashbackUsed = useCheckoutUiStore((s) => s.cashbackUsed)
   const couponCode = useCheckoutUiStore((s) => s.couponCode)
 
   const subtotal = useCartStore(selectSubtotal)
   const giftCardFee = giftCardEnabled ? giftCardPrice : 0
-  const total = Math.max(0, subtotal + giftCardFee + deliveryFee - couponDiscount)
+  /*
+   * Prévia do total. O saldo entra como ABATIMENTO no fim, depois do cupom —
+   * a mesma ordem que a API aplica (ver `loyalty-policy.ts`). A API é quem
+   * decide o valor final; aqui é só o que o cliente enxerga enquanto escolhe.
+   */
+  const total = Math.max(
+    0,
+    subtotal + giftCardFee + deliveryFee - couponDiscount - cashbackUsed,
+  )
   const itemCount = items.reduce((n, i) => n + i.quantity, 0)
 
   /*
@@ -87,6 +96,12 @@ export function CheckoutSummary() {
           )}
           {deliveryFee > 0 && (
             <Row label="Taxa de entrega" value={formatCurrency(deliveryFee)} muted />
+          )}
+          {cashbackUsed > 0 && (
+            <div className="flex items-baseline justify-between text-musgo">
+              <dt>Saldo da carteira</dt>
+              <dd className="checkout-tabular">- {formatCurrency(cashbackUsed)}</dd>
+            </div>
           )}
           {couponDiscount > 0 && (
             <div className="flex justify-between text-dourado">

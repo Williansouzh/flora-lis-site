@@ -26,7 +26,24 @@ export class FlowerSubscription {
   @Prop({ default: '' }) deliveryAddress: string;
   @Prop({ enum: ['pending', 'active', 'paused', 'canceled'], default: 'pending', index: true })
   status: string;
-  @Prop({ type: Date, default: null }) nextDeliveryAt: Date | null;
+  @Prop({ type: Date, default: null, index: true }) nextDeliveryAt: Date | null;
+
+  /**
+   * Preço congelado na adesão, em centavos. O plano pode ter o preço reajustado
+   * amanhã; quem assinou hoje continua pagando o que combinou — reajuste
+   * retroativo silencioso é a forma mais rápida de perder um assinante.
+   */
+  @Prop({ required: true, min: 0, default: 0 }) priceCents: number;
+
+  @Prop({ type: Date, default: null }) startedAt: Date | null;
+  @Prop({ type: Date, default: null }) canceledAt: Date | null;
+  @Prop({ type: Date, default: null }) pausedAt: Date | null;
+  @Prop({ type: Date, default: null }) lastCycleAt: Date | null;
+
+  /** Quantos ciclos já foram gerados — a base do LTV por assinante. */
+  @Prop({ required: true, min: 0, default: 0 }) cyclesCount: number;
+
+  createdAt: Date;
 }
 export const FlowerSubscriptionSchema = SchemaFactory.createForClass(FlowerSubscription);
 tenantScoped(FlowerSubscriptionSchema);

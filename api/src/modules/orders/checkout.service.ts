@@ -21,6 +21,7 @@ import {
   PickupSnapshot,
 } from './schemas/order.schema';
 import { OrdersRepository } from './orders.repository';
+import { OrderLoyaltyService } from './order-loyalty.service';
 import { PaymentInitializationService } from './payment-initialization.service';
 
 /**
@@ -39,6 +40,7 @@ export class CheckoutService {
     private readonly tx: TransactionRunner,
     private readonly outbox: OutboxRepository,
     private readonly paymentInitialization: PaymentInitializationService,
+    private readonly orderLoyalty: OrderLoyaltyService,
   ) {}
 
   /**
@@ -158,15 +160,66 @@ export class CheckoutService {
     }
 
     // Cupom (leitura) — o desconto incide sobre `total`, já com as promoções.
+    // O e-mail vai junto porque cupom pessoal e limite por cliente dependem
+    // dele: sem essa informação, os dois recusam o uso.
     let couponDiscount = 0;
     let couponId: string | undefined;
+    let couponCode = '';
+    let couponFreeShipping = false;
     if (dto.couponCode) {
-      const couponResult = await this.coupons.validate(dto.couponCode, total);
+      const couponResult = await this.coupons.validate(
+        dto.couponCode,
+        total,
+        dto.customerEmail,
+      );
       couponDiscount = couponResult.discountAmount;
+      couponFreeShipping = couponResult.freeShipping;
       couponId = couponResult.coupon.id;
+      couponCode = couponResult.coupon.code;
     }
 
-    const grandTotal = Math.max(0, total + giftCardFee + deliveryFee - couponDiscount);
+    /*
+     * Fidelidade. Quando o programa está desligado (ou o comprador não
+     * participa), `loyalty` é null e o cálculo abaixo é EXATAMENTE o de sempre
+     * — é o que permite ligar o módulo numa base viva sem mexer no preço de
+     * ninguém. Com o programa ligado, quem decide a combinação de nível, cupom
+     * e cashback é a política, não este método.
+     */
+    const loyalty = await this.orderLoyalty.forCheckout({
+      email: dto.customerEmail,
+      customerId,
+      name: dto.customerName,
+      phone: dto.customerPhone,
+      requestedCashback: dto.useCashback ?? 0,
+      merchandiseTotal: total,
+      deliveryFee,
+      giftCardFee,
+      couponDiscount,
+      couponFreeShipping,
+    });
+
+    let effectiveDeliveryFee = couponFreeShipping ? 0 : deliveryFee;
+    let tierDiscount = 0;
+    let cashbackUsed = 0;
+    let grandTotal = Math.max(
+      0,
+      total + giftCardFee + effectiveDeliveryFee - couponDiscount,
+    );
+
+    if (loyalty) {
+      const { breakdown } = loyalty;
+      effectiveDeliveryFee = breakdown.deliveryFee;
+      tierDiscount = breakdown.tierDiscount;
+      cashbackUsed = breakdown.cashbackUsed;
+      grandTotal = breakdown.grandTotal;
+      // A política pode ter descartado o cupom (modo "vale o maior"). Nesse
+      // caso ele não pode consumir uma utilização — o cliente não recebeu
+      // desconto nenhum por ele.
+      if (breakdown.couponDiscount === 0) couponId = undefined;
+      couponDiscount = breakdown.couponDiscount;
+    }
+
+    const merchandiseDiscount = couponDiscount + tierDiscount;
     const accessToken = randomUUID();
 
     const saleEntries: SaleEntry[] = [];
@@ -209,10 +262,15 @@ export class CheckoutService {
               idempotencyKey: dto.idempotencyKey ?? null,
               items,
               subtotal,
-              discount: subtotal - total + couponDiscount,
+              discount: subtotal - total + merchandiseDiscount,
               giftCardFee,
-              deliveryFee,
+              deliveryFee: effectiveDeliveryFee,
               total: grandTotal,
+              loyaltyAccountId: loyalty
+                ? new Types.ObjectId(loyalty.context.account.id as string)
+                : null,
+              tierDiscount,
+              cashbackUsed,
               customerName: dto.customerName,
               customerPhone: dto.customerPhone,
               customerEmail: dto.customerEmail ?? null,
@@ -241,12 +299,35 @@ export class CheckoutService {
           // Dentro da transação: o uso do cupom não pode "vazar" se o pedido
           // não for gravado (era `void`, e um erro aqui passava despercebido).
           if (couponId) {
-            const claimed = await this.coupons.claimUsage(couponId, session);
+            const claimed = await this.coupons.claimUsage(couponId, session, {
+              code: couponCode,
+              email: dto.customerEmail,
+              orderId: created.id as string,
+              discount: couponDiscount,
+              orderTotal: grandTotal,
+            });
             if (!claimed) {
               throw new ConflictException(
                 'O cupom se esgotou enquanto o pedido era finalizado.',
               );
             }
+          }
+
+          /*
+           * Débito do cashback na MESMA transação do pedido. Fora dela, uma
+           * falha depois daqui deixaria o cliente sem o saldo e sem a compra —
+           * o pior dos dois mundos, e o tipo de erro que só aparece no
+           * atendimento, semanas depois.
+           */
+          if (loyalty && cashbackUsed > 0) {
+            await this.orderLoyalty.redeem(
+              {
+                accountId: loyalty.context.account.id as string,
+                orderId: created.id as string,
+                amount: cashbackUsed,
+              },
+              session,
+            );
           }
 
           await this.outbox.enqueue(

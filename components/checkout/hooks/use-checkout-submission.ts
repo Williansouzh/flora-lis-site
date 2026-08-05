@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation'
 import type { UseFormSetError } from 'react-hook-form'
 import type { CheckoutFormValues } from '@/lib/validations/checkout'
 import { useCartStore } from '@/store/cart-store'
+import { useCheckoutUiStore } from '@/store/checkout-ui-store'
 
 export function useCheckoutSubmission(
   setError: UseFormSetError<CheckoutFormValues>,
@@ -10,6 +11,8 @@ export function useCheckoutSubmission(
 ) {
   const router = useRouter()
   const items = useCartStore((state) => state.items)
+  // Só um PEDIDO de uso: a API revalida contra o saldo real antes de aplicar.
+  const cashbackUsed = useCheckoutUiStore((state) => state.cashbackUsed)
   const idempotencyKey = useRef<string | null>(null)
 
   return async (values: CheckoutFormValues) => {
@@ -30,6 +33,7 @@ export function useCheckoutSubmission(
         quantity: item.quantity,
       })),
       couponCode: appliedCode ?? undefined,
+      useCashback: cashbackUsed > 0 ? cashbackUsed : undefined,
     }
 
     try {

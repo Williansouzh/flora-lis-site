@@ -1,7 +1,9 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { apiFetch, ApiError } from '@/lib/api/client'
+import { loyaltyRepository } from '@/lib/repositories'
 import { loginSchema, customerRegisterSchema } from '@/lib/validations/auth'
 import {
   destroyCustomerSession,
@@ -159,4 +161,22 @@ export async function eraseMyAccountAction(
 
   await destroyCustomerSession()
   redirect('/conta?excluida=1')
+}
+
+/**
+ * Adesão ao programa de fidelidade.
+ *
+ * Precisa ser um ato explícito do titular: o programa passa a registrar
+ * histórico de compra e de OCASIÃO, que sob a LGPD é dado pessoal — e no caso
+ * de luto, sensível. Sem este clique, a conta existe mas não acumula nada.
+ */
+export async function loyaltyOptInAction(): Promise<void> {
+  await loyaltyRepository.optIn()
+  revalidatePath('/conta')
+}
+
+/** Saída do programa: para de acumular e zera o saldo. */
+export async function loyaltyOptOutAction(): Promise<void> {
+  await loyaltyRepository.optOut()
+  revalidatePath('/conta')
 }

@@ -49,11 +49,28 @@ export function welcomeTemplate(p: SetupBase): MailTemplate {
     ${billingButton(p.setupUrl, 'Configurar minha loja')}`);
 }
 
-export function cartRecoveryTemplate(p: { name: string; storeName: string; orderUrl: string }): MailTemplate {
+/**
+ * Recuperação de pedido não pago. `couponCode` é opcional de propósito: o
+ * primeiro lembrete costuma bastar, e queimar desconto em quem ia pagar de
+ * qualquer jeito é margem jogada fora. Quando a loja opta por incentivar, o
+ * cupom entra aqui — pessoal e de uso único (ver `CouponAutomationService`).
+ */
+export function cartRecoveryTemplate(p: {
+  name: string;
+  storeName: string;
+  orderUrl: string;
+  couponCode?: string;
+  couponLabel?: string;
+}): MailTemplate {
+  const incentive = p.couponCode
+    ? `<p style="color:#5a4a42;font-size:15px;margin:0 0 24px">Para facilitar, separamos o cupom
+        <strong>${escapeHtml(p.couponCode)}</strong>${p.couponLabel ? ` (${escapeHtml(p.couponLabel)})` : ''} só para você.</p>`
+    : '';
   return template(`Seu pedido em ${p.storeName} está te esperando 🌸`, `
     ${heading(p.name)}
     <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">Vimos que você começou um pedido em
       <strong>${store(p.storeName)}</strong> mas o pagamento ainda não foi concluído. As flores certas fazem toda a diferença — que tal finalizar agora?</p>
+    ${incentive}
     ${billingButton(p.orderUrl, 'Concluir meu pedido')}`);
 }
 

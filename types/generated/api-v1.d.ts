@@ -614,6 +614,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coupons/{id}/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usos, receita e clientes únicos de um cupom (admin). */
+        get: operations["Coupons_performance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coupons/validate": {
         parameters: {
             query?: never;
@@ -1182,6 +1199,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/loyalty/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Clientes do programa, do mais valioso ao menos (admin). */
+        get: operations["Loyalty_listAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/accounts/{id}/adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajusta manualmente o saldo de um cliente (admin). */
+        post: operations["Loyalty_adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/liability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Passivo de cashback e pontos em aberto (admin). */
+        get: operations["Loyalty_liability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Carteira, nível e jardim do cliente autenticado. */
+        get: operations["Loyalty_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/me/opt-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adere ao programa de fidelidade. */
+        post: operations["Loyalty_optIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/me/opt-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sai do programa e zera o saldo acumulado. */
+        post: operations["Loyalty_optOut"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/me/statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Extrato de pontos e cashback do cliente. */
+        get: operations["Loyalty_statement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loyalty/program": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Configuração do programa de fidelidade (admin). */
+        get: operations["Loyalty_getProgram"];
+        /** Atualiza o programa de fidelidade (admin). */
+        put: operations["Loyalty_updateProgram"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/metrics": {
         parameters: {
             query?: never;
@@ -1621,7 +1775,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Envia avaliação de produto (público). */
+        /** Envia avaliação de produto comprado (público). */
         post: operations["Reviews_create"];
         delete?: never;
         options?: never;
@@ -1659,8 +1813,42 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Aprova avaliação (admin). */
+        /** Aprova avaliação e credita pontos (admin). */
         patch: operations["Reviews_approve"];
+        trace?: never;
+    };
+    "/api/v1/reviews/{id}/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Fixa ou desafixa uma avaliação (admin). */
+        patch: operations["Reviews_pin"];
+        trace?: never;
+    };
+    "/api/v1/reviews/{id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Responde uma avaliação (admin). */
+        patch: operations["Reviews_reply"];
         trace?: never;
     };
     "/api/v1/reviews/approved": {
@@ -1689,6 +1877,23 @@ export interface paths {
         };
         /** Avaliação em destaque da loja (home). */
         get: operations["Reviews_featured"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/order/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Itens avaliáveis de um pedido (público, por token). */
+        get: operations["Reviews_orderForReview"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2329,6 +2534,16 @@ export interface components {
             /** @example Contagem de inventário */
             note?: string;
         };
+        AdjustLoyaltyDto: {
+            /** @description Positivo credita, negativo debita. Pontos são inteiros; cashback em centavos. */
+            amount: number;
+            /** @description Chave de idempotência. Sem ela, o mesmo ajuste enviado duas vezes credita duas vezes. */
+            idempotencyKey?: string;
+            /** @enum {string} */
+            kind: "points" | "cashback";
+            /** @description Motivo registrado no extrato e na auditoria. */
+            reason: string;
+        };
         ApiError: {
             /** @description Código estável e legível por máquina. */
             code: string;
@@ -2355,6 +2570,10 @@ export interface components {
             /** @enum {string} */
             type: "sangria" | "suprimento";
         };
+        CategoryCashbackDto: {
+            categoryId: string;
+            percent: number;
+        };
         ChangeMyPasswordDto: {
             currentPassword: string;
             newPassword: string;
@@ -2366,6 +2585,19 @@ export interface components {
         CloseCashSessionDto: {
             /** @description Dinheiro contado na gaveta, em centavos. */
             countedCash: number;
+        };
+        CouponAutomationDto: {
+            /** @description 0 = lembrete de carrinho sem cupom. */
+            abandonedCartPercent: number;
+            abandonedCartValidDays: number;
+            /** @description 0 = lembra a data sem cupom. */
+            occasionPercent: number;
+            occasionReminderDays: number;
+            occasionValidDays: number;
+            winBackAfterDays: number;
+            /** @description 0 = não reativa por cupom. */
+            winBackPercent: number;
+            winBackValidDays: number;
         };
         CreateCampaignDto: {
             /** @example #c67b6a */
@@ -2391,6 +2623,8 @@ export interface components {
             startsAt: string;
         };
         CreateCouponDto: {
+            /** @description Categorias em que o cupom vale. Vazio = catálogo inteiro. */
+            categories?: string[];
             /** @example FLORES10 */
             code: string;
             /** @description Data de expiração ISO 8601. */
@@ -2399,9 +2633,13 @@ export interface components {
             maxUses?: Record<string, unknown>;
             /** @description Valor mínimo do pedido em centavos. */
             minOrder?: number;
+            /** @description Quantas vezes o MESMO cliente pode usar. null = sem limite individual. */
+            perCustomerLimit?: Record<string, unknown>;
+            /** @description Cupom pessoal: só vale para este e-mail. */
+            targetEmail?: string;
             /** @enum {string} */
-            type: "percent" | "fixed";
-            /** @description Para percent: 1–100. Para fixed: centavos. */
+            type: "percent" | "fixed" | "free_shipping";
+            /** @description Para percent: 1–100. Para fixed: centavos. Ignorado em free_shipping. */
             value: number;
         };
         CreateCustomOrderRequestDto: {
@@ -2489,6 +2727,8 @@ export interface components {
             idempotencyKey?: string;
             items: components["schemas"]["OrderItemDto"][];
             pickupPointId?: string;
+            /** @description Cashback a usar, em centavos. */
+            useCashback?: number;
         };
         CreatePickupPointDto: {
             city: string;
@@ -2581,7 +2821,12 @@ export interface components {
         CreatePurchaseDto: Record<string, unknown>;
         CreateReminderDto: Record<string, unknown>;
         CreateReviewDto: {
-            customerName: string;
+            /** @description Token público do pedido (link do e-mail). */
+            accessToken: string;
+            /** @enum {string} */
+            occasion?: "aniversario" | "namoro" | "casamento" | "maes" | "nascimento" | "formatura" | "agradecimento" | "luto" | "corporativo" | "outra";
+            /** @description Pedido entregue que contém o produto. */
+            orderId: string;
             photoUrl?: string;
             productId: string;
             rating: number;
@@ -2652,6 +2897,20 @@ export interface components {
              * @example 3
              */
             quantity: number;
+        };
+        LoyaltyTierDto: {
+            /** @description Desconto automático do nível (0–50%). */
+            discountPercent: number;
+            freeShipping: boolean;
+            /** @example florista_vip */
+            key: string;
+            /** @description Categorias distintas já compradas. */
+            minFlowerKinds: number;
+            minOrders: number;
+            /** @description Total gasto acumulado, em centavos. */
+            minSpent: number;
+            /** @example Florista VIP */
+            name: string;
         };
         MessageTemplateDto: {
             body: string;
@@ -2729,6 +2988,9 @@ export interface components {
             /** @description Bytes a devolver ao contador (rollback). */
             bytes: number;
         };
+        ReplyReviewDto: {
+            reply: string;
+        };
         RequestDomainDto: {
             /** @example www.minhaflora.com.br */
             domain: string;
@@ -2771,6 +3033,14 @@ export interface components {
             quantity: number;
         };
         ReverseSettlementDto: Record<string, unknown>;
+        ReviewPointsDto: {
+            longTextMinLength: number;
+            ratingOnly: number;
+            withLongText: number;
+            withPhoto: number;
+            withPhotoAndLongText: number;
+            withText: number;
+        };
         SavedThemeDto: {
             id: string;
             name: string;
@@ -2930,6 +3200,7 @@ export interface components {
             isActive?: boolean;
             maxUses?: Record<string, unknown>;
             minOrder?: number;
+            perCustomerLimit?: Record<string, unknown>;
             value?: number;
         };
         UpdateCustomOrderRequestDto: {
@@ -2981,6 +3252,37 @@ export interface components {
         };
         UpdateFiscalProfileDto: Record<string, unknown>;
         UpdateIntegrationDto: Record<string, unknown>;
+        UpdateLoyaltyProgramDto: {
+            allowCashbackWithCoupon?: boolean;
+            automation?: components["schemas"]["CouponAutomationDto"];
+            cashbackByCategory?: components["schemas"]["CategoryCashbackDto"][];
+            /** @description Validade do cashback em dias. 0 = nunca. */
+            cashbackExpiryDays?: number;
+            cashbackMinRedemption?: number;
+            cashbackPercent?: number;
+            /**
+             * @description best_of: vale o maior entre cupom e nível. cumulative: soma os dois, ainda limitado por maxTotalDiscountPercent.
+             * @enum {string}
+             */
+            couponStackingMode?: "best_of" | "cumulative";
+            enabled?: boolean;
+            /** @description Quanto do pedido pode ser pago com cashback. Abaixo de 100 para o total nunca cair a zero (Pix de R$ 0,00 é cobrança inválida). */
+            maxCashbackPercentOfOrder?: number;
+            /** @description Teto de desconto sobre a mercadoria. */
+            maxTotalDiscountPercent?: number;
+            /** @description Centavos por ponto no resgate. */
+            pointCentsValue?: number;
+            /** @description Validade dos pontos em dias. 0 = nunca. */
+            pointsExpiryDays?: number;
+            pointsMinRedemption?: number;
+            pointsPerBrl?: number;
+            referralInviteePercent?: number;
+            referralPoints?: number;
+            /** @description Exige aceite do titular antes de acumular. Manter ligado é o padrão seguro sob a LGPD — o programa registra histórico de ocasião. */
+            requireOptIn?: boolean;
+            reviewPoints?: components["schemas"]["ReviewPointsDto"];
+            tiers?: components["schemas"]["LoyaltyTierDto"][];
+        };
         UpdateMyTenantDto: {
             name?: string;
             /** @description Concluir o wizard de onboarding. */
@@ -4213,10 +4515,36 @@ export interface operations {
             default: components["responses"]["ApiErrorResponse"];
         };
     };
+    Coupons_performance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
     Coupons_validate: {
         parameters: {
             query: {
                 code: string;
+                email: string;
                 subtotal: string;
             };
             header?: never;
@@ -5395,6 +5723,233 @@ export interface operations {
             default: components["responses"]["ApiErrorResponse"];
         };
     };
+    Loyalty_listAccounts: {
+        parameters: {
+            query?: {
+                /** @description Itens por página (máximo 100). */
+                limit?: number;
+                /** @description Página (1-based). */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Loyalty_adjust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustLoyaltyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Loyalty_liability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Loyalty_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Loyalty_optIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Loyalty_optOut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Loyalty_statement: {
+        parameters: {
+            query?: {
+                /** @description Itens por página (máximo 100). */
+                limit?: number;
+                /** @description Página (1-based). */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Loyalty_getProgram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Loyalty_updateProgram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLoyaltyProgramDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
     Metrics_overview: {
         parameters: {
             query: {
@@ -6274,6 +6829,60 @@ export interface operations {
             default: components["responses"]["ApiErrorResponse"];
         };
     };
+    Reviews_pin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Reviews_reply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyReviewDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
     Reviews_findApproved: {
         parameters: {
             query?: {
@@ -6325,6 +6934,33 @@ export interface operations {
             default: components["responses"]["ApiErrorResponse"];
         };
     };
+    Reviews_orderForReview: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
     Reviews_findPending: {
         parameters: {
             query?: {
@@ -6355,9 +6991,10 @@ export interface operations {
     };
     Reviews_findByProduct: {
         parameters: {
-            query?: {
+            query: {
                 /** @description Itens por página (máximo 100). */
                 limit?: number;
+                occasion: string;
                 /** @description Página (1-based). */
                 page?: number;
             };

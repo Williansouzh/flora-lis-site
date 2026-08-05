@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { CreateProposalDto, CreateSubscriptionPlanDto, SubscribeDto } from './dto/commercial.dto';
@@ -7,6 +7,8 @@ import { FinanceService } from '../finance/finance.service';
 
 @Injectable()
 export class CommercialService {
+  private readonly logger = new Logger(CommercialService.name);
+
   constructor(
     @InjectModel(FlowerSubscriptionPlan.name) private readonly plans: Model<FlowerSubscriptionPlanDocument>,
     @InjectModel(FlowerSubscription.name) private readonly subscriptions: Model<FlowerSubscriptionDocument>,
@@ -23,19 +25,55 @@ export class CommercialService {
   async subscribe(dto: SubscribeDto) {
     const plan = await this.plans.findOne({ _id: dto.planId, active: true }).exec();
     if (!plan) throw new BadRequestException('Plano de assinatura indisponível.');
-    return this.subscriptions.create({ ...dto, status: 'pending' });
+    // Preço congelado na adesão: reajuste do plano não retroage a quem já
+    // assinou (ver `FlowerSubscription.priceCents`).
+    return this.subscriptions.create({
+      ...dto,
+      status: 'pending',
+      priceCents: plan.price,
+    });
   }
   createProposal(dto: CreateProposalDto) {
     return this.proposals.create({ ...dto, eventDate: new Date(dto.eventDate), discount: dto.discount ?? 0 });
   }
+  /**
+   * Muda o estado da assinatura e carimba a data da mudança. `canceledAt` não
+   * é enfeite: é o denominador do churn, e sem ele a métrica não existe.
+   */
   async setSubscriptionStatus(id: string, status: string) {
     if (!['active', 'paused', 'canceled'].includes(status)) throw new BadRequestException('Status inválido.');
-    const subscription = await this.subscriptions.findByIdAndUpdate(id, { $set: { status } }, { new: true }).exec();
-    if (subscription && status === 'active') {
-      const plan = await this.plans.findById(subscription.planId).exec();
-      if (plan) await this.finance.ensureSubscriptionReceivable(subscription, plan);
+    const now = new Date();
+    const stamps: Record<string, unknown> = { status };
+    if (status === 'canceled') stamps.canceledAt = now;
+    if (status === 'paused') stamps.pausedAt = now;
+    if (status === 'active') {
+      stamps.pausedAt = null;
+      stamps.canceledAt = null;
     }
-    return subscription;
+
+    const current = await this.subscriptions.findById(id).exec();
+    const subscription = await this.subscriptions
+      .findByIdAndUpdate(id, { $set: stamps }, { new: true })
+      .exec();
+    if (!subscription || status !== 'active') return subscription;
+
+    const plan = await this.plans.findById(subscription.planId).exec();
+    if (!plan) return subscription;
+
+    // Primeira ativação: começa o relógio da recorrência. Reativar uma
+    // assinatura pausada retoma de onde parou, sem cobrar um ciclo extra.
+    if (!subscription.startedAt) {
+      await this.subscriptions
+        .updateOne(
+          { _id: id },
+          { $set: { startedAt: now, nextDeliveryAt: subscription.nextDeliveryAt ?? now } },
+        )
+        .exec();
+      await this.finance.ensureSubscriptionReceivable(subscription, plan);
+    } else if (current?.status === 'paused') {
+      this.logger.log(`Assinatura ${id} retomada; ciclo mantido.`);
+    }
+    return this.subscriptions.findById(id).exec();
   }
   async setProposalStatus(id: string, status: string) {
     if (!['draft', 'sent', 'approved', 'rejected', 'completed'].includes(status)) throw new BadRequestException('Status inválido.');

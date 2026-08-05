@@ -43,6 +43,8 @@ const baseSchema = z.object({
   giftCardEnabled: z.boolean().optional(),
   giftCard: giftCardSchema.optional(),
   couponCode: z.string().max(40).optional().or(z.literal('')),
+  /** Cashback que o cliente quer usar, em centavos. A API revalida. */
+  useCashback: z.number().int().min(0).optional(),
   /**
    * Campos extras ligados pela loja, como mapa plano `grupo_campo → valor`.
    * O schema aceita qualquer chave; quem separa o joio é o `freezeOrderFields`

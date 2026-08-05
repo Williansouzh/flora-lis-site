@@ -66,6 +66,58 @@ export function CheckoutCouponSection({
   )
 }
 
+/**
+ * Uso do saldo da carteira no checkout.
+ *
+ * Só aparece para cliente logado e com saldo utilizável — mostrar "você tem
+ * R$ 0,00" ou pedir login no meio do checkout é atrito puro. O texto diz
+ * exatamente quanto entra neste pedido, porque o teto por pedido faz o valor
+ * aplicado ser quase sempre menor que o saldo, e saldo que "some" sem
+ * explicação vira reclamação.
+ */
+export function CheckoutCashbackSection({
+  balance,
+  usable,
+  tierName,
+  enabled,
+  setEnabled,
+}: {
+  balance: number
+  usable: number
+  tierName: string | null
+  enabled: boolean
+  setEnabled: (value: boolean) => void
+}) {
+  return (
+    <fieldset className="flex flex-col gap-3">
+      <legend className="font-serif text-xl text-vinho">Minha carteira</legend>
+      <label
+        className={cn(
+          'flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 transition-colors',
+          enabled ? 'border-musgo/60 bg-musgo/10' : 'border-border bg-card',
+        )}
+      >
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(event) => setEnabled(event.target.checked)}
+          className="mt-1 size-4 accent-[var(--vinho)]"
+        />
+        <span className="text-sm">
+          <span className="font-medium text-foreground">
+            Usar {formatCurrency(usable)} do meu saldo
+          </span>
+          <span className="mt-0.5 block text-xs text-texto-suave">
+            Você tem {formatCurrency(balance)} disponível
+            {usable < balance ? ' — este pedido aceita parte dele' : ''}.
+            {tierName ? ` Nível ${tierName}.` : ''}
+          </span>
+        </span>
+      </label>
+    </fieldset>
+  )
+}
+
 export function CheckoutGiftCardSection({
   enabled,
   price,

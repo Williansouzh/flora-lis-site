@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { currentTenantId } from 'src/common/tenant-context';
 import type { CronLockService } from 'src/common/scheduling/cron-lock.service';
 import type { MailService } from '../mail/mail.service';
+import type { CouponAutomationService } from '../coupons/coupon-automation.service';
+import type { LoyaltyProgramService } from '../loyalty/loyalty-program.service';
 import type { TenantDocument } from '../tenants/schemas/tenant.schema';
 import type { TenantsService } from '../tenants/tenants.service';
 import { AbandonedOrderService } from './abandoned-order.service';
@@ -47,14 +49,21 @@ function setup(options: { domain?: string; executeLock?: boolean } = {}) {
   const config = {
     get: jest.fn().mockReturnValue(options.domain),
   } as unknown as ConfigService;
+  // Programa desligado: o lembrete sai sem cupom, como sempre saiu.
+  const couponAutomation = {
+    ensurePersonalCoupon: jest.fn().mockResolvedValue(null),
+  };
+  const programs = { getActive: jest.fn().mockResolvedValue(null) };
   const service = new AbandonedOrderService(
     orders as unknown as OrdersRepository,
     tenants as unknown as TenantsService,
     mail as unknown as MailService,
+    couponAutomation as unknown as CouponAutomationService,
+    programs as unknown as LoyaltyProgramService,
     locks as unknown as CronLockService,
     config,
   );
-  return { service, orders, tenants, mail, locks };
+  return { service, orders, tenants, mail, locks, couponAutomation, programs };
 }
 
 describe('AbandonedOrderService', () => {

@@ -51,8 +51,33 @@ export class CouponsController {
   @Get('validate')
   @Public()
   @ApiOperation({ summary: 'Valida um cupom para um subtotal (checkout).' })
-  async validate(@Query('code') code: string, @Query('subtotal') subtotal: string) {
-    const { coupon, discountAmount } = await this.service.validate(code, parseInt(subtotal, 10));
-    return { coupon: { code: coupon.code, type: coupon.type, value: coupon.value }, discountAmount };
+  async validate(
+    @Query('code') code: string,
+    @Query('subtotal') subtotal: string,
+    @Query('email') email?: string,
+  ) {
+    const { coupon, discountAmount, freeShipping } = await this.service.validate(
+      code,
+      parseInt(subtotal, 10),
+      email,
+    );
+    return {
+      coupon: { code: coupon.code, type: coupon.type, value: coupon.value },
+      discountAmount,
+      freeShipping,
+    };
+  }
+
+  /** Quanto o cupom trouxe de receita — o número que justifica o desconto. */
+  @Get(':id/performance')
+  @Roles(...ADMIN_ROLES)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Usos, receita e clientes únicos de um cupom (admin).' })
+  async performance(@Param('id') id: string) {
+    const coupon = await this.service.findById(id);
+    return {
+      coupon: { id: coupon.id, code: coupon.code, ruleType: coupon.ruleType },
+      ...(await this.service.performance(id)),
+    };
   }
 }

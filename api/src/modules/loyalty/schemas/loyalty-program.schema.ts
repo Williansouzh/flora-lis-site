@@ -85,6 +85,46 @@ export class ReviewPoints {
 }
 const ReviewPointsSchema = SchemaFactory.createForClass(ReviewPoints);
 
+/**
+ * Réguas de cupom automático. **Todo percentual nasce em 0 = desligado.**
+ *
+ * Cupom automático é a única parte do programa que dá desconto sem o cliente
+ * pedir. Ligada por padrão, distribuiria margem em quem já ia comprar — por
+ * isso cada gatilho é uma decisão explícita do lojista, com o número dele.
+ */
+@Schema({ _id: false })
+export class CouponAutomation {
+  /** Desconto no lembrete de pedido não pago. 0 = só o lembrete, sem cupom. */
+  @Prop({ required: true, min: 0, max: 100, default: 0 })
+  abandonedCartPercent: number;
+
+  @Prop({ required: true, min: 1, max: 90, default: 3 })
+  abandonedCartValidDays: number;
+
+  /** Desconto para quem sumiu. 0 = não reativa por cupom. */
+  @Prop({ required: true, min: 0, max: 100, default: 0 })
+  winBackPercent: number;
+
+  /** Dias sem comprar para o cliente virar alvo de reativação. */
+  @Prop({ required: true, min: 15, max: 365, default: 60 })
+  winBackAfterDays: number;
+
+  @Prop({ required: true, min: 1, max: 90, default: 15 })
+  winBackValidDays: number;
+
+  /** Desconto no lembrete de data cadastrada. 0 = lembra sem cupom. */
+  @Prop({ required: true, min: 0, max: 100, default: 0 })
+  occasionPercent: number;
+
+  /** Antecedência do lembrete de ocasião, em dias. */
+  @Prop({ required: true, min: 1, max: 60, default: 7 })
+  occasionReminderDays: number;
+
+  @Prop({ required: true, min: 1, max: 90, default: 14 })
+  occasionValidDays: number;
+}
+const CouponAutomationSchema = SchemaFactory.createForClass(CouponAutomation);
+
 export type LoyaltyProgramDocument = HydratedDocument<LoyaltyProgram>;
 
 /**
@@ -179,6 +219,11 @@ export class LoyaltyProgram {
   /** Permite usar cashback no mesmo pedido em que há cupom. */
   @Prop({ required: true, default: true })
   allowCashbackWithCoupon: boolean;
+
+  // ——— Cupons automáticos ———
+
+  @Prop({ type: CouponAutomationSchema, default: () => ({}) })
+  automation: CouponAutomation;
 
   // ——— Níveis ———
 

@@ -9,7 +9,10 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatCurrency, formatDateTime } from '@/lib/utils/format'
 import { ORDER_STATUS_LABELS, type Order, type OrderStatus } from '@/types/order'
-import { customerLogoutAction } from './actions'
+import { LoyaltyPanel } from '@/components/loyalty/loyalty-panel'
+import { loyaltyRepository, settingsRepository } from '@/lib/repositories'
+import type { LoyaltyWallet } from '@/types/loyalty'
+import { customerLogoutAction, loyaltyOptInAction } from './actions'
 
 export const metadata: Metadata = {
   title: 'Minha conta',
@@ -75,7 +78,14 @@ export default async function ContaPage({
     )
   }
 
-  const orders = await getMyOrders()
+  // Carteira e tom da marca em paralelo com os pedidos: a seção de fidelidade
+  // não pode atrasar a lista que o cliente veio ver.
+  const [orders, wallet, settings] = await Promise.all([
+    getMyOrders(),
+    loyaltyRepository.me(),
+    settingsRepository.get().catch(() => null),
+  ])
+  const showLoyalty: LoyaltyWallet | null = wallet?.enabled ? wallet : null
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 md:px-6 md:py-16">
@@ -128,6 +138,14 @@ export default async function ContaPage({
           </ul>
         )}
       </section>
+
+      {showLoyalty && (
+        <LoyaltyPanel
+          wallet={showLoyalty}
+          brandTone={settings?.theme?.brandTone ?? ''}
+          optInAction={loyaltyOptInAction}
+        />
+      )}
 
       <PrivacyControls />
     </div>

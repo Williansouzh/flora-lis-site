@@ -2,8 +2,10 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
+  NotFoundException,
   Param,
   Patch,
   Post,
@@ -11,27 +13,78 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { Types } from 'mongoose';
 import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { ADMIN_ROLES } from 'src/common/roles';
 import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
+import { OrdersRepository } from '../orders/orders.repository';
 import { ReviewsService } from './reviews.service';
-import { CreateReviewDto } from './dto/create-review.dto';
+import { CreateReviewDto, ReplyReviewDto } from './dto/create-review.dto';
+import {
+  REVIEW_OCCASION_LABELS,
+  REVIEW_OCCASIONS,
+  type ReviewOccasion,
+} from './schemas/review.schema';
 
 @ApiTags('reviews')
 @Controller('reviews')
 export class ReviewsController {
-  constructor(private readonly service: ReviewsService) {}
+  constructor(
+    private readonly service: ReviewsService,
+    private readonly orders: OrdersRepository,
+  ) {}
 
-  /** Envia uma avaliação (público, rate-limited). Fica pendente de aprovação. */
+  /**
+   * Envia uma avaliação de compra verificada (público, rate-limited). A prova
+   * de compra é `orderId` + `accessToken`; fica pendente de aprovação.
+   */
   @Post()
   @Public()
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @HttpCode(201)
-  @ApiOperation({ summary: 'Envia avaliação de produto (público).' })
+  @ApiOperation({ summary: 'Envia avaliação de produto comprado (público).' })
   async create(@Body() dto: CreateReviewDto) {
     const review = await this.service.create(dto);
     return { review };
+  }
+
+  /**
+   * Dados da página "avaliar meu pedido": o que foi comprado, o que já foi
+   * avaliado e a lista de ocasiões. Autenticada pelo token do pedido, como o
+   * resto do acompanhamento público.
+   */
+  @Get('order/:orderId')
+  @Public()
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Itens avaliáveis de um pedido (público, por token).' })
+  async orderForReview(
+    @Param('orderId') orderId: string,
+    @Query('token') token: string,
+  ) {
+    if (!Types.ObjectId.isValid(orderId)) {
+      throw new NotFoundException('Pedido não encontrado.');
+    }
+    const order = await this.orders.findById(orderId);
+    if (!order || !token || order.accessToken !== token) {
+      throw new ForbiddenException('Pedido não encontrado ou link inválido.');
+    }
+    const reviewed = await this.service.reviewedProductsForOrder(orderId);
+    return {
+      orderId,
+      customerName: order.customerName,
+      deliverable: order.status === 'entregue',
+      items: order.items.map((item) => ({
+        productId: item.productId,
+        name: item.name,
+        variantLabel: item.variantLabel,
+        reviewed: reviewed.includes(item.productId),
+      })),
+      occasions: REVIEW_OCCASIONS.map((occasion) => ({
+        value: occasion,
+        label: REVIEW_OCCASION_LABELS[occasion],
+      })),
+    };
   }
 
   /** Lista avaliações aprovadas de um produto (público). */
@@ -41,12 +94,17 @@ export class ReviewsController {
   async findByProduct(
     @Param('productId') productId: string,
     @Query() query: PaginationQueryDto,
+    @Query('occasion') occasion?: string,
   ) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
-    const [{ items, total }, stats] = await Promise.all([
-      this.service.findByProduct(productId, page, limit),
+    const filter = REVIEW_OCCASIONS.includes(occasion as ReviewOccasion)
+      ? (occasion as ReviewOccasion)
+      : undefined;
+    const [{ items, total }, stats, facets] = await Promise.all([
+      this.service.findByProduct(productId, page, limit, filter),
       this.service.getProductStats(productId),
+      this.service.occasionFacets(productId),
     ]);
     return {
       reviews: items,
@@ -54,6 +112,7 @@ export class ReviewsController {
       page,
       limit,
       pages: Math.ceil(total / limit),
+      occasionFacets: facets,
       ...stats,
     };
   }
@@ -110,14 +169,32 @@ export class ReviewsController {
     };
   }
 
-  /** Aprova uma avaliação (admin). */
+  /** Aprova uma avaliação e credita os pontos ao cliente (admin). */
   @Patch(':id/approve')
   @Roles(...ADMIN_ROLES)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Aprova avaliação (admin).' })
+  @ApiOperation({ summary: 'Aprova avaliação e credita pontos (admin).' })
   async approve(@Param('id') id: string) {
     const review = await this.service.approve(id);
     return { review };
+  }
+
+  /** Responde publicamente a uma avaliação (admin). */
+  @Patch(':id/reply')
+  @Roles(...ADMIN_ROLES)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Responde uma avaliação (admin).' })
+  async reply(@Param('id') id: string, @Body() dto: ReplyReviewDto) {
+    return { review: await this.service.reply(id, dto.reply) };
+  }
+
+  /** Fixa/desafixa a avaliação no topo do produto (admin). */
+  @Patch(':id/pin')
+  @Roles(...ADMIN_ROLES)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Fixa ou desafixa uma avaliação (admin).' })
+  async pin(@Param('id') id: string, @Body('pinned') pinned: boolean) {
+    return { review: await this.service.setPinned(id, pinned !== false) };
   }
 
   /** Rejeita/exclui uma avaliação (admin). */

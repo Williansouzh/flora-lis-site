@@ -169,11 +169,20 @@ export class FinanceService {
     ).exec();
   }
 
+  /**
+   * Recebível de UM ciclo da assinatura.
+   *
+   * `cycleKey` identifica o ciclo e é o que torna a chamada idempotente. O
+   * padrão é a competência mensal; planos semanais e quinzenais PRECISAM
+   * passar a data do ciclo, senão quatro entregas do mês colapsariam num
+   * recebível só e a loja cobraria um quarto do que entregou.
+   */
   async ensureSubscriptionReceivable(
     subscription: FlowerSubscriptionDocument,
     plan: FlowerSubscriptionPlanDocument,
+    cycleKey?: string,
   ) {
-    const competence = new Date().toISOString().slice(0, 7);
+    const competence = cycleKey ?? new Date().toISOString().slice(0, 7);
     const sourceKey = `receivable:subscription:${subscription.id}:${competence}`;
     const category = await this.categories.findOne({ systemKey: 'subscriptions' }).exec();
     return this.entries.findOneAndUpdate(

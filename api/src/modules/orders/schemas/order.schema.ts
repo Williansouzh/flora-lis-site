@@ -487,6 +487,18 @@ export class Order {
   @Prop({ type: Date, default: null })
   recoveryEmailSentAt: Date | null;
 
+  /**
+   * Momento da entrega. Carimbado pela transição para `entregue` — e não
+   * derivado de `updatedAt`, que qualquer edição posterior moveria. É a
+   * âncora do acúmulo de fidelidade e do convite para avaliar.
+   */
+  @Prop({ type: Date, default: null, index: true })
+  deliveredAt: Date | null;
+
+  /** Quando o convite para avaliar foi enviado. null = ainda não. */
+  @Prop({ type: Date, default: null })
+  reviewInviteSentAt: Date | null;
+
   /** BR Code PIX ("copia e cola") com o valor do pedido embutido. */
   @Prop({ default: '' })
   pixCode: string;

@@ -244,6 +244,20 @@ export class OrdersRepository {
     );
   }
 
+  /** Entregues aguardando o convite para avaliar. */
+  findAwaitingReviewInvite(cutoff: Date, limit = 100): Promise<OrderDocument[]> {
+    return this.writes.findAwaitingReviewInvite(cutoff, limit);
+  }
+
+  async markReviewInviteSent(id: string): Promise<void> {
+    await this.writes.markReviewInviteSent(id);
+  }
+
+  /** Entregues cujo acúmulo de fidelidade ainda não rodou. */
+  findAwaitingLoyaltyAccrual(limit = 100): Promise<OrderDocument[]> {
+    return this.writes.findAwaitingLoyaltyAccrual(limit);
+  }
+
   /** Ver `OrderWriteRepository.claimLoyaltyAccrual`. */
   claimLoyaltyAccrual(id: string, session?: ClientSession): Promise<boolean> {
     return this.writes.claimLoyaltyAccrual(id, session);
@@ -251,6 +265,11 @@ export class OrdersRepository {
 
   claimLoyaltyReversal(id: string, session?: ClientSession): Promise<boolean> {
     return this.writes.claimLoyaltyReversal(id, session);
+  }
+
+  /** Devolve o direito de acumular após falha no crédito. */
+  async releaseLoyaltyAccrual(id: string): Promise<void> {
+    await this.writes.releaseLoyaltyAccrual(id);
   }
 
   markPaymentReconciliationIssue(

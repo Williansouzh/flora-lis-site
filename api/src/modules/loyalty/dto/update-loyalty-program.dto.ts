@@ -80,6 +80,28 @@ export class ReviewPointsDto {
   @ApiProperty() @IsInt() @Min(10) @Max(2000) longTextMinLength: number;
 }
 
+export class CouponAutomationDto {
+  @ApiProperty({ description: '0 = lembrete de carrinho sem cupom.' })
+  @IsInt() @Min(0) @Max(100)
+  abandonedCartPercent: number;
+
+  @ApiProperty() @IsInt() @Min(1) @Max(90) abandonedCartValidDays: number;
+
+  @ApiProperty({ description: '0 = não reativa por cupom.' })
+  @IsInt() @Min(0) @Max(100)
+  winBackPercent: number;
+
+  @ApiProperty() @IsInt() @Min(15) @Max(365) winBackAfterDays: number;
+  @ApiProperty() @IsInt() @Min(1) @Max(90) winBackValidDays: number;
+
+  @ApiProperty({ description: '0 = lembra a data sem cupom.' })
+  @IsInt() @Min(0) @Max(100)
+  occasionPercent: number;
+
+  @ApiProperty() @IsInt() @Min(1) @Max(60) occasionReminderDays: number;
+  @ApiProperty() @IsInt() @Min(1) @Max(90) occasionValidDays: number;
+}
+
 export class UpdateLoyaltyProgramDto {
   @ApiPropertyOptional()
   @IsOptional()
@@ -165,6 +187,12 @@ export class UpdateLoyaltyProgramDto {
   @IsOptional()
   @IsBoolean()
   allowCashbackWithCoupon?: boolean;
+
+  @ApiPropertyOptional({ type: CouponAutomationDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CouponAutomationDto)
+  automation?: CouponAutomationDto;
 
   @ApiPropertyOptional({ type: [LoyaltyTierDto] })
   @IsOptional()

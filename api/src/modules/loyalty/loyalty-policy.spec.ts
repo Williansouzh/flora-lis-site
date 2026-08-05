@@ -3,6 +3,7 @@ import {
   pointsEarnedFor,
   pointsRedemptionValue,
   POLICY_NOTES,
+  prorateDeduction,
   resolveDiscounts,
   type DiscountInput,
   type DiscountPolicy,
@@ -194,5 +195,44 @@ describe('acúmulo', () => {
   it('resgate abaixo do mínimo não vale nada', () => {
     expect(pointsRedemptionValue(300, 1, 500)).toBe(0);
     expect(pointsRedemptionValue(500, 1, 500)).toBe(500);
+  });
+});
+
+describe('prorateDeduction', () => {
+  const items = [
+    { categoryId: 'buques', amount: 15_000 },
+    { categoryId: 'presentes', amount: 5000 },
+  ];
+
+  it('rateia proporcionalmente ao valor de cada item', () => {
+    const net = prorateDeduction(items, 4000);
+    expect(net).toEqual([
+      { categoryId: 'buques', amount: 12_000 },
+      { categoryId: 'presentes', amount: 4000 },
+    ]);
+  });
+
+  it('a soma dos líquidos bate exatamente com o total, sem centavo perdido', () => {
+    const odd = [
+      { categoryId: 'a', amount: 3333 },
+      { categoryId: 'b', amount: 3333 },
+      { categoryId: 'c', amount: 3334 },
+    ];
+    const net = prorateDeduction(odd, 1000);
+    const sum = net.reduce((total, item) => total + item.amount, 0);
+    expect(sum).toBe(10_000 - 1000);
+  });
+
+  it('dedução maior que o pedido zera tudo, nunca fica negativo', () => {
+    const net = prorateDeduction(items, 999_999);
+    expect(net.every((item) => item.amount === 0)).toBe(true);
+  });
+
+  it('sem dedução, devolve os itens intactos', () => {
+    expect(prorateDeduction(items, 0)).toEqual(items);
+  });
+
+  it('pedido vazio não quebra', () => {
+    expect(prorateDeduction([], 500)).toEqual([]);
   });
 });

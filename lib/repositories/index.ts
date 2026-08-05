@@ -13,6 +13,7 @@ import { ApiCampaignRepository } from './campaign.repository.api'
 import { ApiShowcaseRepository } from './showcase.repository.api'
 import { ApiCashSessionRepository } from './cash-session.repository.api'
 import { ApiReviewRepository } from './review.repository.api'
+import { ApiLoyaltyRepository } from './loyalty.repository.api'
 import type {
   IEventRepository,
   IOrderRepository,
@@ -45,3 +46,4 @@ export const campaignRepository = new ApiCampaignRepository()
 export const showcaseRepository = new ApiShowcaseRepository()
 export const cashSessionRepository = new ApiCashSessionRepository()
 export const reviewRepository = new ApiReviewRepository()
+export const loyaltyRepository = new ApiLoyaltyRepository()

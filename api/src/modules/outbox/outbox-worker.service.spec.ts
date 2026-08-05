@@ -11,6 +11,7 @@ import type { ConfigService } from '@nestjs/config';
 import type { FiscalService } from '../fiscal/fiscal.service';
 import type { IntegrationsService } from '../integrations/integrations.service';
 import type { FinanceService } from '../finance/finance.service';
+import type { OrderLoyaltyService } from '../orders/order-loyalty.service';
 
 function query<T>(value: T) {
   return { exec: jest.fn().mockResolvedValue(value) };
@@ -60,13 +61,16 @@ function build(overrides: Partial<OutboxEventDocument> = {}) {
   const fiscal = { emit: jest.fn().mockResolvedValue(undefined) } as unknown as FiscalService;
   const integrations = { deliver: jest.fn().mockResolvedValue(undefined) } as unknown as IntegrationsService;
   const finance = { ensureOrderReceivable: jest.fn().mockResolvedValue(undefined) } as unknown as FinanceService;
+  const orderLoyalty = {
+    applyStatusChange: jest.fn().mockResolvedValue(undefined),
+  } as unknown as OrderLoyaltyService;
   const service = new OutboxWorkerService(
     events, orders, stock, notifications, mail, tenants, tx, config,
-    fiscal, integrations, finance,
+    fiscal, integrations, finance, orderLoyalty,
   );
   return {
     service, events, orders, stock, notifications, mail, integrations, finance,
-    fiscal, tx,
+    fiscal, tx, orderLoyalty,
   };
 }
 
@@ -99,17 +103,25 @@ describe('OutboxWorkerService', () => {
   });
 
   it('persiste cada checkpoint antes de seguir ao próximo efeito', async () => {
-    const { service, events, notifications, integrations, finance } = build();
+    const { service, events, notifications, integrations, finance, orderLoyalty } =
+      build();
 
     await service.processEventNow('event-1');
 
     expect(finance.ensureOrderReceivable).toHaveBeenCalledTimes(1);
     expect(notifications.orderStatusChanged).toHaveBeenCalledTimes(1);
+    expect(orderLoyalty.applyStatusChange).toHaveBeenCalledTimes(1);
     expect(integrations.deliver).toHaveBeenCalledTimes(1);
     const steps = (events.updateOne as jest.Mock).mock.calls
       .map((call) => call[1]?.$addToSet?.completedSteps)
       .filter(Boolean);
-    expect(steps).toEqual(['finance', 'notification', 'email', 'webhook']);
+    expect(steps).toEqual([
+      'finance',
+      'notification',
+      'email',
+      'loyalty',
+      'webhook',
+    ]);
   });
 
   it('falha é reagendada e não vaza bearer token', async () => {

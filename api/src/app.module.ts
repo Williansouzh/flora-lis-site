@@ -48,6 +48,8 @@ import { IntegrationsModule } from './modules/integrations/integrations.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { CommercialModule } from './modules/commercial/commercial.module';
 import { FinanceModule } from './modules/finance/finance.module';
+import { LoyaltyModule } from './modules/loyalty/loyalty.module';
+import { OutreachModule } from './modules/outreach/outreach.module';
 
 @Module({
   imports: [
@@ -100,6 +102,8 @@ import { FinanceModule } from './modules/finance/finance.module';
     CrmModule,
     CommercialModule,
     FinanceModule,
+    LoyaltyModule,
+    OutreachModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

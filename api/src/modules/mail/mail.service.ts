@@ -10,6 +10,18 @@ import {
   welcomeTemplate,
 } from './mail-billing.templates';
 import {
+  type CashbackExpiringData,
+  cashbackExpiringTemplate,
+  type OccasionReminderData,
+  occasionReminderTemplate,
+  type ReviewInviteData,
+  reviewInviteTemplate,
+  type TierReachedData,
+  tierReachedTemplate,
+  type WinBackData,
+  winBackTemplate,
+} from './mail-loyalty.templates';
+import {
   type CustomOrderRequestData,
   customOrderRequestTemplate,
   orderConfirmationTemplate,
@@ -126,7 +138,13 @@ export class MailService {
   /** Lembrete de pagamento para um pedido não pago (carrinho abandonado). */
   async sendCartRecovery(
     to: string,
-    p: { name: string; storeName: string; orderUrl: string },
+    p: {
+      name: string;
+      storeName: string;
+      orderUrl: string;
+      couponCode?: string;
+      couponLabel?: string;
+    },
   ): Promise<void> {
     const message = cartRecoveryTemplate(p);
     await this.transport.send(to, message.subject, message.html);
@@ -138,6 +156,41 @@ export class MailService {
     p: { name: string; storeName: string; setupUrl: string },
   ): Promise<void> {
     const message = onboardingNudgeTemplate(p);
+    await this.transport.send(to, message.subject, message.html);
+  }
+
+  // ── Fidelização ──────────────────────────────────────────────────────────
+  // Falam com o COMPRADOR, não com o lojista. Todos aceitam o tom da marca:
+  // uma loja de flores fúnebres não pode receber a mesma voz de uma loja de
+  // buquês de namoro (ver `mail-loyalty.templates.ts`).
+
+  /** Convite para avaliar, alguns dias após a entrega. */
+  async sendReviewInvite(to: string, p: ReviewInviteData): Promise<void> {
+    const message = reviewInviteTemplate(p);
+    await this.transport.send(to, message.subject, message.html);
+  }
+
+  /** Aviso de cashback prestes a expirar. */
+  async sendCashbackExpiring(to: string, p: CashbackExpiringData): Promise<void> {
+    const message = cashbackExpiringTemplate(p);
+    await this.transport.send(to, message.subject, message.html);
+  }
+
+  /** Promoção de nível no programa de fidelidade. */
+  async sendTierReached(to: string, p: TierReachedData): Promise<void> {
+    const message = tierReachedTemplate(p);
+    await this.transport.send(to, message.subject, message.html);
+  }
+
+  /** Lembrete de uma ocasião cadastrada pelo cliente. */
+  async sendOccasionReminder(to: string, p: OccasionReminderData): Promise<void> {
+    const message = occasionReminderTemplate(p);
+    await this.transport.send(to, message.subject, message.html);
+  }
+
+  /** Reativação de cliente inativo. */
+  async sendWinBack(to: string, p: WinBackData): Promise<void> {
+    const message = winBackTemplate(p);
     await this.transport.send(to, message.subject, message.html);
   }
 }

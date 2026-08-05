@@ -10,6 +10,7 @@ import { CheckoutService } from './checkout.service';
 import type { CreateOrderDto } from './dto/create-order.dto';
 import type { OrdersRepository } from './orders.repository';
 import type { PaymentInitializationService } from './payment-initialization.service';
+import type { OrderLoyaltyService } from './order-loyalty.service';
 import type { OrderDocument } from './schemas/order.schema';
 
 const PRODUCT_ID = '507f1f77bcf86cd799439011';
@@ -47,7 +48,8 @@ function build(session: object | undefined = undefined) {
   } as unknown as ProductsRepository;
   const coupons = {
     validate: jest.fn().mockResolvedValue({
-      discountAmount: 1000, coupon: { id: 'coupon-1' },
+      discountAmount: 1000, coupon: { id: 'coupon-1', code: 'FLORA10' },
+      freeShipping: false,
     }),
     claimUsage: jest.fn().mockResolvedValue(true),
   } as unknown as CouponsService;
@@ -73,13 +75,19 @@ function build(session: object | undefined = undefined) {
   const paymentInitialization = {
     initialize: jest.fn().mockImplementation((order: OrderDocument) => Promise.resolve(order)),
   } as unknown as PaymentInitializationService;
+  // Programa desligado: o checkout precisa continuar calculando exatamente
+  // como antes quando a loja não usa fidelidade.
+  const orderLoyalty = {
+    forCheckout: jest.fn().mockResolvedValue(null),
+    redeem: jest.fn().mockResolvedValue(null),
+  } as unknown as OrderLoyaltyService;
   const service = new CheckoutService(
     repo, products, coupons, pickupPoints, settingsService, deliveryZones,
-    tx, outbox, paymentInitialization,
+    tx, outbox, paymentInitialization, orderLoyalty,
   );
   return {
     service, repo, products, coupons, pickupPoints, settingsService,
-    deliveryZones, tx, outbox, paymentInitialization,
+    deliveryZones, tx, outbox, paymentInitialization, orderLoyalty,
   };
 }
 
@@ -157,6 +165,62 @@ describe('CheckoutService', () => {
     })).rejects.toBeInstanceOf(ConflictException);
   });
 
+  it('grava os benefícios de fidelidade e debita o saldo na mesma transação', async () => {
+    const { service, repo, orderLoyalty, coupons } = build();
+    (orderLoyalty.forCheckout as jest.Mock).mockResolvedValue({
+      context: { account: { id: '507f1f77bcf86cd799439077' } },
+      breakdown: {
+        tierDiscount: 1600,
+        couponDiscount: 0,
+        merchandiseDiscount: 1600,
+        deliveryFee: 0,
+        cashbackUsed: 2000,
+        grandTotal: 12_400,
+        notes: ['tier_beats_coupon'],
+      },
+    });
+
+    await service.create({ ...DTO, couponCode: 'FLORA10' }, CUSTOMER_ID);
+
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        // 20.000 de lista − 4.000 de promoção − 1.600 do nível.
+        discount: 5600,
+        tierDiscount: 1600,
+        cashbackUsed: 2000,
+        deliveryFee: 0,
+        total: 12_400,
+      }),
+      undefined,
+    );
+    expect(orderLoyalty.redeem).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 2000, orderId: CREATED.id }),
+      undefined,
+    );
+    // O cupom perdeu para o nível: não pode consumir uma utilização.
+    expect(coupons.claimUsage).not.toHaveBeenCalled();
+  });
+
+  it('sem saldo usado, nada é debitado da carteira', async () => {
+    const { service, orderLoyalty } = build();
+    (orderLoyalty.forCheckout as jest.Mock).mockResolvedValue({
+      context: { account: { id: '507f1f77bcf86cd799439077' } },
+      breakdown: {
+        tierDiscount: 0,
+        couponDiscount: 0,
+        merchandiseDiscount: 0,
+        deliveryFee: 1500,
+        cashbackUsed: 0,
+        grandTotal: 17_500,
+        notes: [],
+      },
+    });
+
+    await service.create(DTO, CUSTOMER_ID);
+
+    expect(orderLoyalty.redeem).not.toHaveBeenCalled();
+  });
+
   it('recalcula preço, promoção, frete, cartão e cupom no servidor', async () => {
     const { service, repo, coupons, outbox, paymentInitialization } = build();
     await service.create({
@@ -166,7 +230,12 @@ describe('CheckoutService', () => {
       deliveryDate: '2026-08-10',
     }, CUSTOMER_ID);
 
-    expect(coupons.validate).toHaveBeenCalledWith('FLORA10', 16000);
+    // O e-mail vai junto: cupom pessoal e limite por cliente dependem dele.
+    expect(coupons.validate).toHaveBeenCalledWith(
+      'FLORA10',
+      16000,
+      'ana@example.com',
+    );
     expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({
       subtotal: 20000,
       discount: 5000,
@@ -176,7 +245,11 @@ describe('CheckoutService', () => {
       customerId: expect.objectContaining({}),
       items: [expect.objectContaining({ unitPrice: 8000, unitCost: 3000, quantity: 2 })],
     }), undefined);
-    expect(coupons.claimUsage).toHaveBeenCalledWith('coupon-1', undefined);
+    expect(coupons.claimUsage).toHaveBeenCalledWith(
+      'coupon-1',
+      undefined,
+      expect.objectContaining({ code: 'FLORA10', email: 'ana@example.com' }),
+    );
     expect(outbox.enqueue).toHaveBeenCalledWith(expect.objectContaining({
       type: 'order.created', payload: { saleEntries: [expect.objectContaining({ resultingStock: 3 })] },
     }), undefined);

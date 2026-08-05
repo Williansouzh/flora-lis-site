@@ -12,6 +12,7 @@ import { TransactionRunner } from 'src/common/transaction.runner';
 import { MailService } from '../mail/mail.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { OrdersRepository } from '../orders/orders.repository';
+import { OrderLoyaltyService } from '../orders/order-loyalty.service';
 import {
   ORDER_STATUSES,
   OrderDocument,
@@ -57,6 +58,7 @@ export class OutboxWorkerService {
     private readonly fiscal: FiscalService,
     private readonly integrations: IntegrationsService,
     private readonly finance: FinanceService,
+    private readonly orderLoyalty: OrderLoyaltyService,
   ) {}
 
   /** Varre todas as lojas; o lease no Mongo coordena múltiplas instâncias. */
@@ -188,6 +190,17 @@ export class OutboxWorkerService {
         await this.sendEmail(event, order);
         await this.markStep(event.id, 'email');
         completed.add('email');
+      }
+
+      /*
+       * Fidelidade depois da notificação e antes do webhook: o cliente é
+       * avisado da entrega mesmo que o crédito falhe, e o passo tem `markStep`
+       * próprio, então um retry não credita duas vezes o que já passou.
+       */
+      if (event.type === 'order.status_changed' && !completed.has('loyalty')) {
+        await this.orderLoyalty.applyStatusChange(order);
+        await this.markStep(event.id, 'loyalty');
+        completed.add('loyalty');
       }
 
       if (!completed.has('webhook')) {

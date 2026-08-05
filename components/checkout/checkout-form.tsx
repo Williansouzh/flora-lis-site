@@ -12,10 +12,12 @@ import { useCheckoutUiStore } from '@/store/checkout-ui-store'
 import type { PickupPoint } from '@/types/pickup-point'
 import { useCepLookup } from './hooks/use-cep-lookup'
 import { useCoupon } from './hooks/use-coupon'
+import { useCashback } from './hooks/use-cashback'
 import { useCheckoutSubmission } from './hooks/use-checkout-submission'
 import { minimumDeliveryDate } from './checkout-date'
 import {
   CheckoutActions,
+  CheckoutCashbackSection,
   CheckoutCouponSection,
   CheckoutGiftCardSection,
 } from './checkout-extras'
@@ -45,6 +47,8 @@ export function CheckoutForm({
   const setGiftCardEnabled = useCheckoutUiStore((s) => s.setGiftCardEnabled)
   const setGiftCardPrice = useCheckoutUiStore((s) => s.setGiftCardPrice)
   const setDeliveryFee = useCheckoutUiStore((s) => s.setDeliveryFee)
+  const couponDiscount = useCheckoutUiStore((s) => s.couponDiscount)
+  const deliveryFee = useCheckoutUiStore((s) => s.deliveryFee)
 
   useEffect(() => {
     setGiftCardPrice(giftCardPrice)
@@ -126,6 +130,17 @@ export function CheckoutForm({
     applyCoupon,
     removeCoupon,
   } = useCoupon(subtotal)
+
+  /*
+   * Carteira. O valor a pagar considerado aqui já desconta o cupom e soma
+   * frete/cartão — é sobre ele que incide o teto de uso do saldo, e não sobre
+   * o subtotal, senão o cliente veria um valor que a API depois recusaria.
+   */
+  const payable = Math.max(
+    0,
+    subtotal - couponDiscount + deliveryFee + (giftCardEnabled ? giftCardPrice : 0),
+  )
+  const cashback = useCashback(payable)
   const onSubmit = useCheckoutSubmission(setError, appliedCode)
 
   return (
@@ -178,6 +193,16 @@ export function CheckoutForm({
         apply={applyCoupon}
         remove={removeCoupon}
       />
+
+      {cashback.canUse && cashback.wallet && (
+        <CheckoutCashbackSection
+          balance={cashback.wallet.cashbackBalance}
+          usable={cashback.usable}
+          tierName={cashback.wallet.tierName}
+          enabled={cashback.enabled}
+          setEnabled={cashback.setEnabled}
+        />
+      )}
 
       <CheckoutGiftCardSection
         enabled={!!giftCardEnabled}

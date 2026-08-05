@@ -210,6 +210,20 @@ export class CreateOrderDto {
   @MaxLength(40)
   couponCode?: string;
 
+  /**
+   * Quanto do saldo de cashback usar, em centavos. O valor é apenas um PEDIDO:
+   * a API valida contra o saldo real, o mínimo de resgate e o teto por pedido,
+   * e devolve no pedido o que foi de fato aplicado.
+   *
+   * Só tem efeito para cliente autenticado — resgatar saldo informando o
+   * e-mail de outra pessoa seria gastar o dinheiro dela.
+   */
+  @ApiPropertyOptional({ description: 'Cashback a usar, em centavos.' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  useCashback?: number;
+
   @ApiPropertyOptional({
     type: [OrderExtraFieldDto],
     description:

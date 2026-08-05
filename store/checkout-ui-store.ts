@@ -15,6 +15,12 @@ interface CheckoutUiState {
   setCouponDiscount: (discount: number) => void
   couponCode: string | null
   setCouponCode: (code: string | null) => void
+  /**
+   * Cashback que o cliente escolheu usar, em centavos. É só o PEDIDO dele: a
+   * API revalida contra o saldo real e o teto por pedido antes de aplicar.
+   */
+  cashbackUsed: number
+  setCashbackUsed: (cents: number) => void
 }
 
 export const useCheckoutUiStore = create<CheckoutUiState>((set) => ({
@@ -28,4 +34,6 @@ export const useCheckoutUiStore = create<CheckoutUiState>((set) => ({
   setCouponDiscount: (couponDiscount) => set({ couponDiscount }),
   couponCode: null,
   setCouponCode: (couponCode) => set({ couponCode }),
+  cashbackUsed: 0,
+  setCashbackUsed: (cashbackUsed) => set({ cashbackUsed }),
 }))

@@ -40,8 +40,52 @@ export class OrderWriteRepository {
         { refundStatus: { $exists: false } },
       ];
     }
+    // `deliveredAt` é carimbado aqui, na única escrita que muda o status para
+    // `entregue`. Derivar a data de entrega de `updatedAt` faria uma correção
+    // de endereço meses depois reabrir o prazo de avaliação e o acúmulo.
+    const update =
+      status === 'entregue'
+        ? { $set: { status, deliveredAt: new Date() } }
+        : { $set: { status } };
     return this.model
-      .findOneAndUpdate(filter, { $set: { status } }, { new: false, session })
+      .findOneAndUpdate(filter, update, { new: false, session })
+      .exec();
+  }
+
+  /**
+   * Pedidos entregues há mais de `cutoff` que ainda não receberam o convite
+   * para avaliar. Só com e-mail — sem canal, não há convite.
+   */
+  findAwaitingReviewInvite(cutoff: Date, limit = 100): Promise<OrderDocument[]> {
+    return this.model
+      .find({
+        status: 'entregue',
+        deliveredAt: { $ne: null, $lte: cutoff },
+        reviewInviteSentAt: null,
+        customerEmail: { $nin: [null, ''] },
+        privacyErasedAt: null,
+      })
+      .sort({ deliveredAt: 1 })
+      .limit(limit)
+      .exec();
+  }
+
+  async markReviewInviteSent(id: string): Promise<void> {
+    await this.model
+      .updateOne({ _id: id }, { $set: { reviewInviteSentAt: new Date() } })
+      .exec();
+  }
+
+  /** Pedidos entregues cujo acúmulo de fidelidade ainda não foi processado. */
+  findAwaitingLoyaltyAccrual(limit = 100): Promise<OrderDocument[]> {
+    return this.model
+      .find({
+        status: 'entregue',
+        loyaltyAccruedAt: null,
+        customerEmail: { $nin: [null, ''] },
+      })
+      .sort({ deliveredAt: 1 })
+      .limit(limit)
       .exec();
   }
 
@@ -84,6 +128,17 @@ export class OrderWriteRepository {
       )
       .exec();
     return result.modifiedCount === 1;
+  }
+
+  /**
+   * Devolve o direito de acumular quando o crédito falha no meio. Sem isto,
+   * uma indisponibilidade momentânea queimaria o pedido para sempre e o
+   * cliente jamais receberia o cashback daquela compra.
+   */
+  async releaseLoyaltyAccrual(id: string): Promise<void> {
+    await this.model
+      .updateOne({ _id: id }, { $set: { loyaltyAccruedAt: null } })
+      .exec();
   }
 
   /** Mesma ideia para o estorno: um cancelamento só reverte uma vez. */

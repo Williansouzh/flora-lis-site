@@ -45,6 +45,7 @@ export async function POST(request: Request) {
     address,
     pickupPointId,
     couponCode,
+    useCashback,
     idempotencyKey,
     extraFields,
     ...rest
@@ -76,6 +77,7 @@ export async function POST(request: Request) {
           : { address }),
         ...(cleanGiftCard ? { giftCard: cleanGiftCard } : {}),
         ...(couponCode ? { couponCode: couponCode.toUpperCase() } : {}),
+        ...(useCashback ? { useCashback } : {}),
         ...(idempotencyKey ? { idempotencyKey } : {}),
         ...(frozenFields.length ? { extraFields: frozenFields } : {}),
         // A API recalcula o preço: só produto, variação e quantidade são confiáveis.

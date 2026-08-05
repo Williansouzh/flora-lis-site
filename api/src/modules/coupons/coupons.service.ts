@@ -5,22 +5,34 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { ClientSession, Model } from 'mongoose';
+import { ClientSession, Model, Types } from 'mongoose';
 import { SAFETY_LIST_LIMIT } from 'src/common/collection-limits';
 import { ApiEntity, toApiEntity } from 'src/common/schema.helpers';
 import { Coupon, CouponDocument } from './schemas/coupon.schema';
+import {
+  CouponRedemption,
+  CouponRedemptionDocument,
+} from './schemas/coupon-redemption.schema';
 import { CreateCouponDto, UpdateCouponDto } from './dto/create-coupon.dto';
 
 export interface CouponValidation {
   coupon: CouponDocument;
   /** Desconto calculado em centavos para o subtotal informado. */
   discountAmount: number;
+  /** `true` quando o cupom zera o frete em vez de descontar a mercadoria. */
+  freeShipping: boolean;
+}
+
+function normalizeEmail(email?: string | null): string {
+  return (email ?? '').trim().toLowerCase();
 }
 
 @Injectable()
 export class CouponsService {
   constructor(
     @InjectModel(Coupon.name) private readonly model: Model<CouponDocument>,
+    @InjectModel(CouponRedemption.name)
+    private readonly redemptions: Model<CouponRedemptionDocument>,
   ) {}
 
   findAll(): Promise<CouponDocument[]> {
@@ -80,7 +92,9 @@ export class CouponsService {
       code: dto.code.toUpperCase(),
       expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : null,
       maxUses: dto.maxUses ?? null,
+      perCustomerLimit: dto.perCustomerLimit ?? null,
       minOrder: dto.minOrder ?? 0,
+      targetEmail: normalizeEmail(dto.targetEmail),
     });
   }
 
@@ -106,10 +120,20 @@ export class CouponsService {
 
   /**
    * Valida o cupom para um subtotal de pedido.
-   * Não incrementa o `usedCount` — isso é feito em `applyToOrder()`.
+   * Não incrementa o `usedCount` — isso é feito em `claimUsage()`.
+   *
+   * `email` é opcional só para não quebrar chamadores antigos; sem ele, cupom
+   * pessoal e limite por cliente NÃO têm como ser verificados, e por isso
+   * recusam o uso em vez de deixarem passar.
    */
-  async validate(code: string, subtotal: number): Promise<CouponValidation> {
-    const coupon = await this.model.findOne({ code: code.toUpperCase(), isActive: true }).exec();
+  async validate(
+    code: string,
+    subtotal: number,
+    email?: string | null,
+  ): Promise<CouponValidation> {
+    const coupon = await this.model
+      .findOne({ code: code.toUpperCase(), isActive: true })
+      .exec();
     if (!coupon) throw new BadRequestException('Cupom inválido ou inativo.');
     if (coupon.expiresAt && coupon.expiresAt < new Date()) {
       throw new BadRequestException('Cupom expirado.');
@@ -123,20 +147,59 @@ export class CouponsService {
       );
     }
 
-    const discountAmount =
-      coupon.type === 'percent'
-        ? Math.round((subtotal * coupon.value) / 100)
-        : Math.min(coupon.value, subtotal);
+    const buyer = normalizeEmail(email);
+    if (coupon.targetEmail && coupon.targetEmail !== buyer) {
+      // Mensagem propositalmente idêntica à de código inexistente: dizer "este
+      // cupom é de outra pessoa" confirmaria que o código existe.
+      throw new BadRequestException('Cupom inválido ou inativo.');
+    }
+    if (coupon.perCustomerLimit !== null) {
+      if (!buyer) {
+        throw new BadRequestException('Informe o e-mail para usar este cupom.');
+      }
+      const used = await this.redemptions.countDocuments({
+        couponId: coupon._id,
+        email: buyer,
+      });
+      if (used >= coupon.perCustomerLimit) {
+        throw new BadRequestException('Você já usou este cupom.');
+      }
+    }
 
-    return { coupon, discountAmount };
+    return {
+      coupon,
+      discountAmount: this.discountFor(coupon, subtotal),
+      freeShipping: coupon.type === 'free_shipping',
+    };
+  }
+
+  /** Desconto sobre a mercadoria. Frete grátis não desconta mercadoria. */
+  private discountFor(coupon: CouponDocument, subtotal: number): number {
+    if (coupon.type === 'free_shipping') return 0;
+    return coupon.type === 'percent'
+      ? Math.round((subtotal * coupon.value) / 100)
+      : Math.min(coupon.value, subtotal);
   }
 
   /**
    * Reserva um uso atomicamente. A condição e o incremento são uma única
    * escrita, portanto duas compras disputando a última utilização não passam
    * juntas. Deve ser chamada dentro da transação do checkout.
+   *
+   * O registro de resgate vai junto, na mesma sessão: é ele que sustenta o
+   * limite por cliente e a medição de receita do cupom.
    */
-  async claimUsage(id: string, session?: ClientSession): Promise<boolean> {
+  async claimUsage(
+    id: string,
+    session?: ClientSession,
+    redemption?: {
+      code: string;
+      email?: string | null;
+      orderId: string;
+      discount: number;
+      orderTotal: number;
+    },
+  ): Promise<boolean> {
     const now = new Date();
     const result = await this.model
       .updateOne(
@@ -164,6 +227,87 @@ export class CouponsService {
         { session },
       )
       .exec();
-    return result.modifiedCount === 1;
+    if (result.modifiedCount !== 1) return false;
+
+    if (redemption) {
+      await this.redemptions.create(
+        [
+          {
+            couponId: new Types.ObjectId(id),
+            code: redemption.code.toUpperCase(),
+            email: normalizeEmail(redemption.email),
+            orderId: redemption.orderId,
+            discount: Math.max(0, Math.round(redemption.discount)),
+            orderTotal: Math.max(0, Math.round(redemption.orderTotal)),
+          },
+        ],
+        { session },
+      );
+    }
+    return true;
+  }
+
+  /**
+   * Desempenho de um cupom: quantas vezes foi usado e quanta receita passou
+   * por ele. É o número que decide se a regra automática vale o desconto.
+   */
+  async performance(id: string): Promise<{
+    uses: number;
+    revenue: number;
+    discountGiven: number;
+    uniqueCustomers: number;
+  }> {
+    const couponId = new Types.ObjectId(id);
+    const [row] = await this.redemptions.aggregate<{
+      uses: number;
+      revenue: number;
+      discountGiven: number;
+      customers: string[];
+    }>([
+      { $match: { couponId } },
+      {
+        $group: {
+          _id: null,
+          uses: { $sum: 1 },
+          revenue: { $sum: '$orderTotal' },
+          discountGiven: { $sum: '$discount' },
+          customers: { $addToSet: '$email' },
+        },
+      },
+    ]);
+    return {
+      uses: row?.uses ?? 0,
+      revenue: row?.revenue ?? 0,
+      discountGiven: row?.discountGiven ?? 0,
+      uniqueCustomers: row?.customers?.filter(Boolean).length ?? 0,
+    };
+  }
+
+  /**
+   * Cupom pessoal já emitido para este e-mail por uma regra automática e
+   * ainda válido. Evita gerar um código novo a cada tick do cron.
+   */
+  findLivePersonalCoupon(
+    email: string,
+    ruleType: string,
+  ): Promise<CouponDocument | null> {
+    return this.model
+      .findOne({
+        targetEmail: normalizeEmail(email),
+        ruleType,
+        isActive: true,
+        $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
+      })
+      .sort({ createdAt: -1 })
+      .exec();
+  }
+
+  /** Cria um cupom sem passar pelo DTO do painel (uso das regras automáticas). */
+  createRaw(data: Partial<Coupon>): Promise<CouponDocument> {
+    return this.model.create({
+      ...data,
+      code: (data.code ?? '').toUpperCase(),
+      targetEmail: normalizeEmail(data.targetEmail),
+    });
   }
 }

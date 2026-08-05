@@ -37,6 +37,13 @@ export interface PlanLimits {
   allowCommercial: boolean;
   allowIntegrations: boolean;
   allowAdvancedReports: boolean;
+  /**
+   * Programa de fidelidade (pontos, cashback, níveis). Fica do `pro` para
+   * cima: o cashback é passivo financeiro da loja, e uma loja no plano grátis
+   * — que muitas vezes está só testando — não deveria conseguir emitir dívida
+   * em mercadoria sem antes ter relatórios e CRM para acompanhá-la.
+   */
+  allowLoyalty: boolean;
 }
 
 export const PLAN_LIMITS: Record<TenantPlan, PlanLimits> = {
@@ -55,6 +62,7 @@ export const PLAN_LIMITS: Record<TenantPlan, PlanLimits> = {
     allowCommercial: false,
     allowIntegrations: false,
     allowAdvancedReports: false,
+    allowLoyalty: false,
   },
   essential: {
     maxProducts: 150,
@@ -71,6 +79,7 @@ export const PLAN_LIMITS: Record<TenantPlan, PlanLimits> = {
     allowCommercial: false,
     allowIntegrations: false,
     allowAdvancedReports: false,
+    allowLoyalty: false,
   },
   pro: {
     // Teto de fair-use, não de monetização: uma floricultura real não chega
@@ -90,6 +99,7 @@ export const PLAN_LIMITS: Record<TenantPlan, PlanLimits> = {
     allowCommercial: true,
     allowIntegrations: false,
     allowAdvancedReports: true,
+    allowLoyalty: true,
   },
   complete: {
     maxProducts: 5000,
@@ -106,6 +116,7 @@ export const PLAN_LIMITS: Record<TenantPlan, PlanLimits> = {
     allowCommercial: true,
     allowIntegrations: true,
     allowAdvancedReports: true,
+    allowLoyalty: true,
   },
 };
 

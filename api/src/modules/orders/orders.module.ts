@@ -32,10 +32,13 @@ import { OrderRefundService } from './order-refund.service';
 import { OrderResolutionService } from './order-resolution.service';
 import { PosSaleService } from './pos-sale.service';
 import { OrderStatusService } from './order-status.service';
+import { OrderLoyaltyService } from './order-loyalty.service';
 import { OrderQueryService } from './order-query.service';
 import { FiscalModule } from '../fiscal/fiscal.module';
 import { IntegrationsModule } from '../integrations/integrations.module';
 import { FinanceModule } from '../finance/finance.module';
+import { LoyaltyModule } from '../loyalty/loyalty.module';
+import { MailModule } from '../mail/mail.module';
 import { OrderReadRepository } from './order-read.repository';
 import { OrderPaymentInitializationRepository } from './order-payment-initialization.repository';
 import { OrderRefundRepository } from './order-refund.repository';
@@ -63,6 +66,8 @@ import { OrderWriteRepository } from './order-write.repository';
     FiscalModule,
     IntegrationsModule,
     FinanceModule,
+    LoyaltyModule,
+    MailModule,
   ],
   controllers: [OrdersController, PaymentsController],
   providers: [
@@ -75,6 +80,7 @@ import { OrderWriteRepository } from './order-write.repository';
     PosSaleService,
     OrderStatusService,
     OrderQueryService,
+    OrderLoyaltyService,
     OrdersRepository,
     OrderReadRepository,
     OrderPaymentInitializationRepository,
@@ -86,5 +92,9 @@ import { OrderWriteRepository } from './order-write.repository';
     TransactionRunner,
     AbandonedOrderService,
   ],
+  // Exportado para os módulos que precisam LER o pedido para validar algo do
+  // seu próprio domínio (avaliação exige compra entregue). A escrita continua
+  // aqui dentro: quem exporta repositório não exporta regra.
+  exports: [OrdersRepository],
 })
 export class OrdersModule {}
