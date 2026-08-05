@@ -5,6 +5,14 @@
  */
 
 import type { BrandTone, MotionLevel } from './brand-tone'
+import type {
+  ButtonLoaderStyle,
+  LoaderColorSource,
+  LoaderSpeed,
+  LoaderStyle,
+  LoaderToggle,
+  SkeletonTint,
+} from './loading'
 import type { MessageTemplate } from './message-templates'
 import type { OrderFieldConfig } from './order-fields'
 
@@ -345,6 +353,29 @@ export interface StoreTheme {
   brandTone: BrandTone | ''
   /** Intensidade das animações da vitrine. */
   motion: MotionLevel
+  // ——— Carregamento e transições (ver `types/loading.ts`) ———
+  /** Desenho do loader principal (página e seções). */
+  loaderStyle: LoaderStyle
+  /** De onde sai a cor do loader. */
+  loaderColor: LoaderColorSource
+  /** Cor do loader quando `loaderColor === 'custom'` (hex). */
+  loaderColorCustom: string
+  /** Frase exibida sob o loader de página. Vazio = texto padrão. */
+  loaderText: string
+  /** Exibe (ou não) a frase — há lojista que prefere loader silencioso. */
+  loaderTextEnabled: LoaderToggle
+  /** Ritmo do ciclo de animação. */
+  loaderSpeed: LoaderSpeed
+  /** Mostra skeletons no lugar de spinner ao carregar listas. */
+  skeletonEnabled: LoaderToggle
+  /** De qual cor da loja o skeleton é derivado. */
+  skeletonTint: SkeletonTint
+  /** Cor do skeleton quando `skeletonTint === 'custom'` (hex). */
+  skeletonColorCustom: string
+  /** Loader dentro dos botões durante o envio. */
+  buttonLoaderStyle: ButtonLoaderStyle
+  /** Loader entre páginas da vitrine. */
+  pageLoaderEnabled: LoaderToggle
 }
 
 /**

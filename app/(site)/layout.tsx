@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { SiteHeader } from '@/components/layout/site-header'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { CartDrawer } from '@/components/cart/cart-drawer'
@@ -9,6 +9,7 @@ import { StoreThemeStyle } from '@/components/site/store-theme-style'
 import { StoreComingSoon } from '@/components/site/store-coming-soon'
 import { AnnouncementBar } from '@/components/site/announcement-bar'
 import { RouteTransition } from '@/components/layout/route-transition'
+import { PageLoader } from '@/components/site/page-loader'
 import {
   campaignRepository,
   settingsRepository,
@@ -17,6 +18,7 @@ import {
 import { getTenantHost } from '@/lib/api/public-cache'
 import { STORE_NAME } from '@/lib/constants'
 import { HERO_STYLE_UNDER_HEADER, layoutValue } from '@/types/settings'
+import { loadingValue } from '@/types/loading'
 
 /** Título/OG/favicon por loja — sobrepõe o metadata estático do layout raiz. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -77,6 +79,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   const gridColumns = layoutValue(theme, 'productGridColumns')
   const cardStyle = layoutValue(theme, 'productCardStyle')
   const density = layoutValue(theme, 'contentDensity')
+  const showPageLoader = loadingValue(theme, 'pageLoaderEnabled') === 'on'
 
   return (
     <div
@@ -88,6 +91,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       data-sticky-header={layoutValue(theme, 'stickyHeader')}
       data-card-hover={layoutValue(theme, 'cardHover')}
       data-motion={layoutValue(theme, 'motion')}
+      data-skeleton={loadingValue(theme, 'skeletonEnabled')}
     >
       <StoreThemeStyle theme={theme} accentOverride={accentOverride} />
       {/* Salta a navegação: primeiro alvo do Tab, visível só quando focado. */}
@@ -128,8 +132,22 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         <span className="scroll-progress__fill block h-full w-full bg-vinho" />
       </div>
 
+      {/*
+        A fronteira de Suspense é o que dá à loja um estado de espera entre
+        páginas — o router do Next usa o `fallback` mais próximo acima do
+        segmento que está trocando. Fica aqui, e não num `loading.tsx`, porque
+        o loader precisa do tema da loja e `loading.tsx` não pode ser async.
+        Loja que desligou o recurso não ganha fronteira nenhuma: sem o
+        `<Suspense>`, a navegação volta ao comportamento anterior.
+      */}
       <main id="conteudo" className="flex-1 pt-24">
-        <RouteTransition>{children}</RouteTransition>
+        {showPageLoader ? (
+          <Suspense fallback={<PageLoader theme={theme} />}>
+            <RouteTransition>{children}</RouteTransition>
+          </Suspense>
+        ) : (
+          <RouteTransition>{children}</RouteTransition>
+        )}
       </main>
       <SiteFooter
         storeName={storeName}

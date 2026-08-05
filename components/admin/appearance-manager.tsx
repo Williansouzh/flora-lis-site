@@ -25,6 +25,7 @@ import { NicheThemesGallery } from './appearance/niche-themes-gallery'
 import { BrandTonePanel } from './appearance/brand-tone-panel'
 import { OrderFieldsPanel } from './appearance/order-fields-panel'
 import { MessageTemplatesPanel } from './appearance/message-templates-panel'
+import { LoadingPanel } from './appearance/loading-panel'
 import { AppearanceIdentitySections } from './appearance/appearance-identity-sections'
 import { AppearanceContentSections } from './appearance/appearance-content-sections'
 
@@ -121,7 +122,12 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
   return (
     // `pb-24` no mobile: espaço para a barra de salvar fixa não cobrir o fim.
     <div className="space-y-8 pb-24 md:pb-0">
-      <SaveBar dirty={dirty} saving={saving} onSave={handleSave} />
+      <SaveBar
+        dirty={dirty}
+        saving={saving}
+        onSave={handleSave}
+        buttonLoaderStyle={theme.buttonLoaderStyle}
+      />
 
       <header className="flex items-center gap-3">
         <Palette className="size-6 text-bordo" />
@@ -190,6 +196,9 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
           reorderSection={reorderSection}
           toggleSection={toggleSection}
         />
+
+        {/* ─── Carregamento e transições ─── */}
+        <LoadingPanel theme={theme} patchTheme={patchTheme} />
 
         {/* ─── Operação: o que o pedido pergunta e o que a loja escreve ─── */}
         <OrderFieldsPanel

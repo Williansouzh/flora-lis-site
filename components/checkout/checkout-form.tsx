@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMemo } from 'react'
 import { checkoutSchemaFor, type CheckoutFormValues } from '@/lib/validations/checkout'
 import type { OrderFieldConfig } from '@/types/order-fields'
+import type { ButtonLoaderStyle } from '@/types/loading'
 import { DynamicOrderFields } from '@/components/order-fields/dynamic-order-fields'
 import { useCartStore, selectSubtotal } from '@/store/cart-store'
 import { useCheckoutUiStore } from '@/store/checkout-ui-store'
@@ -30,6 +30,7 @@ export function CheckoutForm({
   deliveryFee: initialDeliveryFee,
   deliveryTimeCutoffHour = 16,
   orderFields,
+  buttonLoaderStyle,
 }: {
   pickupPoints: PickupPoint[]
   giftCardPrice: number
@@ -37,6 +38,8 @@ export function CheckoutForm({
   deliveryTimeCutoffHour?: number
   /** Campos extras ligados pela loja (Aparência → Campos do pedido). */
   orderFields?: OrderFieldConfig[]
+  /** Estilo de espera dos botões (Aparência → Carregamento). */
+  buttonLoaderStyle?: ButtonLoaderStyle
 }) {
   const subtotal = useCartStore(selectSubtotal)
   const setGiftCardEnabled = useCheckoutUiStore((s) => s.setGiftCardEnabled)
@@ -198,7 +201,7 @@ export function CheckoutForm({
         No desktop fica no fluxo; no mobile, uma cópia FIXA no rodapé o mantém
         sempre ao alcance (`safe-area-inset-bottom` respeita o notch/gesto).
       */}
-      <CheckoutActions loading={isSubmitting} />
+      <CheckoutActions loading={isSubmitting} buttonLoaderStyle={buttonLoaderStyle} />
     </form>
   )
 }

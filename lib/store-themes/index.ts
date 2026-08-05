@@ -14,6 +14,11 @@
  */
 import { BRAND_TONES, MOTION_LEVELS, type BrandTone } from '@/types/brand-tone'
 import {
+  LOADER_SPEEDS,
+  LOADER_STYLES,
+  LOADER_TOGGLES,
+} from '@/types/loading'
+import {
   ORDER_FIELD_KEYS,
   type OrderFieldConfig,
   type OrderFieldKey,
@@ -62,6 +67,15 @@ export interface NicheThemeDefinition {
   >
   homeSections: HomeSectionKey[]
   orderFields: { key: OrderFieldKey; required: boolean }[]
+  /** Comportamento de carregamento que combina com o segmento. */
+  loading: Pick<
+    StoreTheme,
+    | 'loaderStyle'
+    | 'loaderSpeed'
+    | 'loaderText'
+    | 'pageLoaderEnabled'
+    | 'skeletonEnabled'
+  >
 }
 
 /** Lê um campo enum do JSON, explodindo com o caminho exato quando inválido. */
@@ -161,6 +175,24 @@ function parseNicheTheme(raw: unknown): NicheThemeDefinition {
     homeSections: (theme.homeSections as unknown[] | undefined ?? []).map(
       (key, index) => pick(HOME_SECTION_KEYS, key, at(`homeSections[${index}]`)),
     ),
+    loading: (() => {
+      const loading = (theme.loading ?? {}) as Record<string, unknown>
+      return {
+        loaderStyle: pick(LOADER_STYLES, loading.loaderStyle, at('loading.loaderStyle')),
+        loaderSpeed: pick(LOADER_SPEEDS, loading.loaderSpeed, at('loading.loaderSpeed')),
+        loaderText: str(loading.loaderText),
+        pageLoaderEnabled: pick(
+          LOADER_TOGGLES,
+          loading.pageLoaderEnabled,
+          at('loading.pageLoaderEnabled'),
+        ),
+        skeletonEnabled: pick(
+          LOADER_TOGGLES,
+          loading.skeletonEnabled,
+          at('loading.skeletonEnabled'),
+        ),
+      }
+    })(),
     orderFields: (theme.orderFields as unknown[] | undefined ?? []).map(
       (entry, index) => {
         const field = (entry ?? {}) as Record<string, unknown>
@@ -194,6 +226,7 @@ export function nicheThemePatch(
   return {
     ...theme.style,
     ...theme.content,
+    ...theme.loading,
     brandTone: theme.brandTone,
     heroImage: theme.heroImage,
   }

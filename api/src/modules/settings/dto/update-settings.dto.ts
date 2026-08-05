@@ -18,6 +18,12 @@ import {
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   BRAND_TONES,
+  BUTTON_LOADER_STYLES,
+  LOADER_COLOR_SOURCES,
+  LOADER_SPEEDS,
+  LOADER_STYLES,
+  LOADER_TOGGLES,
+  SKELETON_TINTS,
   CONTENT_DENSITIES,
   CARD_HOVERS,
   COLLECTIONS_LAYOUTS,
@@ -37,6 +43,12 @@ import {
   STICKY_HEADER_MODES,
   STORIES_LAYOUTS,
   type BrandTone,
+  type ButtonLoaderStyle,
+  type LoaderColorSource,
+  type LoaderSpeed,
+  type LoaderStyle,
+  type LoaderToggle,
+  type SkeletonTint,
   type ContentDensity,
   type CardHover,
   type CollectionsLayout,
@@ -256,6 +268,65 @@ export class StoreThemeDto {
   @IsOptional()
   @IsIn(MOTION_LEVELS)
   motion?: MotionLevel;
+
+  // ——— Carregamento e transições ———
+  @ApiPropertyOptional({ enum: LOADER_STYLES })
+  @IsOptional()
+  @IsIn(LOADER_STYLES)
+  loaderStyle?: LoaderStyle;
+
+  @ApiPropertyOptional({ enum: LOADER_COLOR_SOURCES })
+  @IsOptional()
+  @IsIn(LOADER_COLOR_SOURCES)
+  loaderColor?: LoaderColorSource;
+
+  @ApiPropertyOptional({ example: '#c9974d' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(7)
+  loaderColorCustom?: string;
+
+  @ApiPropertyOptional({ example: 'Preparando seu arranjo…' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  loaderText?: string;
+
+  @ApiPropertyOptional({ enum: LOADER_TOGGLES })
+  @IsOptional()
+  @IsIn(LOADER_TOGGLES)
+  loaderTextEnabled?: LoaderToggle;
+
+  @ApiPropertyOptional({ enum: LOADER_SPEEDS })
+  @IsOptional()
+  @IsIn(LOADER_SPEEDS)
+  loaderSpeed?: LoaderSpeed;
+
+  @ApiPropertyOptional({ enum: LOADER_TOGGLES })
+  @IsOptional()
+  @IsIn(LOADER_TOGGLES)
+  skeletonEnabled?: LoaderToggle;
+
+  @ApiPropertyOptional({ enum: SKELETON_TINTS })
+  @IsOptional()
+  @IsIn(SKELETON_TINTS)
+  skeletonTint?: SkeletonTint;
+
+  @ApiPropertyOptional({ example: '#efe7dd' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(7)
+  skeletonColorCustom?: string;
+
+  @ApiPropertyOptional({ enum: BUTTON_LOADER_STYLES })
+  @IsOptional()
+  @IsIn(BUTTON_LOADER_STYLES)
+  buttonLoaderStyle?: ButtonLoaderStyle;
+
+  @ApiPropertyOptional({ enum: LOADER_TOGGLES })
+  @IsOptional()
+  @IsIn(LOADER_TOGGLES)
+  pageLoaderEnabled?: LoaderToggle;
 }
 
 export class HomeSectionDto {

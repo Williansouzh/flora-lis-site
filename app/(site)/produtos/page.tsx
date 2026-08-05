@@ -1,12 +1,17 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
-import { productRepository } from '@/lib/repositories'
+import { productRepository, settingsRepository } from '@/lib/repositories'
+import { getTenantHost } from '@/lib/api/public-cache'
 import { ProductFilters } from '@/components/products/product-filters'
 import { ProductGrid } from '@/components/products/product-grid'
+import { ProductGridSkeleton } from '@/components/products/product-grid-skeleton'
+import { Loader } from '@/components/ui/loader'
 import { ProductPagination } from '@/components/products/product-pagination'
 import { SectionHeading } from '@/components/shared/section-heading'
 import { CATEGORY_LABELS, PRODUCT_CATEGORIES } from '@/lib/constants'
 import type { ProductCategory } from '@/types/product'
+import type { StoreTheme } from '@/types/settings'
+import { loaderText, loadingValue } from '@/types/loading'
 
 export const metadata: Metadata = {
   title: 'Produtos',
@@ -32,18 +37,19 @@ export default async function ProdutosPage({
 }: {
   searchParams: Promise<{ categoria?: string; busca?: string; pagina?: string; min?: string; max?: string }>
 }) {
-  const { categoria, busca, pagina, min, max } = await searchParams
+  const params = await searchParams
+  const { categoria, busca, pagina, min, max } = params
   const page = Math.max(1, Number(pagina) || 1)
 
-  const { products, total, pages } = await productRepository.findAllPaginated({
-    onlyActive: true,
-    category: isCategory(categoria) ? categoria : undefined,
-    search: busca,
-    minPrice: toCents(min),
-    maxPrice: toCents(max),
-    page,
-    limit: PAGE_SIZE,
-  }).catch(() => ({ products: [], total: 0, pages: 0 }))
+  /*
+   * O tema é lido aqui só para escolher a APARÊNCIA da espera. Não custa
+   * requisição extra: o layout já leu as mesmas settings e o `getCached`
+   * atende as duas do mesmo registro por tenant.
+   */
+  const theme = await settingsRepository
+    .getCached(await getTenantHost())
+    .then((settings) => settings.theme)
+    .catch(() => undefined)
 
   const rawSearchParams: Record<string, string> = {}
   if (categoria) rawSearchParams.categoria = categoria
@@ -66,6 +72,79 @@ export default async function ProdutosPage({
         </Suspense>
       </div>
 
+      {/*
+        A busca dos produtos foi empurrada para dentro de `<ProductResults>`
+        para que exista uma fronteira de Suspense AQUI: assim o título e os
+        filtros aparecem na hora e só a grade espera. O `key` faz a fronteira
+        reabrir a cada mudança de filtro — sem ele, o React reaproveita a
+        subárvore e o esqueleto nunca voltaria numa troca de categoria.
+      */}
+      <Suspense
+        key={JSON.stringify(params)}
+        fallback={<ProductsPending theme={theme} />}
+      >
+        <ProductResults
+          categoria={categoria}
+          busca={busca}
+          min={min}
+          max={max}
+          page={page}
+          rawSearchParams={rawSearchParams}
+        />
+      </Suspense>
+    </div>
+  )
+}
+
+/** Espera da vitrine: esqueleto da grade, ou o loader se a loja preferir. */
+function ProductsPending({ theme }: { theme?: StoreTheme }) {
+  if (loadingValue(theme, 'skeletonEnabled') === 'on') {
+    return (
+      <div className="mt-12">
+        <ProductGridSkeleton count={PAGE_SIZE / 2} />
+      </div>
+    )
+  }
+  return (
+    <div className="mt-16 flex justify-center">
+      <Loader
+        style={loadingValue(theme, 'loaderStyle')}
+        label={loaderText(theme)}
+        ariaLabel="Carregando produtos"
+      />
+    </div>
+  )
+}
+
+async function ProductResults({
+  categoria,
+  busca,
+  min,
+  max,
+  page,
+  rawSearchParams,
+}: {
+  categoria?: string
+  busca?: string
+  min?: string
+  max?: string
+  page: number
+  rawSearchParams: Record<string, string>
+}) {
+  const { products, total, pages } = await productRepository
+    .findAllPaginated({
+      onlyActive: true,
+      category: isCategory(categoria) ? categoria : undefined,
+      search: busca,
+      minPrice: toCents(min),
+      maxPrice: toCents(max),
+      page,
+      limit: PAGE_SIZE,
+    })
+    .catch(() => ({ products: [], total: 0, pages: 0 }))
+
+  return (
+    <>
       <p className="mt-6 text-sm text-muted-foreground" aria-live="polite">
         {total}{' '}
         {total === 1 ? 'produto encontrado' : 'produtos encontrados'}
@@ -92,6 +171,6 @@ export default async function ProdutosPage({
       </div>
 
       <ProductPagination page={page} pages={pages} searchParams={rawSearchParams} />
-    </div>
+    </>
   )
 }

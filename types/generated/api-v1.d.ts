@@ -2817,6 +2817,8 @@ export interface components {
              */
             brandTone?: "" | "romantico" | "sobrio" | "corporativo" | "botanico" | "festivo";
             /** @enum {string} */
+            buttonLoaderStyle?: "spinner" | "dots" | "text" | "none";
+            /** @enum {string} */
             cardHover?: "zoom" | "swap" | "overlay" | "none";
             /** @description Imagens dos três cards de coleções. */
             collectionImages?: string[];
@@ -2844,6 +2846,18 @@ export interface components {
             heroSubtitle?: string;
             heroTitle?: string;
             instagramUrl?: string;
+            /** @enum {string} */
+            loaderColor?: "primary" | "accent" | "custom";
+            /** @example #c9974d */
+            loaderColorCustom?: string;
+            /** @enum {string} */
+            loaderSpeed?: "slow" | "normal" | "fast";
+            /** @enum {string} */
+            loaderStyle?: "petala" | "floral" | "pulso" | "linha" | "ponto" | "shimmer";
+            /** @example Preparando seu arranjo… */
+            loaderText?: string;
+            /** @enum {string} */
+            loaderTextEnabled?: "on" | "off";
             logoUrl?: string;
             manifestoText?: string;
             /**
@@ -2851,6 +2865,8 @@ export interface components {
              * @enum {string}
              */
             motion?: "full" | "subtle" | "off";
+            /** @enum {string} */
+            pageLoaderEnabled?: "on" | "off";
             /** @example #7a2e3d */
             primaryColor?: string;
             /** @enum {string} */
@@ -2859,6 +2875,12 @@ export interface components {
             productGridColumns?: "2" | "3" | "4";
             /** @enum {string} */
             productImageRatio?: "square" | "portrait45" | "portrait34" | "landscape";
+            /** @example #efe7dd */
+            skeletonColorCustom?: string;
+            /** @enum {string} */
+            skeletonEnabled?: "on" | "off";
+            /** @enum {string} */
+            skeletonTint?: "background" | "primary" | "custom";
             /** @enum {string} */
             stickyHeader?: "on" | "off";
             /** @enum {string} */

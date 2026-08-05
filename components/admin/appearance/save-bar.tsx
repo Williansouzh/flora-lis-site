@@ -1,6 +1,8 @@
-import { Circle, LoaderCircle } from 'lucide-react'
+import { Circle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ButtonContent } from '@/components/ui/button-loader'
 import { cn } from '@/lib/utils'
+import type { ButtonLoaderStyle } from '@/types/loading'
 
 /**
  * Barra de salvar sempre à mão: fixa no rodapé no celular, grudada no topo do
@@ -14,10 +16,13 @@ export function SaveBar({
   dirty,
   saving,
   onSave,
+  buttonLoaderStyle,
 }: {
   dirty: boolean
   saving: boolean
   onSave: () => void
+  /** Estilo escolhido pela loja — o painel usa o próprio loader da loja. */
+  buttonLoaderStyle?: ButtonLoaderStyle
 }) {
   return (
     <div
@@ -51,8 +56,13 @@ export function SaveBar({
         </p>
 
         <Button onClick={onSave} disabled={saving || !dirty}>
-          {saving && <LoaderCircle className="size-4 animate-spin" />}
-          Salvar aparência
+          <ButtonContent
+            loading={saving}
+            style={buttonLoaderStyle}
+            pendingLabel="Salvando aparência…"
+          >
+            Salvar aparência
+          </ButtonContent>
         </Button>
       </div>
     </div>

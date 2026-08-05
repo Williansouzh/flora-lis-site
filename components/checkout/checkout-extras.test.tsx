@@ -122,11 +122,26 @@ describe('checkout support presentation', () => {
     expect(screen.getByText(/9h–18h/)).toBeInTheDocument()
   })
 
-  it('disables both submit surfaces while processing', () => {
-    render(<CheckoutActions loading />)
+  it('mostra o rótulo normal nas duas superfícies quando ocioso', () => {
+    render(<CheckoutActions loading={false} />)
     const buttons = screen.getAllByRole('button', { name: /Revisar e gerar Pix/ })
     expect(buttons).toHaveLength(2)
-    expect(buttons.every((button) => button.hasAttribute('disabled'))).toBe(true)
+    expect(buttons.every((button) => button.hasAttribute('disabled'))).toBe(false)
     expect(screen.getByText('Nenhum cartão é solicitado')).toBeInTheDocument()
+  })
+
+  it('desabilita e ANUNCIA a espera nas duas superfícies ao enviar', () => {
+    render(<CheckoutActions loading />)
+    /*
+     * O nome acessível passa a ser o texto de espera: o rótulo original
+     * continua no DOM apenas para segurar a largura do botão, com
+     * `visibility:hidden` — que o tira da árvore de acessibilidade. Quem usa
+     * leitor de tela ouve o que está acontecendo, e não um rótulo que virou
+     * mentira no momento em que o botão parou de aceitar clique.
+     */
+    const buttons = screen.getAllByRole('button', { name: /Gerando o seu Pix/ })
+    expect(buttons).toHaveLength(2)
+    expect(buttons.every((button) => button.hasAttribute('disabled'))).toBe(true)
+    expect(screen.getAllByRole('status')).toHaveLength(2)
   })
 })

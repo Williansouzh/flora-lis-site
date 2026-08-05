@@ -11,6 +11,7 @@ import {
   type HomeSectionKey,
   type StoreTheme,
 } from '@/types/settings'
+import { loadingValue } from '@/types/loading'
 import { StoreThemeStyle } from '@/components/site/store-theme-style'
 import { SiteHeader } from '@/components/layout/site-header'
 import { SiteFooter } from '@/components/layout/site-footer'
@@ -190,6 +191,7 @@ function PreviewHome({
       data-sticky-header={layoutValue(theme, 'stickyHeader')}
       data-card-hover={layoutValue(theme, 'cardHover')}
       data-motion={layoutValue(theme, 'motion')}
+      data-skeleton={loadingValue(theme, 'skeletonEnabled')}
     >
       <StoreThemeStyle theme={theme} />
       <SiteHeader

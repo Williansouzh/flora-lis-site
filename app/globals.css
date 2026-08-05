@@ -1043,3 +1043,310 @@
     transform: translateY(220px) rotate(360deg);
   }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Carregamento e transições (painel Aparência → "Carregamento").
+
+   Tudo aqui é CSS puro. Um spinner animado por JavaScript disputa a thread
+   principal exatamente quando ela está ocupada — que é o único momento em que
+   o spinner existe. As cores e o ritmo chegam como custom properties emitidas
+   por `components/site/store-theme-style.tsx`; o desenho vem do atributo
+   `data-loader-style` no próprio loader.
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* Fallbacks: valem quando a loja não tem tema (ou no painel). */
+  --loader-color: var(--vinho);
+  --loader-duration: 1s;
+  --loader-size: 2.5rem;
+  --skeleton-base: var(--creme-escuro);
+  --skeleton-sheen: rgb(255 255 255 / 0.55);
+  /*
+    Atraso antes de o loader de página APARECER. É o que resolve o "flash em
+    conexão rápida" sem nenhum timer em JS: a navegação que termina antes disso
+    troca o conteúdo com o loader ainda invisível.
+  */
+  --loader-delay: 150ms;
+}
+
+.flora-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  color: var(--loader-color);
+}
+
+.flora-loader__label {
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  color: var(--color-texto-suave);
+}
+
+/* ——— Pétala: três pétalas finas girando ——— */
+.flora-loader__petala {
+  width: var(--loader-size);
+  height: var(--loader-size);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  transform-origin: center;
+  animation: flora-loader-spin calc(var(--loader-duration) * 2) var(--easing) infinite;
+}
+
+@keyframes flora-loader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ——— Botão floral: a flor se desenha traço a traço ——— */
+.flora-loader__floral {
+  width: var(--loader-size);
+  height: var(--loader-size);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.flora-loader__floral path {
+  /* 240 cobre o perímetro do desenho abaixo com folga; o excedente só faz o
+     traço terminar um pouco antes do fim do ciclo, que é a pausa desejada. */
+  stroke-dasharray: 240;
+  animation: flora-loader-draw calc(var(--loader-duration) * 2.5) var(--easing) infinite;
+}
+
+@keyframes flora-loader-draw {
+  0% {
+    stroke-dashoffset: 240;
+  }
+  70%,
+  85% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -240;
+  }
+}
+
+/* ——— Pulso: um círculo respirando ——— */
+.flora-loader__pulso {
+  width: calc(var(--loader-size) * 0.5);
+  height: calc(var(--loader-size) * 0.5);
+  border-radius: 50%;
+  background: currentColor;
+  animation: flora-loader-pulse var(--loader-duration) var(--easing) infinite alternate;
+}
+
+@keyframes flora-loader-pulse {
+  from {
+    transform: scale(0.8);
+    opacity: 0.45;
+  }
+  to {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+}
+
+/* ——— Linha: filete que percorre a largura ——— */
+.flora-loader__linha {
+  position: relative;
+  width: min(12rem, 60vw);
+  height: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.flora-loader__linha::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 40%;
+  background: currentColor;
+  animation: flora-loader-sweep calc(var(--loader-duration) * 1.6) var(--easing) infinite;
+}
+
+@keyframes flora-loader-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(350%);
+  }
+}
+
+/* ——— Ponto: o mais sóbrio de todos ——— */
+.flora-loader__ponto {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+  /* Só opacidade: sem escala, nada se desloca na tela. */
+  animation: flora-loader-fade var(--loader-duration) var(--easing) infinite alternate;
+}
+
+@keyframes flora-loader-fade {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ——— Shimmer: faixa de luz deslizando ——— */
+.flora-loader__shimmer {
+  width: min(12rem, 60vw);
+  height: 0.375rem;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, currentColor 14%, transparent) 0%,
+    color-mix(in srgb, currentColor 55%, transparent) 50%,
+    color-mix(in srgb, currentColor 14%, transparent) 100%
+  );
+  background-size: 200% 100%;
+  animation: flora-loader-shimmer calc(var(--loader-duration) * 1.5) linear infinite;
+}
+
+@keyframes flora-loader-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ——— Loader de página (fallback de `loading.tsx`) ——— */
+.page-loader {
+  display: grid;
+  place-items: center;
+  min-height: 60dvh;
+  padding: 4rem 1.5rem;
+  opacity: 0;
+  animation: flora-loader-reveal 200ms var(--easing) var(--loader-delay) forwards;
+}
+
+@keyframes flora-loader-reveal {
+  to {
+    opacity: 1;
+  }
+}
+
+/* ——— Skeleton ——— */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--skeleton-base);
+  border-radius: var(--radius-sm);
+}
+
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--skeleton-sheen) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: flora-skeleton-sheen calc(var(--loader-duration) * 1.4) var(--easing) infinite;
+}
+
+@keyframes flora-skeleton-sheen {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* ——— Loader dentro de botões ——— */
+.btn-loader {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.btn-loader__spinner {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  animation: flora-loader-spin var(--loader-duration) linear infinite;
+}
+
+.btn-loader__dot {
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: 50%;
+  background: currentColor;
+  animation: flora-loader-fade calc(var(--loader-duration) * 0.7) var(--easing) infinite
+    alternate;
+}
+
+/* O escalonamento é o que faz três pontos lerem como "digitando". */
+.btn-loader__dot:nth-child(2) {
+  animation-delay: calc(var(--loader-duration) * 0.2);
+}
+.btn-loader__dot:nth-child(3) {
+  animation-delay: calc(var(--loader-duration) * 0.4);
+}
+
+/*
+  Modo reduzido. Cobre as DUAS origens: a preferência do sistema e a alavanca
+  "Animações: desligadas" da própria loja (tom Sóbrio). O loader não some — uma
+  espera sem nenhum sinal é pior que uma espera com sinal parado; ele vira uma
+  marca estática, e o `role="status"` continua anunciando a espera.
+*/
+@media (prefers-reduced-motion: reduce) {
+  .flora-loader__petala,
+  .flora-loader__floral path,
+  .flora-loader__pulso,
+  .flora-loader__linha::after,
+  .flora-loader__ponto,
+  .flora-loader__shimmer,
+  .skeleton::after,
+  .btn-loader__spinner,
+  .btn-loader__dot {
+    animation: none !important;
+  }
+  .flora-loader__floral path {
+    stroke-dashoffset: 0 !important;
+  }
+  .flora-loader__linha::after {
+    width: 100%;
+    opacity: 0.5;
+  }
+  .page-loader {
+    opacity: 1;
+    animation: none !important;
+  }
+}
+
+[data-motion='off'] .flora-loader__petala,
+[data-motion='off'] .flora-loader__floral path,
+[data-motion='off'] .flora-loader__pulso,
+[data-motion='off'] .flora-loader__linha::after,
+[data-motion='off'] .flora-loader__ponto,
+[data-motion='off'] .flora-loader__shimmer,
+[data-motion='off'] .skeleton::after,
+[data-motion='off'] .btn-loader__spinner,
+[data-motion='off'] .btn-loader__dot {
+  animation: none !important;
+}
+[data-motion='off'] .flora-loader__floral path {
+  stroke-dashoffset: 0 !important;
+}
+[data-motion='off'] .flora-loader__linha::after {
+  width: 100%;
+  opacity: 0.5;
+}
+[data-motion='off'] .page-loader {
+  opacity: 1;
+  animation: none !important;
+}

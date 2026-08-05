@@ -3,7 +3,8 @@ import {
   FONT_PRESET_VARS,
   type StoreTheme,
 } from '@/types/settings'
-import { darken, isHexColor, lighten } from '@/lib/utils/color'
+import { darken, isHexColor, isLight, lighten } from '@/lib/utils/color'
+import { LOADER_SPEED_DURATION, loadingValue } from '@/types/loading'
 
 /**
  * Injeta a identidade visual da loja como CSS variables sobre o design system.
@@ -19,6 +20,46 @@ function accentVars(accent: string): string[] {
     `--accent:${accent}`,
     `--ring:${accent}`,
   ]
+}
+
+/**
+ * Vars de carregamento: cor do loader, ritmo e as duas cores do skeleton.
+ *
+ * A cor do skeleton é DERIVADA (e não escolhida solta) porque ela precisa
+ * sumir no fundo da loja: um cinza genérico no meio de uma vitrine pergaminho
+ * lê como erro de carregamento. O brilho que passa por cima é branco
+ * translúcido sobre fundo claro e preto translúcido sobre fundo escuro —
+ * senão o shimmer desaparece justamente nas lojas de paleta escura.
+ */
+function loaderVars(theme: StoreTheme): string[] {
+  const vars: string[] = [`--loader-duration:${LOADER_SPEED_DURATION[loadingValue(theme, 'loaderSpeed')]}`]
+
+  const source = loadingValue(theme, 'loaderColor')
+  const custom = theme.loaderColorCustom
+  const color =
+    source === 'custom' && isHexColor(custom)
+      ? custom
+      : source === 'accent' && isHexColor(theme.accentColor)
+        ? theme.accentColor
+        : isHexColor(theme.primaryColor)
+          ? theme.primaryColor
+          : ''
+  if (color) vars.push(`--loader-color:${color}`)
+
+  const background = isHexColor(theme.backgroundColor) ? theme.backgroundColor : '#f3ede4'
+  const tint = loadingValue(theme, 'skeletonTint')
+  const base =
+    tint === 'custom' && isHexColor(theme.skeletonColorCustom)
+      ? theme.skeletonColorCustom
+      : tint === 'primary' && isHexColor(theme.primaryColor)
+        ? lighten(theme.primaryColor, 0.86)
+        : darken(background, 0.06)
+  vars.push(`--skeleton-base:${base}`)
+  vars.push(
+    `--skeleton-sheen:${isLight(base) ? 'rgb(255 255 255 / 0.55)' : 'rgb(255 255 255 / 0.14)'}`,
+  )
+
+  return vars
 }
 
 export function StoreThemeStyle({
@@ -86,6 +127,8 @@ export function StoreThemeStyle({
       `--primary-foreground:${bg}`,
     )
   }
+
+  if (theme) vars.push(...loaderVars(theme))
 
   // Accent da campanha por último: mesma especificidade, a última declaração
   // no `:root{}` vence — então sobrepõe o accent do tema enquanto a campanha

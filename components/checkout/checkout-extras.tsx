@@ -1,5 +1,7 @@
 import type { FieldErrors, UseFormRegister } from 'react-hook-form'
 import { Gift, LoaderCircle, Lock, MessageCircle, ShieldCheck, Tag, X } from 'lucide-react'
+import { ButtonContent } from '@/components/ui/button-loader'
+import type { ButtonLoaderStyle } from '@/types/loading'
 import type { CheckoutFormValues } from '@/lib/validations/checkout'
 import type { PickupPoint } from '@/types/pickup-point'
 import { cn } from '@/lib/utils'
@@ -129,24 +131,37 @@ export function CheckoutGiftCardSection({
   )
 }
 
-export function CheckoutActions({ loading }: { loading: boolean }) {
+export function CheckoutActions({
+  loading,
+  buttonLoaderStyle,
+}: {
+  loading: boolean
+  /** Estilo de espera escolhido pela loja (Aparência → Carregamento). */
+  buttonLoaderStyle?: ButtonLoaderStyle
+}) {
   return (
     <>
       <div className="hidden flex-col gap-4 lg:flex">
-        <SubmitButton loading={loading} />
+        <SubmitButton loading={loading} buttonLoaderStyle={buttonLoaderStyle} />
         <TrustSignals />
       </div>
       <div
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 p-4 backdrop-blur-sm lg:hidden"
         style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
       >
-        <SubmitButton loading={loading} />
+        <SubmitButton loading={loading} buttonLoaderStyle={buttonLoaderStyle} />
       </div>
     </>
   )
 }
 
-function SubmitButton({ loading }: { loading: boolean }) {
+function SubmitButton({
+  loading,
+  buttonLoaderStyle,
+}: {
+  loading: boolean
+  buttonLoaderStyle?: ButtonLoaderStyle
+}) {
   return (
     <button
       type="submit"
@@ -154,8 +169,13 @@ function SubmitButton({ loading }: { loading: boolean }) {
       style={{ '--fill': 'var(--vinho-escuro)' } as React.CSSProperties}
       className="btn-fill flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-vinho px-8 text-base font-semibold tracking-[0.02em] text-primary-foreground transition-colors duration-500 ease-editorial disabled:opacity-60"
     >
-      {loading && <LoaderCircle className="size-4 animate-spin" />}
-      Revisar e gerar Pix
+      <ButtonContent
+        loading={loading}
+        style={buttonLoaderStyle}
+        pendingLabel="Gerando o seu Pix…"
+      >
+        Revisar e gerar Pix
+      </ButtonContent>
     </button>
   )
 }

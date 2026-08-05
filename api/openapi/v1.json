@@ -8823,6 +8823,83 @@
               "off"
             ],
             "description": "Animações da vitrine."
+          },
+          "loaderStyle": {
+            "type": "string",
+            "enum": [
+              "petala",
+              "floral",
+              "pulso",
+              "linha",
+              "ponto",
+              "shimmer"
+            ]
+          },
+          "loaderColor": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "accent",
+              "custom"
+            ]
+          },
+          "loaderColorCustom": {
+            "type": "string",
+            "example": "#c9974d"
+          },
+          "loaderText": {
+            "type": "string",
+            "example": "Preparando seu arranjo…"
+          },
+          "loaderTextEnabled": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
+          },
+          "loaderSpeed": {
+            "type": "string",
+            "enum": [
+              "slow",
+              "normal",
+              "fast"
+            ]
+          },
+          "skeletonEnabled": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
+          },
+          "skeletonTint": {
+            "type": "string",
+            "enum": [
+              "background",
+              "primary",
+              "custom"
+            ]
+          },
+          "skeletonColorCustom": {
+            "type": "string",
+            "example": "#efe7dd"
+          },
+          "buttonLoaderStyle": {
+            "type": "string",
+            "enum": [
+              "spinner",
+              "dots",
+              "text",
+              "none"
+            ]
+          },
+          "pageLoaderEnabled": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
           }
         }
       },

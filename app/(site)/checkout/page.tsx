@@ -18,7 +18,7 @@ export default async function CheckoutPage() {
     productRepository.findAll({ onlyActive: true, onlyFeatured: true }).catch(() => []),
     settingsRepository
       .get()
-      .catch(() => ({ giftCardPrice: 0, deliveryFee: 0, deliveryTimeCutoffHour: 16, orderFields: undefined })),
+      .catch(() => ({ giftCardPrice: 0, deliveryFee: 0, deliveryTimeCutoffHour: 16, orderFields: undefined, theme: undefined })),
   ])
 
   return (
@@ -48,6 +48,7 @@ export default async function CheckoutPage() {
               deliveryFee={settings.deliveryFee ?? 0}
               deliveryTimeCutoffHour={settings.deliveryTimeCutoffHour ?? 16}
               orderFields={settings.orderFields}
+              buttonLoaderStyle={settings.theme?.buttonLoaderStyle}
             />
           </div>
 

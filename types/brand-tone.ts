@@ -83,6 +83,11 @@ export interface BrandToneDefinition {
   >
   typography: Pick<ThemeStyle, 'fontPreset' | 'cornerStyle'>
   motion: MotionLevel
+  /**
+   * Loader que combina com o tom. Viaja junto de `motion` (é movimento, e a
+   * loja que aceita "Animações" do preset espera que a espera acompanhe).
+   */
+  loading: Pick<StoreTheme, 'loaderStyle' | 'loaderSpeed' | 'loaderText'>
   layout: Pick<
     ThemeStyle,
     'contentDensity' | 'productCardStyle' | 'cardHover' | 'heroStyle'
@@ -113,6 +118,7 @@ export const BRAND_TONE_DEFINITIONS: Record<BrandTone, BrandToneDefinition> = {
     },
     typography: { fontPreset: 'elegante', cornerStyle: 'romantico' },
     motion: 'full',
+    loading: { loaderStyle: 'floral', loaderSpeed: 'slow', loaderText: 'Preparando o seu arranjo…' },
     layout: {
       contentDensity: 'airy',
       productCardStyle: 'shadow',
@@ -145,6 +151,7 @@ export const BRAND_TONE_DEFINITIONS: Record<BrandTone, BrandToneDefinition> = {
     // Desligadas, e não "discretas": num contexto de luto, movimento na tela
     // lê como leviandade. É a decisão que define este tom.
     motion: 'off',
+    loading: { loaderStyle: 'ponto', loaderSpeed: 'slow', loaderText: 'Um momento, por favor.' },
     layout: {
       contentDensity: 'airy',
       productCardStyle: 'clean',
@@ -174,6 +181,7 @@ export const BRAND_TONE_DEFINITIONS: Record<BrandTone, BrandToneDefinition> = {
     },
     typography: { fontPreset: 'moderno', cornerStyle: 'suave' },
     motion: 'subtle',
+    loading: { loaderStyle: 'linha', loaderSpeed: 'normal', loaderText: 'Processando…' },
     layout: {
       contentDensity: 'compact',
       productCardStyle: 'border',
@@ -203,6 +211,7 @@ export const BRAND_TONE_DEFINITIONS: Record<BrandTone, BrandToneDefinition> = {
     },
     typography: { fontPreset: 'classico', cornerStyle: 'suave' },
     motion: 'subtle',
+    loading: { loaderStyle: 'petala', loaderSpeed: 'slow', loaderText: 'Colhendo as novidades…' },
     layout: {
       contentDensity: 'balanced',
       productCardStyle: 'border',
@@ -232,6 +241,7 @@ export const BRAND_TONE_DEFINITIONS: Record<BrandTone, BrandToneDefinition> = {
     },
     typography: { fontPreset: 'moderno', cornerStyle: 'romantico' },
     motion: 'full',
+    loading: { loaderStyle: 'shimmer', loaderSpeed: 'fast', loaderText: 'Já vai! Separando tudo…' },
     layout: {
       contentDensity: 'compact',
       productCardStyle: 'shadow',
@@ -269,7 +279,9 @@ export function brandTonePatch(
     brandTone: tone,
     ...(accepted.has('colors') ? definition.colors : {}),
     ...(accepted.has('typography') ? definition.typography : {}),
-    ...(accepted.has('motion') ? { motion: definition.motion } : {}),
+    ...(accepted.has('motion')
+      ? { motion: definition.motion, ...definition.loading }
+      : {}),
     ...(accepted.has('layout') ? definition.layout : {}),
     ...(accepted.has('texts') ? definition.texts : {}),
   }

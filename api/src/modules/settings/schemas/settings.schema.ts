@@ -95,6 +95,42 @@ export type BrandTone = (typeof BRAND_TONES)[number];
 export const MOTION_LEVELS = ['full', 'subtle', 'off'] as const;
 export type MotionLevel = (typeof MOTION_LEVELS)[number];
 
+/** Desenho do loader principal. Ver `types/loading.ts` no app. */
+export const LOADER_STYLES = [
+  'petala',
+  'floral',
+  'pulso',
+  'linha',
+  'ponto',
+  'shimmer',
+] as const;
+export type LoaderStyle = (typeof LOADER_STYLES)[number];
+
+/** De onde sai a cor do loader. */
+export const LOADER_COLOR_SOURCES = ['primary', 'accent', 'custom'] as const;
+export type LoaderColorSource = (typeof LOADER_COLOR_SOURCES)[number];
+
+/** Ritmo do ciclo de animação (1,5s / 1s / 0,6s). */
+export const LOADER_SPEEDS = ['slow', 'normal', 'fast'] as const;
+export type LoaderSpeed = (typeof LOADER_SPEEDS)[number];
+
+/** Base do skeleton: de qual cor da loja ele é derivado. */
+export const SKELETON_TINTS = ['background', 'primary', 'custom'] as const;
+export type SkeletonTint = (typeof SKELETON_TINTS)[number];
+
+/** Loader dentro dos botões durante o envio. */
+export const BUTTON_LOADER_STYLES = [
+  'spinner',
+  'dots',
+  'text',
+  'none',
+] as const;
+export type ButtonLoaderStyle = (typeof BUTTON_LOADER_STYLES)[number];
+
+/** Liga/desliga como string — todo o tema trafega como string. */
+export const LOADER_TOGGLES = ['on', 'off'] as const;
+export type LoaderToggle = (typeof LOADER_TOGGLES)[number];
+
 /** Campos extras de pedido que a loja pode ligar no PDV e no checkout. */
 export const ORDER_FIELD_KEYS = [
   'deceased',
@@ -260,6 +296,43 @@ export class StoreTheme {
   /** Animações da vitrine. Default = 'full' (comportamento histórico). */
   @Prop({ enum: MOTION_LEVELS, default: 'full' })
   motion: MotionLevel;
+
+  // ——— Carregamento e transições ———
+  @Prop({ enum: LOADER_STYLES, default: 'petala' })
+  loaderStyle: LoaderStyle;
+
+  @Prop({ enum: LOADER_COLOR_SOURCES, default: 'primary' })
+  loaderColor: LoaderColorSource;
+
+  /** Hex usado quando `loaderColor === 'custom'`. */
+  @Prop({ default: '' })
+  loaderColorCustom: string;
+
+  /** Frase sob o loader de página. Vazio = texto padrão do app. */
+  @Prop({ default: '' })
+  loaderText: string;
+
+  @Prop({ enum: LOADER_TOGGLES, default: 'on' })
+  loaderTextEnabled: LoaderToggle;
+
+  @Prop({ enum: LOADER_SPEEDS, default: 'normal' })
+  loaderSpeed: LoaderSpeed;
+
+  @Prop({ enum: LOADER_TOGGLES, default: 'on' })
+  skeletonEnabled: LoaderToggle;
+
+  @Prop({ enum: SKELETON_TINTS, default: 'background' })
+  skeletonTint: SkeletonTint;
+
+  /** Hex usado quando `skeletonTint === 'custom'`. */
+  @Prop({ default: '' })
+  skeletonColorCustom: string;
+
+  @Prop({ enum: BUTTON_LOADER_STYLES, default: 'spinner' })
+  buttonLoaderStyle: ButtonLoaderStyle;
+
+  @Prop({ enum: LOADER_TOGGLES, default: 'on' })
+  pageLoaderEnabled: LoaderToggle;
 }
 const StoreThemeSchema = SchemaFactory.createForClass(StoreTheme);
 

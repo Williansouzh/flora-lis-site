@@ -50,6 +50,7 @@ export default defineConfig({
         'lib/store-themes/index.ts',
         'store/checkout-ui-store.ts',
         'types/brand-tone.ts',
+        'types/loading.ts',
         'types/order-fields.ts',
         'types/message-templates.ts',
       ],

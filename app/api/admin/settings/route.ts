@@ -49,6 +49,17 @@ const THEME_KEYS: (keyof StoreTheme)[] = [
   'collectionsLayout',
   'brandTone',
   'motion',
+  'loaderStyle',
+  'loaderColor',
+  'loaderColorCustom',
+  'loaderText',
+  'loaderTextEnabled',
+  'loaderSpeed',
+  'skeletonEnabled',
+  'skeletonTint',
+  'skeletonColorCustom',
+  'buttonLoaderStyle',
+  'pageLoaderEnabled',
 ]
 
 const THEME_IMAGE_LIST_KEYS = ['collectionImages', 'storyImages'] as const

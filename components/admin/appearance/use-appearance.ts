@@ -17,6 +17,7 @@ import {
   type MessageTemplate,
   type MessageTemplateKey,
 } from '@/types/message-templates'
+import { LOADING_DEFAULTS } from '@/types/loading'
 import {
   nicheHomeSections,
   nicheOrderFields,
@@ -64,7 +65,11 @@ export const DEFAULT_THEME: StoreTheme = {
   collectionImages: [],
   storyImages: [],
   brandTone: '',
+  loaderColorCustom: '',
+  loaderText: '',
+  skeletonColorCustom: '',
   ...LAYOUT_DEFAULTS,
+  ...LOADING_DEFAULTS,
 }
 
 /**

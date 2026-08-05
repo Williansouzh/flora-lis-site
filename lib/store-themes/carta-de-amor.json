@@ -44,7 +44,20 @@
     "cta"
   ],
   "orderFields": [
-    { "key": "cardMessage", "required": false },
-    { "key": "deliveryInstructions", "required": false }
-  ]
+    {
+      "key": "cardMessage",
+      "required": false
+    },
+    {
+      "key": "deliveryInstructions",
+      "required": false
+    }
+  ],
+  "loading": {
+    "loaderStyle": "floral",
+    "loaderSpeed": "slow",
+    "loaderText": "Preparando o seu arranjo…",
+    "pageLoaderEnabled": "on",
+    "skeletonEnabled": "on"
+  }
 }

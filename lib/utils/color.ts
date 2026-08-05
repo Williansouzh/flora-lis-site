@@ -40,6 +40,15 @@ export function isHexColor(value: string | undefined): value is string {
   return Boolean(value && /^#[0-9a-f]{6}$/i.test(value))
 }
 
+/**
+ * Cor clara? Decide se um brilho branco ou preto aparece por cima dela — é o
+ * que mantém o shimmer do skeleton visível também em lojas de paleta escura.
+ */
+export function isLight(hex: string): boolean {
+  const luminance = relativeLuminance(hex)
+  return luminance === null || luminance > 0.5
+}
+
 /** Luminância relativa (WCAG 2.1, §relative luminance). */
 function relativeLuminance(hex: string): number | null {
   const rgb = parseHex(hex)
