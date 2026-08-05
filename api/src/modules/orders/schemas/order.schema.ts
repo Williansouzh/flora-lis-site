@@ -494,6 +494,39 @@ export class Order {
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Customer', default: null, index: true })
   customerId: Types.ObjectId | null;
 
+  // ——— Fidelidade ———
+
+  /** Carteira que este pedido movimenta (ver `LoyaltyAccount`). */
+  @Prop({
+    type: MongooseSchema.Types.ObjectId,
+    ref: 'LoyaltyAccount',
+    default: null,
+    index: true,
+  })
+  loyaltyAccountId: Types.ObjectId | null;
+
+  /** Desconto automático do nível do cliente, em centavos. */
+  @Prop({ required: true, min: 0, default: 0 })
+  tierDiscount: number;
+
+  /** Saldo de cashback consumido neste pedido, em centavos. */
+  @Prop({ required: true, min: 0, default: 0 })
+  cashbackUsed: number;
+
+  /**
+   * Guardião de "acumula uma vez só". O crédito de pontos/cashback é
+   * disparado por um evento que pode chegar repetido (retry da outbox, webhook
+   * duplicado, operador reabrindo o pedido); quem consegue gravar esta data
+   * numa escrita condicional é quem credita. A `dedupeKey` do razão é a
+   * segunda barreira, não a primeira.
+   */
+  @Prop({ type: Date, default: null })
+  loyaltyAccruedAt: Date | null;
+
+  /** Quando o acúmulo foi estornado pelo cancelamento. */
+  @Prop({ type: Date, default: null })
+  loyaltyReversedAt: Date | null;
+
   /**
    * Quando o titular exerceu exclusão/anonimização (LGPD). O pedido permanece
    * para obrigações fiscais/contábeis, mas sem nome, contato, endereço e

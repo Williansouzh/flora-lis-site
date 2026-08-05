@@ -244,6 +244,15 @@ export class OrdersRepository {
     );
   }
 
+  /** Ver `OrderWriteRepository.claimLoyaltyAccrual`. */
+  claimLoyaltyAccrual(id: string, session?: ClientSession): Promise<boolean> {
+    return this.writes.claimLoyaltyAccrual(id, session);
+  }
+
+  claimLoyaltyReversal(id: string, session?: ClientSession): Promise<boolean> {
+    return this.writes.claimLoyaltyReversal(id, session);
+  }
+
   markPaymentReconciliationIssue(
     id: string,
     issue: PaymentReconciliationIssue,

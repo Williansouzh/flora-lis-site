@@ -69,6 +69,35 @@ export class OrderWriteRepository {
       .exec();
   }
 
+  /**
+   * Reivindica o direito de acumular fidelidade para este pedido. A escrita é
+   * condicional em `loyaltyAccruedAt: null`, então apenas UM chamador recebe
+   * `true` por pedido — mesmo com duas réplicas drenando a outbox ao mesmo
+   * tempo. Quem receber `false` já teve o crédito feito por outro.
+   */
+  async claimLoyaltyAccrual(id: string, session?: ClientSession): Promise<boolean> {
+    const result = await this.model
+      .updateOne(
+        { _id: id, loyaltyAccruedAt: null },
+        { $set: { loyaltyAccruedAt: new Date() } },
+        { session },
+      )
+      .exec();
+    return result.modifiedCount === 1;
+  }
+
+  /** Mesma ideia para o estorno: um cancelamento só reverte uma vez. */
+  async claimLoyaltyReversal(id: string, session?: ClientSession): Promise<boolean> {
+    const result = await this.model
+      .updateOne(
+        { _id: id, loyaltyReversedAt: null },
+        { $set: { loyaltyReversedAt: new Date() } },
+        { session },
+      )
+      .exec();
+    return result.modifiedCount === 1;
+  }
+
   markPaymentReconciliationIssue(
     id: string,
     issue: PaymentReconciliationIssue,
