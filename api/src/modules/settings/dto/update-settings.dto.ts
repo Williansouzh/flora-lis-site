@@ -282,6 +282,18 @@ export class SavedThemeStyleDto {
   @IsOptional() @IsString() @MaxLength(12) headerStyle?: string;
   @IsOptional() @IsString() @MaxLength(12) productCardStyle?: string;
   @IsOptional() @IsString() @MaxLength(12) contentDensity?: string;
+  /*
+   * As cinco alavancas abaixo faltavam aqui enquanto já existiam no schema
+   * Mongoose e na lista `THEME_STYLE_KEYS` do app. Como o ValidationPipe roda
+   * com `forbidNonWhitelisted`, salvar um tema em "Meus temas" devolvia 400 e
+   * o lojista via "Erro ao salvar o tema" sem nenhuma pista do motivo.
+   * `scripts/check-settings-contract.mjs` passou a barrar essa divergência.
+   */
+  @IsOptional() @IsString() @MaxLength(12) productImageRatio?: string;
+  @IsOptional() @IsString() @MaxLength(12) stickyHeader?: string;
+  @IsOptional() @IsString() @MaxLength(12) cardHover?: string;
+  @IsOptional() @IsString() @MaxLength(12) storiesLayout?: string;
+  @IsOptional() @IsString() @MaxLength(12) collectionsLayout?: string;
   @IsOptional() @IsString() @MaxLength(12) motion?: string;
 }
 
