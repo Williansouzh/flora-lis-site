@@ -189,6 +189,7 @@ function PreviewHome({
       data-img-ratio={layoutValue(theme, 'productImageRatio')}
       data-sticky-header={layoutValue(theme, 'stickyHeader')}
       data-card-hover={layoutValue(theme, 'cardHover')}
+      data-motion={layoutValue(theme, 'motion')}
     >
       <StoreThemeStyle theme={theme} />
       <SiteHeader

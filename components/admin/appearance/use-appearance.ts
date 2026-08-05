@@ -1,6 +1,29 @@
 import { useState } from 'react'
 import { adminFetch } from '@/lib/api/admin-fetch'
 import {
+  brandTonePatch,
+  brandToneOf,
+  BRAND_TONE_DEFINITIONS,
+  type BrandTone,
+  type BrandTonePart,
+} from '@/types/brand-tone'
+import {
+  mergeOrderFields,
+  type OrderFieldConfig,
+  type OrderFieldKey,
+} from '@/types/order-fields'
+import {
+  MESSAGE_TEMPLATE_KEYS,
+  type MessageTemplate,
+  type MessageTemplateKey,
+} from '@/types/message-templates'
+import {
+  nicheHomeSections,
+  nicheOrderFields,
+  nicheThemePatch,
+  type NicheThemeDefinition,
+} from '@/lib/store-themes'
+import {
   LAYOUT_DEFAULTS,
   mergeHomeSections,
   templateHomeSections,
@@ -40,6 +63,7 @@ export const DEFAULT_THEME: StoreTheme = {
   ctaSubtitle: '',
   collectionImages: [],
   storyImages: [],
+  brandTone: '',
   ...LAYOUT_DEFAULTS,
 }
 
@@ -54,8 +78,26 @@ export interface SaveResult {
 }
 
 /** Retrato do que já está no servidor, para detectar alterações pendentes. */
-function snapshotOf(theme: StoreTheme, sections: HomeSection[]): string {
-  return JSON.stringify({ theme, sections })
+function snapshotOf(
+  theme: StoreTheme,
+  sections: HomeSection[],
+  fields: OrderFieldConfig[],
+  templates: MessageTemplate[],
+): string {
+  return JSON.stringify({ theme, sections, fields, templates })
+}
+
+/**
+ * Lista completa de templates, na ordem canônica. Guardar as quatro chaves
+ * (mesmo em branco) mantém o snapshot estável: sem isso, digitar e apagar um
+ * texto deixaria a tela "suja" para sempre, porque o array mudaria de tamanho.
+ */
+function mergeMessageTemplates(saved?: MessageTemplate[]): MessageTemplate[] {
+  const byKey = new Map(saved?.map((template) => [template.key, template]))
+  return MESSAGE_TEMPLATE_KEYS.map((key) => ({
+    key,
+    body: byKey.get(key)?.body ?? '',
+  }))
 }
 
 function messageOf(e: unknown): string {
@@ -70,9 +112,14 @@ function messageOf(e: unknown): string {
 export function useAppearance(initial: AppSettings) {
   const initialTheme = withLayoutDefaults({ ...DEFAULT_THEME, ...initial.theme })
   const initialSections = mergeHomeSections(initial.homeSections)
+  const initialFields = mergeOrderFields(initial.orderFields)
+  const initialTemplates = mergeMessageTemplates(initial.messageTemplates)
 
   const [theme, setTheme] = useState<StoreTheme>(initialTheme)
   const [sections, setSections] = useState<HomeSection[]>(initialSections)
+  const [orderFields, setOrderFields] = useState<OrderFieldConfig[]>(initialFields)
+  const [messageTemplates, setMessageTemplates] =
+    useState<MessageTemplate[]>(initialTemplates)
   const [savedThemes, setSavedThemes] = useState<SavedTheme[]>(
     initial.savedThemes ?? [],
   )
@@ -84,10 +131,11 @@ export function useAppearance(initial: AppSettings) {
    * então abrir a tela nunca aparece como alteração pendente.
    */
   const [savedSnapshot, setSavedSnapshot] = useState(() =>
-    snapshotOf(initialTheme, initialSections),
+    snapshotOf(initialTheme, initialSections, initialFields, initialTemplates),
   )
 
-  const dirty = snapshotOf(theme, sections) !== savedSnapshot
+  const dirty =
+    snapshotOf(theme, sections, orderFields, messageTemplates) !== savedSnapshot
 
   function patchTheme(patch: Partial<StoreTheme>) {
     setTheme((t) => ({ ...t, ...patch }))
@@ -111,6 +159,71 @@ export function useAppearance(initial: AppSettings) {
   function applyTemplate(id: ThemePreset) {
     setTheme((t) => ({ ...t, ...templateThemePatch(id) }))
     setSections(templateHomeSections(id))
+  }
+
+  /**
+   * Aplica um TOM DA MARCA, restrito às partes que o lojista aceitou. Não
+   * mexe nos campos extras nem nos textos de comunicação: o tom SUGERE campos
+   * (`activateSuggestedFields`) e serve de fallback para os textos, mas ligar
+   * um campo muda o formulário do cliente final — precisa de um clique
+   * próprio.
+   */
+  function applyBrandTone(tone: BrandTone, parts: readonly BrandTonePart[]) {
+    setTheme((t) => ({ ...t, ...brandTonePatch(tone, parts) }))
+  }
+
+  /** Liga os campos que o tom sugere, preservando o que já estava ligado. */
+  function activateSuggestedFields(tone: BrandTone) {
+    const suggested = new Set<OrderFieldKey>(
+      BRAND_TONE_DEFINITIONS[tone].suggestedFields,
+    )
+    setOrderFields((fields) =>
+      fields.map((field) =>
+        suggested.has(field.key) ? { ...field, enabled: true } : field,
+      ),
+    )
+  }
+
+  /** Aplica um tema por nicho: estilo + tom + textos + seções + campos. */
+  function applyNicheTheme(niche: NicheThemeDefinition) {
+    setTheme((t) => ({ ...t, ...nicheThemePatch(niche) }))
+    setSections(nicheHomeSections(niche))
+    setOrderFields(nicheOrderFields(niche))
+  }
+
+  function toggleOrderField(key: OrderFieldKey) {
+    setOrderFields((fields) =>
+      fields.map((field) =>
+        field.key === key
+          ? {
+              ...field,
+              enabled: !field.enabled,
+              // Desligar o campo desliga a obrigatoriedade junto: um grupo
+              // invisível marcado como obrigatório voltaria a travar o
+              // checkout na próxima vez que alguém o reativasse.
+              required: field.enabled ? false : field.required,
+            }
+          : field,
+      ),
+    )
+  }
+
+  function toggleOrderFieldRequired(key: OrderFieldKey) {
+    setOrderFields((fields) =>
+      fields.map((field) =>
+        field.key === key && field.enabled
+          ? { ...field, required: !field.required }
+          : field,
+      ),
+    )
+  }
+
+  function setMessageTemplate(key: MessageTemplateKey, body: string) {
+    setMessageTemplates((templates) =>
+      templates.map((template) =>
+        template.key === key ? { ...template, body } : template,
+      ),
+    )
   }
 
   /** Persiste a lista de temas salvos (imediato, não espera o "Salvar"). */
@@ -188,14 +301,19 @@ export function useAppearance(initial: AppSettings) {
       const res = await adminFetch('/api/admin/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ theme, homeSections: sections }),
+        body: JSON.stringify({
+          theme,
+          homeSections: sections,
+          orderFields,
+          messageTemplates,
+        }),
       })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
         throw new Error(body.error ?? 'Erro ao salvar a aparência.')
       }
       // O que acabou de subir passa a ser a referência do "tudo salvo".
-      setSavedSnapshot(snapshotOf(theme, sections))
+      setSavedSnapshot(snapshotOf(theme, sections, orderFields, messageTemplates))
       return { ok: true }
     } catch (e) {
       return { ok: false, error: messageOf(e) }
@@ -206,6 +324,8 @@ export function useAppearance(initial: AppSettings) {
 
   return {
     theme,
+    /** Tom válido guardado no tema (ou `undefined` — loja sem tom). */
+    brandTone: brandToneOf(theme),
     patchTheme,
     sections,
     moveSection,
@@ -214,6 +334,14 @@ export function useAppearance(initial: AppSettings) {
     savedThemes,
     applyStyle,
     applyTemplate,
+    applyBrandTone,
+    applyNicheTheme,
+    activateSuggestedFields,
+    orderFields,
+    toggleOrderField,
+    toggleOrderFieldRequired,
+    messageTemplates,
+    setMessageTemplate,
     saveCurrentTheme,
     deleteTheme,
     saving,

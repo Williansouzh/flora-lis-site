@@ -5,6 +5,11 @@ import { getTenantHost, storeTag } from '@/lib/api/public-cache'
 import { readJson, withAdminSession } from '@/lib/api/route-helpers'
 import type { HomeSection, SavedTheme, StoreTheme, ThemeStyle } from '@/types/settings'
 import { HOME_SECTION_KEYS, THEME_STYLE_KEYS } from '@/types/settings'
+import { ORDER_FIELD_KEYS, type OrderFieldConfig } from '@/types/order-fields'
+import {
+  MESSAGE_TEMPLATE_KEYS,
+  type MessageTemplate,
+} from '@/types/message-templates'
 
 export const GET = withAdminSession(async () => ({
   settings: await settingsRepository.getAdmin(),
@@ -42,6 +47,8 @@ const THEME_KEYS: (keyof StoreTheme)[] = [
   'cardHover',
   'storiesLayout',
   'collectionsLayout',
+  'brandTone',
+  'motion',
 ]
 
 const THEME_IMAGE_LIST_KEYS = ['collectionImages', 'storyImages'] as const
@@ -80,6 +87,39 @@ function sanitizeSavedThemes(input: unknown): SavedTheme[] | undefined {
   return themes
 }
 
+/** Mantém só chaves conhecidas de campo extra, com os dois flags booleanos. */
+function sanitizeOrderFields(input: unknown): OrderFieldConfig[] | undefined {
+  if (!Array.isArray(input)) return undefined
+  const fields: OrderFieldConfig[] = []
+  for (const item of input) {
+    const raw = item as Record<string, unknown>
+    const key = ORDER_FIELD_KEYS.find((candidate) => candidate === raw?.key)
+    if (!key) return undefined
+    fields.push({
+      key,
+      enabled: raw.enabled === true,
+      required: raw.required === true,
+    })
+  }
+  return fields
+}
+
+/**
+ * Mantém só templates de chave conhecida. Corpo vazio é VÁLIDO: é como a loja
+ * volta ao texto padrão do tom (ver `resolveMessageBody`).
+ */
+function sanitizeMessageTemplates(input: unknown): MessageTemplate[] | undefined {
+  if (!Array.isArray(input)) return undefined
+  const templates: MessageTemplate[] = []
+  for (const item of input) {
+    const raw = item as Record<string, unknown>
+    const key = MESSAGE_TEMPLATE_KEYS.find((candidate) => candidate === raw?.key)
+    if (!key || typeof raw.body !== 'string') return undefined
+    templates.push({ key, body: raw.body })
+  }
+  return templates
+}
+
 function sanitizeHomeSections(input: unknown): HomeSection[] | undefined {
   if (!Array.isArray(input)) return undefined
   const sections: HomeSection[] = []
@@ -109,6 +149,8 @@ export const PUT = withAdminSession(async ({ request }) => {
     theme,
     homeSections,
     savedThemes,
+    orderFields,
+    messageTemplates,
   } = (await readJson(request)) as Record<string, unknown>
 
   const patch: Parameters<typeof settingsRepository.update>[0] = {}
@@ -147,6 +189,10 @@ export const PUT = withAdminSession(async ({ request }) => {
     const sanitized = sanitizeSavedThemes(savedThemes)
     if (sanitized) patch.savedThemes = sanitized
   }
+  const sanitizedOrderFields = sanitizeOrderFields(orderFields)
+  if (sanitizedOrderFields) patch.orderFields = sanitizedOrderFields
+  const sanitizedTemplates = sanitizeMessageTemplates(messageTemplates)
+  if (sanitizedTemplates) patch.messageTemplates = sanitizedTemplates
 
   if (Object.keys(patch).length === 0) {
     throw new ApiError(422, 'Nenhum campo válido para atualizar.')

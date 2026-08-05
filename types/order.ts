@@ -1,3 +1,5 @@
+import type { OrderExtraField } from './order-fields'
+
 export interface OrderItem {
   productId: string
   name: string
@@ -155,6 +157,11 @@ export interface Order {
   pickupPoint?: PickupSnapshot | null
   giftCard?: GiftCard | null
   giftCardFee?: number
+  /**
+   * Respostas dos campos extras que a loja pedia NO MOMENTO da venda, com o
+   * rótulo congelado — ver `types/order-fields.ts`.
+   */
+  extraFields?: OrderExtraField[]
   deliveryFee?: number
   customerEmail?: string | null
   deliveryDate?: string | null

@@ -1,0 +1,44 @@
+{
+  "id": "serenidade",
+  "label": "Serenidade",
+  "segment": "Funerária / Luto",
+  "description": "Branco, cinza e azul-marinho. Zero animações, muito respiro e foco em horário e local do velório.",
+  "brandTone": "sobrio",
+  "heroImage": "/templates/serenidade/hero.svg",
+  "style": {
+    "primaryColor": "#2f3a4a",
+    "accentColor": "#8a94a3",
+    "backgroundColor": "#f7f7f6",
+    "announcementBg": "#2f3a4a",
+    "fontPreset": "moderno",
+    "cornerStyle": "reto",
+    "heroStyle": "minimal",
+    "productGridColumns": "3",
+    "headerLogoPosition": "center",
+    "headerStyle": "solid",
+    "productCardStyle": "clean",
+    "contentDensity": "airy",
+    "productImageRatio": "square",
+    "stickyHeader": "on",
+    "cardHover": "none",
+    "storiesLayout": "carousel",
+    "collectionsLayout": "grid",
+    "motion": "off"
+  },
+  "content": {
+    "heroTitle": "Homenagens preparadas com respeito",
+    "heroSubtitle": "Coroas e arranjos entregues no velório, no horário combinado",
+    "tagline": "Floricultura · atendimento 24h",
+    "manifestoText": "Sabemos que a ligação chega num dia difícil. Nosso trabalho é resolver rápido, com discrição, para que a família só precise se preocupar com o que importa.",
+    "ctaTitle": "Precisa de um arranjo hoje?",
+    "ctaSubtitle": "Informe o velório e o horário; confirmamos a entrega em minutos.",
+    "announcementText": "Atendimento e entrega para velórios · 24 horas"
+  },
+  "homeSections": ["hero", "featured", "manifesto", "process", "testimonials", "cta"],
+  "orderFields": [
+    { "key": "deceased", "required": true },
+    { "key": "deliveryInstructions", "required": false },
+    { "key": "deliveryPhoto", "required": false },
+    { "key": "restrictions", "required": false }
+  ]
+}

@@ -1,6 +1,10 @@
 import { z } from 'zod'
 import { BRAZILIAN_STATES } from '@/lib/constants'
 import { DELIVERY_METHODS, DELIVERY_TIME_WINDOWS } from '@/types/order'
+import {
+  missingRequiredOrderFields,
+  type OrderFieldConfig,
+} from '@/types/order-fields'
 
 export const addressSchema = z.object({
   recipientName: z.string().min(2, 'Informe o nome de quem vai receber.').max(120),
@@ -39,6 +43,13 @@ const baseSchema = z.object({
   giftCardEnabled: z.boolean().optional(),
   giftCard: giftCardSchema.optional(),
   couponCode: z.string().max(40).optional().or(z.literal('')),
+  /**
+   * Campos extras ligados pela loja, como mapa plano `grupo_campo → valor`.
+   * O schema aceita qualquer chave; quem separa o joio é o `freezeOrderFields`
+   * no servidor, que só copia para o pedido os campos de grupos LIGADOS. Sem
+   * isso, um payload forjado inventaria campos no pedido.
+   */
+  extraFields: z.record(z.string(), z.string().max(500)).optional(),
 })
 
 /** Valida endereço/ponto conforme a forma de entrega e a mensagem do cartão. */
@@ -74,7 +85,37 @@ function refineCheckout(
   }
 }
 
-export const checkoutSchema = baseSchema.superRefine(refineCheckout)
+/**
+ * Exige os campos extras que a loja marcou como obrigatórios.
+ *
+ * É uma FÁBRICA porque a lista depende da configuração da loja, que só existe
+ * em tempo de execução: um schema estático não teria como saber que esta loja
+ * exige o nome do falecido e a vizinha, não.
+ */
+function refineOrderFields(configs?: OrderFieldConfig[]) {
+  return (
+    data: z.infer<typeof baseSchema>,
+    ctx: z.RefinementCtx,
+  ): void => {
+    for (const field of missingRequiredOrderFields(configs, data.extraFields)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['extraFields', field.name],
+        message: `Informe: ${field.label}.`,
+      })
+    }
+  }
+}
+
+export function checkoutSchemaFor(configs?: OrderFieldConfig[]) {
+  return baseSchema.superRefine((data, ctx) => {
+    refineCheckout(data, ctx)
+    refineOrderFields(configs)(data, ctx)
+  })
+}
+
+/** Sem configuração: nenhum campo extra é exigido (o padrão histórico). */
+export const checkoutSchema = checkoutSchemaFor()
 
 export type CheckoutFormValues = z.infer<typeof checkoutSchema>
 export type AddressFormValues = z.infer<typeof addressSchema>
@@ -88,11 +129,19 @@ export const orderItemSchema = z.object({
   quantity: z.number().int().positive(),
 })
 
-export const createOrderSchema = baseSchema
-  .extend({
-    idempotencyKey: z.string().uuid().optional(),
-    items: z.array(orderItemSchema).min(1, 'O carrinho está vazio.').max(50),
+const createOrderBase = baseSchema.extend({
+  idempotencyKey: z.string().uuid().optional(),
+  items: z.array(orderItemSchema).min(1, 'O carrinho está vazio.').max(50),
+})
+
+/** Versão de servidor: repete a exigência dos campos obrigatórios da loja. */
+export function createOrderSchemaFor(configs?: OrderFieldConfig[]) {
+  return createOrderBase.superRefine((data, ctx) => {
+    refineCheckout(data, ctx)
+    refineOrderFields(configs)(data, ctx)
   })
-  .superRefine(refineCheckout)
+}
+
+export const createOrderSchema = createOrderSchemaFor()
 
 export type CreateOrderPayload = z.infer<typeof createOrderSchema>

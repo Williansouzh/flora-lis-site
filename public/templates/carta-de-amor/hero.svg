@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" width="1200" height="1500" role="img" aria-label="Ilustração floral — tema Carta de Amor">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#faf1ec"/>
+      <stop offset="1" stop-color="#c9a227" stop-opacity="0.32"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1500" fill="url(#bg)"/>
+  <circle cx="840" cy="420" r="340" fill="#8a3a4a" opacity="0.12"/>
+  <circle cx="320" cy="1120" r="250" fill="#c9a227" opacity="0.18"/>
+  <g fill="none" stroke="#8a3a4a" stroke-width="4" opacity="0.45">
+    <path d="M420 1240 C440 1000 520 860 660 760"/>
+    <path d="M660 1240 C660 1020 700 880 800 780"/>
+    <path d="M540 1000 C470 960 430 900 420 830"/>
+  </g>
+  <g fill="#8a3a4a" opacity="0.22">
+    <circle cx="660" cy="720" r="76"/>
+    <circle cx="590" cy="790" r="52"/>
+    <circle cx="812" cy="742" r="60"/>
+  </g>
+  <g fill="#c9a227" opacity="0.35">
+    <circle cx="660" cy="720" r="26"/>
+    <circle cx="812" cy="742" r="20"/>
+  </g>
+  <path d="M300 300 h240 v170 h-240 z" fill="#faf1ec" opacity="0.85"/>
+  <path d="M300 300 l120 96 l120 -96" fill="none" stroke="#8a3a4a" stroke-width="4" opacity="0.5"/>
+  <rect x="300" y="300" width="240" height="170" fill="none" stroke="#8a3a4a" stroke-width="4" opacity="0.5"/>
+</svg>

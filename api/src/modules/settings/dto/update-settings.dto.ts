@@ -17,10 +17,14 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  BRAND_TONES,
   CONTENT_DENSITIES,
   CARD_HOVERS,
   COLLECTIONS_LAYOUTS,
   CORNER_STYLES,
+  MESSAGE_TEMPLATE_KEYS,
+  MOTION_LEVELS,
+  ORDER_FIELD_KEYS,
   FONT_PRESETS,
   HEADER_LOGO_POSITIONS,
   HEADER_STYLES,
@@ -32,10 +36,14 @@ import {
   PRODUCT_IMAGE_RATIOS,
   STICKY_HEADER_MODES,
   STORIES_LAYOUTS,
+  type BrandTone,
   type ContentDensity,
   type CardHover,
   type CollectionsLayout,
   type CornerStyle,
+  type MessageTemplateKey,
+  type MotionLevel,
+  type OrderFieldKey,
   type FontPreset,
   type HeaderLogoPosition,
   type HeaderStyle,
@@ -238,6 +246,16 @@ export class StoreThemeDto {
   @IsString({ each: true })
   @MaxLength(500, { each: true })
   storyImages?: string[];
+
+  @ApiPropertyOptional({ enum: BRAND_TONES, description: 'Tom da marca (segmento).' })
+  @IsOptional()
+  @IsIn(BRAND_TONES)
+  brandTone?: BrandTone;
+
+  @ApiPropertyOptional({ enum: MOTION_LEVELS, description: 'Animações da vitrine.' })
+  @IsOptional()
+  @IsIn(MOTION_LEVELS)
+  motion?: MotionLevel;
 }
 
 export class HomeSectionDto {
@@ -264,6 +282,34 @@ export class SavedThemeStyleDto {
   @IsOptional() @IsString() @MaxLength(12) headerStyle?: string;
   @IsOptional() @IsString() @MaxLength(12) productCardStyle?: string;
   @IsOptional() @IsString() @MaxLength(12) contentDensity?: string;
+  @IsOptional() @IsString() @MaxLength(12) motion?: string;
+}
+
+/** Campo extra de pedido ligado pela loja (PDV + checkout). */
+export class OrderFieldConfigDto {
+  @ApiProperty({ enum: ORDER_FIELD_KEYS })
+  @IsIn(ORDER_FIELD_KEYS)
+  key: OrderFieldKey;
+
+  @ApiProperty()
+  @IsBoolean()
+  enabled: boolean;
+
+  @ApiProperty()
+  @IsBoolean()
+  required: boolean;
+}
+
+/** Texto de comunicação sobrescrito pela loja. Vazio = padrão do tom. */
+export class MessageTemplateDto {
+  @ApiProperty({ enum: MESSAGE_TEMPLATE_KEYS })
+  @IsIn(MESSAGE_TEMPLATE_KEYS)
+  key: MessageTemplateKey;
+
+  @ApiProperty()
+  @IsString()
+  @MaxLength(500)
+  body: string;
 }
 
 export class SavedThemeDto {
@@ -381,4 +427,26 @@ export class UpdateSettingsDto {
   @ValidateNested({ each: true })
   @Type(() => SavedThemeDto)
   savedThemes?: SavedThemeDto[];
+
+  @ApiPropertyOptional({
+    type: [OrderFieldConfigDto],
+    description: 'Campos extras de pedido exibidos no PDV e no checkout.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(ORDER_FIELD_KEYS.length)
+  @ValidateNested({ each: true })
+  @Type(() => OrderFieldConfigDto)
+  orderFields?: OrderFieldConfigDto[];
+
+  @ApiPropertyOptional({
+    type: [MessageTemplateDto],
+    description: 'Textos de comunicação sobrescritos pela loja.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MESSAGE_TEMPLATE_KEYS.length)
+  @ValidateNested({ each: true })
+  @Type(() => MessageTemplateDto)
+  messageTemplates?: MessageTemplateDto[];
 }

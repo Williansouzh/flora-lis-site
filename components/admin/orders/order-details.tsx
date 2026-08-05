@@ -68,6 +68,21 @@ export function OrderDetails({
               Tel: {order.customerPhone}
             </address>
           ) : null}
+          {/*
+            Campos extras: o que a loja perguntou neste pedido. Ficam junto do
+            cliente e antes do cartão porque é o que a equipe precisa ler para
+            executar a entrega (horário do velório, portaria, restrição).
+          */}
+          {order.extraFields && order.extraFields.length > 0 && (
+            <dl className="mt-2 space-y-1 rounded-md bg-creme/60 px-2 py-1.5 text-xs">
+              {order.extraFields.map((field) => (
+                <div key={field.key} className="flex flex-wrap gap-x-1.5">
+                  <dt className="text-texto-suave">{field.label}:</dt>
+                  <dd className="font-medium text-foreground">{field.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           {order.giftCard?.message && (
             <p className="mt-2 rounded-md bg-creme/60 px-2 py-1.5 text-xs text-texto-suave">
               🎁 Cartão: “{order.giftCard.message}”

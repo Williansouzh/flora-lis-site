@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" width="1200" height="1500" role="img" aria-label="Ilustração floral — tema Serenidade">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7f7f6"/>
+      <stop offset="1" stop-color="#8a94a3" stop-opacity="0.28"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1500" fill="url(#bg)"/>
+  <circle cx="600" cy="620" r="330" fill="#2f3a4a" opacity="0.07"/>
+  <circle cx="600" cy="620" r="220" fill="#8a94a3" opacity="0.12"/>
+  <g fill="none" stroke="#2f3a4a" stroke-width="3" opacity="0.5">
+    <path d="M600 980 V520"/>
+    <path d="M600 700 C520 660 470 580 470 500"/>
+    <path d="M600 760 C680 720 730 640 730 560"/>
+  </g>
+  <g fill="#2f3a4a" opacity="0.16">
+    <ellipse cx="600" cy="470" rx="54" ry="86"/>
+    <ellipse cx="524" cy="520" rx="46" ry="74" transform="rotate(-32 524 520)"/>
+    <ellipse cx="676" cy="520" rx="46" ry="74" transform="rotate(32 676 520)"/>
+  </g>
+  <rect x="470" y="980" width="260" height="220" fill="#2f3a4a" opacity="0.10"/>
+  <rect x="200" y="1290" width="800" height="2" fill="#2f3a4a" opacity="0.20"/>
+</svg>

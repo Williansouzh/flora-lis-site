@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server'
-import { createOrderSchema } from '@/lib/validations/checkout'
+import { createOrderSchemaFor } from '@/lib/validations/checkout'
 import { apiFetch, ApiError } from '@/lib/api/client'
-import { orderRepository } from '@/lib/repositories'
+import { orderRepository, settingsRepository } from '@/lib/repositories'
 import { withAdminSession } from '@/lib/api/route-helpers'
+import { freezeOrderFields } from '@/types/order-fields'
 import type { Order } from '@/types/order'
 
 /**
@@ -18,7 +19,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Corpo inválido.' }, { status: 400 })
   }
 
-  const parsed = createOrderSchema.safeParse(body)
+  /*
+   * A configuração dos campos extras vem do SERVIDOR, não do payload: é ela
+   * que decide o que é obrigatório e o que pode ser gravado no pedido. Aceitar
+   * a lista enviada pelo navegador deixaria qualquer cliente desativar uma
+   * exigência da loja ou inventar campos.
+   */
+  const orderFields = await settingsRepository
+    .get()
+    .then((settings) => settings.orderFields)
+    .catch(() => undefined)
+
+  const parsed = createOrderSchemaFor(orderFields).safeParse(body)
   if (!parsed.success) {
     return NextResponse.json(
       { error: 'Dados inválidos.', issues: parsed.error.flatten() },
@@ -34,8 +46,13 @@ export async function POST(request: Request) {
     pickupPointId,
     couponCode,
     idempotencyKey,
+    extraFields,
     ...rest
   } = parsed.data
+
+  // Congela rótulo + valor dos campos de grupos LIGADOS; o resto do que veio
+  // no payload é descartado aqui.
+  const frozenFields = freezeOrderFields(orderFields, extraFields)
 
   // Cartão só vai para a API quando habilitado e com mensagem.
   const cleanGiftCard =
@@ -60,6 +77,7 @@ export async function POST(request: Request) {
         ...(cleanGiftCard ? { giftCard: cleanGiftCard } : {}),
         ...(couponCode ? { couponCode: couponCode.toUpperCase() } : {}),
         ...(idempotencyKey ? { idempotencyKey } : {}),
+        ...(frozenFields.length ? { extraFields: frozenFields } : {}),
         // A API recalcula o preço: só produto, variação e quantidade são confiáveis.
         items: items.map((i) => ({
           productId: i.productId,

@@ -16,7 +16,9 @@ export default async function CheckoutPage() {
   const [pickupPoints, suggestions, settings] = await Promise.all([
     pickupPointRepository.findAllActive().catch(() => []),
     productRepository.findAll({ onlyActive: true, onlyFeatured: true }).catch(() => []),
-    settingsRepository.get().catch(() => ({ giftCardPrice: 0, deliveryFee: 0, deliveryTimeCutoffHour: 16 })),
+    settingsRepository
+      .get()
+      .catch(() => ({ giftCardPrice: 0, deliveryFee: 0, deliveryTimeCutoffHour: 16, orderFields: undefined })),
   ])
 
   return (
@@ -45,6 +47,7 @@ export default async function CheckoutPage() {
               giftCardPrice={settings.giftCardPrice}
               deliveryFee={settings.deliveryFee ?? 0}
               deliveryTimeCutoffHour={settings.deliveryTimeCutoffHour ?? 16}
+              orderFields={settings.orderFields}
             />
           </div>
 

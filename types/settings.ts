@@ -4,6 +4,11 @@
  * server-only — client components importam daqui.
  */
 
+import type { BrandTone, MotionLevel } from './brand-tone'
+import type { MessageTemplate } from './message-templates'
+import type { OrderFieldConfig } from './order-fields'
+
+export type { BrandTone, MotionLevel }
 export type PaymentGateway = 'none' | 'mercadopago'
 
 /** Pares de fontes curados (título + texto). */
@@ -331,6 +336,15 @@ export interface StoreTheme {
   collectionImages: string[]
   /** Imagens personalizadas dos cinco cards da seção Momentos. */
   storyImages: string[]
+  // ——— Tom da marca (personalização por segmento) ———
+  /**
+   * Tom escolhido pela loja. Vazio = nenhum (a loja nunca abriu a seção). Além
+   * do visual, decide os textos padrão da biblioteca de mensagens e as
+   * sugestões de campos extras — ver `types/brand-tone.ts`.
+   */
+  brandTone: BrandTone | ''
+  /** Intensidade das animações da vitrine. */
+  motion: MotionLevel
 }
 
 /**
@@ -350,6 +364,10 @@ export const LAYOUT_DEFAULTS = {
   cardHover: 'zoom',
   storiesLayout: 'carousel',
   collectionsLayout: 'grid',
+  // `full` e não `subtle`: é o comportamento que toda loja já tinha antes da
+  // alavanca existir. Quem quiser menos movimento escolhe — quem não abriu a
+  // tela não pode ver o site mudar sozinho.
+  motion: 'full',
 } as const satisfies Pick<
   StoreTheme,
   | 'productGridColumns'
@@ -362,6 +380,7 @@ export const LAYOUT_DEFAULTS = {
   | 'cardHover'
   | 'storiesLayout'
   | 'collectionsLayout'
+  | 'motion'
 >
 
 /** Lê uma alavanca de layout do tema salvo, caindo no default histórico. */
@@ -393,6 +412,7 @@ export function withLayoutDefaults<T extends Partial<StoreTheme>>(
     cardHover: layoutValue(theme, 'cardHover'),
     storiesLayout: layoutValue(theme, 'storiesLayout'),
     collectionsLayout: layoutValue(theme, 'collectionsLayout'),
+    motion: layoutValue(theme, 'motion'),
   }
 }
 
@@ -677,6 +697,10 @@ export const THEME_STYLE_KEYS = [
   'cardHover',
   'storiesLayout',
   'collectionsLayout',
+  // `motion` entra no estilo salvo; `brandTone`, não. Um tema salvo é um
+  // LOOK — reaplicá-lo não pode reescrever em silêncio os textos de
+  // comunicação e as sugestões de campo, que são consequência do tom.
+  'motion',
 ] as const
 export type ThemeStyleKey = (typeof THEME_STYLE_KEYS)[number]
 export type ThemeStyle = Pick<StoreTheme, ThemeStyleKey>
@@ -701,6 +725,7 @@ export function themeStyleOf(theme: Partial<StoreTheme>): ThemeStyle {
     cardHover: layoutValue(theme, 'cardHover'),
     storiesLayout: layoutValue(theme, 'storiesLayout'),
     collectionsLayout: layoutValue(theme, 'collectionsLayout'),
+    motion: layoutValue(theme, 'motion'),
   }
 }
 
@@ -923,6 +948,16 @@ export interface AppSettings {
   homeSections?: HomeSection[]
   /** Temas salvos pela loja para reaplicar depois. */
   savedThemes?: SavedTheme[]
+  /**
+   * Campos extras de pedido ligados pela loja (PDV + checkout). Ausente = a
+   * loja nunca configurou: todos desligados, o formulário de sempre.
+   */
+  orderFields?: OrderFieldConfig[]
+  /**
+   * Textos de comunicação sobrescritos pela loja. O que não estiver aqui cai
+   * no pacote do tom da marca — ver `types/message-templates.ts`.
+   */
+  messageTemplates?: MessageTemplate[]
 }
 
 /** Indica a credencial configurada sem transportar o segredo ao navegador. */

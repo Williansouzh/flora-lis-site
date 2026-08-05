@@ -8802,6 +8802,27 @@
             "items": {
               "type": "string"
             }
+          },
+          "brandTone": {
+            "type": "string",
+            "enum": [
+              "",
+              "romantico",
+              "sobrio",
+              "corporativo",
+              "botanico",
+              "festivo"
+            ],
+            "description": "Tom da marca (segmento)."
+          },
+          "motion": {
+            "type": "string",
+            "enum": [
+              "full",
+              "subtle",
+              "off"
+            ],
+            "description": "Animações da vitrine."
           }
         }
       },
@@ -8854,6 +8875,56 @@
           "id",
           "name",
           "style"
+        ]
+      },
+      "OrderFieldConfigDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "deceased",
+              "company",
+              "recurring",
+              "restrictions",
+              "cardMessage",
+              "deliveryInstructions",
+              "deliveryPhoto",
+              "approval"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "enabled",
+          "required"
+        ]
+      },
+      "MessageTemplateDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "orderConfirmation",
+              "deliveryUpdate",
+              "occasionReminder",
+              "abandonedCart"
+            ]
+          },
+          "body": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "body"
         ]
       },
       "UpdateSettingsDto": {
@@ -8934,6 +9005,20 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SavedThemeDto"
+            }
+          },
+          "orderFields": {
+            "description": "Campos extras de pedido exibidos no PDV e no checkout.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderFieldConfigDto"
+            }
+          },
+          "messageTemplates": {
+            "description": "Textos de comunicação sobrescritos pela loja.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageTemplateDto"
             }
           }
         }
@@ -9396,6 +9481,28 @@
           "message"
         ]
       },
+      "OrderExtraFieldDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "deceased_name"
+          },
+          "label": {
+            "type": "string",
+            "example": "Dados do falecido · Nome do falecido"
+          },
+          "value": {
+            "type": "string",
+            "example": "José da Silva"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value"
+        ]
+      },
       "OrderItemDto": {
         "type": "object",
         "properties": {
@@ -9465,6 +9572,13 @@
           "couponCode": {
             "type": "string",
             "example": "FLORES10"
+          },
+          "extraFields": {
+            "description": "Respostas dos campos extras da loja, com rótulo já congelado pelo BFF.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderExtraFieldDto"
+            }
           },
           "items": {
             "type": "array",
@@ -9557,6 +9671,13 @@
           "buyerCnpj": {
             "type": "string",
             "description": "CNPJ do comprador; quando informado, emite NF-e."
+          },
+          "extraFields": {
+            "description": "Campos extras da loja preenchidos no balcão.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderExtraFieldDto"
+            }
           }
         },
         "required": [

@@ -31,6 +31,8 @@ interface PdvState {
   isProcessing: boolean
   comandaView: ComandaView
   lastAddedCategory: ProductCategory | null
+  /** Respostas dos campos extras da loja (`grupo_campo → valor`). */
+  extraFields: Record<string, string>
   setSearchQuery: (value: string) => void
   setSelectedCategory: (value: string) => void
   setPaymentMethod: (value: PosPaymentMethod | null) => void
@@ -41,6 +43,7 @@ interface PdvState {
   changeQuantity: (key: string, delta: number) => void
   removeItem: (key: string) => void
   setItemNote: (key: string, note: string) => void
+  setExtraField: (name: string, value: string) => void
   reorderCart: (fromKey: string, toKey: string) => void
   setComandaView: (view: ComandaView) => void
   resetSale: () => void
@@ -54,6 +57,9 @@ const initialSale = {
   discountValue: 0,
   isProcessing: false,
   lastAddedCategory: null as ProductCategory | null,
+  // Faz parte do `initialSale`: os dados do falecido da venda anterior não
+  // podem sobrar na comanda seguinte.
+  extraFields: {} as Record<string, string>,
 }
 
 export const usePdvStore = create<PdvState>((set) => ({
@@ -117,6 +123,8 @@ export const usePdvStore = create<PdvState>((set) => ({
     set((state) => ({
       cart: state.cart.map((item) => (item.key === key ? { ...item, note } : item)),
     })),
+  setExtraField: (name, value) =>
+    set((state) => ({ extraFields: { ...state.extraFields, [name]: value } })),
   reorderCart: (fromKey, toKey) =>
     set((state) => {
       if (fromKey === toKey) return state

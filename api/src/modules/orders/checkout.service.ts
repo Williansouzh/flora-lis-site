@@ -220,6 +220,7 @@ export class CheckoutService {
               address,
               pickupPoint,
               giftCard,
+              extraFields: dto.extraFields ?? [],
               deliveryDate: dto.deliveryDate?.trim() ? dto.deliveryDate : null,
               deliveryTimeWindow: dto.deliveryTimeWindow ?? null,
               paymentMethod: 'pix',

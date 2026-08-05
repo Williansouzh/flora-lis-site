@@ -9,12 +9,22 @@ import {
   type ThemePreset,
   type ThemeStyle,
 } from '@/types/settings'
+import {
+  BRAND_TONE_DEFINITIONS,
+  type BrandTone,
+  type BrandTonePart,
+} from '@/types/brand-tone'
+import type { NicheThemeDefinition } from '@/lib/store-themes'
 import { SaveBar } from './appearance/save-bar'
 import { PreviewPane } from './appearance/preview-pane'
 import { ToastStack, useToasts } from './appearance/toasts'
 import { useAppearance } from './appearance/use-appearance'
 import { ThemesPanel } from './appearance/themes-panel'
 import { TemplatesGallery } from './appearance/templates-gallery'
+import { NicheThemesGallery } from './appearance/niche-themes-gallery'
+import { BrandTonePanel } from './appearance/brand-tone-panel'
+import { OrderFieldsPanel } from './appearance/order-fields-panel'
+import { MessageTemplatesPanel } from './appearance/message-templates-panel'
 import { AppearanceIdentitySections } from './appearance/appearance-identity-sections'
 import { AppearanceContentSections } from './appearance/appearance-content-sections'
 
@@ -26,6 +36,7 @@ import { AppearanceContentSections } from './appearance/appearance-content-secti
 export function AppearanceManager({ initial }: { initial: AppSettings }) {
   const {
     theme,
+    brandTone,
     patchTheme,
     sections,
     moveSection,
@@ -34,6 +45,14 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
     savedThemes,
     applyStyle,
     applyTemplate,
+    applyBrandTone,
+    applyNicheTheme,
+    activateSuggestedFields,
+    orderFields,
+    toggleOrderField,
+    toggleOrderFieldRequired,
+    messageTemplates,
+    setMessageTemplate,
     saveCurrentTheme,
     deleteTheme,
     saving,
@@ -66,6 +85,18 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
     success(
       `Template “${THEME_PRESET_DEFINITIONS[id].label}” aplicado. Revise e clique em Salvar.`,
     )
+  }
+
+  function handleApplyBrandTone(tone: BrandTone, parts: readonly BrandTonePart[]) {
+    applyBrandTone(tone, parts)
+    success(
+      `Tom “${BRAND_TONE_DEFINITIONS[tone].label}” aplicado. Revise e clique em Salvar.`,
+    )
+  }
+
+  function handleApplyNicheTheme(niche: NicheThemeDefinition) {
+    applyNicheTheme(niche)
+    success(`Tema “${niche.label}” aplicado. Revise e clique em Salvar.`)
   }
 
   function handleApplyStyle(style: ThemeStyle) {
@@ -129,6 +160,18 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
         {/* ─── Templates prontos (loja inteira vestida de uma vez) ─── */}
         <TemplatesGallery onApply={handleApplyTemplate} />
 
+        {/* ─── Temas por segmento (estilo + tom + campos do pedido) ─── */}
+        <NicheThemesGallery onApply={handleApplyNicheTheme} />
+
+        {/* ─── Tom da marca (preset emocional, em cascata) ─── */}
+        <BrandTonePanel
+          activeTone={brandTone}
+          motion={theme.motion}
+          onApply={handleApplyBrandTone}
+          onMotionChange={(motion) => patchTheme({ motion })}
+          onActivateSuggestedFields={activateSuggestedFields}
+        />
+
         {/* ─── Temas prontos + meus temas ─── */}
         <ThemesPanel
           theme={theme}
@@ -146,6 +189,18 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
           moveSection={moveSection}
           reorderSection={reorderSection}
           toggleSection={toggleSection}
+        />
+
+        {/* ─── Operação: o que o pedido pergunta e o que a loja escreve ─── */}
+        <OrderFieldsPanel
+          fields={orderFields}
+          onToggle={toggleOrderField}
+          onToggleRequired={toggleOrderFieldRequired}
+        />
+        <MessageTemplatesPanel
+          templates={messageTemplates}
+          tone={brandTone}
+          onChange={setMessageTemplate}
         />
         </div>
 

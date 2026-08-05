@@ -214,6 +214,16 @@ export class SettingsService {
 
     if (dto.savedThemes !== undefined) patch.savedThemes = dto.savedThemes;
 
+    /*
+     * Campos extras e textos de comunicação vão SUBSTITUÍDOS (a lista inteira),
+     * como `homeSections`. Merge por chave deixaria a loja sem como DESLIGAR um
+     * campo: a ausência dele no payload seria indistinguível de "não mexi".
+     */
+    if (dto.orderFields !== undefined) patch.orderFields = dto.orderFields;
+    if (dto.messageTemplates !== undefined) {
+      patch.messageTemplates = dto.messageTemplates;
+    }
+
     const updated = await this.model.findOneAndUpdate(
       {},
       { $set: patch },

@@ -9,6 +9,11 @@ import {
 import { formatCurrency } from '@/lib/utils/format'
 import { pdvTotals, usePdvStore, type CartItem } from '@/stores/pdv-store'
 import type { PosPaymentMethod } from '@/types/order'
+import {
+  missingRequiredOrderFields,
+  type OrderFieldConfig,
+} from '@/types/order-fields'
+import { DynamicOrderFields } from '@/components/order-fields/dynamic-order-fields'
 import { UpsellStrip } from './upsell'
 
 export function ComandaItem({ item }: { item: CartItem }) {
@@ -179,12 +184,16 @@ export function DiscountModal({ open, onClose }: { open: boolean; onClose: () =>
   )
 }
 
-export function ComandaPanel({ onFinalize, onDiscount, success }: { onFinalize: () => void; onDiscount: () => void; success: boolean }) {
+export function ComandaPanel({ onFinalize, onDiscount, success, orderFields }: { onFinalize: () => void; onDiscount: () => void; success: boolean; orderFields?: OrderFieldConfig[] }) {
   const state = usePdvStore()
   const { subtotal, discount, total } = pdvTotals(state)
   const itemCount = state.cart.reduce((sum, item) => sum + item.quantity, 0)
   const paid = state.paymentMethod === 'dinheiro' ? state.cashReceived >= total : Boolean(state.paymentMethod)
-  const canFinish = total > 0 && paid && !state.isProcessing
+  // Campo obrigatório em branco trava a venda no PDV pelo mesmo motivo que
+  // trava no checkout: se a loja exige o horário do velório, entregar sem ele
+  // é o erro que o campo existe para evitar.
+  const missing = missingRequiredOrderFields(orderFields, state.extraFields)
+  const canFinish = total > 0 && paid && !state.isProcessing && missing.length === 0
   return (
     <aside id="comanda-panel" className="flex h-full min-h-[calc(100vh-5rem)] flex-col bg-white p-4 shadow-[-8px_0_24px_rgba(0,0,0,.06)] lg:border-l lg:border-neutral-200">
       <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
@@ -201,6 +210,22 @@ export function ComandaPanel({ onFinalize, onDiscount, success }: { onFinalize: 
         )}
       </div>
       <div className="border-t border-neutral-200 pt-4">
+        {/* Campos extras da loja — a MESMA definição usada no checkout. */}
+        {state.cart.length > 0 && (
+          <div className="mb-4 space-y-4 empty:mb-0">
+            <DynamicOrderFields
+              idPrefix="pdv"
+              configs={orderFields}
+              values={state.extraFields}
+              onChange={state.setExtraField}
+            />
+            {missing.length > 0 && (
+              <p className="text-xs font-semibold text-amber-700">
+                Preencha para finalizar: {missing.map((field) => field.label).join(', ')}.
+              </p>
+            )}
+          </div>
+        )}
         <UpsellStrip />
         <div className="space-y-2 text-sm">
           <div className="flex justify-between text-neutral-500"><span>Subtotal</span><span className="tabular-nums">{formatCurrency(subtotal)}</span></div>

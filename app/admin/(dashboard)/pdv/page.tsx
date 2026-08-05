@@ -25,6 +25,7 @@ export default async function PdvPage() {
         fiscalDefault={Boolean(fiscal?.profile?.pdvFiscalDefault)}
         logoUrl={settings?.theme?.logoUrl}
         storeName={tenant?.name}
+        orderFields={settings?.orderFields}
       />
     </>
   )

@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
+  IsArray,
   IsEmail,
   IsIn,
   IsInt,
@@ -118,6 +119,27 @@ export class GiftCardDto {
 }
 
 /**
+ * Resposta a um campo extra da loja. `label` chega pronto do BFF, que o copia
+ * da definição do campo — o navegador não escolhe rótulo, só preenche valor.
+ */
+export class OrderExtraFieldDto {
+  @ApiProperty({ example: 'deceased_name' })
+  @IsString()
+  @MaxLength(60)
+  key: string;
+
+  @ApiProperty({ example: 'Dados do falecido · Nome do falecido' })
+  @IsString()
+  @MaxLength(120)
+  label: string;
+
+  @ApiProperty({ example: 'José da Silva' })
+  @IsString()
+  @MaxLength(500)
+  value: string;
+}
+
+/**
  * Payload do checkout. NOTA: o cliente NÃO envia preços — o servidor recalcula
  * tudo a partir do catálogo. Só o produto e a quantidade são aceitos.
  */
@@ -187,6 +209,18 @@ export class CreateOrderDto {
   @IsUppercase()
   @MaxLength(40)
   couponCode?: string;
+
+  @ApiPropertyOptional({
+    type: [OrderExtraFieldDto],
+    description:
+      'Respostas dos campos extras da loja, com rótulo já congelado pelo BFF.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(24)
+  @ValidateNested({ each: true })
+  @Type(() => OrderExtraFieldDto)
+  extraFields?: OrderExtraFieldDto[];
 
   @ApiProperty({ type: [OrderItemDto] })
   @ValidateNested({ each: true })

@@ -1,0 +1,50 @@
+{
+  "id": "carta-de-amor",
+  "label": "Carta de Amor",
+  "segment": "Romântica / Presentes",
+  "description": "Rosa, vinho e dourado com fotos grandes. Mensagem de cartão em destaque e ritmo de revista.",
+  "brandTone": "romantico",
+  "heroImage": "/templates/carta-de-amor/hero.svg",
+  "style": {
+    "primaryColor": "#8a3a4a",
+    "accentColor": "#c9a227",
+    "backgroundColor": "#faf1ec",
+    "announcementBg": "",
+    "fontPreset": "elegante",
+    "cornerStyle": "romantico",
+    "heroStyle": "padrao",
+    "productGridColumns": "2",
+    "headerLogoPosition": "center",
+    "headerStyle": "solid",
+    "productCardStyle": "shadow",
+    "contentDensity": "airy",
+    "productImageRatio": "portrait45",
+    "stickyHeader": "on",
+    "cardHover": "swap",
+    "storiesLayout": "marquee",
+    "collectionsLayout": "accordion",
+    "motion": "full"
+  },
+  "content": {
+    "heroTitle": "Algumas coisas só as flores conseguem dizer",
+    "heroSubtitle": "Buquês montados à mão para pedidos, reconciliações e datas que ninguém esquece",
+    "tagline": "Flores & afeto",
+    "manifestoText": "Cada buquê sai daqui com um bilhete escrito à mão. É o detalhe que transforma uma entrega em lembrança.",
+    "ctaTitle": "Celebre quem você ama",
+    "ctaSubtitle": "Escolha o arranjo, escreva o cartão e diga o endereço — cuidamos do resto.",
+    "announcementText": "Entrega no mesmo dia para pedidos até 16h 🌸"
+  },
+  "homeSections": [
+    "hero",
+    "featured",
+    "manifesto",
+    "collections",
+    "stories",
+    "testimonials",
+    "cta"
+  ],
+  "orderFields": [
+    { "key": "cardMessage", "required": false },
+    { "key": "deliveryInstructions", "required": false }
+  ]
+}

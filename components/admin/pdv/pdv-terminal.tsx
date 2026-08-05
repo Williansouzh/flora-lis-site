@@ -11,6 +11,7 @@ import { pdvTotals, usePdvStore } from '@/stores/pdv-store'
 import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts'
 import type { CashSession } from '@/lib/repositories/cash-session.repository.api'
 import type { Product } from '@/types/product'
+import { freezeOrderFields, type OrderFieldConfig } from '@/types/order-fields'
 import { CategoryPills, ProductGrid, SearchBar } from './catalog'
 import { ComandaPanel, DiscountModal } from './comanda'
 
@@ -35,7 +36,7 @@ interface ProductPage {
   pages: number
 }
 
-export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefault = false, logoUrl = '', storeName = 'Flora & Lis' }: { cashSession: CashSession | null; fiscalAvailable?: boolean; fiscalDefault?: boolean; logoUrl?: string; storeName?: string }) {
+export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefault = false, logoUrl = '', storeName = 'Flora & Lis', orderFields }: { cashSession: CashSession | null; fiscalAvailable?: boolean; fiscalDefault?: boolean; logoUrl?: string; storeName?: string; orderFields?: OrderFieldConfig[] }) {
   const terminalRef = useRef<HTMLDivElement>(null)
   const searchQuery = usePdvStore((state) => state.searchQuery)
   const selectedCategory = usePdvStore((state) => state.selectedCategory)
@@ -83,6 +84,9 @@ export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefaul
   const finalize = useCallback(async () => {
     if (!store.cart.length || !store.paymentMethod || store.isProcessing) return
     if (store.paymentMethod === 'dinheiro' && store.cashReceived < total) return
+    // Mesmo congelamento de rótulo do checkout: a venda de hoje precisa
+    // continuar legível se a loja desligar o campo amanhã.
+    const extraFields = freezeOrderFields(orderFields, store.extraFields)
     store.setProcessing(true)
     setError(null)
     try {
@@ -95,6 +99,7 @@ export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefaul
           discount,
           fiscal: fiscalAvailable && fiscalSale,
           ...(buyerCnpj ? { buyerCnpj: buyerCnpj.replace(/\D/g, '') } : {}),
+          ...(extraFields.length ? { extraFields } : {}),
         }),
       })
       const body = await response.json().catch(() => null) as { order?: { id: string }; error?: string } | null
@@ -111,7 +116,7 @@ export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefaul
       setError(caught instanceof Error ? caught.message : 'Erro inesperado.')
       store.setProcessing(false)
     }
-  }, [buyerCnpj, discount, fiscalAvailable, fiscalSale, store, total])
+  }, [buyerCnpj, discount, fiscalAvailable, fiscalSale, orderFields, store, total])
 
   const shortcutOptions = useMemo(() => ({
     productsCount: products.length,
@@ -153,7 +158,7 @@ export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefaul
           </div>
           <ProductGrid products={products} page={data?.page ?? page} pages={data?.pages ?? 1} total={data?.total ?? 0} loading={isLoading} onPageChange={setPage} />
         </section>
-        <div className="border-t border-neutral-200 lg:sticky lg:top-0 lg:h-screen lg:border-t-0"><ComandaPanel onFinalize={finalize} onDiscount={() => setDiscountOpen(true)} success={success} /></div>
+        <div className="border-t border-neutral-200 lg:sticky lg:top-0 lg:h-screen lg:border-t-0"><ComandaPanel onFinalize={finalize} onDiscount={() => setDiscountOpen(true)} success={success} orderFields={orderFields} /></div>
       </div>
       {!cashSession && <div className="fixed inset-0 z-[60] grid place-items-center bg-neutral-950/55 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-2xl bg-white p-7 text-center shadow-2xl"><div className="mx-auto grid size-16 place-items-center rounded-full bg-amber-50 text-amber-700"><LockKeyhole className="size-8" /></div><h2 className="mt-5 font-sans text-2xl font-bold">Caixa fechado</h2><p className="mt-2 text-sm leading-6 text-neutral-600">Abra o caixa antes de iniciar uma venda. Assim, dinheiro, troco e conferência do turno ficam corretos.</p><Link href="/admin/caixa" className="mt-6 flex min-h-14 w-full items-center justify-center gap-2 rounded-lg bg-[var(--color-primary)] font-bold text-white hover:brightness-110"><Wallet className="size-5" /> Abrir caixa para vender</Link></div></div>}
       <DiscountModal open={discountOpen} onClose={() => setDiscountOpen(false)} />

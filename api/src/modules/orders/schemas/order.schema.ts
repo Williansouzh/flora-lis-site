@@ -263,6 +263,25 @@ export class GiftCard {
 const GiftCardSchema = SchemaFactory.createForClass(GiftCard);
 
 /**
+ * Resposta a um campo extra que a loja ligou (dados do falecido, CNPJ,
+ * restrições…). O RÓTULO é copiado junto com o valor, e não referenciado:
+ * mesma razão do `unitCost` congelado no item — a loja pode desligar o campo
+ * amanhã, e o pedido de hoje precisa continuar legível na tela de detalhe.
+ */
+@Schema({ _id: false })
+export class OrderExtraField {
+  @Prop({ required: true, maxlength: 60 })
+  key: string;
+
+  @Prop({ required: true, maxlength: 120 })
+  label: string;
+
+  @Prop({ required: true, maxlength: 500 })
+  value: string;
+}
+const OrderExtraFieldSchema = SchemaFactory.createForClass(OrderExtraField);
+
+/**
  * Pedido. O total é SEMPRE recalculado no servidor a partir do catálogo.
  * `accessToken` permite a página de sucesso (pública) ler o pedido sem expor
  * o id; `customerId` vincula o pedido a um cliente logado (login é opcional).
@@ -315,6 +334,10 @@ export class Order {
   /** Taxa do cartão em centavos (0 quando não há cartão). */
   @Prop({ required: true, min: 0, default: 0 })
   giftCardFee: number;
+
+  /** Respostas dos campos extras da loja, com o rótulo congelado. */
+  @Prop({ type: [OrderExtraFieldSchema], default: [] })
+  extraFields: OrderExtraField[];
 
   /** Taxa de entrega em centavos (0 na retirada). */
   @Prop({ required: true, min: 0, default: 0 })

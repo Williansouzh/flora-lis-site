@@ -15,6 +15,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { POS_PAYMENT_METHODS, PosPaymentMethod } from '../schemas/order.schema';
+import { OrderExtraFieldDto } from './create-order.dto';
 
 export class PosItemDto {
   @ApiProperty()
@@ -88,4 +89,15 @@ export class CreatePosSaleDto {
   @IsString()
   @Matches(/^\d{14}$/)
   buyerCnpj?: string;
+
+  @ApiPropertyOptional({
+    type: [OrderExtraFieldDto],
+    description: 'Campos extras da loja preenchidos no balcão.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(24)
+  @ValidateNested({ each: true })
+  @Type(() => OrderExtraFieldDto)
+  extraFields?: OrderExtraFieldDto[];
 }

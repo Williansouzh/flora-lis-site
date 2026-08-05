@@ -3,7 +3,10 @@
 import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { checkoutSchema, type CheckoutFormValues } from '@/lib/validations/checkout'
+import { useMemo } from 'react'
+import { checkoutSchemaFor, type CheckoutFormValues } from '@/lib/validations/checkout'
+import type { OrderFieldConfig } from '@/types/order-fields'
+import { DynamicOrderFields } from '@/components/order-fields/dynamic-order-fields'
 import { useCartStore, selectSubtotal } from '@/store/cart-store'
 import { useCheckoutUiStore } from '@/store/checkout-ui-store'
 import type { PickupPoint } from '@/types/pickup-point'
@@ -26,11 +29,14 @@ export function CheckoutForm({
   giftCardPrice,
   deliveryFee: initialDeliveryFee,
   deliveryTimeCutoffHour = 16,
+  orderFields,
 }: {
   pickupPoints: PickupPoint[]
   giftCardPrice: number
   deliveryFee: number
   deliveryTimeCutoffHour?: number
+  /** Campos extras ligados pela loja (Aparência → Campos do pedido). */
+  orderFields?: OrderFieldConfig[]
 }) {
   const subtotal = useCartStore(selectSubtotal)
   const setGiftCardEnabled = useCheckoutUiStore((s) => s.setGiftCardEnabled)
@@ -41,6 +47,13 @@ export function CheckoutForm({
     setGiftCardPrice(giftCardPrice)
   }, [giftCardPrice, setGiftCardPrice])
 
+  /*
+   * O resolver depende da configuração da loja (quais campos extras são
+   * obrigatórios) — por isso o schema é montado aqui, e memoizado: recriá-lo a
+   * cada render trocaria o resolver do formulário em toda tecla digitada.
+   */
+  const schema = useMemo(() => checkoutSchemaFor(orderFields), [orderFields])
+
   const {
     register,
     handleSubmit,
@@ -49,7 +62,7 @@ export function CheckoutForm({
     setError,
     formState: { errors, isSubmitting },
   } = useForm<CheckoutFormValues>({
-    resolver: zodResolver(checkoutSchema),
+    resolver: zodResolver(schema),
     // Endereço e cartão são campos condicionais. Valores vazios de controles
     // já desmontados não podem continuar participando da validação.
     shouldUnregister: true,
@@ -59,6 +72,7 @@ export function CheckoutForm({
       giftCardEnabled: false,
       giftCard: { message: '', from: '', to: '' },
       deliveryTimeWindow: null,
+      extraFields: {},
     },
   })
 
@@ -70,6 +84,7 @@ export function CheckoutForm({
   const pickupPointId = useWatch({ control, name: 'pickupPointId' })
   const giftMessage = useWatch({ control, name: 'giftCard.message' }) ?? ''
   const giftTo = useWatch({ control, name: 'giftCard.to' }) ?? ''
+  const extraFields = useWatch({ control, name: 'extraFields' }) ?? {}
   const isPickup = deliveryMethod === 'retirada'
 
   useEffect(() => {
@@ -82,6 +97,18 @@ export function CheckoutForm({
   useEffect(() => {
     setDeliveryFee(isPickup ? 0 : (zoneQuote?.fee ?? initialDeliveryFee))
   }, [isPickup, initialDeliveryFee, zoneQuote, setDeliveryFee])
+
+  /*
+   * Erros dos campos extras, achatados para `nome → mensagem`. O RHF os
+   * entrega aninhados sob `extraFields`, e o renderizador é compartilhado com
+   * o PDV — que não conhece o formato do react-hook-form.
+   */
+  const extraFieldErrors = Object.fromEntries(
+    Object.entries(errors.extraFields ?? {}).map(([name, error]) => [
+      name,
+      (error as { message?: string })?.message ?? '',
+    ]),
+  )
 
   // Min delivery date: today if before cutoff, tomorrow otherwise
   const minDeliveryDate = minimumDeliveryDate(new Date(), deliveryTimeCutoffHour)
@@ -123,6 +150,20 @@ export function CheckoutForm({
         cepLoading={cepLoading}
         cepError={cepError}
         lookupCep={lookupCep}
+      />
+
+      {/*
+        Campos extras da loja. Ficam DEPOIS da entrega e antes do cupom: são
+        detalhes do que vai ser entregue (velório, empresa, restrições), e
+        perguntá-los antes do endereço quebraria a ordem natural do formulário.
+      */}
+      <DynamicOrderFields
+        configs={orderFields}
+        values={extraFields as Record<string, string>}
+        errors={extraFieldErrors}
+        onChange={(name, value) =>
+          setValue(`extraFields.${name}`, value, { shouldValidate: false })
+        }
       />
 
       <CheckoutCouponSection

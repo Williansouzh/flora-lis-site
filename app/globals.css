@@ -589,6 +589,70 @@
   }
 }
 
+/*
+  Nível de animação ESCOLHIDO PELA LOJA (`data-motion` no contêiner da vitrine,
+  alavanca "Animações" do Tom da marca).
+
+  Duplica o bloco de `prefers-reduced-motion` acima em vez de compartilhar os
+  seletores: não há como unir uma media query e um seletor num mesmo "ou", e
+  extrair as regras para fora da media query faria a preferência do SISTEMA
+  deixar de valer sozinha — quem pediu menos movimento no sistema operacional
+  continuaria vendo tudo animado numa loja que escolheu `full`.
+
+  `off` é o requisito do tom Sóbrio: numa floricultura funerária, movimento na
+  tela lê como leviandade. `subtle` encurta as entradas e desliga só o que roda
+  em laço (grão, zoom lento, parallax, esteira).
+*/
+[data-motion='off'],
+[data-motion='off'] *,
+[data-motion='off'] *::before,
+[data-motion='off'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+[data-motion='off'] .parallax-media,
+[data-motion='off'] .scroll-progress__fill,
+[data-motion='off'] .stories-marquee__track,
+[data-motion='off'] .grain::after {
+  animation: none !important;
+}
+[data-motion='off'] .parallax-media {
+  height: 100% !important;
+  top: 0 !important;
+  transform: none !important;
+}
+[data-motion='off'] .scroll-progress__fill {
+  scale: 1 1 !important;
+}
+[data-motion='off'] .stories-marquee {
+  overflow-x: auto;
+}
+[data-motion='off'] [data-reveal='clip'] > * {
+  clip-path: none !important;
+}
+
+[data-motion='subtle'] *,
+[data-motion='subtle'] *::before,
+[data-motion='subtle'] *::after {
+  animation-duration: 0.25s !important;
+  transition-duration: 0.15s !important;
+}
+[data-motion='subtle'] .parallax-media,
+[data-motion='subtle'] .stories-marquee__track,
+[data-motion='subtle'] .grain::after {
+  animation: none !important;
+}
+[data-motion='subtle'] .parallax-media {
+  height: 100% !important;
+  top: 0 !important;
+  transform: none !important;
+}
+[data-motion='subtle'] .stories-marquee {
+  overflow-x: auto;
+}
+
 /* Animações sutis de entrada (respeitam prefers-reduced-motion acima) */
 @keyframes flora-fade-up {
   from {

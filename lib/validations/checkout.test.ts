@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { checkoutSchema, createOrderSchema, orderItemSchema } from './checkout'
+import {
+  checkoutSchema,
+  checkoutSchemaFor,
+  createOrderSchema,
+  orderItemSchema,
+} from './checkout'
+import { mergeOrderFields } from '@/types/order-fields'
 
 const validAddress = {
   recipientName: 'Ana Silva',
@@ -94,5 +100,37 @@ describe('createOrderSchema', () => {
       items: [{ productId: 'p1', name: 'Rosas', unitPrice: 10.5, quantity: -1 }],
     })
     expect(parsed.success).toBe(false)
+  })
+})
+
+describe('campos extras da loja', () => {
+  const entrega = { ...base, deliveryMethod: 'entrega' as const, address: validAddress }
+
+  it('sem configuração, o formulário continua o de sempre', () => {
+    expect(checkoutSchema.safeParse(entrega).success).toBe(true)
+  })
+
+  it('exige o campo que a loja marcou como obrigatório', () => {
+    const schema = checkoutSchemaFor(
+      mergeOrderFields([{ key: 'deceased', enabled: true, required: true }]),
+    )
+    const semDados = schema.safeParse(entrega)
+    expect(semDados.success).toBe(false)
+    expect(
+      semDados.success ? [] : semDados.error.issues.map((i) => i.path.join('.')),
+    ).toContain('extraFields.deceased_name')
+
+    const comDados = schema.safeParse({
+      ...entrega,
+      extraFields: { deceased_name: 'José da Silva' },
+    })
+    expect(comDados.success).toBe(true)
+  })
+
+  it('grupo ligado mas opcional não trava o checkout', () => {
+    const schema = checkoutSchemaFor(
+      mergeOrderFields([{ key: 'company', enabled: true, required: false }]),
+    )
+    expect(schema.safeParse(entrega).success).toBe(true)
   })
 })

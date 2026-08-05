@@ -162,6 +162,7 @@ export class PosSaleService {
             address: null,
             pickupPoint: null,
             giftCard: null,
+            extraFields: dto.extraFields ?? [],
             deliveryDate: null,
             deliveryTimeWindow: null,
             paymentMethod,

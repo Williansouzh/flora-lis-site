@@ -2482,6 +2482,8 @@ export interface components {
             deliveryMethod: "entrega" | "retirada";
             /** @enum {string} */
             deliveryTimeWindow?: "manha" | "tarde" | "noite";
+            /** @description Respostas dos campos extras da loja, com rótulo já congelado pelo BFF. */
+            extraFields?: components["schemas"]["OrderExtraFieldDto"][];
             giftCard?: components["schemas"]["GiftCardDto"];
             /** @description Chave estável por tentativa para impedir pedido duplicado. */
             idempotencyKey?: string;
@@ -2513,6 +2515,8 @@ export interface components {
             customerPhone?: string;
             /** @description Desconto no total, em centavos. */
             discount?: number;
+            /** @description Campos extras da loja preenchidos no balcão. */
+            extraFields?: components["schemas"]["OrderExtraFieldDto"][];
             /** @description Solicita emissão fiscal para esta venda. */
             fiscal?: boolean;
             items: components["schemas"]["PosItemDto"][];
@@ -2649,9 +2653,28 @@ export interface components {
              */
             quantity: number;
         };
+        MessageTemplateDto: {
+            body: string;
+            /** @enum {string} */
+            key: "orderConfirmation" | "deliveryUpdate" | "occasionReminder" | "abandonedCart";
+        };
         OpenCashSessionDto: {
             /** @description Fundo de troco na abertura, em centavos. */
             openingFloat: number;
+        };
+        OrderExtraFieldDto: {
+            /** @example deceased_name */
+            key: string;
+            /** @example Dados do falecido · Nome do falecido */
+            label: string;
+            /** @example José da Silva */
+            value: string;
+        };
+        OrderFieldConfigDto: {
+            enabled: boolean;
+            /** @enum {string} */
+            key: "deceased" | "company" | "recurring" | "restrictions" | "cardMessage" | "deliveryInstructions" | "deliveryPhoto" | "approval";
+            required: boolean;
         };
         OrderItemDto: {
             productId: string;
@@ -2788,6 +2811,11 @@ export interface components {
             announcementText?: string;
             /** @example #fbf6f2 */
             backgroundColor?: string;
+            /**
+             * @description Tom da marca (segmento).
+             * @enum {string}
+             */
+            brandTone?: "" | "romantico" | "sobrio" | "corporativo" | "botanico" | "festivo";
             /** @enum {string} */
             cardHover?: "zoom" | "swap" | "overlay" | "none";
             /** @description Imagens dos três cards de coleções. */
@@ -2818,6 +2846,11 @@ export interface components {
             instagramUrl?: string;
             logoUrl?: string;
             manifestoText?: string;
+            /**
+             * @description Animações da vitrine.
+             * @enum {string}
+             */
+            motion?: "full" | "subtle" | "off";
             /** @example #7a2e3d */
             primaryColor?: string;
             /** @enum {string} */
@@ -3034,6 +3067,10 @@ export interface components {
             mercadoPagoAccessToken?: string;
             /** @description Autoriza Pix direto da loja quando o Mercado Pago estiver indisponível. */
             mercadoPagoOfflineFallbackEnabled?: boolean;
+            /** @description Textos de comunicação sobrescritos pela loja. */
+            messageTemplates?: components["schemas"]["MessageTemplateDto"][];
+            /** @description Campos extras de pedido exibidos no PDV e no checkout. */
+            orderFields?: components["schemas"]["OrderFieldConfigDto"][];
             /**
              * @description Gateway de pagamento ativo.
              * @enum {string}

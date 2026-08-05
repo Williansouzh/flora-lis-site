@@ -77,6 +77,47 @@ export const COLLECTIONS_LAYOUTS = ['grid', 'accordion'] as const;
 export type CollectionsLayout = (typeof COLLECTIONS_LAYOUTS)[number];
 
 /**
+ * Tom da marca — preset por SEGMENTO de floricultura. Além do visual, decide
+ * os textos padrão de comunicação e as sugestões de campo extra. Vazio = a
+ * loja nunca escolheu um tom. Ver `types/brand-tone.ts` no app.
+ */
+export const BRAND_TONES = [
+  '',
+  'romantico',
+  'sobrio',
+  'corporativo',
+  'botanico',
+  'festivo',
+] as const;
+export type BrandTone = (typeof BRAND_TONES)[number];
+
+/** Intensidade das animações da vitrine ('off' é o requisito do tom sóbrio). */
+export const MOTION_LEVELS = ['full', 'subtle', 'off'] as const;
+export type MotionLevel = (typeof MOTION_LEVELS)[number];
+
+/** Campos extras de pedido que a loja pode ligar no PDV e no checkout. */
+export const ORDER_FIELD_KEYS = [
+  'deceased',
+  'company',
+  'recurring',
+  'restrictions',
+  'cardMessage',
+  'deliveryInstructions',
+  'deliveryPhoto',
+  'approval',
+] as const;
+export type OrderFieldKey = (typeof ORDER_FIELD_KEYS)[number];
+
+/** Textos de comunicação que a loja pode sobrescrever. */
+export const MESSAGE_TEMPLATE_KEYS = [
+  'orderConfirmation',
+  'deliveryUpdate',
+  'occasionReminder',
+  'abandonedCart',
+] as const;
+export type MessageTemplateKey = (typeof MESSAGE_TEMPLATE_KEYS)[number];
+
+/**
  * Identidade visual da loja. Cores em hex — o storefront as injeta como CSS
  * variables sobre o design system. Defaults = paleta editorial da plataforma.
  */
@@ -211,6 +252,14 @@ export class StoreTheme {
   /** Substituições opcionais para as imagens dos cinco cards de momentos. */
   @Prop({ type: [String], default: [] })
   storyImages: string[];
+
+  /** Tom da marca (segmento). Vazio = loja sem tom escolhido. */
+  @Prop({ enum: BRAND_TONES, default: '' })
+  brandTone: BrandTone;
+
+  /** Animações da vitrine. Default = 'full' (comportamento histórico). */
+  @Prop({ enum: MOTION_LEVELS, default: 'full' })
+  motion: MotionLevel;
 }
 const StoreThemeSchema = SchemaFactory.createForClass(StoreTheme);
 
@@ -277,8 +326,38 @@ export class SavedThemeStyle {
   storiesLayout: string;
   @Prop({ default: '' })
   collectionsLayout: string;
+  @Prop({ default: '' })
+  motion: string;
 }
 const SavedThemeStyleSchema = SchemaFactory.createForClass(SavedThemeStyle);
+
+/**
+ * Campo extra de pedido ligado pela loja. `enabled` e `required` são
+ * independentes: a maioria dos casos é "pergunte, mas não trave o checkout".
+ */
+@Schema({ _id: false })
+export class OrderFieldConfig {
+  @Prop({ required: true, enum: ORDER_FIELD_KEYS })
+  key: OrderFieldKey;
+
+  @Prop({ required: true, default: false })
+  enabled: boolean;
+
+  @Prop({ required: true, default: false })
+  required: boolean;
+}
+const OrderFieldConfigSchema = SchemaFactory.createForClass(OrderFieldConfig);
+
+/** Texto de comunicação sobrescrito pela loja. Vazio = usar o padrão do tom. */
+@Schema({ _id: false })
+export class MessageTemplate {
+  @Prop({ required: true, enum: MESSAGE_TEMPLATE_KEYS })
+  key: MessageTemplateKey;
+
+  @Prop({ default: '', maxlength: 500 })
+  body: string;
+}
+const MessageTemplateSchema = SchemaFactory.createForClass(MessageTemplate);
 
 @Schema({ _id: false })
 export class SavedTheme {
@@ -370,6 +449,18 @@ export class Settings {
 
   @Prop({ type: [SavedThemeSchema], default: [] })
   savedThemes: SavedTheme[];
+
+  /**
+   * Campos extras de pedido. Default `[]` — e não "todos desligados": a lista
+   * é reconciliada no app (`mergeOrderFields`), então guardar o vazio evita
+   * gravar oito documentos idênticos em toda loja que nunca abriu a tela.
+   */
+  @Prop({ type: [OrderFieldConfigSchema], default: [] })
+  orderFields: OrderFieldConfig[];
+
+  /** Textos de comunicação sobrescritos pela loja (o resto vem do tom). */
+  @Prop({ type: [MessageTemplateSchema], default: [] })
+  messageTemplates: MessageTemplate[];
 }
 
 export const SettingsSchema = SchemaFactory.createForClass(Settings);
