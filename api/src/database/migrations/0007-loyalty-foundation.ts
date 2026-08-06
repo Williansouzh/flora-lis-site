@@ -1,3 +1,4 @@
+import { DEFAULT_TIERS } from '../../modules/loyalty/loyalty-tiers';
 import type { Migration } from './types';
 
 /**
@@ -99,6 +100,21 @@ const migration: Migration = {
         { upsert: true },
       );
       if (result.upsertedCount) created += 1;
+
+      /*
+       * Os níveis são semeados numa escrita SEPARADA, e não no `$setOnInsert`
+       * acima, por um motivo específico: `LoyaltyProgramService.get()` só
+       * aplica `DEFAULT_TIERS` quando ELE cria o documento. Numa loja que já
+       * passou por esta migração o documento existe, o `$setOnInsert` do
+       * serviço nunca dispara, e `tiers` ficaria no default do schema — que é
+       * lista VAZIA. Resultado: nenhum nível, para sempre, em toda loja
+       * migrada. O filtro por `$exists` mantém a migração idempotente e não
+       * ressuscita níveis de quem os apagou de propósito depois.
+       */
+      await programs.updateOne(
+        { tenantId: tenant._id, tiers: { $exists: false } },
+        { $set: { tiers: DEFAULT_TIERS } },
+      );
     }
 
     // ——— Avaliações: vínculo com o pedido (compra verificada) ———

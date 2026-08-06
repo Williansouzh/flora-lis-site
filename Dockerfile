@@ -5,7 +5,16 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile
+# O timeout padrão do pnpm (60s por tarball) assume rede de datacenter. Numa
+# conexão doméstica lenta, um único pacote grande (undici, ~384 KB a 10 KiB/s)
+# estoura o limite e derruba o build inteiro — e o lockfile congelado garante
+# que a retentativa baixe exatamente os mesmos arquivos, então insistir é
+# seguro. 10 minutos por requisição com 5 tentativas cobre a pior rede
+# plausível sem mascarar registry realmente fora do ar.
+RUN pnpm install --frozen-lockfile \
+      --config.fetch-timeout=600000 \
+      --config.fetch-retries=5 \
+      --config.fetch-retry-maxtimeout=120000
 # GIT_SHA muda a cada commit → quebra o cache a partir daqui, garantindo
 # que COPY e pnpm build sempre rodem com o código mais recente.
 ARG GIT_SHA=dev
