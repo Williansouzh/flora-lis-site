@@ -62,7 +62,14 @@ export function BrandTonePanel({
         </p>
       </div>
 
-      <ul
+      {/*
+        `div` e não `ul`: isto é um grupo de rádio, não uma lista. Com
+        `role="radiogroup"` num `<ul>`, a semântica de lista é substituída e os
+        `<li>` ficam órfãos — o axe acusa `listitem` (sério), e a relação de
+        posse do ARIA quebra de verdade, porque um radiogroup só pode possuir
+        elementos `radio`. Mesmo padrão de `layout-picker-primitives.tsx`.
+      */}
+      <div
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
         role="radiogroup"
         aria-label="Tom da marca"
@@ -71,53 +78,52 @@ export function BrandTonePanel({
           const definition = BRAND_TONE_DEFINITIONS[tone]
           const active = activeTone === tone
           return (
-            <li key={tone}>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setPending(tone)}
-                className={cn(
-                  'flex h-full w-full flex-col gap-2 rounded-lg border p-4 text-left transition-colors',
-                  active
-                    ? 'border-vinho bg-rosa-suave/40'
-                    : 'border-border hover:border-vinho/50',
-                )}
-              >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-foreground">
-                    {definition.label}
-                  </span>
-                  <span className="flex gap-1" aria-hidden>
-                    {[
-                      definition.colors.primaryColor,
-                      definition.colors.accentColor,
-                      definition.colors.backgroundColor,
-                    ].map((color) => (
-                      <span
-                        key={color}
-                        className="size-3.5 rounded-full border border-border"
-                        style={{ background: color }}
-                      />
-                    ))}
-                  </span>
+            <button
+              key={tone}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => setPending(tone)}
+              className={cn(
+                'flex h-full w-full flex-col gap-2 rounded-lg border p-4 text-left transition-colors',
+                active
+                  ? 'border-vinho bg-rosa-suave/40'
+                  : 'border-border hover:border-vinho/50',
+              )}
+            >
+              <span className="flex items-center justify-between gap-2">
+                <span className="font-medium text-foreground">
+                  {definition.label}
                 </span>
-                <span className="text-xs text-texto-suave">
-                  {definition.description}
+                <span className="flex gap-1" aria-hidden>
+                  {[
+                    definition.colors.primaryColor,
+                    definition.colors.accentColor,
+                    definition.colors.backgroundColor,
+                  ].map((color) => (
+                    <span
+                      key={color}
+                      className="size-3.5 rounded-full border border-border"
+                      style={{ background: color }}
+                    />
+                  ))}
                 </span>
-                <span className="mt-auto pt-1 text-[0.6875rem] uppercase tracking-wider text-bordo">
-                  {definition.segments}
+              </span>
+              <span className="text-xs text-texto-suave">
+                {definition.description}
+              </span>
+              <span className="mt-auto pt-1 text-[0.6875rem] uppercase tracking-wider text-bordo">
+                {definition.segments}
+              </span>
+              {active && (
+                <span className="text-[0.6875rem] font-medium text-green-700">
+                  Tom atual
                 </span>
-                {active && (
-                  <span className="text-[0.6875rem] font-medium text-green-700">
-                    Tom atual
-                  </span>
-                )}
-              </button>
-            </li>
+              )}
+            </button>
           )
         })}
-      </ul>
+      </div>
 
       {/*
         Animações ficam AQUI, e não escondidas dentro do preset: é a alavanca
