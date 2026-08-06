@@ -1,5 +1,5 @@
 # Carregamento e transições
-
+ 
 Como a loja se comporta **enquanto espera** — e por que quase nada disso é
 JavaScript.
 
