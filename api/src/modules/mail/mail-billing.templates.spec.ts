@@ -31,6 +31,43 @@ describe('billing mail templates', () => {
     expect(onboardingNudgeTemplate({ ...billing, setupUrl: 'https://app.test/setup' }).html).toContain('Concluir a configuração');
   });
 
+  it('só cita cupom na recuperação quando a loja emitiu um', () => {
+    const semCupom = cartRecoveryTemplate({
+      ...billing,
+      orderUrl: 'https://app.test/order',
+    }).html;
+    expect(semCupom).not.toContain('separamos o cupom');
+
+    const comCupom = cartRecoveryTemplate({
+      ...billing,
+      orderUrl: 'https://app.test/order',
+      couponCode: 'VOLTE10',
+      couponLabel: '10% de desconto',
+    }).html;
+    expect(comCupom).toContain('VOLTE10');
+    expect(comCupom).toContain('(10% de desconto)');
+  });
+
+  it('cupom sem rótulo não deixa parêntese vazio na mensagem', () => {
+    const html = cartRecoveryTemplate({
+      ...billing,
+      orderUrl: 'https://app.test/order',
+      couponCode: 'VOLTE10',
+    }).html;
+    expect(html).toContain('VOLTE10');
+    expect(html).not.toContain('()');
+  });
+
+  it('escapa o código do cupom em vez de injetá-lo cru', () => {
+    const html = cartRecoveryTemplate({
+      ...billing,
+      orderUrl: 'https://app.test/order',
+      couponCode: '<script>alert(1)</script>',
+    }).html;
+    expect(html).not.toContain('<script>');
+    expect(html).toContain('&lt;script&gt;');
+  });
+
   it('rejects unsafe action URLs in every family', () => {
     expect(() => paymentFailedTemplate({ ...billing, billingUrl: 'javascript:alert(1)', daysLeft: 2 })).toThrow();
     expect(() => cartRecoveryTemplate({ ...billing, orderUrl: 'data:text/html,x' })).toThrow();

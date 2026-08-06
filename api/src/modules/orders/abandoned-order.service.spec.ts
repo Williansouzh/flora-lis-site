@@ -131,6 +131,58 @@ describe('AbandonedOrderService', () => {
     );
   });
 
+  it('anexa cupom pessoal quando a loja liga o incentivo', async () => {
+    const { service, tenants, orders, mail, programs, couponAutomation } =
+      setup();
+    tenants.listActive.mockResolvedValue([tenant()]);
+    orders.findAbandonedUnpaid.mockResolvedValue([order()]);
+    programs.getActive.mockResolvedValue({
+      automation: { abandonedCartPercent: 10, abandonedCartValidDays: 3 },
+    });
+    couponAutomation.ensurePersonalCoupon.mockResolvedValue({
+      code: 'VOLTEA1B2C3',
+      type: 'percent',
+      value: 10,
+    });
+
+    await service.recover();
+
+    expect(couponAutomation.ensurePersonalCoupon).toHaveBeenCalledWith({
+      email: 'customer@example.com',
+      ruleType: 'abandoned_cart',
+      percent: 10,
+      validForDays: 3,
+    });
+    expect(mail.sendCartRecovery).toHaveBeenCalledWith(
+      'customer@example.com',
+      expect.objectContaining({
+        couponCode: 'VOLTEA1B2C3',
+        couponLabel: '10% de desconto',
+      }),
+    );
+  });
+
+  it('percentual zerado mantém o lembrete sem desconto', async () => {
+    const { service, tenants, orders, mail, programs, couponAutomation } =
+      setup();
+    tenants.listActive.mockResolvedValue([tenant()]);
+    orders.findAbandonedUnpaid.mockResolvedValue([order()]);
+    // Programa ligado, incentivo desligado: a maior parte dos "abandonos" é
+    // Pix que o cliente paga meia hora depois — dar desconto a todos eles é
+    // queimar margem em quem já ia comprar.
+    programs.getActive.mockResolvedValue({
+      automation: { abandonedCartPercent: 0, abandonedCartValidDays: 3 },
+    });
+
+    await service.recover();
+
+    expect(couponAutomation.ensurePersonalCoupon).not.toHaveBeenCalled();
+    expect(mail.sendCartRecovery).toHaveBeenCalledWith(
+      'customer@example.com',
+      expect.objectContaining({ couponCode: undefined, couponLabel: undefined }),
+    );
+  });
+
   it('prioriza domínio próprio e usa saudação defensiva', async () => {
     const { service, tenants, orders, mail } = setup();
     tenants.listActive.mockResolvedValue([
