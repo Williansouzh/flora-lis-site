@@ -13,7 +13,7 @@ import { metricsRepository, orderRepository, tenantRepository } from '@/lib/repo
 import { formatCurrency, plural } from '@/lib/utils/format'
 import { ORDER_STATUS_LABELS, type OrderStatus } from '@/types/order'
 import type { StockMetrics } from '@/types/metrics'
-import { RevenueChart } from '@/components/admin/revenue-chart'
+import { RevenueChartLazy } from '@/components/admin/revenue-chart-lazy'
 import { NextStepsCard } from '@/components/admin/next-steps-card'
 import { PlanUsageCard } from '@/components/admin/plan-usage-card'
 import { GoLiveCard } from '@/components/admin/go-live-card'
@@ -119,7 +119,7 @@ export default async function DashboardPage() {
 
       <section className="rounded-xl border border-border bg-background p-5">
         <h2 className="mb-4 font-heading text-xl text-foreground">Faturamento diário (30d)</h2>
-        <RevenueChart data={chartData} />
+        <RevenueChartLazy data={chartData} />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
