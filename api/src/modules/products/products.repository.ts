@@ -161,6 +161,11 @@ export class ProductsRepository {
     return this.model.findOne(query).select('_id variants.sku').exec();
   }
 
+  /** Resolve o Product proprietário de uma identidade estável de variant. */
+  findByVariantId(variantId: string): Promise<ProductDocument | null> {
+    return this.model.findOne({ 'variants.id': variantId }).select('_id').exec();
+  }
+
   async delete(id: string, session?: ClientSession): Promise<boolean> {
     const res = await this.model.findByIdAndDelete(id, { session }).exec();
     return res !== null;

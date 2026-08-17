@@ -8840,6 +8840,326 @@
           "commercial"
         ]
       }
+    },
+    "/api/v1/inventory-items": {
+      "get": {
+        "operationId": "Inventory_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Página (1-based).",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Itens por página (máximo 100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "material",
+                "finished_good"
+              ]
+            }
+          },
+          {
+            "name": "unit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "stem",
+                "unit",
+                "bundle",
+                "meter"
+              ]
+            }
+          },
+          {
+            "name": "onlyActive",
+            "required": false,
+            "in": "query",
+            "description": "Quando \"true\", retorna somente ativos.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lista itens de inventário da loja.",
+        "tags": [
+          "inventory-items"
+        ]
+      },
+      "post": {
+        "operationId": "Inventory_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInventoryItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cria um item de inventário.",
+        "tags": [
+          "inventory-items"
+        ]
+      }
+    },
+    "/api/v1/inventory-items/{id}": {
+      "patch": {
+        "operationId": "Inventory_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInventoryItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Atualiza ou desativa um item de inventário.",
+        "tags": [
+          "inventory-items"
+        ]
+      }
+    },
+    "/api/v1/inventory-items/variants/{variantId}/link": {
+      "get": {
+        "operationId": "Inventory_findVariantLink",
+        "parameters": [
+          {
+            "name": "variantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consulta o vínculo de estoque de uma variant.",
+        "tags": [
+          "inventory-items"
+        ]
+      },
+      "put": {
+        "operationId": "Inventory_linkVariant",
+        "parameters": [
+          {
+            "name": "variantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkVariantInventoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Vincula uma variant a um item finished_good.",
+        "tags": [
+          "inventory-items"
+        ]
+      }
     }
   },
   "info": {
@@ -11445,6 +11765,116 @@
       "CreateProposalDto": {
         "type": "object",
         "properties": {}
+      },
+      "CreateInventoryItemDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "ROSA-VERMELHA"
+          },
+          "name": {
+            "type": "string",
+            "example": "Rosa vermelha"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "material",
+              "finished_good"
+            ],
+            "example": "material"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "stem",
+              "unit",
+              "bundle",
+              "meter"
+            ],
+            "example": "stem"
+          },
+          "lotTracked": {
+            "type": "boolean",
+            "description": "Padrão: true."
+          },
+          "defaultShelfLifeDays": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 3650,
+            "example": 7
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "Padrão: true."
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "type",
+          "unit"
+        ]
+      },
+      "UpdateInventoryItemDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "ROSA-VERMELHA"
+          },
+          "name": {
+            "type": "string",
+            "example": "Rosa vermelha"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "material",
+              "finished_good"
+            ],
+            "example": "material"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "stem",
+              "unit",
+              "bundle",
+              "meter"
+            ],
+            "example": "stem"
+          },
+          "lotTracked": {
+            "type": "boolean",
+            "description": "Padrão: true."
+          },
+          "defaultShelfLifeDays": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 3650,
+            "example": 7
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "Padrão: true."
+          }
+        }
+      },
+      "LinkVariantInventoryDto": {
+        "type": "object",
+        "properties": {
+          "inventoryItemId": {
+            "type": "string",
+            "example": "507f1f77bcf86cd799439011"
+          }
+        },
+        "required": [
+          "inventoryItemId"
+        ]
       },
       "ApiResponseMeta": {
         "type": "object",

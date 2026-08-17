@@ -137,7 +137,7 @@ export class OutboxWorkerService {
     if (!event) return;
 
     try {
-      if (this.isCatalogVariantEvent(event.type)) {
+      if (this.isInventoryDomainEvent(event.type)) {
         await this.integrations.deliver(event.type, event.payload);
         await this.markProcessed(event.id);
         return;
@@ -295,15 +295,21 @@ export class OutboxWorkerService {
       .exec();
   }
 
-  private isCatalogVariantEvent(
+  private isInventoryDomainEvent(
     type: OutboxEventType,
   ): type is Extract<
     OutboxEventType,
     | 'catalog.variant.created'
     | 'catalog.variant.updated'
     | 'catalog.variant.disabled'
+    | 'catalog.variant.inventory-linked'
+    | 'inventory.item.created'
+    | 'inventory.item.updated'
+    | 'inventory.item.disabled'
   > {
-    return type.startsWith('catalog.variant.');
+    return (
+      type.startsWith('catalog.variant.') || type.startsWith('inventory.item.')
+    );
   }
 
   private async sendEmail(

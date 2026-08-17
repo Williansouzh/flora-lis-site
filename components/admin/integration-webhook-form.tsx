@@ -25,6 +25,10 @@ const EVENT_OPTIONS: [string, string][] = [
   ['catalog.variant.created', 'Variação criada'],
   ['catalog.variant.updated', 'Variação atualizada'],
   ['catalog.variant.disabled', 'Variação desativada'],
+  ['catalog.variant.inventory-linked', 'Variação vinculada ao inventário'],
+  ['inventory.item.created', 'Item de inventário criado'],
+  ['inventory.item.updated', 'Item de inventário atualizado'],
+  ['inventory.item.disabled', 'Item de inventário desativado'],
 ]
 
 export function IntegrationWebhookForm() {

@@ -1215,6 +1215,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista itens de inventário da loja. */
+        get: operations["Inventory_findAll"];
+        put?: never;
+        /** Cria um item de inventário. */
+        post: operations["Inventory_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Atualiza ou desativa um item de inventário. */
+        patch: operations["Inventory_update"];
+        trace?: never;
+    };
+    "/api/v1/inventory-items/variants/{variantId}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consulta o vínculo de estoque de uma variant. */
+        get: operations["Inventory_findVariantLink"];
+        /** Vincula uma variant a um item finished_good. */
+        put: operations["Inventory_linkVariant"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/loyalty/accounts": {
         parameters: {
             query?: never;
@@ -2719,6 +2772,28 @@ export interface components {
             slug?: string;
             title: string;
         };
+        CreateInventoryItemDto: {
+            /** @example ROSA-VERMELHA */
+            code: string;
+            /** @example 7 */
+            defaultShelfLifeDays?: number | null;
+            /** @description Padrão: true. */
+            isActive?: boolean;
+            /** @description Padrão: true. */
+            lotTracked?: boolean;
+            /** @example Rosa vermelha */
+            name: string;
+            /**
+             * @example material
+             * @enum {string}
+             */
+            type: "material" | "finished_good";
+            /**
+             * @example stem
+             * @enum {string}
+             */
+            unit: "stem" | "unit" | "bundle" | "meter";
+        };
         CreateOrderDto: {
             address?: components["schemas"]["AddressDto"];
             /** @example FLORES10 */
@@ -2898,6 +2973,10 @@ export interface components {
         ImpersonationExchangeDto: {
             /** @description Grant opaco de suporte, válido por 60 segundos. */
             code: string;
+        };
+        LinkVariantInventoryDto: {
+            /** @example 507f1f77bcf86cd799439011 */
+            inventoryItemId: string;
         };
         LoginDto: {
             /** @example admin@floraelis.com.br */
@@ -3279,6 +3358,28 @@ export interface components {
         };
         UpdateFiscalProfileDto: Record<string, unknown>;
         UpdateIntegrationDto: Record<string, unknown>;
+        UpdateInventoryItemDto: {
+            /** @example ROSA-VERMELHA */
+            code?: string;
+            /** @example 7 */
+            defaultShelfLifeDays?: number | null;
+            /** @description Padrão: true. */
+            isActive?: boolean;
+            /** @description Padrão: true. */
+            lotTracked?: boolean;
+            /** @example Rosa vermelha */
+            name?: string;
+            /**
+             * @example material
+             * @enum {string}
+             */
+            type?: "material" | "finished_good";
+            /**
+             * @example stem
+             * @enum {string}
+             */
+            unit?: "stem" | "unit" | "bundle" | "meter";
+        };
         UpdateLoyaltyProgramDto: {
             allowCashbackWithCoupon?: boolean;
             automation?: components["schemas"]["CouponAutomationDto"];
@@ -5756,6 +5857,149 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateIntegrationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Inventory_findAll: {
+        parameters: {
+            query?: {
+                /** @description Itens por página (máximo 100). */
+                limit?: number;
+                /** @description Quando "true", retorna somente ativos. */
+                onlyActive?: string;
+                /** @description Página (1-based). */
+                page?: number;
+                search?: string;
+                type?: "material" | "finished_good";
+                unit?: "stem" | "unit" | "bundle" | "meter";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Inventory_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInventoryItemDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Inventory_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInventoryItemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Inventory_findVariantLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Inventory_linkVariant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkVariantInventoryDto"];
             };
         };
         responses: {
