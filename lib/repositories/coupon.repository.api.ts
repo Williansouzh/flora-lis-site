@@ -3,7 +3,7 @@ import { apiFetch } from '@/lib/api/client'
 export interface Coupon {
   id: string
   code: string
-  type: 'percent' | 'fixed'
+  type: 'percent' | 'fixed' | 'free_shipping'
   value: number
   minOrder: number
   maxUses: number | null
@@ -35,6 +35,26 @@ export interface PaginatedCoupons {
   page: number
   limit: number
   pages: number
+}
+
+export interface CouponPriceAdjustment {
+  kind:
+    | 'catalog_discount'
+    | 'percentage_discount'
+    | 'fixed_discount'
+    | 'free_shipping'
+  target: 'merchandise' | 'shipping'
+  amount: number
+  label: string
+}
+
+export interface CouponValidationResult {
+  coupon: Pick<Coupon, 'code' | 'type' | 'value'>
+  pricingVersion: 'price-quote/v1'
+  adjustments: CouponPriceAdjustment[]
+  /** Campos legados preservados durante a adoção do breakdown. */
+  discountAmount: number
+  freeShipping: boolean
 }
 
 export class ApiCouponRepository {
@@ -73,7 +93,7 @@ export class ApiCouponRepository {
     await apiFetch(`/coupons/${id}`, { method: 'DELETE', auth: 'admin' })
   }
 
-  async validate(code: string, subtotal: number): Promise<{ coupon: Pick<Coupon, 'code' | 'type' | 'value'>; discountAmount: number }> {
+  async validate(code: string, subtotal: number): Promise<CouponValidationResult> {
     return apiFetch(`/coupons/validate?code=${encodeURIComponent(code)}&subtotal=${subtotal}`)
   }
 }

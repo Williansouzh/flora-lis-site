@@ -257,7 +257,11 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
                   {c.isActive ? 'Ativo' : 'Inativo'}
                 </Badge>
                 <span className="text-sm text-texto-suave">
-                  {c.type === 'percent' ? `${c.value}% off` : `${formatCurrency(c.value)} off`}
+                  {c.type === 'percent'
+                    ? `${c.value}% off`
+                    : c.type === 'free_shipping'
+                      ? 'Frete grátis'
+                      : `${formatCurrency(c.value)} off`}
                   {c.minOrder > 0 ? ` · mín. ${formatCurrency(c.minOrder)}` : ''}
                   {c.maxUses !== null ? ` · ${c.usedCount}/${c.maxUses} usos` : ` · ${c.usedCount} usos`}
                   {c.expiresAt ? ` · expira ${new Date(c.expiresAt).toLocaleDateString('pt-BR')}` : ''}

@@ -2870,6 +2870,32 @@ export interface components {
             winBackPercent: number;
             winBackValidDays: number;
         };
+        CouponPriceAdjustmentDto: {
+            /** @description Benefício concedido em centavos. */
+            amount: number;
+            /** @enum {string} */
+            kind: "catalog_discount" | "percentage_discount" | "fixed_discount" | "free_shipping";
+            label: string;
+            /** @enum {string} */
+            target: "merchandise" | "shipping";
+        };
+        CouponValidationCouponDto: {
+            code: string;
+            /** @enum {string} */
+            type: "percent" | "fixed" | "free_shipping";
+            /** @description Percentual ou centavos, conforme o tipo. */
+            value: number;
+        };
+        CouponValidationResponseDto: {
+            adjustments: components["schemas"]["CouponPriceAdjustmentDto"][];
+            coupon: components["schemas"]["CouponValidationCouponDto"];
+            /** @description Compatibilidade: desconto de mercadoria em centavos. */
+            discountAmount: number;
+            /** @description Compatibilidade: indica benefício de frete grátis. */
+            freeShipping: boolean;
+            /** @enum {string} */
+            pricingVersion: "price-quote/v1";
+        };
         CreateCampaignDto: {
             /** @example #c67b6a */
             accentColor?: string;
@@ -5513,7 +5539,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: unknown;
+                        data: components["schemas"]["CouponValidationResponseDto"];
                         meta: components["schemas"]["ApiResponseMeta"];
                     };
                 };

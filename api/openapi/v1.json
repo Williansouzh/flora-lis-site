@@ -4672,7 +4672,9 @@
                     "meta"
                   ],
                   "properties": {
-                    "data": {},
+                    "data": {
+                      "$ref": "#/components/schemas/CouponValidationResponseDto"
+                    },
                     "meta": {
                       "$ref": "#/components/schemas/ApiResponseMeta"
                     }
@@ -12110,6 +12112,100 @@
             "type": "object"
           }
         }
+      },
+      "CouponValidationCouponDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "fixed",
+              "free_shipping"
+            ]
+          },
+          "value": {
+            "type": "number",
+            "description": "Percentual ou centavos, conforme o tipo."
+          }
+        },
+        "required": [
+          "code",
+          "type",
+          "value"
+        ]
+      },
+      "CouponPriceAdjustmentDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "catalog_discount",
+              "percentage_discount",
+              "fixed_discount",
+              "free_shipping"
+            ]
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "merchandise",
+              "shipping"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "description": "Benefício concedido em centavos."
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "target",
+          "amount",
+          "label"
+        ]
+      },
+      "CouponValidationResponseDto": {
+        "type": "object",
+        "properties": {
+          "coupon": {
+            "$ref": "#/components/schemas/CouponValidationCouponDto"
+          },
+          "pricingVersion": {
+            "type": "string",
+            "enum": [
+              "price-quote/v1"
+            ]
+          },
+          "adjustments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CouponPriceAdjustmentDto"
+            }
+          },
+          "discountAmount": {
+            "type": "number",
+            "description": "Compatibilidade: desconto de mercadoria em centavos."
+          },
+          "freeShipping": {
+            "type": "boolean",
+            "description": "Compatibilidade: indica benefício de frete grátis."
+          }
+        },
+        "required": [
+          "coupon",
+          "pricingVersion",
+          "adjustments",
+          "discountAmount",
+          "freeShipping"
+        ]
       },
       "ReviewPointsDto": {
         "type": "object",

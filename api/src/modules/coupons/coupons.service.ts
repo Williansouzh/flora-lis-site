@@ -8,6 +8,9 @@ import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Model, Types } from 'mongoose';
 import { SAFETY_LIST_LIMIT } from 'src/common/collection-limits';
 import { ApiEntity, toApiEntity } from 'src/common/schema.helpers';
+import type { PriceAdjustment } from '../pricing/pricing.contracts';
+import { PricingService } from '../pricing/pricing.service';
+import { couponPromotionPolicy } from './coupon-pricing.adapter';
 import { Coupon, CouponDocument } from './schemas/coupon.schema';
 import {
   CouponRedemption,
@@ -17,6 +20,8 @@ import { CreateCouponDto, UpdateCouponDto } from './dto/create-coupon.dto';
 
 export interface CouponValidation {
   coupon: CouponDocument;
+  pricingVersion: 'price-quote/v1';
+  adjustments: PriceAdjustment[];
   /** Desconto calculado em centavos para o subtotal informado. */
   discountAmount: number;
   /** `true` quando o cupom zera o frete em vez de descontar a mercadoria. */
@@ -33,6 +38,7 @@ export class CouponsService {
     @InjectModel(Coupon.name) private readonly model: Model<CouponDocument>,
     @InjectModel(CouponRedemption.name)
     private readonly redemptions: Model<CouponRedemptionDocument>,
+    private readonly pricing: PricingService,
   ) {}
 
   findAll(): Promise<CouponDocument[]> {
@@ -131,6 +137,9 @@ export class CouponsService {
     subtotal: number,
     email?: string | null,
   ): Promise<CouponValidation> {
+    if (!Number.isSafeInteger(subtotal) || subtotal < 0) {
+      throw new BadRequestException('Subtotal inválido.');
+    }
     const coupon = await this.model
       .findOne({ code: code.toUpperCase(), isActive: true })
       .exec();
@@ -166,19 +175,31 @@ export class CouponsService {
       }
     }
 
+    const quote = this.pricing.quote({
+      lines: [{
+        lineId: 'coupon-validation',
+        productId: 'coupon-validation',
+        variantId: null,
+        quantity: 1,
+        listUnitPrice: subtotal,
+        unitPrice: subtotal,
+      }],
+      promotions: [couponPromotionPolicy(coupon)],
+    });
+    const adjustments = quote.adjustments.filter(
+      (adjustment) => adjustment.source === 'coupon',
+    );
     return {
       coupon,
-      discountAmount: this.discountFor(coupon, subtotal),
-      freeShipping: coupon.type === 'free_shipping',
+      pricingVersion: quote.pricingVersion,
+      adjustments,
+      discountAmount: adjustments
+        .filter((adjustment) => adjustment.target === 'merchandise')
+        .reduce((sum, adjustment) => sum + adjustment.amount, 0),
+      freeShipping: adjustments.some(
+        (adjustment) => adjustment.kind === 'free_shipping',
+      ),
     };
-  }
-
-  /** Desconto sobre a mercadoria. Frete grátis não desconta mercadoria. */
-  private discountFor(coupon: CouponDocument, subtotal: number): number {
-    if (coupon.type === 'free_shipping') return 0;
-    return coupon.type === 'percent'
-      ? Math.round((subtotal * coupon.value) / 100)
-      : Math.min(coupon.value, subtotal);
   }
 
   /**

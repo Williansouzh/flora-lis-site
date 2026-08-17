@@ -1,11 +1,17 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { ADMIN_ROLES } from 'src/common/roles';
 import { CouponsService } from './coupons.service';
 import { CreateCouponDto, UpdateCouponDto } from './dto/create-coupon.dto';
 import { QueryCouponsDto } from './dto/query-coupons.dto';
+import { CouponValidationResponseDto } from './dto/coupon-validation-response.dto';
 
 @ApiTags('coupons')
 @Controller('coupons')
@@ -51,18 +57,32 @@ export class CouponsController {
   @Get('validate')
   @Public()
   @ApiOperation({ summary: 'Valida um cupom para um subtotal (checkout).' })
+  @ApiOkResponse({ type: CouponValidationResponseDto })
   async validate(
     @Query('code') code: string,
     @Query('subtotal') subtotal: string,
     @Query('email') email?: string,
   ) {
-    const { coupon, discountAmount, freeShipping } = await this.service.validate(
+    const {
+      coupon,
+      pricingVersion,
+      adjustments,
+      discountAmount,
+      freeShipping,
+    } = await this.service.validate(
       code,
-      parseInt(subtotal, 10),
+      Number(subtotal),
       email,
     );
     return {
       coupon: { code: coupon.code, type: coupon.type, value: coupon.value },
+      pricingVersion,
+      adjustments: adjustments.map(({ kind, target, amount, label }) => ({
+        kind,
+        target,
+        amount,
+        label,
+      })),
       discountAmount,
       freeShipping,
     };

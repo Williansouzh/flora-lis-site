@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { LoyaltyModule } from '../loyalty/loyalty.module';
+import { PricingModule } from '../pricing/pricing.module';
 import { Coupon, CouponSchema } from './schemas/coupon.schema';
 import {
   CouponRedemption,
@@ -17,6 +18,7 @@ import { CouponsService } from './coupons.service';
       { name: CouponRedemption.name, schema: CouponRedemptionSchema },
     ]),
     LoyaltyModule,
+    PricingModule,
   ],
   controllers: [CouponsController],
   providers: [CouponsService, CouponAutomationService],
