@@ -594,6 +594,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compositions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista templates de composição da loja. */
+        get: operations["Compositions_findAll"];
+        put?: never;
+        /** Cria uma composição com a primeira versão draft. */
+        post: operations["Compositions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compositions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtém template, draft e versão publicada. */
+        get: operations["Compositions_findById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edita o draft ou arquiva uma composição. */
+        patch: operations["Compositions_update"];
+        trace?: never;
+    };
+    "/api/v1/compositions/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publica o draft e abre a próxima versão. */
+        post: operations["Compositions_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compositions/variants/{variantId}/published": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtém a versão publicada de uma variant. */
+        get: operations["Compositions_findPublishedByVariant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coupons": {
         parameters: {
             query?: never;
@@ -2691,6 +2761,11 @@ export interface components {
             /** @example 2026-05-01T00:00:00.000Z */
             startsAt: string;
         };
+        CreateCompositionDto: {
+            lines: components["schemas"]["RecipeLineDto"][];
+            /** @example var_111111111111111111111111 */
+            variantId: string;
+        };
         CreateCouponDto: {
             /** @description Categorias em que o cupom vale. Vazio = catálogo inteiro. */
             categories?: string[];
@@ -3077,7 +3152,27 @@ export interface components {
             /** @example BUQ-001-M */
             sku?: string;
         };
+        PublishCompositionDto: {
+            /** @description Revisão atual do template. */
+            expectedRevision: number;
+        };
         ReceivePurchaseDto: Record<string, unknown>;
+        RecipeLineDto: {
+            /** @default 0 */
+            expectedWastePercent: number;
+            flexibleGroup?: Record<string, unknown> | null;
+            /** @example 507f1f77bcf86cd799439011 */
+            inventoryItemId: string;
+            /** @example 12 */
+            quantity: number;
+            /** @default true */
+            required: boolean;
+            /**
+             * @example stem
+             * @enum {string}
+             */
+            unit: "stem" | "unit" | "bundle" | "meter";
+        };
         RegisterCustomerDto: {
             email: string;
             name: string;
@@ -3300,6 +3395,13 @@ export interface components {
             slug?: string;
             /** @example 2026-05-01T00:00:00.000Z */
             startsAt?: string;
+        };
+        UpdateCompositionDto: {
+            /** @description Arquiva definitivamente o template. */
+            archive?: boolean;
+            /** @description Revisão atual do template. */
+            expectedRevision: number;
+            lines?: components["schemas"]["RecipeLineDto"][];
         };
         UpdateCouponDto: {
             expiresAt?: Record<string, unknown>;
@@ -4544,6 +4646,169 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Compositions_findAll: {
+        parameters: {
+            query?: {
+                /** @description Itens por página (máximo 100). */
+                limit?: number;
+                /** @description Página (1-based). */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Compositions_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCompositionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Compositions_findById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Compositions_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCompositionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Compositions_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishCompositionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Compositions_findPublishedByVariant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

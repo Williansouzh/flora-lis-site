@@ -137,7 +137,7 @@ export class OutboxWorkerService {
     if (!event) return;
 
     try {
-      if (this.isInventoryDomainEvent(event.type)) {
+      if (this.isNonOrderDomainEvent(event.type)) {
         await this.integrations.deliver(event.type, event.payload);
         await this.markProcessed(event.id);
         return;
@@ -295,7 +295,7 @@ export class OutboxWorkerService {
       .exec();
   }
 
-  private isInventoryDomainEvent(
+  private isNonOrderDomainEvent(
     type: OutboxEventType,
   ): type is Extract<
     OutboxEventType,
@@ -306,9 +306,14 @@ export class OutboxWorkerService {
     | 'inventory.item.created'
     | 'inventory.item.updated'
     | 'inventory.item.disabled'
+    | 'composition.created'
+    | 'composition.version.published'
+    | 'composition.archived'
   > {
     return (
-      type.startsWith('catalog.variant.') || type.startsWith('inventory.item.')
+      type.startsWith('catalog.variant.') ||
+      type.startsWith('inventory.item.') ||
+      type.startsWith('composition.')
     );
   }
 

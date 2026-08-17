@@ -50,6 +50,20 @@ export class InventoryItemsRepository {
     return this.model.findById(id).session(session ?? null).exec();
   }
 
+  findManyByIds(
+    ids: string[],
+    session?: ClientSession,
+  ): Promise<InventoryItemDocument[]> {
+    const valid = ids
+      .filter((id) => Types.ObjectId.isValid(id))
+      .map((id) => new Types.ObjectId(id));
+    if (!valid.length) return Promise.resolve([]);
+    return this.model
+      .find({ _id: { $in: valid } })
+      .session(session ?? null)
+      .exec();
+  }
+
   findByCode(
     code: string,
     excludeId?: string,
@@ -99,4 +113,3 @@ export class InventoryItemsRepository {
     return query;
   }
 }
-

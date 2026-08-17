@@ -23,6 +23,7 @@ import {
   ProductDocument,
   ProductVariant,
   VariantInventoryPolicy,
+  VariantProductionPolicy,
 } from './schemas/product.schema';
 import { ProductFilter, ProductsRepository } from './products.repository';
 import { createVariantId, normalizeVariantSku } from './product-variants';
@@ -273,6 +274,9 @@ export class ProductsService {
           input.inventoryPolicy ??
           existing?.inventoryPolicy ??
           ('shared_product' satisfies VariantInventoryPolicy),
+        productionPolicy:
+          existing?.productionPolicy ??
+          ('finished_good' satisfies VariantProductionPolicy),
       };
     });
   }
@@ -308,7 +312,13 @@ export class ProductsService {
         continue;
       }
       const changedFields = (
-        ['sku', 'label', 'price', 'isActive', 'inventoryPolicy'] as const
+        [
+          'sku',
+          'label',
+          'price',
+          'isActive',
+          'inventoryPolicy',
+        ] as const
       ).filter((field) => old[field] !== variant[field]);
       if (!changedFields.length) continue;
       events.push({
@@ -342,6 +352,7 @@ export class ProductsService {
       price: variant.price,
       isActive: false,
       inventoryPolicy: variant.inventoryPolicy,
+      productionPolicy: variant.productionPolicy,
     };
   }
 
@@ -365,6 +376,7 @@ export class ProductsService {
             price: event.variant.price,
             isActive: event.variant.isActive,
             inventoryPolicy: event.variant.inventoryPolicy,
+            productionPolicy: event.variant.productionPolicy,
             ...(event.changedFields
               ? { changedFields: event.changedFields }
               : {}),

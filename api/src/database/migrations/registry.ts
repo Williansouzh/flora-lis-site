@@ -8,6 +8,7 @@ import fourPlanPackaging from './0006-four-plan-packaging';
 import loyaltyFoundation from './0007-loyalty-foundation';
 import variantIdentities from './0008-variant-identities';
 import inventoryItems from './0009-inventory-items';
+import compositionTemplates from './0010-composition-templates';
 
 /**
  * Registro ordenado de TODAS as migrações. Novas migrações entram sempre no
@@ -25,4 +26,5 @@ export const migrations: Migration[] = [
   loyaltyFoundation,
   variantIdentities,
   inventoryItems,
+  compositionTemplates,
 ];

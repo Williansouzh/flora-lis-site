@@ -7,6 +7,7 @@ import {
   Product,
   ProductCategory,
   ProductDocument,
+  VariantProductionPolicy,
 } from './schemas/product.schema';
 
 export interface ProductFilter {
@@ -163,7 +164,24 @@ export class ProductsRepository {
 
   /** Resolve o Product proprietário de uma identidade estável de variant. */
   findByVariantId(variantId: string): Promise<ProductDocument | null> {
-    return this.model.findOne({ 'variants.id': variantId }).select('_id').exec();
+    return this.model
+      .findOne({ 'variants.id': variantId })
+      .select('_id variants.$')
+      .exec();
+  }
+
+  setVariantProductionPolicy(
+    variantId: string,
+    productionPolicy: VariantProductionPolicy,
+    session?: ClientSession,
+  ): Promise<ProductDocument | null> {
+    return this.model
+      .findOneAndUpdate(
+        { 'variants.id': variantId },
+        { $set: { 'variants.$.productionPolicy': productionPolicy } },
+        { new: true, runValidators: true, session },
+      )
+      .exec();
   }
 
   async delete(id: string, session?: ClientSession): Promise<boolean> {

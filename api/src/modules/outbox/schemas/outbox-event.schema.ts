@@ -14,6 +14,9 @@ export const OUTBOX_EVENT_TYPES = [
   'inventory.item.created',
   'inventory.item.updated',
   'inventory.item.disabled',
+  'composition.created',
+  'composition.version.published',
+  'composition.archived',
 ] as const;
 export type OutboxEventType = (typeof OUTBOX_EVENT_TYPES)[number];
 

@@ -19,6 +19,13 @@ export const VARIANT_INVENTORY_POLICIES = ['shared_product'] as const;
 export type VariantInventoryPolicy =
   (typeof VARIANT_INVENTORY_POLICIES)[number];
 
+export const VARIANT_PRODUCTION_POLICIES = [
+  'finished_good',
+  'composition',
+] as const;
+export type VariantProductionPolicy =
+  (typeof VARIANT_PRODUCTION_POLICIES)[number];
+
 /**
  * Variação de um produto (ex.: tamanho P/M/G, cor). `price` é o preço FINAL
  * da variação em centavos (não um delta). O estoque é compartilhado no nível
@@ -53,6 +60,14 @@ export class ProductVariant {
     default: 'shared_product',
   })
   inventoryPolicy: VariantInventoryPolicy;
+
+  /** Define se a unidade é estocada pronta ou produzida por composição. */
+  @Prop({
+    required: true,
+    enum: VARIANT_PRODUCTION_POLICIES,
+    default: 'finished_good',
+  })
+  productionPolicy: VariantProductionPolicy;
 }
 const ProductVariantSchema = SchemaFactory.createForClass(ProductVariant);
 

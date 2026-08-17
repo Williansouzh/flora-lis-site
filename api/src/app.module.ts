@@ -51,6 +51,7 @@ import { FinanceModule } from './modules/finance/finance.module';
 import { LoyaltyModule } from './modules/loyalty/loyalty.module';
 import { OutreachModule } from './modules/outreach/outreach.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
+import { CompositionsModule } from './modules/compositions/compositions.module';
 
 @Module({
   imports: [
@@ -106,6 +107,7 @@ import { InventoryModule } from './modules/inventory/inventory.module';
     LoyaltyModule,
     OutreachModule,
     InventoryModule,
+    CompositionsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

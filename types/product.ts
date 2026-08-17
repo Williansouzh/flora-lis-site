@@ -28,6 +28,7 @@ export interface ProductVariant {
   price: number
   isActive?: boolean
   inventoryPolicy?: 'shared_product'
+  productionPolicy?: 'finished_good' | 'composition'
 }
 
 /**

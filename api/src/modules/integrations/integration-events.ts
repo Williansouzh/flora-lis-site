@@ -8,6 +8,9 @@ export const INTEGRATION_EVENT_TYPES = [
   'inventory.item.created',
   'inventory.item.updated',
   'inventory.item.disabled',
+  'composition.created',
+  'composition.version.published',
+  'composition.archived',
 ] as const;
 
 export type IntegrationEventType = (typeof INTEGRATION_EVENT_TYPES)[number];
