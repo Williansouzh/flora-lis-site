@@ -9085,6 +9085,14 @@
       "ProductVariantDto": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "example": "var_a1b2c3d4e5f60718293a4b5c"
+          },
+          "sku": {
+            "type": "string",
+            "example": "BUQ-001-M"
+          },
           "label": {
             "type": "string",
             "example": "M"
@@ -9093,6 +9101,17 @@
             "type": "number",
             "description": "Preço FINAL da variação em centavos",
             "example": 21900
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          },
+          "inventoryPolicy": {
+            "type": "string",
+            "enum": [
+              "shared_product"
+            ],
+            "default": "shared_product"
           }
         },
         "required": [

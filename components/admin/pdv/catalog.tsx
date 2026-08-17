@@ -93,6 +93,9 @@ export function ProductCard({
   const [flying, setFlying] = useState(false)
   const out = product.stock <= 0
   const price = product.discountPrice ?? product.price
+  const activeVariants = (product.variants ?? []).filter(
+    (variant) => variant.isActive !== false,
+  )
 
   const add = (variantLabel: string | null = null, variantPrice = price) => {
     addProduct(product, variantLabel, variantPrice)
@@ -124,13 +127,15 @@ export function ProductCard({
           <StockIndicator stock={product.stock} out={out} />
         </div>
         {!out && (
-          product.variants?.length ? (
+          activeVariants.length ? (
             <div className="mt-auto grid grid-cols-2 gap-1.5 pt-3">
-              {product.variants.slice(0, 4).map((variant) => (
-                <button key={variant.label} type="button" onClick={() => add(variant.label, variant.price)} className="min-h-12 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-1 text-xs font-semibold text-white transition-colors duration-300 group-hover:bg-[#c9974d] active:scale-[.98]" aria-label={`Adicionar ${product.name}, ${variant.label}`}>
-                  <Plus className="mr-1 inline size-3.5" />{variant.label}
-                </button>
-              ))}
+              {activeVariants
+                .slice(0, 4)
+                .map((variant) => (
+                  <button key={variant.id ?? variant.label} type="button" onClick={() => add(variant.label, variant.price)} className="min-h-12 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-1 text-xs font-semibold text-white transition-colors duration-300 group-hover:bg-[#c9974d] active:scale-[.98]" aria-label={`Adicionar ${product.name}, ${variant.label}`}>
+                    <Plus className="mr-1 inline size-3.5" />{variant.label}
+                  </button>
+                ))}
             </div>
           ) : (
             <button type="button" onClick={() => add()} className="mt-auto flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-2 py-3 font-semibold text-white transition-colors duration-300 group-hover:bg-[#c9974d] active:scale-[.98]">

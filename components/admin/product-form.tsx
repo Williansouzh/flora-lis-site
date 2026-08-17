@@ -111,7 +111,12 @@ export function ProductForm({
           lowStockThreshold: product.lowStockThreshold ?? 3,
           isActive: product.isActive,
           isFeatured: product.isFeatured,
-          variants: product.variants ?? [],
+          variants: (product.variants ?? []).map((variant) => ({
+            ...variant,
+            sku: variant.sku ?? '',
+            isActive: variant.isActive ?? true,
+            inventoryPolicy: variant.inventoryPolicy ?? 'shared_product',
+          })),
           ncm: product.ncm ?? '',
           cest: product.cest ?? '',
           origem: product.origem ?? '',
@@ -135,7 +140,13 @@ export function ProductForm({
         },
   })
 
-  const variantsField = useFieldArray({ control, name: 'variants' })
+  // Não usar a chave padrão `id`: ela sobrescreveria o ID de domínio da
+  // variant durante o round-trip do React Hook Form.
+  const variantsField = useFieldArray({
+    control,
+    name: 'variants',
+    keyName: 'fieldKey',
+  })
   // `useWatch` (e não `watch`): compatível com o React Compiler.
   const images = useWatch({ control, name: 'images' })
   const name = useWatch({ control, name: 'name' })
@@ -253,7 +264,13 @@ export function ProductForm({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => variantsField.append({ label: '', price: 0 })}
+            onClick={() => variantsField.append({
+              label: '',
+              price: 0,
+              sku: '',
+              isActive: true,
+              inventoryPolicy: 'shared_product',
+            })}
             disabled={variantsField.fields.length >= 12}
           >
             <Plus className="size-3.5" />
@@ -266,7 +283,18 @@ export function ProductForm({
         ) : (
           <div className="space-y-3">
             {variantsField.fields.map((field, index) => (
-              <div key={field.id} className="flex items-start gap-2">
+              <div key={field.fieldKey} className="flex items-start gap-2">
+                <input type="hidden" {...register(`variants.${index}.id`)} />
+                <input
+                  type="hidden"
+                  {...register(`variants.${index}.isActive`, {
+                    setValueAs: (value) => value === true || value === 'true',
+                  })}
+                />
+                <input
+                  type="hidden"
+                  {...register(`variants.${index}.inventoryPolicy`)}
+                />
                 <div className="flex-1">
                   <FormField
                     id={`variant-label-${index}`}
@@ -274,6 +302,18 @@ export function ProductForm({
                     error={errors.variants?.[index]?.label?.message}
                   >
                     <Input placeholder="Nome (ex.: M)" {...register(`variants.${index}.label`)} />
+                  </FormField>
+                </div>
+                <div className="flex-1">
+                  <FormField
+                    id={`variant-sku-${index}`}
+                    label={`SKU da variação ${index + 1}`}
+                    error={errors.variants?.[index]?.sku?.message}
+                  >
+                    <Input
+                      placeholder="Opcional (ex.: BUQ-001-M)"
+                      {...register(`variants.${index}.sku`)}
+                    />
                   </FormField>
                 </div>
                 <div className="flex-1">

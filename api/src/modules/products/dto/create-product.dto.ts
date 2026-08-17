@@ -16,9 +16,28 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { PRODUCT_CATEGORIES, ProductCategory } from '../schemas/product.schema';
+import {
+  PRODUCT_CATEGORIES,
+  ProductCategory,
+  VARIANT_INVENTORY_POLICIES,
+  VariantInventoryPolicy,
+} from '../schemas/product.schema';
+import { VARIANT_ID_PATTERN } from '../product-variants';
 
 export class ProductVariantDto {
+  @ApiPropertyOptional({ example: 'var_a1b2c3d4e5f60718293a4b5c' })
+  @IsOptional()
+  @IsString()
+  @Matches(VARIANT_ID_PATTERN, { message: 'ID de variação inválido.' })
+  id?: string;
+
+  @ApiPropertyOptional({ example: 'BUQ-001-M' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  @Matches(/^[A-Za-z0-9._-]*$/, { message: 'SKU da variação inválido.' })
+  sku?: string;
+
   @ApiProperty({ example: 'M' })
   @IsString()
   @MinLength(1)
@@ -29,6 +48,19 @@ export class ProductVariantDto {
   @IsInt()
   @Min(1)
   price: number;
+
+  @ApiPropertyOptional({ default: true })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @ApiPropertyOptional({
+    enum: VARIANT_INVENTORY_POLICIES,
+    default: 'shared_product',
+  })
+  @IsOptional()
+  @IsEnum(VARIANT_INVENTORY_POLICIES)
+  inventoryPolicy?: VariantInventoryPolicy;
 }
 
 /**

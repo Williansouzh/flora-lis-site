@@ -73,8 +73,11 @@ export class ProductsRepository {
   }
 
   /** Uso interno (pedidos, updates): inclui `cost`. Nunca exposto direto. */
-  findById(id: string): Promise<ProductDocument | null> {
-    return this.model.findById(id).exec();
+  findById(
+    id: string,
+    session?: ClientSession,
+  ): Promise<ProductDocument | null> {
+    return this.model.findById(id).session(session ?? null).exec();
   }
 
   /** Leitura pública por slug — sem `cost`. */
@@ -124,18 +127,42 @@ export class ProductsRepository {
     return res.modifiedCount ?? excessIds.length;
   }
 
-  create(data: Partial<Product>): Promise<ProductDocument> {
-    return this.model.create(data);
+  async create(
+    data: Partial<Product>,
+    session?: ClientSession,
+  ): Promise<ProductDocument> {
+    const [created] = await this.model.create([data], { session });
+    return created;
   }
 
-  update(id: string, data: Partial<Product>): Promise<ProductDocument | null> {
+  update(
+    id: string,
+    data: Partial<Product>,
+    session?: ClientSession,
+  ): Promise<ProductDocument | null> {
     return this.model
-      .findByIdAndUpdate(id, data, { new: true, runValidators: true })
+      .findByIdAndUpdate(id, data, {
+        new: true,
+        runValidators: true,
+        session,
+      })
       .exec();
   }
 
-  async delete(id: string): Promise<boolean> {
-    const res = await this.model.findByIdAndDelete(id).exec();
+  findByVariantSkus(
+    skus: string[],
+    excludeProductId?: string,
+  ): Promise<ProductDocument | null> {
+    if (!skus.length) return Promise.resolve(null);
+    const query: FilterQuery<ProductDocument> = {
+      variants: { $elemMatch: { sku: { $in: skus } } },
+    };
+    if (excludeProductId) query._id = { $ne: excludeProductId };
+    return this.model.findOne(query).select('_id variants.sku').exec();
+  }
+
+  async delete(id: string, session?: ClientSession): Promise<boolean> {
+    const res = await this.model.findByIdAndDelete(id, { session }).exec();
     return res !== null;
   }
 

@@ -21,8 +21,13 @@ export const CATEGORY_LABELS: Record<ProductCategory, string> = {
  * centavos. O estoque é compartilhado no nível do produto.
  */
 export interface ProductVariant {
+  /** Opcional durante a janela de compatibilidade com documentos pré-migration. */
+  id?: string
+  sku?: string
   label: string
   price: number
+  isActive?: boolean
+  inventoryPolicy?: 'shared_product'
 }
 
 /**

@@ -6,6 +6,7 @@ import { currentTenantId } from 'src/common/tenant-context';
 import { SecretEncryptionService } from 'src/common/security/secret-encryption.service';
 import { UpdateIntegrationDto } from './dto/update-integration.dto';
 import { IntegrationConfig, IntegrationConfigDocument } from './schemas/integration-config.schema';
+import { IntegrationEventType } from './integration-events';
 
 @Injectable()
 export class IntegrationsService {
@@ -38,7 +39,7 @@ export class IntegrationsService {
     return { ...this.view(config), secret };
   }
 
-  async deliver(event: 'order.created' | 'order.status_changed', data: unknown) {
+  async deliver(event: IntegrationEventType, data: unknown) {
     const config = await this.model.findOne({ webhookActive: true, webhookEvents: event }).exec();
     if (!config?.webhookUrl || !config.webhookSecretEncrypted) return;
     this.assertSafeUrl(config.webhookUrl);

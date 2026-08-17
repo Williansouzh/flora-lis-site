@@ -50,11 +50,15 @@ export const productSchema = z.object({
   variants: z
     .array(
       z.object({
+        id: z.string().regex(/^var_[a-f0-9]{24}$/, 'ID de variação inválido.').optional(),
+        sku: z.string().max(40).regex(/^[A-Za-z0-9._-]*$/, 'SKU inválido.').optional(),
         label: z.string().min(1, 'Informe o nome da variação.').max(40),
         price: z
           .number({ message: 'Informe o preço da variação.' })
           .int('O preço deve estar em centavos.')
           .positive('O preço deve ser maior que zero.'),
+        isActive: z.boolean().optional(),
+        inventoryPolicy: z.literal('shared_product').optional(),
       }),
     )
     .max(12, 'Máximo de 12 variações.')
@@ -79,6 +83,17 @@ export const productSchema = z.object({
   },
   {
     message: 'As variações não podem ter nomes repetidos.',
+    path: ['variants'],
+  },
+).refine(
+  (data) => {
+    const skus = (data.variants ?? [])
+      .map((variant) => variant.sku?.trim().toUpperCase())
+      .filter((sku): sku is string => Boolean(sku))
+    return new Set(skus).size === skus.length
+  },
+  {
+    message: 'As variações não podem ter SKUs repetidos.',
     path: ['variants'],
   },
 )

@@ -122,7 +122,8 @@ export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefaul
     productsCount: products.length,
     onProduct: (index: number) => {
       const product = products[index]
-      if (product) store.addProduct(product, product.variants?.[0]?.label ?? null, product.variants?.[0]?.price)
+      const variant = product?.variants?.find((item) => item.isActive !== false)
+      if (product) store.addProduct(product, variant?.label ?? null, variant?.price)
     },
     onSearch: () => searchRef.current?.focus(),
     onEscape: () => {

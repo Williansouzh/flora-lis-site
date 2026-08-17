@@ -13,7 +13,9 @@ import { AddToCartButton } from './add-to-cart-button'
  */
 export function ProductPurchase({ product }: { product: Product }) {
   const [quantity, setQuantity] = useState(1)
-  const variants = product.variants ?? []
+  const variants = (product.variants ?? []).filter(
+    (variant) => variant.isActive !== false,
+  )
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(
     variants.length > 0 ? variants[0] : null,
   )
@@ -30,7 +32,7 @@ export function ProductPurchase({ product }: { product: Product }) {
               const selected = selectedVariant?.label === variant.label
               return (
                 <button
-                  key={variant.label}
+                  key={variant.id ?? variant.label}
                   type="button"
                   role="radio"
                   aria-checked={selected}

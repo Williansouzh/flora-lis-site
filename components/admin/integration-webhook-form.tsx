@@ -22,6 +22,9 @@ interface WebhookConfig {
 const EVENT_OPTIONS: [string, string][] = [
   ['order.created', 'Pedido criado'],
   ['order.status_changed', 'Status alterado'],
+  ['catalog.variant.created', 'Variação criada'],
+  ['catalog.variant.updated', 'Variação atualizada'],
+  ['catalog.variant.disabled', 'Variação desativada'],
 ]
 
 export function IntegrationWebhookForm() {
@@ -69,7 +72,7 @@ export function IntegrationWebhookForm() {
 
   return (
     <FormSection
-      title="Webhooks de pedidos"
+      title="Webhooks"
       description={<>POST JSON assinado em <code className="rounded bg-creme px-1">x-flora-signature</code>, com retentativa exponencial.</>}
     >
       <div className="space-y-4">

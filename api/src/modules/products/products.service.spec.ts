@@ -5,6 +5,8 @@ import { TenantsService } from '../tenants/tenants.service';
 import { ProductsService } from './products.service';
 import { ProductsRepository } from './products.repository';
 import { CreateProductDto } from './dto/create-product.dto';
+import { TransactionRunner } from 'src/common/transaction.runner';
+import { OutboxRepository } from '../outbox/outbox.repository';
 
 /**
  * Testes de regra de negócio do ProductsService com um repositório fake
@@ -13,6 +15,7 @@ import { CreateProductDto } from './dto/create-product.dto';
 describe('ProductsService', () => {
   let service: ProductsService;
   let repo: jest.Mocked<ProductsRepository>;
+  let outbox: jest.Mocked<OutboxRepository>;
 
   const baseDto: CreateProductDto = {
     name: 'Buquê Teste',
@@ -35,8 +38,12 @@ describe('ProductsService', () => {
           useValue: {
             findById: jest.fn(),
             findBySlug: jest.fn(),
-            create: jest.fn((data) => Promise.resolve(data)),
+            findByVariantSkus: jest.fn().mockResolvedValue(null),
+            create: jest.fn((data) =>
+              Promise.resolve({ id: 'product-1', ...data }),
+            ),
             update: jest.fn(),
+            delete: jest.fn(),
             countAll: jest.fn().mockResolvedValue(0),
           },
         },
@@ -46,11 +53,26 @@ describe('ProductsService', () => {
             limitsFor: jest.fn().mockReturnValue(PLAN_LIMITS.pro),
           },
         },
+        {
+          provide: TransactionRunner,
+          useValue: {
+            run: jest
+              .fn()
+              .mockImplementation(
+                (fn: (session?: undefined) => unknown) => fn(undefined),
+              ),
+          },
+        },
+        {
+          provide: OutboxRepository,
+          useValue: { enqueue: jest.fn().mockResolvedValue(undefined) },
+        },
       ],
     }).compile();
 
     service = moduleRef.get(ProductsService);
     repo = moduleRef.get(ProductsRepository);
+    outbox = moduleRef.get(OutboxRepository);
   });
 
   it('gera slug a partir do nome quando não informado', async () => {
@@ -79,6 +101,154 @@ describe('ProductsService', () => {
     repo.findBySlug.mockResolvedValue(null);
     await expect(service.findBySlug('nao-existe')).rejects.toBeInstanceOf(
       NotFoundException,
+    );
+  });
+
+  it('gera identidade e defaults para variants novas e grava outbox', async () => {
+    repo.findBySlug.mockResolvedValue(null);
+
+    const created = (await service.create({
+      ...baseDto,
+      variants: [{ label: ' M ', price: 12000, sku: ' buq-m ' }],
+    })) as unknown as { id: string; variants: Array<Record<string, unknown>> };
+
+    expect(created.variants[0]).toMatchObject({
+      label: 'M',
+      price: 12000,
+      sku: 'BUQ-M',
+      isActive: true,
+      inventoryPolicy: 'shared_product',
+    });
+    expect(created.variants[0].id).toMatch(/^var_[a-f0-9]{24}$/);
+    expect(outbox.enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'catalog.variant.created',
+        aggregateId: created.id,
+        payload: expect.objectContaining({ sku: 'BUQ-M' }),
+      }),
+      undefined,
+    );
+  });
+
+  it('preserva ID pelo label quando cliente legado atualiza sem enviá-lo', async () => {
+    const current = {
+      id: 'product-1',
+      price: 10000,
+      discountPrice: null,
+      slug: 'buque-teste',
+      images: ['/img.png'],
+      variants: [
+        {
+          id: 'var_111111111111111111111111',
+          label: 'M',
+          price: 12000,
+          isActive: true,
+          inventoryPolicy: 'shared_product',
+        },
+      ],
+    };
+    repo.findById.mockResolvedValue(current as never);
+    repo.update.mockImplementation(async (_id, data) => ({
+      ...current,
+      ...data,
+    }) as never);
+
+    const updated = await service.update('product-1', {
+      variants: [{ label: 'M', price: 13000 }],
+    });
+
+    expect(updated.variants[0].id).toBe('var_111111111111111111111111');
+    expect(outbox.enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'catalog.variant.updated',
+        payload: expect.objectContaining({ changedFields: ['price'] }),
+      }),
+      undefined,
+    );
+  });
+
+  it('rejeita SKU repetido sem consultar o banco', async () => {
+    repo.findBySlug.mockResolvedValue(null);
+    await expect(
+      service.create({
+        ...baseDto,
+        variants: [
+          { label: 'M', price: 12000, sku: 'BUQ-1' },
+          { label: 'G', price: 14000, sku: 'buq-1' },
+        ],
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(repo.findByVariantSkus).not.toHaveBeenCalled();
+  });
+
+  it('emite disabled quando uma variant ativa é desativada', async () => {
+    const current = {
+      id: 'product-1',
+      price: 10000,
+      discountPrice: null,
+      slug: 'buque-teste',
+      images: ['/img.png'],
+      variants: [
+        {
+          id: 'var_222222222222222222222222',
+          label: 'G',
+          price: 14000,
+          isActive: true,
+          inventoryPolicy: 'shared_product',
+        },
+      ],
+    };
+    repo.findById.mockResolvedValue(current as never);
+    repo.update.mockImplementation(async (_id, data) => ({
+      ...current,
+      ...data,
+    }) as never);
+
+    await service.update('product-1', {
+      variants: [
+        {
+          id: 'var_222222222222222222222222',
+          label: 'G',
+          price: 14000,
+          isActive: false,
+        },
+      ],
+    });
+
+    expect(outbox.enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'catalog.variant.disabled' }),
+      undefined,
+    );
+  });
+
+  it('exclui produto e publica disabled para suas variants na mesma operação', async () => {
+    repo.findById.mockResolvedValue({
+      id: 'product-1',
+      variants: [
+        {
+          id: 'var_333333333333333333333333',
+          label: 'P',
+          price: 9000,
+          isActive: true,
+          inventoryPolicy: 'shared_product',
+        },
+      ],
+    } as never);
+    repo.delete.mockResolvedValue(true);
+
+    await service.remove('product-1');
+
+    expect(repo.delete).toHaveBeenCalledWith('product-1', undefined);
+    expect(outbox.enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'catalog.variant.disabled',
+        aggregateId: 'product-1',
+        payload: expect.objectContaining({
+          variantId: 'var_333333333333333333333333',
+          isActive: false,
+        }),
+      }),
+      undefined,
     );
   });
 });

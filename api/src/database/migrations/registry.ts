@@ -6,6 +6,7 @@ import competitiveFoundation from './0004-competitive-foundation';
 import financialFoundation from './0005-financial-foundation';
 import fourPlanPackaging from './0006-four-plan-packaging';
 import loyaltyFoundation from './0007-loyalty-foundation';
+import variantIdentities from './0008-variant-identities';
 
 /**
  * Registro ordenado de TODAS as migrações. Novas migrações entram sempre no
@@ -21,4 +22,5 @@ export const migrations: Migration[] = [
   financialFoundation,
   fourPlanPackaging,
   loyaltyFoundation,
+  variantIdentities,
 ];

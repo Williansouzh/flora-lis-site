@@ -2979,6 +2979,15 @@ export interface components {
             method: "dinheiro" | "pix" | "cartao_debito" | "cartao_credito" | "outro";
         };
         ProductVariantDto: {
+            /** @example var_a1b2c3d4e5f60718293a4b5c */
+            id?: string;
+            /**
+             * @default shared_product
+             * @enum {string}
+             */
+            inventoryPolicy: "shared_product";
+            /** @default true */
+            isActive: boolean;
             /** @example M */
             label: string;
             /**
@@ -2986,6 +2995,8 @@ export interface components {
              * @example 21900
              */
             price: number;
+            /** @example BUQ-001-M */
+            sku?: string;
         };
         ReceivePurchaseDto: Record<string, unknown>;
         RegisterCustomerDto: {

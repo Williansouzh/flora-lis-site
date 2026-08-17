@@ -7,6 +7,9 @@ export const OUTBOX_EVENT_TYPES = [
   'order.created',
   'order.status_changed',
   'fiscal.emit',
+  'catalog.variant.created',
+  'catalog.variant.updated',
+  'catalog.variant.disabled',
 ] as const;
 export type OutboxEventType = (typeof OUTBOX_EVENT_TYPES)[number];
 

@@ -58,7 +58,8 @@ export function UpsellStrip() {
   if (!suggestions.length) return null
 
   const add = (product: Product) => {
-    addProduct(product, product.variants?.[0]?.label ?? null, product.variants?.[0]?.price)
+    const variant = product.variants?.find((item) => item.isActive !== false)
+    addProduct(product, variant?.label ?? null, variant?.price)
     setFlyingId(product.id)
     window.setTimeout(() => setFlyingId(null), 350)
   }

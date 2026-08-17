@@ -26,6 +26,7 @@ import { FinanceService } from '../finance/finance.service';
 import {
   OutboxEvent,
   OutboxEventDocument,
+  OutboxEventType,
 } from './schemas/outbox-event.schema';
 
 const LEASE_MS = 5 * 60_000;
@@ -136,6 +137,12 @@ export class OutboxWorkerService {
     if (!event) return;
 
     try {
+      if (this.isCatalogVariantEvent(event.type)) {
+        await this.integrations.deliver(event.type, event.payload);
+        await this.markProcessed(event.id);
+        return;
+      }
+
       const order = await this.orders.findById(event.aggregateId);
       if (!order) throw new Error('Pedido referenciado pela outbox não existe.');
       const completed = new Set(event.completedSteps ?? []);
@@ -270,6 +277,33 @@ export class OutboxWorkerService {
         { session },
       )
       .exec();
+  }
+
+  private markProcessed(eventId: string): Promise<unknown> {
+    return this.events
+      .updateOne(
+        { _id: eventId, state: 'processing' },
+        {
+          $set: {
+            state: 'processed',
+            processedAt: new Date(),
+            leaseUntil: null,
+            lastError: '',
+          },
+        },
+      )
+      .exec();
+  }
+
+  private isCatalogVariantEvent(
+    type: OutboxEventType,
+  ): type is Extract<
+    OutboxEventType,
+    | 'catalog.variant.created'
+    | 'catalog.variant.updated'
+    | 'catalog.variant.disabled'
+  > {
+    return type.startsWith('catalog.variant.');
   }
 
   private async sendEmail(

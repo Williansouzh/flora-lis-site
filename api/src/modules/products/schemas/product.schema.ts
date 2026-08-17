@@ -2,6 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
 import { tenantScoped } from 'src/common/tenant-scope.plugin';
+import { VARIANT_ID_PATTERN } from '../product-variants';
 
 export const PRODUCT_CATEGORIES = [
   'romance',
@@ -14,6 +15,10 @@ export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
 
 export type ProductDocument = HydratedDocument<Product>;
 
+export const VARIANT_INVENTORY_POLICIES = ['shared_product'] as const;
+export type VariantInventoryPolicy =
+  (typeof VARIANT_INVENTORY_POLICIES)[number];
+
 /**
  * Variação de um produto (ex.: tamanho P/M/G, cor). `price` é o preço FINAL
  * da variação em centavos (não um delta). O estoque é compartilhado no nível
@@ -21,11 +26,33 @@ export type ProductDocument = HydratedDocument<Product>;
  */
 @Schema({ _id: false })
 export class ProductVariant {
+  /** Identidade estável e opaca. Não deriva do label editável. */
+  @Prop({ required: true, match: VARIANT_ID_PATTERN })
+  id: string;
+
+  /** SKU próprio da unidade vendável. Ausente enquanto não configurado. */
+  @Prop({ trim: true, uppercase: true })
+  sku?: string;
+
   @Prop({ required: true, trim: true })
   label: string;
 
   @Prop({ required: true, min: 0 })
   price: number;
+
+  @Prop({ required: true, default: true })
+  isActive: boolean;
+
+  /**
+   * A tarefa 001 só suporta estoque compartilhado. Outras políticas serão
+   * adicionadas quando InventoryItem/StockBalance existirem.
+   */
+  @Prop({
+    required: true,
+    enum: VARIANT_INVENTORY_POLICIES,
+    default: 'shared_product',
+  })
+  inventoryPolicy: VariantInventoryPolicy;
 }
 const ProductVariantSchema = SchemaFactory.createForClass(ProductVariant);
 
@@ -110,6 +137,22 @@ ProductSchema.index(
 ProductSchema.index(
   { tenantId: 1, barcode: 1 },
   { unique: true, partialFilterExpression: { barcode: { $gt: '' } } },
+);
+ProductSchema.index(
+  { tenantId: 1, 'variants.id': 1 },
+  {
+    unique: true,
+    name: 'tenantId_1_variants_id_1',
+    partialFilterExpression: { 'variants.id': { $type: 'string' } },
+  },
+);
+ProductSchema.index(
+  { tenantId: 1, 'variants.sku': 1 },
+  {
+    unique: true,
+    name: 'tenantId_1_variants_sku_1',
+    partialFilterExpression: { 'variants.sku': { $type: 'string' } },
+  },
 );
 
 // Índice de texto para a busca por nome/descrição.
