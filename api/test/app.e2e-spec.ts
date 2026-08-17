@@ -2064,6 +2064,70 @@ describe('Flora & Lis API (e2e)', () => {
       expect(reversals).toHaveLength(1);
     });
 
+    it('serializa comando concorrente, exige autorização e registra uma transição', async () => {
+      const product = await createProduct('Produto Kernel de Estado', 1);
+      const created = await http
+        .post('/api/orders')
+        .send(orderFor(product.id))
+        .expect(201);
+      const orderId = created.body.order.id;
+      const idempotencyKey = crypto.randomUUID();
+      const command = {
+        status: 'cancelado',
+        expectedState: 'pendente',
+        idempotencyKey,
+        reason: 'Cancelamento solicitado no painel',
+        correlationId: crypto.randomUUID(),
+      };
+
+      await http
+        .patch(`/api/orders/${orderId}/status`)
+        .send(command)
+        .expect(401);
+
+      const [first, replay] = await Promise.all([
+        http
+          .patch(`/api/orders/${orderId}/status`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send(command),
+        http
+          .patch(`/api/orders/${orderId}/status`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send(command),
+      ]);
+      expect(first.status).toBe(200);
+      expect(replay.status).toBe(200);
+      expect(first.body.order.status).toBe('cancelado');
+      expect(replay.body.order.status).toBe('cancelado');
+
+      const { StateTransition } = await import(
+        '../src/modules/state-transitions/schemas/state-transition.schema'
+      );
+      const { runWithTenant } = await import('../src/common/tenant-context');
+      const transitionModel = app.get<Model<any>>(
+        getModelToken(StateTransition.name),
+      );
+      const count = await runWithTenant(defaultTenantStore, () =>
+        transitionModel.countDocuments({
+          aggregateType: 'order',
+          aggregateId: orderId,
+          idempotencyKey,
+        }).exec(),
+      );
+      expect(count).toBe(1);
+
+      await http
+        .patch(`/api/orders/${orderId}/status`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          status: 'confirmado',
+          expectedState: 'pendente',
+          idempotencyKey,
+          reason: command.reason,
+        })
+        .expect(409);
+    });
+
     it('não permite voltar um pedido cancelado para confirmado', async () => {
       const product = await createProduct('Produto Estado Monotônico', 1);
       const created = await http

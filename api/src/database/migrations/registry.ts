@@ -11,6 +11,7 @@ import inventoryItems from './0009-inventory-items';
 import compositionTemplates from './0010-composition-templates';
 import categoryCollections from './0011-category-collections';
 import orderSnapshots from './0012-order-snapshots';
+import stateTransitionKernel from './0013-state-transition-kernel';
 
 /**
  * Registro ordenado de TODAS as migrações. Novas migrações entram sempre no
@@ -31,4 +32,5 @@ export const migrations: Migration[] = [
   compositionTemplates,
   categoryCollections,
   orderSnapshots,
+  stateTransitionKernel,
 ];

@@ -3724,6 +3724,15 @@ export interface components {
             profile?: components["schemas"]["StoreProfileDto"];
         };
         UpdateOrderStatusDto: {
+            correlationId?: string;
+            /**
+             * @description Estado esperado para compare-and-swap. Obrigatório com idempotencyKey.
+             * @enum {string}
+             */
+            expectedState?: "pendente" | "confirmado" | "em_preparo" | "em_entrega" | "entregue" | "cancelado";
+            /** @description Chave estável do comando. Obrigatória com expectedState. */
+            idempotencyKey?: string;
+            reason?: string;
             /** @enum {string} */
             status: "pendente" | "confirmado" | "em_preparo" | "em_entrega" | "entregue" | "cancelado";
         };

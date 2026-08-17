@@ -45,6 +45,7 @@ import { OrderPaymentInitializationRepository } from './order-payment-initializa
 import { OrderRefundRepository } from './order-refund.repository';
 import { OrderWriteRepository } from './order-write.repository';
 import { OrderSnapshotService } from './order-snapshot.service';
+import { StateTransitionsModule } from '../state-transitions/state-transitions.module';
 
 @Module({
   imports: [
@@ -71,6 +72,7 @@ import { OrderSnapshotService } from './order-snapshot.service';
     FinanceModule,
     LoyaltyModule,
     MailModule,
+    StateTransitionsModule,
   ],
   controllers: [OrdersController, PaymentsController],
   providers: [

@@ -1,9 +1,14 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import type { TransactionRunner } from 'src/common/transaction.runner';
 import type { AuditService } from '../audit/audit.service';
 import type { FiscalService } from '../fiscal/fiscal.service';
 import type { OutboxRepository } from '../outbox/outbox.repository';
 import type { StockService } from '../stock/stock.service';
+import type { StateTransitionsRepository } from '../state-transitions/state-transitions.repository';
 import type { OrderRefundService } from './order-refund.service';
 import { OrderStatusService } from './order-status.service';
 import { allowedSourcesFor } from './order-status.constants';
@@ -41,8 +46,31 @@ function build(order: OrderDocument = ORDER) {
     ensureFullRefund: jest.fn().mockResolvedValue(false),
     safeRefundError: jest.fn((error: unknown) => (error as Error).message),
   } as unknown as OrderRefundService;
-  const service = new OrderStatusService(repo, stock, tx, audit, outbox, fiscal, refunds);
-  return { service, repo, stock, audit, outbox, fiscal, refunds };
+  const transitions = {
+    findByIdempotencyKey: jest.fn().mockResolvedValue(null),
+    create: jest.fn().mockResolvedValue({ id: 'transition-1' }),
+  } as unknown as StateTransitionsRepository;
+  const service = new OrderStatusService(
+    repo,
+    stock,
+    tx,
+    audit,
+    outbox,
+    fiscal,
+    refunds,
+    transitions,
+  );
+  return {
+    service,
+    repo,
+    stock,
+    audit,
+    outbox,
+    fiscal,
+    refunds,
+    transitions,
+    tx,
+  };
 }
 
 describe('OrderStatusService.updateStatus', () => {
@@ -58,7 +86,7 @@ describe('OrderStatusService.updateStatus', () => {
   });
 
   it('transição válida grava outbox e auditoria', async () => {
-    const { service, repo, audit, outbox } = build();
+    const { service, repo, audit, outbox, transitions } = build();
     (repo.findById as jest.Mock).mockResolvedValue({ ...ORDER, status: 'confirmado' });
 
     const result = await service.updateStatus(ID, 'confirmado');
@@ -69,6 +97,13 @@ describe('OrderStatusService.updateStatus', () => {
     );
     expect(outbox.enqueue).toHaveBeenCalledWith(expect.objectContaining({
       deduplicationKey: `order.status:${ID}:confirmado`,
+    }), undefined);
+    expect(transitions.create).toHaveBeenCalledWith(expect.objectContaining({
+      aggregateType: 'order',
+      aggregateId: ID,
+      fromState: 'pendente',
+      toState: 'confirmado',
+      idempotencyKey: 'legacy:order-status:confirmado',
     }), undefined);
     expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({
       action: 'order.status_changed', changedFields: ['status'],
@@ -120,6 +155,167 @@ describe('OrderStatusService.updateStatus', () => {
     expect(repo.markPaymentReconciliationIssue).toHaveBeenCalledWith(
       ID, 'refund_completed_order_not_cancelled',
     );
+  });
+
+  it('exige expectedState e idempotencyKey juntos no contrato novo', async () => {
+    const { service } = build();
+
+    await expect(service.updateStatus(
+      ID,
+      'confirmado',
+      undefined,
+      undefined,
+      { expectedState: 'pendente' },
+    )).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.updateStatus(
+      ID,
+      'confirmado',
+      undefined,
+      undefined,
+      { idempotencyKey: 'command-1' },
+    )).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('aplica expectedState e publica evento versionado sem PII', async () => {
+    const { service, repo, outbox, transitions } = build();
+    (repo.findById as jest.Mock).mockResolvedValue({
+      ...ORDER,
+      status: 'confirmado',
+    });
+    const actor = {
+      sub: '507f1f77bcf86cd799439099',
+      email: 'operador@example.com',
+      name: 'Operador',
+      role: 'gerente',
+    } as const;
+
+    await service.updateStatus(ID, 'confirmado', actor, '127.0.0.1', {
+      expectedState: 'pendente',
+      idempotencyKey: 'command-1',
+      reason: 'Pagamento conferido',
+      correlationId: 'request-1',
+    });
+
+    expect(repo.transitionStatus).toHaveBeenCalledWith(
+      ID,
+      ['pendente'],
+      'confirmado',
+      undefined,
+    );
+    expect(transitions.create).toHaveBeenCalledWith(expect.objectContaining({
+      expectedState: 'pendente',
+      actorType: 'user',
+      actorId: actor.sub,
+      actorRole: 'gerente',
+      reason: 'Pagamento conferido',
+      correlationId: 'request-1',
+    }), undefined);
+    const versionedEvent = (outbox.enqueue as jest.Mock).mock.calls.find(
+      ([input]) => input.type === 'order.state-transitioned',
+    )?.[0];
+    expect(versionedEvent.payload).toEqual({
+      eventVersion: 1,
+      orderId: ID,
+      fromState: 'pendente',
+      toState: 'confirmado',
+      actor: { type: 'user', id: actor.sub, role: 'gerente' },
+      reason: 'Pagamento conferido',
+      correlationId: 'request-1',
+      idempotencyKey: 'command-1',
+    });
+    expect(JSON.stringify(versionedEvent)).not.toContain(actor.email);
+  });
+
+  it('replay da mesma chave não repete CAS, outbox, estoque ou auditoria', async () => {
+    const current = { ...ORDER, status: 'confirmado' } as OrderDocument;
+    const { service, repo, transitions, outbox, stock, audit } = build(current);
+    (transitions.findByIdempotencyKey as jest.Mock).mockResolvedValue({
+      aggregateType: 'order',
+      aggregateId: ID,
+      fromState: 'pendente',
+      toState: 'confirmado',
+      expectedState: 'pendente',
+      idempotencyKey: 'command-1',
+      reason: '',
+      actorType: 'system',
+      actorId: '',
+    });
+
+    await expect(service.updateStatus(
+      ID,
+      'confirmado',
+      undefined,
+      undefined,
+      { expectedState: 'pendente', idempotencyKey: 'command-1' },
+    )).resolves.toBe(current);
+    expect(repo.transitionStatus).not.toHaveBeenCalled();
+    expect(transitions.create).not.toHaveBeenCalled();
+    expect(outbox.enqueue).not.toHaveBeenCalled();
+    expect(stock.reverseSale).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('rejeita expectedState perdido na corrida e reuso divergente da chave', async () => {
+    const current = { ...ORDER, status: 'em_preparo' } as OrderDocument;
+    const lost = build(current);
+    (lost.repo.transitionStatus as jest.Mock).mockResolvedValue(null);
+
+    await expect(lost.service.updateStatus(
+      ID,
+      'confirmado',
+      undefined,
+      undefined,
+      { expectedState: 'pendente', idempotencyKey: 'command-lost' },
+    )).rejects.toBeInstanceOf(ConflictException);
+    expect(lost.transitions.create).not.toHaveBeenCalled();
+    expect(lost.outbox.enqueue).not.toHaveBeenCalled();
+
+    const reused = build(current);
+    (reused.transitions.findByIdempotencyKey as jest.Mock).mockResolvedValue({
+      fromState: 'pendente',
+      toState: 'confirmado',
+      expectedState: 'pendente',
+      idempotencyKey: 'same-key',
+      reason: '',
+      actorType: 'system',
+      actorId: '',
+    });
+    await expect(reused.service.updateStatus(
+      ID,
+      'em_preparo',
+      undefined,
+      undefined,
+      { expectedState: 'confirmado', idempotencyKey: 'same-key' },
+    )).rejects.toThrow(/outro comando/i);
+  });
+
+  it('usa a mesma sessão para CAS, trilha e ambas as outboxes', async () => {
+    const { service, repo, transitions, outbox, tx } = build();
+    const session = { id: 'session-1' } as never;
+    (tx.run as jest.Mock).mockImplementation(
+      (fn: (value: unknown) => unknown) => fn(session),
+    );
+    (repo.findById as jest.Mock).mockResolvedValue({
+      ...ORDER,
+      status: 'confirmado',
+    });
+
+    await service.updateStatus(ID, 'confirmado');
+
+    expect(repo.transitionStatus).toHaveBeenCalledWith(
+      ID,
+      ['pendente'],
+      'confirmado',
+      session,
+    );
+    expect(transitions.create).toHaveBeenCalledWith(
+      expect.any(Object),
+      session,
+    );
+    expect(outbox.enqueue).toHaveBeenCalledTimes(2);
+    expect((outbox.enqueue as jest.Mock).mock.calls.every(
+      ([, usedSession]) => usedSession === session,
+    )).toBe(true);
   });
 });
 

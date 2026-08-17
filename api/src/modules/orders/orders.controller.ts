@@ -163,7 +163,12 @@ export class OrdersController {
     @CurrentUser() user: AuthenticatedUser,
     @Ip() ip: string,
   ) {
-    const order = await this.status.updateStatus(id, dto.status, user, ip);
+    const order = await this.status.updateStatus(id, dto.status, user, ip, {
+      expectedState: dto.expectedState,
+      idempotencyKey: dto.idempotencyKey,
+      reason: dto.reason,
+      correlationId: dto.correlationId,
+    });
     return { order };
   }
 

@@ -11810,6 +11810,31 @@
               "entregue",
               "cancelado"
             ]
+          },
+          "expectedState": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "confirmado",
+              "em_preparo",
+              "em_entrega",
+              "entregue",
+              "cancelado"
+            ],
+            "description": "Estado esperado para compare-and-swap. Obrigatório com idempotencyKey."
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Chave estável do comando. Obrigatória com expectedState."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "correlationId": {
+            "type": "string",
+            "maxLength": 120
           }
         },
         "required": [

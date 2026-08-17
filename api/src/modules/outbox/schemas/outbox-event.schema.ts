@@ -7,6 +7,7 @@ export const OUTBOX_EVENT_TYPES = [
   'order.created',
   'order.placed',
   'order.status_changed',
+  'order.state-transitioned',
   'fiscal.emit',
   'catalog.variant.created',
   'catalog.variant.updated',

@@ -353,4 +353,30 @@ describe('OutboxWorkerService', () => {
     expect(notifications.orderCreated).not.toHaveBeenCalled();
     expect(finance.ensureOrderReceivable).not.toHaveBeenCalled();
   });
+
+  it('order.state-transitioned não repete efeitos do evento legado', async () => {
+    const payload = {
+      eventVersion: 1,
+      orderId: 'order-1',
+      fromState: 'pendente',
+      toState: 'confirmado',
+      actor: { type: 'system', id: '', role: '' },
+      reason: '',
+      correlationId: 'command-1',
+      idempotencyKey: 'command-1',
+    };
+    const { service, integrations, orders, stock, notifications, finance } =
+      build({ type: 'order.state-transitioned', payload });
+
+    await service.processEventNow('event-1');
+
+    expect(integrations.deliver).toHaveBeenCalledWith(
+      'order.state-transitioned',
+      payload,
+    );
+    expect(orders.findById).not.toHaveBeenCalled();
+    expect(stock.recordSales).not.toHaveBeenCalled();
+    expect(notifications.orderStatusChanged).not.toHaveBeenCalled();
+    expect(finance.ensureOrderReceivable).not.toHaveBeenCalled();
+  });
 });

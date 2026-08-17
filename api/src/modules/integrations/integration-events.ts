@@ -2,6 +2,7 @@ export const INTEGRATION_EVENT_TYPES = [
   'order.created',
   'order.placed',
   'order.status_changed',
+  'order.state-transitioned',
   'catalog.variant.created',
   'catalog.variant.updated',
   'catalog.variant.disabled',

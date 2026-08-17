@@ -1,10 +1,11 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Types } from 'mongoose';
+import { ClientSession, Types } from 'mongoose';
 import { TransactionRunner } from 'src/common/transaction.runner';
 import type { AuthenticatedUser } from 'src/common/roles';
 import { AuditService } from '../audit/audit.service';
@@ -22,6 +23,38 @@ import {
   ORDER_STATUS_LABELS,
 } from './order-status.constants';
 import { OrderRefundService } from './order-refund.service';
+import { StateTransitionsRepository } from '../state-transitions/state-transitions.repository';
+import type {
+  StateTransitionActorType,
+  StateTransitionDocument,
+} from '../state-transitions/schemas/state-transition.schema';
+
+export interface OrderTransitionOptions {
+  expectedState?: OrderStatus;
+  idempotencyKey?: string;
+  reason?: string;
+  correlationId?: string;
+}
+
+interface OrderTransitionCommand {
+  targetState: OrderStatus;
+  expectedState: OrderStatus | null;
+  idempotencyKey: string;
+  reason: string;
+  correlationId: string;
+  actorType: StateTransitionActorType;
+  actorId: string;
+  actorRole: string;
+  explicit: boolean;
+}
+
+type OrderTransitionResult =
+  | {
+      kind: 'changed' | 'replayed';
+      order: OrderDocument;
+      beforeStatus: OrderStatus;
+    }
+  | { kind: 'conflict'; order: OrderDocument };
 
 /**
  * Máquina de estados do pedido: transições compare-and-swap, estorno de
@@ -39,6 +72,7 @@ export class OrderStatusService {
     private readonly outbox: OutboxRepository,
     private readonly fiscal: FiscalService,
     private readonly refunds: OrderRefundService,
+    private readonly transitions: StateTransitionsRepository,
   ) {}
 
   async updateStatus(
@@ -46,7 +80,15 @@ export class OrderStatusService {
     status: OrderStatus,
     actor?: AuthenticatedUser,
     ip?: string,
+    options: OrderTransitionOptions = {},
   ): Promise<OrderDocument> {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException('Pedido não encontrado.');
+    }
+    const command = this.userCommand(status, actor, options);
+    const replay = await this.recordedReplay(id, command);
+    if (replay) return replay;
+
     let hasConfirmedRefund = false;
     if (status === 'cancelado') {
       const current = await this.safeFindById(id);
@@ -55,6 +97,12 @@ export class OrderStatusService {
         throw new ConflictException(
           'Pedido entregue não pode ser cancelado automaticamente.',
         );
+      }
+      if (
+        command.expectedState &&
+        current.status !== command.expectedState
+      ) {
+        throw this.transitionConflict(current.status, status);
       }
       if ((current.paymentStatus ?? 'pending') === 'approved') {
         hasConfirmedRefund = await this.refunds.ensureFullRefund(
@@ -67,7 +115,7 @@ export class OrderStatusService {
 
     let transition;
     try {
-      transition = await this.transitionOrderStatus(id, status);
+      transition = await this.transitionOrderStatus(id, command);
     } catch (err) {
       if (status === 'cancelado' && hasConfirmedRefund) {
         await this.repo.markPaymentReconciliationIssue(
@@ -80,7 +128,7 @@ export class OrderStatusService {
       }
       throw err;
     }
-    if (!transition.changed) return transition.order;
+    if (transition.kind === 'replayed') return transition.order;
 
     await this.audit.record({
       action: 'order.status_changed',
@@ -156,20 +204,29 @@ export class OrderStatusService {
 
       const targetStatus: OrderStatus =
         paymentStatus === 'approved' ? 'confirmado' : 'cancelado';
-      const before = await this.repo.transitionStatus(
+      const transition = await this.applyOrderTransition(
         order.id,
-        ['pendente'],
-        targetStatus,
+        {
+          targetState: targetStatus,
+          expectedState: 'pendente',
+          idempotencyKey: `gateway:${gatewayPaymentId}:${targetStatus}`,
+          reason: `payment_${paymentStatus}`,
+          correlationId: gatewayPaymentId,
+          actorType: 'integration',
+          actorId: 'payment-gateway',
+          actorRole: '',
+          explicit: true,
+        },
         session,
       );
 
       // O pagamento pode chegar quando um operador já avançou/cancelou o
       // pedido. O estado financeiro é preservado para reconciliação, mas o
       // webhook não sobrescreve a operação humana.
-      if (!before) {
-        const current = await this.repo.findById(order.id, session);
+      if (transition.kind === 'conflict') {
+        const current = transition.order;
         if (
-          current?.status === 'cancelado' &&
+          current.status === 'cancelado' &&
           paymentStatus === 'approved'
         ) {
           await this.repo.markPaymentReconciliationIssue(
@@ -181,7 +238,6 @@ export class OrderStatusService {
             `Pedido ${order.id}: pagamento aprovado depois do cancelamento; reembolso/reconciliação obrigatória.`,
           );
         } else if (
-          current &&
           current.status !== 'cancelado' &&
           paymentStatus !== 'approved'
         ) {
@@ -196,30 +252,7 @@ export class OrderStatusService {
         }
         return;
       }
-
-      if (targetStatus === 'cancelado') {
-        await this.stock.reverseSale(
-          before.id,
-          before.items.map((item) => ({
-            productId: item.productId,
-            productName: item.name,
-            quantity: item.quantity,
-          })),
-          session,
-        );
-      }
-      changedOrder = await this.repo.findById(order.id, session);
-      if (changedOrder) {
-        await this.outbox.enqueue(
-          {
-            type: 'order.status_changed',
-            aggregateId: changedOrder.id,
-            deduplicationKey: `order.status:${changedOrder.id}:${targetStatus}`,
-            payload: { status: targetStatus },
-          },
-          session,
-        );
-      }
+      changedOrder = transition.order;
     });
     if (paymentStatus === 'approved' && changedOrder) {
       await this.fiscal.request((changedOrder as OrderDocument).id);
@@ -231,76 +264,210 @@ export class OrderStatusService {
     return this.repo.findById(id);
   }
 
-  /**
-   * Compara-e-troca status e estorna estoque dentro da mesma transação.
-   * Repetir exatamente a mesma operação é idempotente; tentar voltar o fluxo
-   * ou cancelar um pedido entregue devolve 409.
-   */
+  /** Aplica CAS, fato de transição e outbox dentro da mesma transação. */
   private async transitionOrderStatus(
     id: string,
-    status: OrderStatus,
-  ): Promise<{
-    order: OrderDocument;
-    beforeStatus: OrderStatus;
-    changed: boolean;
-  }> {
-    if (!Types.ObjectId.isValid(id)) {
-      throw new NotFoundException('Pedido não encontrado.');
+    command: OrderTransitionCommand,
+  ): Promise<Extract<OrderTransitionResult, { kind: 'changed' | 'replayed' }>> {
+    const result = await this.tx.run((session) =>
+      this.applyOrderTransition(id, command, session),
+    );
+    if (result.kind === 'conflict') {
+      throw this.transitionConflict(result.order.status, command.targetState);
+    }
+    return result;
+  }
+
+  private async applyOrderTransition(
+    id: string,
+    command: OrderTransitionCommand,
+    session?: ClientSession,
+  ): Promise<OrderTransitionResult> {
+    const recorded = await this.transitions.findByIdempotencyKey(
+      'order',
+      id,
+      command.idempotencyKey,
+      session,
+    );
+    if (recorded) {
+      this.assertReplayMatches(recorded, command);
+      const order = await this.repo.findById(id, session);
+      if (!order) throw new NotFoundException('Pedido não encontrado.');
+      return {
+        kind: 'replayed',
+        order,
+        beforeStatus: recorded.fromState as OrderStatus,
+      };
     }
 
-    return this.tx.run(async (session) => {
-      const before = await this.repo.transitionStatus(
-        id,
-        allowedSourcesFor(status),
-        status,
+    const allowedSources = allowedSourcesFor(command.targetState);
+    if (
+      command.expectedState &&
+      !allowedSources.includes(command.expectedState)
+    ) {
+      const current = await this.repo.findById(id, session);
+      if (!current) throw new NotFoundException('Pedido não encontrado.');
+      return { kind: 'conflict', order: current };
+    }
+    const sources = command.expectedState
+      ? [command.expectedState]
+      : allowedSources;
+    const before = await this.repo.transitionStatus(
+      id,
+      sources,
+      command.targetState,
+      session,
+    );
+
+    if (!before) {
+      const current = await this.repo.findById(id, session);
+      if (!current) throw new NotFoundException('Pedido não encontrado.');
+      if (!command.explicit && current.status === command.targetState) {
+        return {
+          kind: 'replayed',
+          order: current,
+          beforeStatus: current.status,
+        };
+      }
+      return { kind: 'conflict', order: current };
+    }
+
+    if (command.targetState === 'cancelado') {
+      await this.stock.reverseSale(
+        before.id,
+        before.items.map((item) => ({
+          productId: item.productId,
+          productName: item.name,
+          quantity: item.quantity,
+        })),
         session,
       );
+    }
 
-      if (!before) {
-        const current = await this.repo.findById(id, session);
-        if (!current) throw new NotFoundException('Pedido não encontrado.');
-        if (current.status === status) {
-          return {
-            order: current,
-            beforeStatus: current.status,
-            changed: false,
-          };
-        }
-        throw new ConflictException(
-          `Transição de ${ORDER_STATUS_LABELS[current.status] ?? current.status} para ${
-            ORDER_STATUS_LABELS[status] ?? status
-          } não é permitida.`,
-        );
-      }
-
-      if (status === 'cancelado') {
-        await this.stock.reverseSale(
-          before.id,
-          before.items.map((item) => ({
-            productId: item.productId,
-            productName: item.name,
-            quantity: item.quantity,
-          })),
-          session,
-        );
-      }
-
-      const updated = await this.repo.findById(id, session);
-      if (!updated) throw new NotFoundException('Pedido não encontrado.');
-      await this.outbox.enqueue(
-        {
-          type: 'order.status_changed',
-          aggregateId: updated.id,
-          deduplicationKey: `order.status:${updated.id}:${status}`,
-          payload: { status },
+    const updated = await this.repo.findById(id, session);
+    if (!updated) throw new NotFoundException('Pedido não encontrado.');
+    await this.transitions.create(
+      {
+        aggregateType: 'order',
+        aggregateId: updated.id,
+        fromState: before.status,
+        toState: command.targetState,
+        expectedState: command.expectedState,
+        idempotencyKey: command.idempotencyKey,
+        commandVersion: 'state-transition/v1',
+        actorType: command.actorType,
+        actorId: command.actorId,
+        actorRole: command.actorRole,
+        reason: command.reason,
+        correlationId: command.correlationId,
+      },
+      session,
+    );
+    await this.outbox.enqueue(
+      {
+        type: 'order.status_changed',
+        aggregateId: updated.id,
+        deduplicationKey: `order.status:${updated.id}:${command.targetState}`,
+        payload: { status: command.targetState },
+      },
+      session,
+    );
+    await this.outbox.enqueue(
+      {
+        type: 'order.state-transitioned',
+        aggregateId: updated.id,
+        deduplicationKey:
+          `order.state-transitioned:${updated.id}:${command.idempotencyKey}`,
+        payload: {
+          eventVersion: 1,
+          orderId: updated.id,
+          fromState: before.status,
+          toState: command.targetState,
+          actor: {
+            type: command.actorType,
+            id: command.actorId,
+            role: command.actorRole,
+          },
+          reason: command.reason,
+          correlationId: command.correlationId,
+          idempotencyKey: command.idempotencyKey,
         },
-        session,
+      },
+      session,
+    );
+    return { kind: 'changed', order: updated, beforeStatus: before.status };
+  }
+
+  private async recordedReplay(
+    id: string,
+    command: OrderTransitionCommand,
+  ): Promise<OrderDocument | null> {
+    const recorded = await this.transitions.findByIdempotencyKey(
+      'order',
+      id,
+      command.idempotencyKey,
+    );
+    if (!recorded) return null;
+    this.assertReplayMatches(recorded, command);
+    const order = await this.repo.findById(id);
+    if (!order) throw new NotFoundException('Pedido não encontrado.');
+    return order;
+  }
+
+  private userCommand(
+    status: OrderStatus,
+    actor: AuthenticatedUser | undefined,
+    options: OrderTransitionOptions,
+  ): OrderTransitionCommand {
+    const explicit = Object.values(options).some(
+      (value) => value !== undefined,
+    );
+    const idempotencyKey = options.idempotencyKey?.trim();
+    if (explicit && (!options.expectedState || !idempotencyKey)) {
+      throw new BadRequestException(
+        'expectedState e idempotencyKey são obrigatórios no comando de transição.',
       );
-      return {
-        order: updated,
-        beforeStatus: before.status,
-        changed: true,
-      };
-    });
+    }
+    return {
+      targetState: status,
+      expectedState: explicit ? (options.expectedState ?? null) : null,
+      idempotencyKey:
+        idempotencyKey ?? `legacy:order-status:${status}`,
+      reason: options.reason?.trim() ?? '',
+      correlationId: options.correlationId?.trim() ?? idempotencyKey ?? '',
+      actorType: actor ? 'user' : 'system',
+      actorId: actor?.sub ?? '',
+      actorRole: actor?.role ?? '',
+      explicit,
+    };
+  }
+
+  private assertReplayMatches(
+    recorded: StateTransitionDocument,
+    command: OrderTransitionCommand,
+  ): void {
+    if (!command.explicit) return;
+    if (
+      recorded.toState !== command.targetState ||
+      recorded.expectedState !== command.expectedState ||
+      recorded.reason !== command.reason ||
+      recorded.actorType !== command.actorType ||
+      recorded.actorId !== command.actorId
+    ) {
+      throw new ConflictException(
+        'Idempotency key já utilizada por outro comando de transição.',
+      );
+    }
+  }
+
+  private transitionConflict(
+    from: OrderStatus,
+    to: OrderStatus,
+  ): ConflictException {
+    return new ConflictException(
+      `Transição de ${ORDER_STATUS_LABELS[from] ?? from} para ${
+        ORDER_STATUS_LABELS[to] ?? to
+      } não é permitida.`,
+    );
   }
 }

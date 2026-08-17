@@ -23,6 +23,7 @@ const EVENT_OPTIONS: [string, string][] = [
   ['order.created', 'Pedido criado'],
   ['order.placed', 'Pedido realizado (snapshot v1)'],
   ['order.status_changed', 'Status alterado'],
+  ['order.state-transitioned', 'Transição de estado (v1)'],
   ['catalog.variant.created', 'Variação criada'],
   ['catalog.variant.updated', 'Variação atualizada'],
   ['catalog.variant.disabled', 'Variação desativada'],
