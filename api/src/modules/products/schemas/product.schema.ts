@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
+import { HydratedDocument, Types } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
 import { tenantScoped } from 'src/common/tenant-scope.plugin';
 import { VARIANT_ID_PATTERN } from '../product-variants';
@@ -100,6 +100,10 @@ export class Product {
   @Prop({ required: true, enum: PRODUCT_CATEGORIES, index: true })
   category: ProductCategory;
 
+  /** Taxonomia dinâmica; `category` permanece durante a janela de transição. */
+  @Prop({ type: [Types.ObjectId], default: [] })
+  categoryIds: Types.ObjectId[];
+
   @Prop({ required: true, min: 0 })
   price: number;
 
@@ -172,3 +176,4 @@ ProductSchema.index(
 
 // Índice de texto para a busca por nome/descrição.
 ProductSchema.index({ name: 'text', description: 'text' });
+ProductSchema.index({ tenantId: 1, categoryIds: 1, isActive: 1 });

@@ -27,6 +27,7 @@ export class ApiProductRepository implements IProductRepository {
         onlyActive: filter.onlyActive,
         onlyFeatured: filter.onlyFeatured,
         category: filter.category,
+        collection: filter.collection,
         search: filter.search,
       },
     })
@@ -39,6 +40,7 @@ export class ApiProductRepository implements IProductRepository {
         onlyActive: filter.onlyActive,
         onlyFeatured: filter.onlyFeatured,
         category: filter.category,
+        collection: filter.collection,
         search: filter.search,
         minPrice: filter.minPrice,
         maxPrice: filter.maxPrice,

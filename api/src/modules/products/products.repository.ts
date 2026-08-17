@@ -12,6 +12,9 @@ import {
 
 export interface ProductFilter {
   category?: ProductCategory;
+  categoryId?: string;
+  orderedProductIds?: string[];
+  noMatch?: boolean;
   search?: string;
   /** Faixa de preço em centavos (sobre o preço EFETIVO, já com desconto). */
   minPrice?: number;
@@ -45,9 +48,13 @@ export class ProductsRepository {
     includeCost = false,
   ): Promise<ProductDocument[]> {
     const query = buildProductQuery(filter);
-    const q = this.model.find(query).sort({ createdAt: -1 });
+    const q = this.model.find(query);
+    if (!filter.orderedProductIds) q.sort({ createdAt: -1 });
     if (!includeCost) q.select('-cost');
-    return q.limit(SAFETY_LIST_LIMIT).exec();
+    const documents = await q.limit(SAFETY_LIST_LIMIT).exec();
+    return filter.orderedProductIds
+      ? orderDocuments(documents, filter.orderedProductIds)
+      : documents;
   }
 
   async findAllPaginated(
@@ -57,6 +64,22 @@ export class ProductsRepository {
     includeCost = false,
   ): Promise<PaginatedResult<ApiEntity<Product>>> {
     const query = buildProductQuery(filter);
+
+    if (filter.orderedProductIds) {
+      const documents = await this.model
+        .find(query)
+        .select(includeCost ? '' : '-cost')
+        .lean()
+        .exec();
+      const ordered = orderDocuments(documents, filter.orderedProductIds);
+      const total = ordered.length;
+      return {
+        items: ordered
+          .slice((page - 1) * limit, page * limit)
+          .map(toApiEntity),
+        total,
+      };
+    }
 
     const [documents, total] = await Promise.all([
       this.model
@@ -106,6 +129,24 @@ export class ProductsRepository {
       if (doc) ordered.push(doc);
     }
     return ordered;
+  }
+
+  async findExistingIds(ids: string[]): Promise<string[]> {
+    const valid = ids.filter((id) => Types.ObjectId.isValid(id));
+    if (!valid.length) return [];
+    const documents = await this.model
+      .find({ _id: { $in: valid } })
+      .select('_id')
+      .lean()
+      .exec();
+    return documents.map((document) => String(document._id));
+  }
+
+  countByCategory(categoryId: string): Promise<number> {
+    if (!Types.ObjectId.isValid(categoryId)) return Promise.resolve(0);
+    return this.model.countDocuments({
+      categoryIds: new Types.ObjectId(categoryId),
+    });
   }
 
   /**
@@ -266,9 +307,29 @@ export class ProductsRepository {
  */
 function buildProductQuery(filter: ProductFilter): FilterQuery<ProductDocument> {
   const query: FilterQuery<ProductDocument> = {};
+  if (filter.noMatch) {
+    query._id = { $exists: false };
+    return query;
+  }
   if (filter.onlyActive) query.isActive = true;
   if (filter.onlyFeatured) query.isFeatured = true;
-  if (filter.category) query.category = filter.category;
+  if (filter.category && filter.categoryId) {
+    query.$or = [
+      { category: filter.category },
+      { categoryIds: new Types.ObjectId(filter.categoryId) },
+    ];
+  } else if (filter.categoryId) {
+    query.categoryIds = new Types.ObjectId(filter.categoryId);
+  } else if (filter.category) {
+    query.category = filter.category;
+  }
+  if (filter.orderedProductIds) {
+    query._id = {
+      $in: filter.orderedProductIds
+        .filter((id) => Types.ObjectId.isValid(id))
+        .map((id) => new Types.ObjectId(id)),
+    };
+  }
   if (filter.search) query.$text = { $search: filter.search };
 
   const { minPrice, maxPrice } = filter;
@@ -281,4 +342,15 @@ function buildProductQuery(filter: ProductFilter): FilterQuery<ProductDocument> 
   }
 
   return query;
+}
+
+function orderDocuments<T extends { _id: unknown }>(
+  documents: T[],
+  ids: string[],
+): T[] {
+  const byId = new Map(documents.map((document) => [String(document._id), document]));
+  return ids.flatMap((id) => {
+    const document = byId.get(id);
+    return document ? [document] : [];
+  });
 }

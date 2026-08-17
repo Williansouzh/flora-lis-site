@@ -7,6 +7,9 @@ import { ProductsRepository } from './products.repository';
 import { CreateProductDto } from './dto/create-product.dto';
 import { TransactionRunner } from 'src/common/transaction.runner';
 import { OutboxRepository } from '../outbox/outbox.repository';
+import { CategoriesRepository } from '../catalog/categories.repository';
+import { CollectionsRepository } from '../catalog/collections.repository';
+import { CollectionProductsRepository } from '../catalog/collection-products.repository';
 
 /**
  * Testes de regra de negócio do ProductsService com um repositório fake
@@ -16,6 +19,9 @@ describe('ProductsService', () => {
   let service: ProductsService;
   let repo: jest.Mocked<ProductsRepository>;
   let outbox: jest.Mocked<OutboxRepository>;
+  let categories: jest.Mocked<CategoriesRepository>;
+  let collections: jest.Mocked<CollectionsRepository>;
+  let collectionProducts: jest.Mocked<CollectionProductsRepository>;
 
   const baseDto: CreateProductDto = {
     name: 'Buquê Teste',
@@ -39,6 +45,7 @@ describe('ProductsService', () => {
             findById: jest.fn(),
             findBySlug: jest.fn(),
             findByVariantSkus: jest.fn().mockResolvedValue(null),
+            findAllPaginated: jest.fn().mockResolvedValue({ items: [], total: 0 }),
             create: jest.fn((data) =>
               Promise.resolve({ id: 'product-1', ...data }),
             ),
@@ -67,12 +74,34 @@ describe('ProductsService', () => {
           provide: OutboxRepository,
           useValue: { enqueue: jest.fn().mockResolvedValue(undefined) },
         },
+        {
+          provide: CategoriesRepository,
+          useValue: {
+            findBySlug: jest.fn().mockResolvedValue(null),
+            findManyByIds: jest.fn().mockResolvedValue([]),
+          },
+        },
+        {
+          provide: CollectionsRepository,
+          useValue: { findBySlug: jest.fn().mockResolvedValue(null) },
+        },
+        {
+          provide: CollectionProductsRepository,
+          useValue: {
+            findProductIds: jest.fn().mockResolvedValue([]),
+            findCollectionIdsByProduct: jest.fn().mockResolvedValue([]),
+            deleteByProduct: jest.fn().mockResolvedValue(undefined),
+          },
+        },
       ],
     }).compile();
 
     service = moduleRef.get(ProductsService);
     repo = moduleRef.get(ProductsRepository);
     outbox = moduleRef.get(OutboxRepository);
+    categories = moduleRef.get(CategoriesRepository);
+    collections = moduleRef.get(CollectionsRepository);
+    collectionProducts = moduleRef.get(CollectionProductsRepository);
   });
 
   it('gera slug a partir do nome quando não informado', async () => {
@@ -83,11 +112,67 @@ describe('ProductsService', () => {
     expect(created.slug).toBe('buque-teste');
   });
 
+  it('faz dual-read do slug legado e preserva ordem da collection visível', async () => {
+    categories.findBySlug.mockResolvedValue({
+      id: '507f1f77bcf86cd799439011',
+      slug: 'buques',
+      isActive: true,
+    } as never);
+    collections.findBySlug.mockResolvedValue({
+      id: '507f1f77bcf86cd799439012',
+      isVisibleNow: true,
+    } as never);
+    collectionProducts.findProductIds.mockResolvedValue([
+      '507f1f77bcf86cd799439013',
+      '507f1f77bcf86cd799439014',
+    ]);
+
+    await service.findAllPaginated({
+      category: 'buques',
+      collection: 'dia-das-maes',
+    });
+
+    expect(repo.findAllPaginated).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: 'buques',
+        categoryId: '507f1f77bcf86cd799439011',
+        orderedProductIds: [
+          '507f1f77bcf86cd799439013',
+          '507f1f77bcf86cd799439014',
+        ],
+      }),
+      1,
+      12,
+    );
+  });
+
+  it('não retorna todos os produtos para categoria dinâmica inexistente', async () => {
+    categories.findBySlug.mockResolvedValue(null);
+
+    await service.findAllPaginated({ category: 'inexistente' });
+
+    expect(repo.findAllPaginated).toHaveBeenCalledWith(
+      expect.objectContaining({ noMatch: true }),
+      1,
+      12,
+    );
+  });
+
   it('rejeita preço promocional maior ou igual ao preço', async () => {
     repo.findBySlug.mockResolvedValue(null);
     await expect(
       service.create({ ...baseDto, discountPrice: 10000 }),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('recusa categoryIds inexistente ou de outro tenant', async () => {
+    categories.findManyByIds.mockResolvedValue([]);
+    await expect(
+      service.create({
+        ...baseDto,
+        categoryIds: ['507f1f77bcf86cd799439011'],
+      }),
+    ).rejects.toThrow('outra loja');
   });
 
   it('rejeita slug duplicado', async () => {
@@ -235,6 +320,9 @@ describe('ProductsService', () => {
       ],
     } as never);
     repo.delete.mockResolvedValue(true);
+    collectionProducts.findCollectionIdsByProduct.mockResolvedValue([
+      '507f1f77bcf86cd799439099',
+    ]);
 
     await service.remove('product-1');
 
@@ -247,6 +335,17 @@ describe('ProductsService', () => {
           variantId: 'var_333333333333333333333333',
           isActive: false,
         }),
+      }),
+      undefined,
+    );
+    expect(collectionProducts.deleteByProduct).toHaveBeenCalledWith(
+      'product-1',
+      undefined,
+    );
+    expect(outbox.enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'catalog.collection.membership-changed',
+        aggregateId: '507f1f77bcf86cd799439099',
       }),
       undefined,
     );

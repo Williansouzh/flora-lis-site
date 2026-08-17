@@ -1,4 +1,4 @@
-import type { Product, ProductCategory, ProductInput } from '@/types/product'
+import type { Product, ProductInput } from '@/types/product'
 import type { FloriEvent, FloriEventInput } from '@/types/event'
 import type { Order, OrderStatus } from '@/types/order'
 
@@ -11,7 +11,8 @@ import type { Order, OrderStatus } from '@/types/order'
  */
 
 export interface ProductFilter {
-  category?: ProductCategory
+  category?: string
+  collection?: string
   search?: string
   /** Faixa de preço em centavos (preço efetivo, com desconto). */
   minPrice?: number
@@ -34,7 +35,7 @@ export interface AdminProductsQuery {
   page?: number
   limit?: number
   search?: string
-  category?: ProductCategory
+  category?: string
   onlyActive?: boolean
 }
 

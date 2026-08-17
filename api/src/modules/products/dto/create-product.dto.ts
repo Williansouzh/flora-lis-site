@@ -7,6 +7,7 @@ import {
   IsBoolean,
   IsEnum,
   IsInt,
+  IsMongoId,
   IsOptional,
   IsString,
   Matches,
@@ -105,6 +106,16 @@ export class CreateProductDto {
   @ApiProperty({ enum: PRODUCT_CATEGORIES })
   @IsEnum(PRODUCT_CATEGORIES)
   category: ProductCategory;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'IDs das categorias dinâmicas. O enum legado segue obrigatório.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(8)
+  @IsMongoId({ each: true })
+  categoryIds?: string[];
 
   @ApiProperty({ description: 'Preço em centavos', example: 18900 })
   @IsInt()

@@ -10,9 +10,11 @@ import {
   OutboxEventSchema,
 } from '../outbox/schemas/outbox-event.schema';
 import { TransactionRunner } from 'src/common/transaction.runner';
+import { CatalogPersistenceModule } from '../catalog/catalog-persistence.module';
 
 @Module({
   imports: [
+    CatalogPersistenceModule,
     MongooseModule.forFeature([
       { name: Product.name, schema: ProductSchema },
       { name: OutboxEvent.name, schema: OutboxEventSchema },

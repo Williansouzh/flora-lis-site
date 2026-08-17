@@ -52,6 +52,7 @@ import { LoyaltyModule } from './modules/loyalty/loyalty.module';
 import { OutreachModule } from './modules/outreach/outreach.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { CompositionsModule } from './modules/compositions/compositions.module';
+import { CatalogModule } from './modules/catalog/catalog.module';
 
 @Module({
   imports: [
@@ -108,6 +109,7 @@ import { CompositionsModule } from './modules/compositions/compositions.module';
     OutreachModule,
     InventoryModule,
     CompositionsModule,
+    CatalogModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

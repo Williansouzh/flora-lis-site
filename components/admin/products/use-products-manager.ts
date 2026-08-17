@@ -37,8 +37,11 @@ export function useProductsManager(initial: PaginatedProductsResult) {
   async function submit(values: ProductFormValues) {
     setSubmitting(true); setError(null)
     try {
+      const payload = editing && values.category !== editing.category
+        ? { ...values, categoryIds: undefined }
+        : values
       const response = await adminFetch(editing ? `/api/products/${editing.id}` : '/api/products', {
-        method: editing ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values),
+        method: editing ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       })
       if (!response.ok) {
         const body = await response.json().catch(() => ({})) as { error?: string }

@@ -2,6 +2,7 @@ import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { ProductsController } from './products.controller';
 import { ProductsService } from './products.service';
 import { CreateProductDto } from './dto/create-product.dto';
+import { QueryProductDto } from './dto/query-product.dto';
 
 const productPayload: CreateProductDto = {
   name: 'Buquê Romance',
@@ -79,6 +80,24 @@ describe('ProductsController — identidade de variantes', () => {
         },
         metadata,
       ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('preserva slug legado e aceita filtros dinâmicos de catálogo', async () => {
+    const pipe = new ValidationPipe({ transform: true, whitelist: true });
+    const metadata = { type: 'query' as const, metatype: QueryProductDto };
+
+    await expect(
+      pipe.transform(
+        { category: 'buques', collection: 'dia-das-maes' },
+        metadata,
+      ),
+    ).resolves.toMatchObject({
+      category: 'buques',
+      collection: 'dia-das-maes',
+    });
+    await expect(
+      pipe.transform({ category: 'Inválida' }, metadata),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 });

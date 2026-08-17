@@ -303,6 +303,15 @@ export class OutboxWorkerService {
     | 'catalog.variant.updated'
     | 'catalog.variant.disabled'
     | 'catalog.variant.inventory-linked'
+    | 'catalog.category.created'
+    | 'catalog.category.updated'
+    | 'catalog.category.disabled'
+    | 'catalog.category.deleted'
+    | 'catalog.collection.created'
+    | 'catalog.collection.updated'
+    | 'catalog.collection.disabled'
+    | 'catalog.collection.deleted'
+    | 'catalog.collection.membership-changed'
     | 'inventory.item.created'
     | 'inventory.item.updated'
     | 'inventory.item.disabled'
@@ -311,7 +320,7 @@ export class OutboxWorkerService {
     | 'composition.archived'
   > {
     return (
-      type.startsWith('catalog.variant.') ||
+      type.startsWith('catalog.') ||
       type.startsWith('inventory.item.') ||
       type.startsWith('composition.')
     );

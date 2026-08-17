@@ -2,21 +2,27 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsBooleanString,
-  IsEnum,
   IsInt,
   IsOptional,
   IsString,
+  Matches,
   Min,
 } from 'class-validator';
 import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
-import { PRODUCT_CATEGORIES, ProductCategory } from '../schemas/product.schema';
 
 /** Filtros da listagem pública/admin de produtos. */
 export class QueryProductDto extends PaginationQueryDto {
-  @ApiPropertyOptional({ enum: PRODUCT_CATEGORIES })
+  @ApiPropertyOptional({ description: 'Slug dinâmico ou enum legado.' })
   @IsOptional()
-  @IsEnum(PRODUCT_CATEGORIES)
-  category?: ProductCategory;
+  @IsString()
+  @Matches(/^[a-z0-9-]{1,60}$/)
+  category?: string;
+
+  @ApiPropertyOptional({ description: 'Slug de uma coleção visível.' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-z0-9-]{1,60}$/)
+  collection?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

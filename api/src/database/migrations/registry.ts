@@ -9,6 +9,7 @@ import loyaltyFoundation from './0007-loyalty-foundation';
 import variantIdentities from './0008-variant-identities';
 import inventoryItems from './0009-inventory-items';
 import compositionTemplates from './0010-composition-templates';
+import categoryCollections from './0011-category-collections';
 
 /**
  * Registro ordenado de TODAS as migrações. Novas migrações entram sempre no
@@ -27,4 +28,5 @@ export const migrations: Migration[] = [
   variantIdentities,
   inventoryItems,
   compositionTemplates,
+  categoryCollections,
 ];

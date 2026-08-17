@@ -20,6 +20,7 @@ export const productSchema = z.object({
     .max(200),
   description: z.string().min(10, 'Descreva o produto com ao menos 10 caracteres.'),
   category: z.enum(PRODUCT_CATEGORIES),
+  categoryIds: z.array(z.string().regex(/^[a-f0-9]{24}$/)).max(8).optional(),
   price: z
     .number({ message: 'Informe o preço.' })
     .int('O preço deve estar em centavos.')

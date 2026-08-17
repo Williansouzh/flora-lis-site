@@ -466,6 +466,138 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista categorias ativas da loja. */
+        get: operations["Categories_findPublic"];
+        put?: never;
+        post: operations["Categories_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Categories_findOne"];
+        put?: never;
+        post?: never;
+        delete: operations["Categories_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["Categories_update"];
+        trace?: never;
+    };
+    "/api/v1/categories/manage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista todas as categorias para gestão. */
+        get: operations["Categories_findAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista coleções visíveis no momento. */
+        get: operations["Collections_findPublic"];
+        put?: never;
+        post: operations["Collections_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/collections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Collections_findOne"];
+        put?: never;
+        post?: never;
+        delete: operations["Collections_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["Collections_update"];
+        trace?: never;
+    };
+    "/api/v1/collections/{id}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["Collections_replaceProducts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/collections/manage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Collections_findAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/collections/slug/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtém coleção pública com produtos ordenados. */
+        get: operations["Collections_findPublicBySlug"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/commercial/admin": {
         parameters: {
             query?: never;
@@ -2761,6 +2893,26 @@ export interface components {
             /** @example 2026-05-01T00:00:00.000Z */
             startsAt: string;
         };
+        CreateCategoryDto: {
+            description?: string;
+            /** @default true */
+            isActive: boolean;
+            /** @example Buquês */
+            name: string;
+            /** @example buques */
+            slug?: string;
+        };
+        CreateCollectionDto: {
+            description?: string;
+            endsAt?: Record<string, unknown> | null;
+            /** @default false */
+            isActive: boolean;
+            /** @example Dia das Mães */
+            name: string;
+            /** @example dia-das-maes */
+            slug?: string;
+            startsAt?: Record<string, unknown> | null;
+        };
         CreateCompositionDto: {
             lines: components["schemas"]["RecipeLineDto"][];
             /** @example var_111111111111111111111111 */
@@ -2933,6 +3085,8 @@ export interface components {
             barcode?: string;
             /** @enum {string} */
             category: "romance" | "buques" | "eventos" | "presentes" | "cartoes";
+            /** @description IDs das categorias dinâmicas. O enum legado segue obrigatório. */
+            categoryIds?: string[];
             cest?: string;
             cfop?: string;
             /**
@@ -3189,6 +3343,10 @@ export interface components {
             /** @description Bytes a devolver ao contador (rollback). */
             bytes: number;
         };
+        ReplaceCollectionProductsDto: {
+            /** @description Ordem da lista é preservada. */
+            productIds: string[];
+        };
         ReplyReviewDto: {
             reply: string;
         };
@@ -3396,6 +3554,26 @@ export interface components {
             /** @example 2026-05-01T00:00:00.000Z */
             startsAt?: string;
         };
+        UpdateCategoryDto: {
+            description?: string;
+            /** @default true */
+            isActive: boolean;
+            /** @example Buquês */
+            name?: string;
+            /** @example buques */
+            slug?: string;
+        };
+        UpdateCollectionDto: {
+            description?: string;
+            endsAt?: Record<string, unknown> | null;
+            /** @default false */
+            isActive: boolean;
+            /** @example Dia das Mães */
+            name?: string;
+            /** @example dia-das-maes */
+            slug?: string;
+            startsAt?: Record<string, unknown> | null;
+        };
         UpdateCompositionDto: {
             /** @description Arquiva definitivamente o template. */
             archive?: boolean;
@@ -3545,6 +3723,8 @@ export interface components {
             barcode?: string;
             /** @enum {string} */
             category?: "romance" | "buques" | "eventos" | "presentes" | "cartoes";
+            /** @description IDs das categorias dinâmicas. O enum legado segue obrigatório. */
+            categoryIds?: string[];
             cest?: string;
             cfop?: string;
             /**
@@ -4444,6 +4624,364 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Categories_findPublic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Categories_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCategoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Categories_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Categories_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Categories_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCategoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Categories_findAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Collections_findPublic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Collections_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCollectionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Collections_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Collections_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Collections_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCollectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Collections_replaceProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceCollectionProductsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Collections_findAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Collections_findPublicBySlug: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7137,7 +7675,10 @@ export interface operations {
     Products_findAll: {
         parameters: {
             query?: {
-                category?: "romance" | "buques" | "eventos" | "presentes" | "cartoes";
+                /** @description Slug dinâmico ou enum legado. */
+                category?: string;
+                /** @description Slug de uma coleção visível. */
+                collection?: string;
                 /** @description Itens por página (máximo 100). */
                 limit?: number;
                 /** @description Preço máximo em centavos. */
@@ -7281,7 +7822,10 @@ export interface operations {
     Products_findAllManaged: {
         parameters: {
             query?: {
-                category?: "romance" | "buques" | "eventos" | "presentes" | "cartoes";
+                /** @description Slug dinâmico ou enum legado. */
+                category?: string;
+                /** @description Slug de uma coleção visível. */
+                collection?: string;
                 /** @description Itens por página (máximo 100). */
                 limit?: number;
                 /** @description Preço máximo em centavos. */

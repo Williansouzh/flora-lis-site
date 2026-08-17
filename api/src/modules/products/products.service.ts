@@ -9,6 +9,10 @@ import { currentTenant } from 'src/common/tenant-context';
 import { ApiEntity } from 'src/common/schema.helpers';
 import { TransactionRunner } from 'src/common/transaction.runner';
 import { randomUUID } from 'node:crypto';
+import { Types } from 'mongoose';
+import { CategoriesRepository } from '../catalog/categories.repository';
+import { CollectionProductsRepository } from '../catalog/collection-products.repository';
+import { CollectionsRepository } from '../catalog/collections.repository';
 import { TenantsService } from '../tenants/tenants.service';
 import { OutboxRepository } from '../outbox/outbox.repository';
 import { OutboxEventType } from '../outbox/schemas/outbox-event.schema';
@@ -22,6 +26,8 @@ import {
   Product,
   ProductDocument,
   ProductVariant,
+  PRODUCT_CATEGORIES,
+  ProductCategory,
   VariantInventoryPolicy,
   VariantProductionPolicy,
 } from './schemas/product.schema';
@@ -46,17 +52,13 @@ export class ProductsService {
     private readonly tenants: TenantsService,
     private readonly tx: TransactionRunner,
     private readonly outbox: OutboxRepository,
+    private readonly categories: CategoriesRepository,
+    private readonly collections: CollectionsRepository,
+    private readonly collectionProducts: CollectionProductsRepository,
   ) {}
 
   async findAll(query: QueryProductDto): Promise<ProductDocument[]> {
-    const filter: ProductFilter = {
-      category: query.category,
-      search: query.search,
-      onlyActive: query.onlyActive === 'true',
-      onlyFeatured: query.onlyFeatured === 'true',
-      minPrice: query.minPrice,
-      maxPrice: query.maxPrice,
-    };
+    const filter = await this.resolveFilter(query, true);
     return this.repo.findAll(filter);
   }
 
@@ -67,14 +69,7 @@ export class ProductsService {
     limit: number;
     pages: number;
   }> {
-    const filter: ProductFilter = {
-      category: query.category,
-      search: query.search,
-      onlyActive: query.onlyActive === 'true',
-      onlyFeatured: query.onlyFeatured === 'true',
-      minPrice: query.minPrice,
-      maxPrice: query.maxPrice,
-    };
+    const filter = await this.resolveFilter(query, true);
     const page = query.page ?? 1;
     const limit = query.limit ?? 12;
     const { items, total } = await this.repo.findAllPaginated(filter, page, limit);
@@ -102,12 +97,9 @@ export class ProductsService {
   }> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
+    const filter = await this.resolveFilter(query, false);
     const { items, total } = await this.repo.findAllPaginated(
-      {
-        category: query.category,
-        search: query.search,
-        onlyActive: query.onlyActive === 'true',
-      },
+      filter,
       page,
       limit,
       true,
@@ -125,6 +117,10 @@ export class ProductsService {
     await this.assertPlanAllowsNewProduct();
     this.assertDiscount(dto.price, dto.discountPrice);
     const variants = this.prepareVariants(dto.variants);
+    const categoryIds = await this.resolveCategoryIds(
+      dto.categoryIds,
+      dto.category,
+    );
     this.assertUniqueVariants(variants);
     await this.assertVariantSkusAvailable(variants);
     this.assertImagesWithinPlan(dto.images);
@@ -134,6 +130,7 @@ export class ProductsService {
       const product = await this.repo.create(
         {
           ...dto,
+          categoryIds,
           variants,
           slug,
           discountPrice: dto.discountPrice ?? null,
@@ -164,6 +161,10 @@ export class ProductsService {
     const variants = dto.variants
       ? this.prepareVariants(dto.variants, current.variants)
       : undefined;
+    const categoryIds =
+      dto.categoryIds !== undefined || dto.category !== undefined
+        ? await this.resolveCategoryIds(dto.categoryIds, dto.category)
+        : undefined;
     if (variants) {
       this.assertUniqueVariants(variants);
       await this.assertVariantSkusAvailable(variants, id);
@@ -178,11 +179,21 @@ export class ProductsService {
     if (slug !== current.slug) await this.assertSlugAvailable(slug);
 
     return this.tx.run(async (session) => {
-      const { variants: ignoredVariants, ...productChanges } = dto;
+      const {
+        variants: ignoredVariants,
+        categoryIds: ignoredCategoryIds,
+        ...productChanges
+      } = dto;
       void ignoredVariants;
+      void ignoredCategoryIds;
       const updated = await this.repo.update(
         id,
-        { ...productChanges, ...(variants ? { variants } : {}), slug },
+        {
+          ...productChanges,
+          ...(variants ? { variants } : {}),
+          ...(categoryIds ? { categoryIds } : {}),
+          slug,
+        },
         session,
       );
       if (!updated) throw new NotFoundException('Produto não encontrado.');
@@ -203,6 +214,9 @@ export class ProductsService {
     if (!current) throw new NotFoundException('Produto não encontrado.');
 
     await this.tx.run(async (session) => {
+      const affectedCollections =
+        await this.collectionProducts.findCollectionIdsByProduct(id, session);
+      await this.collectionProducts.deleteByProduct(id, session);
       const ok = await this.repo.delete(id, session);
       if (!ok) throw new NotFoundException('Produto não encontrado.');
       await this.enqueueVariantEvents(
@@ -215,6 +229,19 @@ export class ProductsService {
         randomUUID(),
         session,
       );
+      for (const collectionId of affectedCollections) {
+        await this.outbox.enqueue(
+          {
+            type: 'catalog.collection.membership-changed',
+            aggregateId: collectionId,
+            deduplicationKey:
+              `catalog.collection.membership-changed:${collectionId}:` +
+              `${id}:${randomUUID()}`,
+            payload: { collectionId, removedProductId: id },
+          },
+          session,
+        );
+      }
     });
   }
 
@@ -234,6 +261,71 @@ export class ProductsService {
     if (new Set(skus).size !== skus.length) {
       throw new BadRequestException('As variações não podem ter SKUs repetidos.');
     }
+  }
+
+  private async resolveFilter(
+    query: QueryProductDto,
+    publicRead: boolean,
+  ): Promise<ProductFilter> {
+    const filter: ProductFilter = {
+      search: query.search,
+      onlyActive: query.onlyActive === 'true',
+      onlyFeatured: query.onlyFeatured === 'true',
+      minPrice: query.minPrice,
+      maxPrice: query.maxPrice,
+    };
+    if (query.category) {
+      const legacy = PRODUCT_CATEGORIES.includes(
+        query.category as ProductCategory,
+      )
+        ? (query.category as ProductCategory)
+        : undefined;
+      const category = await this.categories.findBySlug(query.category);
+      if (category && (!publicRead || category.isActive)) {
+        filter.categoryId = category.id;
+        filter.category = legacy;
+      } else if (!category && legacy) {
+        // Compatibilidade antes/depois do backfill enquanto o enum existir.
+        filter.category = legacy;
+      } else {
+        filter.noMatch = true;
+      }
+    }
+    if (query.collection) {
+      const collection = await this.collections.findBySlug(query.collection);
+      if (!collection || (publicRead && !collection.isVisibleNow)) {
+        filter.noMatch = true;
+      } else {
+        filter.orderedProductIds =
+          await this.collectionProducts.findProductIds(collection.id);
+      }
+    }
+    return filter;
+  }
+
+  private async resolveCategoryIds(
+    requested: string[] | undefined,
+    legacyCategory: ProductCategory | undefined,
+  ): Promise<Types.ObjectId[]> {
+    if (requested?.length) {
+      const unique = [...new Set(requested)];
+      if (unique.length !== requested.length) {
+        throw new BadRequestException('Categorias não podem ser repetidas.');
+      }
+      const categories = await this.categories.findManyByIds(unique);
+      if (
+        categories.length !== unique.length ||
+        categories.some((category) => !category.isActive)
+      ) {
+        throw new BadRequestException(
+          'Uma das categorias não existe, pertence a outra loja ou está inativa.',
+        );
+      }
+      return unique.map((id) => new Types.ObjectId(id));
+    }
+    if (!legacyCategory) return [];
+    const category = await this.categories.findBySlug(legacyCategory);
+    return category?.isActive ? [category._id] : [];
   }
 
   private prepareVariants(

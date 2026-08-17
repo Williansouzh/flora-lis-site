@@ -103,6 +103,7 @@ export function ProductForm({
           shortDescription: product.shortDescription,
           description: product.description,
           category: product.category,
+          categoryIds: product.categoryIds ?? [],
           price: product.price,
           discountPrice: product.discountPrice ?? undefined,
           cost: product.cost ?? undefined,
@@ -129,6 +130,7 @@ export function ProductForm({
           sku: '',
           barcode: '',
           category: 'romance',
+          categoryIds: [],
           images: [],
           price: 0,
           stock: 0,
@@ -167,6 +169,13 @@ export function ProductForm({
       })}
       className="space-y-6"
     >
+      {(product?.categoryIds ?? []).map((categoryId, index) => (
+        <input
+          key={categoryId}
+          type="hidden"
+          {...register(`categoryIds.${index}`)}
+        />
+      ))}
       <ProductPreviewStrip name={name} price={price} discountPrice={discountPrice} image={images?.[0]} />
 
       <FormSection title="Informações básicas" description="Nome, descrição e categoria do produto.">

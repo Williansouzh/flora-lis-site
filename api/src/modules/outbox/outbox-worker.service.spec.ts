@@ -232,6 +232,26 @@ describe('OutboxWorkerService', () => {
     );
   });
 
+  it('evento de coleção é entregue sem executar fluxo de pedido', async () => {
+    const { service, events, orders, integrations } = build({
+      aggregateId: 'collection-1',
+      type: 'catalog.collection.membership-changed',
+      payload: { collectionId: 'collection-1', productIds: ['product-1'] },
+    });
+
+    await service.processEventNow('event-1');
+
+    expect(orders.findById).not.toHaveBeenCalled();
+    expect(integrations.deliver).toHaveBeenCalledWith(
+      'catalog.collection.membership-changed',
+      expect.objectContaining({ collectionId: 'collection-1' }),
+    );
+    expect(events.updateOne).toHaveBeenLastCalledWith(
+      { _id: 'event-1', state: 'processing' },
+      { $set: expect.objectContaining({ state: 'processed' }) },
+    );
+  });
+
   it('pedido removido deixa o evento recuperável sem executar adapters', async () => {
     const { service, events, orders, notifications, integrations, finance } = build();
     (orders.findById as jest.Mock).mockResolvedValue(null);

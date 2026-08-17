@@ -67,6 +67,7 @@ export function ProductTransfer({ onImported }: { onImported: () => void }) {
       const existing = bySlug.get(row.slug)
       const payload = {
         name: row.name, slug: row.slug, sku: row.sku, barcode: row.barcode, category: row.category,
+        categoryIds: existing?.category === row.category ? existing.categoryIds : undefined,
         price: row.price, cost: row.cost, stock: row.stock,
         shortDescription: row.shortDescription, description: row.description,
         images: [row.image || '/placeholder.svg'],

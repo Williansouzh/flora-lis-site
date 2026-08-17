@@ -45,6 +45,7 @@ export interface Product {
   shortDescription: string
   description: string
   category: ProductCategory
+  categoryIds?: string[]
   price: number
   discountPrice?: number | null
   /** Custo unitário corrente em centavos (base para margem/lucro). */

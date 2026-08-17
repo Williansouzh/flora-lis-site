@@ -25,6 +25,10 @@ function isCategory(value?: string): value is ProductCategory {
   return !!value && (PRODUCT_CATEGORIES as readonly string[]).includes(value)
 }
 
+function catalogSlug(value?: string): string | undefined {
+  return value && /^[a-z0-9-]{1,60}$/.test(value) ? value : undefined
+}
+
 /** "150" (reais, da URL) → 15000 (centavos). Vazio/inválido → undefined. */
 function toCents(reais?: string): number | undefined {
   if (!reais) return undefined
@@ -35,10 +39,17 @@ function toCents(reais?: string): number | undefined {
 export default async function ProdutosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ categoria?: string; busca?: string; pagina?: string; min?: string; max?: string }>
+  searchParams: Promise<{
+    categoria?: string
+    colecao?: string
+    busca?: string
+    pagina?: string
+    min?: string
+    max?: string
+  }>
 }) {
   const params = await searchParams
-  const { categoria, busca, pagina, min, max } = params
+  const { categoria, colecao, busca, pagina, min, max } = params
   const page = Math.max(1, Number(pagina) || 1)
 
   /*
@@ -53,6 +64,7 @@ export default async function ProdutosPage({
 
   const rawSearchParams: Record<string, string> = {}
   if (categoria) rawSearchParams.categoria = categoria
+  if (colecao) rawSearchParams.colecao = colecao
   if (busca) rawSearchParams.busca = busca
   if (min) rawSearchParams.min = min
   if (max) rawSearchParams.max = max
@@ -85,6 +97,7 @@ export default async function ProdutosPage({
       >
         <ProductResults
           categoria={categoria}
+          colecao={colecao}
           busca={busca}
           min={min}
           max={max}
@@ -118,6 +131,7 @@ function ProductsPending({ theme }: { theme?: StoreTheme }) {
 
 async function ProductResults({
   categoria,
+  colecao,
   busca,
   min,
   max,
@@ -125,6 +139,7 @@ async function ProductResults({
   rawSearchParams,
 }: {
   categoria?: string
+  colecao?: string
   busca?: string
   min?: string
   max?: string
@@ -134,7 +149,8 @@ async function ProductResults({
   const { products, total, pages } = await productRepository
     .findAllPaginated({
       onlyActive: true,
-      category: isCategory(categoria) ? categoria : undefined,
+      category: catalogSlug(categoria),
+      collection: catalogSlug(colecao),
       search: busca,
       minPrice: toCents(min),
       maxPrice: toCents(max),
