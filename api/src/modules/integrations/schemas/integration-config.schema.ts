@@ -10,7 +10,10 @@ export class IntegrationConfig {
   @Prop({ default: '' }) webhookUrl: string;
   @Prop({ default: '' }) webhookSecretEncrypted: string;
   @Prop({ default: false }) webhookActive: boolean;
-  @Prop({ type: [String], default: ['order.created', 'order.status_changed'] })
+  @Prop({
+    type: [String],
+    default: ['order.created', 'order.placed', 'order.status_changed'],
+  })
   webhookEvents: string[];
   @Prop({ type: Date, default: null }) lastDeliveryAt: Date | null;
   @Prop({ default: '' }) lastDeliveryError: string;

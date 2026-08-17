@@ -10,6 +10,7 @@ import variantIdentities from './0008-variant-identities';
 import inventoryItems from './0009-inventory-items';
 import compositionTemplates from './0010-composition-templates';
 import categoryCollections from './0011-category-collections';
+import orderSnapshots from './0012-order-snapshots';
 
 /**
  * Registro ordenado de TODAS as migrações. Novas migrações entram sempre no
@@ -29,4 +30,5 @@ export const migrations: Migration[] = [
   inventoryItems,
   compositionTemplates,
   categoryCollections,
+  orderSnapshots,
 ];

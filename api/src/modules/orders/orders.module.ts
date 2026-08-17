@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TransactionRunner } from 'src/common/transaction.runner';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ProductsModule } from '../products/products.module';
+import { CompositionsPersistenceModule } from '../compositions/compositions-persistence.module';
 import { StockModule } from '../stock/stock.module';
 import { PaymentsModule } from '../payments/payments.module';
 import { NotificationsModule } from '../notifications/notifications.module';
@@ -43,6 +44,7 @@ import { OrderReadRepository } from './order-read.repository';
 import { OrderPaymentInitializationRepository } from './order-payment-initialization.repository';
 import { OrderRefundRepository } from './order-refund.repository';
 import { OrderWriteRepository } from './order-write.repository';
+import { OrderSnapshotService } from './order-snapshot.service';
 
 @Module({
   imports: [
@@ -55,6 +57,7 @@ import { OrderWriteRepository } from './order-write.repository';
       { name: OutboxEvent.name, schema: OutboxEventSchema },
     ]),
     ProductsModule,
+    CompositionsPersistenceModule,
     StockModule,
     PaymentsModule,
     NotificationsModule,
@@ -86,6 +89,7 @@ import { OrderWriteRepository } from './order-write.repository';
     OrderPaymentInitializationRepository,
     OrderRefundRepository,
     OrderWriteRepository,
+    OrderSnapshotService,
     OutboxRepository,
     OutboxWorkerService,
     PaymentWebhookService,

@@ -59,6 +59,49 @@ export type DeliveryMethod = (typeof DELIVERY_METHODS)[number];
 
 export type OrderDocument = HydratedDocument<Order>;
 
+export const ORDER_SNAPSHOT_VERSIONS = ['legacy', 'order-snapshot/v1'] as const;
+export type OrderSnapshotVersion = (typeof ORDER_SNAPSHOT_VERSIONS)[number];
+
+@Schema({ _id: false })
+export class OrderItemPricingSnapshot {
+  @Prop({ required: true, default: 'order-item-price/v1' })
+  pricingVersion: 'order-item-price/v1';
+
+  @Prop({ required: true, min: 0 })
+  listUnitPrice: number;
+
+  @Prop({ required: true, min: 0 })
+  unitPrice: number;
+}
+const OrderItemPricingSnapshotSchema = SchemaFactory.createForClass(
+  OrderItemPricingSnapshot,
+);
+
+@Schema({ _id: false })
+export class OrderCompositionLineSnapshot {
+  @Prop({ required: true }) inventoryItemId: string;
+  @Prop({ required: true, min: Number.EPSILON }) quantity: number;
+  @Prop({ required: true }) unit: string;
+  @Prop({ required: true, min: 0, max: 100 }) expectedWastePercent: number;
+  @Prop({ required: true }) required: boolean;
+  @Prop({ type: String, default: null }) flexibleGroup: string | null;
+}
+const OrderCompositionLineSnapshotSchema = SchemaFactory.createForClass(
+  OrderCompositionLineSnapshot,
+);
+
+@Schema({ _id: false })
+export class OrderCompositionSnapshot {
+  @Prop({ required: true }) templateId: string;
+  @Prop({ required: true }) versionId: string;
+  @Prop({ required: true, min: 1 }) version: number;
+  @Prop({ type: [OrderCompositionLineSnapshotSchema], required: true })
+  lines: OrderCompositionLineSnapshot[];
+}
+const OrderCompositionSnapshotSchema = SchemaFactory.createForClass(
+  OrderCompositionSnapshot,
+);
+
 @Schema({ _id: false })
 export class OrderItem {
   @Prop({ required: true })
@@ -71,6 +114,14 @@ export class OrderItem {
   @Prop({ type: String, default: null })
   variantLabel: string | null;
 
+  /** Identidade estável; null em item simples ou pedido legado não resolvido. */
+  @Prop({ type: String, default: null })
+  variantId?: string | null;
+
+  /** SKU congelado no momento da venda. */
+  @Prop({ type: String, default: null })
+  sku?: string | null;
+
   @Prop({ required: true, min: 0 })
   unitPrice: number;
 
@@ -80,6 +131,12 @@ export class OrderItem {
 
   @Prop({ required: true, min: 1 })
   quantity: number;
+
+  @Prop({ type: OrderItemPricingSnapshotSchema, default: null })
+  pricingSnapshot?: OrderItemPricingSnapshot | null;
+
+  @Prop({ type: OrderCompositionSnapshotSchema, default: null })
+  compositionSnapshot?: OrderCompositionSnapshot | null;
 }
 const OrderItemSchema = SchemaFactory.createForClass(OrderItem);
 
@@ -294,6 +351,17 @@ export class Order {
    */
   @Prop({ type: String, default: null })
   idempotencyKey: string | null;
+
+  @Prop({
+    required: true,
+    enum: ORDER_SNAPSHOT_VERSIONS,
+    default: 'legacy',
+  })
+  snapshotVersion: OrderSnapshotVersion;
+
+  /** Versão da promessa será preenchida pelo incremento DeliveryPromise. */
+  @Prop({ type: String, default: null })
+  promiseSnapshotVersion: string | null;
 
   @Prop({ type: [OrderItemSchema], required: true })
   items: OrderItem[];

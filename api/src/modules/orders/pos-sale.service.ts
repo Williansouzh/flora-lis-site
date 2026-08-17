@@ -16,6 +16,9 @@ import { OrdersRepository } from './orders.repository';
 import { FiscalService } from '../fiscal/fiscal.service';
 import { FiscalProfileService } from '../fiscal/fiscal-profile.service';
 import { FinanceService } from '../finance/finance.service';
+import { OutboxRepository } from '../outbox/outbox.repository';
+import type { ProductVariant } from '../products/schemas/product.schema';
+import { OrderSnapshotService } from './order-snapshot.service';
 
 /**
  * Venda no balcão (PDV não fiscal). É um checkout enxuto: sem entrega, cupom ou
@@ -37,6 +40,8 @@ export class PosSaleService {
     private readonly fiscal: FiscalService,
     private readonly fiscalProfiles: FiscalProfileService,
     private readonly finance: FinanceService,
+    private readonly outbox: OutboxRepository,
+    private readonly snapshots: OrderSnapshotService,
   ) {}
 
   async create(
@@ -64,6 +69,9 @@ export class PosSaleService {
       let listPrice = product.price;
       let effective = product.discountPrice ?? product.price;
       let variantLabel: string | null = null;
+      let variantId: string | null = null;
+      let sku: string | null = product.sku || null;
+      let selectedVariant: ProductVariant | null = null;
       if (requested.variantLabel) {
         const variant = product.variants?.find(
           (v) => v.label === requested.variantLabel,
@@ -76,6 +84,9 @@ export class PosSaleService {
         listPrice = variant.price;
         effective = variant.price;
         variantLabel = variant.label;
+        variantId = variant.id;
+        sku = (variant.sku ?? product.sku) || null;
+        selectedVariant = variant;
       } else if (product.variants?.length) {
         throw new BadRequestException(
           `Selecione uma variação para "${product.name}".`,
@@ -88,13 +99,20 @@ export class PosSaleService {
       }
       subtotal += listPrice * requested.quantity;
       total += effective * requested.quantity;
+      const compositionSnapshot = await this.snapshots.composition(
+        selectedVariant,
+      );
       items.push({
         productId: product.id,
         name: product.name,
         variantLabel,
+        variantId,
+        sku,
         unitPrice: effective,
         unitCost: product.cost ?? 0,
         quantity: requested.quantity,
+        pricingSnapshot: this.snapshots.pricing(listPrice, effective),
+        compositionSnapshot,
       });
     }
 
@@ -147,6 +165,8 @@ export class PosSaleService {
         const created = await this.repo.create(
           {
             items,
+            snapshotVersion: 'order-snapshot/v1',
+            promiseSnapshotVersion: null,
             subtotal,
             discount: subtotal - total + discount,
             giftCardFee: 0,
@@ -185,6 +205,15 @@ export class PosSaleService {
         // Ledger na MESMA transação (o online faz isso via outbox/worker; aqui,
         // por ser síncrono e sem notificação, gravamos direto).
         await this.stock.recordSales(created.id, saleEntries, session);
+        await this.outbox.enqueue(
+          {
+            type: 'order.placed',
+            aggregateId: created.id,
+            deduplicationKey: `order.placed:${created.id}:v1`,
+            payload: this.snapshots.placedPayload(created.id, items),
+          },
+          session,
+        );
         return created;
       } catch (err) {
         if (!session) {

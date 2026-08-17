@@ -9,6 +9,8 @@ import type { CashSessionsService } from '../cash-sessions/cash-sessions.service
 import type { FiscalService } from '../fiscal/fiscal.service';
 import type { FiscalProfileService } from '../fiscal/fiscal-profile.service';
 import type { FinanceService } from '../finance/finance.service';
+import type { OutboxRepository } from '../outbox/outbox.repository';
+import type { OrderSnapshotService } from './order-snapshot.service';
 import type { CreatePosSaleDto } from './dto/create-pos-sale.dto';
 
 const OPERATOR = { sub: 'u1', email: 'op@loja.com', name: 'Op', role: 'gerente' as const };
@@ -54,12 +56,25 @@ function build(prod: Record<string, unknown> | null = product(), session: object
   const finance = {
     ensureOrderReceivable: jest.fn().mockResolvedValue(undefined),
   } as unknown as FinanceService;
+  const outbox = {
+    enqueue: jest.fn().mockResolvedValue(undefined),
+  } as unknown as OutboxRepository;
+  const snapshots = {
+    composition: jest.fn().mockResolvedValue(null),
+    pricing: jest.fn((listUnitPrice: number, unitPrice: number) => ({
+      pricingVersion: 'order-item-price/v1', listUnitPrice, unitPrice,
+    })),
+    placedPayload: jest.fn().mockReturnValue({
+      eventVersion: 1, snapshotVersion: 'order-snapshot/v1', items: [],
+    }),
+  } as unknown as OrderSnapshotService;
   const service = new PosSaleService(
-    repo, products, stock, tx, audit, cashSessions, fiscal, fiscalProfiles, finance,
+    repo, products, stock, tx, audit, cashSessions, fiscal, fiscalProfiles,
+    finance, outbox, snapshots,
   );
   return {
     service, repo, products, stock, tx, audit, cashSessions, fiscal,
-    fiscalProfiles, finance, created,
+    fiscalProfiles, finance, outbox, snapshots, created,
   };
 }
 
@@ -171,7 +186,10 @@ describe('PosSaleService', () => {
   it('usa preço da variação, custo e sessão de caixa no snapshot', async () => {
     const { service, cashSessions, created } = build(product({
       price: 5000, discountPrice: 4000, cost: 2500,
-      variants: [{ label: 'M', price: 6500 }],
+      variants: [{
+        id: 'var_111111111111111111111111', sku: 'ROS-M', label: 'M',
+        price: 6500, isActive: true, productionPolicy: 'finished_good',
+      }],
     }));
     (cashSessions.currentSessionIdFor as jest.Mock).mockResolvedValue('cash-1');
 
@@ -182,7 +200,17 @@ describe('PosSaleService', () => {
 
     expect(created[0]).toMatchObject({
       subtotal: 13000, total: 13000, cashSessionId: 'cash-1',
-      items: [{ variantLabel: 'M', unitPrice: 6500, unitCost: 2500, quantity: 2 }],
+      snapshotVersion: 'order-snapshot/v1',
+      promiseSnapshotVersion: null,
+      items: [{
+        variantLabel: 'M', variantId: 'var_111111111111111111111111',
+        sku: 'ROS-M', unitPrice: 6500, unitCost: 2500, quantity: 2,
+        pricingSnapshot: {
+          pricingVersion: 'order-item-price/v1',
+          listUnitPrice: 6500,
+          unitPrice: 6500,
+        },
+      }],
     });
   });
 

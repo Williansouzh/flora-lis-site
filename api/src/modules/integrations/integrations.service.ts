@@ -77,7 +77,11 @@ export class IntegrationsService {
     return {
       webhookUrl: config?.webhookUrl ?? '',
       webhookActive: config?.webhookActive ?? false,
-      webhookEvents: config?.webhookEvents ?? ['order.created', 'order.status_changed'],
+      webhookEvents: config?.webhookEvents ?? [
+        'order.created',
+        'order.placed',
+        'order.status_changed',
+      ],
       hasSecret: Boolean(config?.webhookSecretEncrypted),
       lastDeliveryAt: config?.lastDeliveryAt ?? null,
       lastDeliveryError: config?.lastDeliveryError ?? '',

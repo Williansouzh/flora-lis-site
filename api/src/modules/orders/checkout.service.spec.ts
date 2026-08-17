@@ -11,6 +11,7 @@ import type { CreateOrderDto } from './dto/create-order.dto';
 import type { OrdersRepository } from './orders.repository';
 import type { PaymentInitializationService } from './payment-initialization.service';
 import type { OrderLoyaltyService } from './order-loyalty.service';
+import type { OrderSnapshotService } from './order-snapshot.service';
 import type { OrderDocument } from './schemas/order.schema';
 
 const PRODUCT_ID = '507f1f77bcf86cd799439011';
@@ -81,13 +82,22 @@ function build(session: object | undefined = undefined) {
     forCheckout: jest.fn().mockResolvedValue(null),
     redeem: jest.fn().mockResolvedValue(null),
   } as unknown as OrderLoyaltyService;
+  const snapshots = {
+    composition: jest.fn().mockResolvedValue(null),
+    pricing: jest.fn((listUnitPrice: number, unitPrice: number) => ({
+      pricingVersion: 'order-item-price/v1', listUnitPrice, unitPrice,
+    })),
+    placedPayload: jest.fn().mockReturnValue({
+      eventVersion: 1, snapshotVersion: 'order-snapshot/v1', items: [],
+    }),
+  } as unknown as OrderSnapshotService;
   const service = new CheckoutService(
     repo, products, coupons, pickupPoints, settingsService, deliveryZones,
-    tx, outbox, paymentInitialization, orderLoyalty,
+    tx, outbox, paymentInitialization, orderLoyalty, snapshots,
   );
   return {
     service, repo, products, coupons, pickupPoints, settingsService,
-    deliveryZones, tx, outbox, paymentInitialization, orderLoyalty,
+    deliveryZones, tx, outbox, paymentInitialization, orderLoyalty, snapshots,
   };
 }
 
@@ -253,6 +263,10 @@ describe('CheckoutService', () => {
     expect(outbox.enqueue).toHaveBeenCalledWith(expect.objectContaining({
       type: 'order.created', payload: { saleEntries: [expect.objectContaining({ resultingStock: 3 })] },
     }), undefined);
+    expect(outbox.enqueue).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'order.placed',
+      deduplicationKey: `order.placed:${CREATED.id}:v1`,
+    }), undefined);
     expect(paymentInitialization.initialize).toHaveBeenCalledWith(
       CREATED, true,
       expect.objectContaining({ mercadoPagoAccessToken: 'mp-token' }),
@@ -262,7 +276,10 @@ describe('CheckoutService', () => {
   it('variação escolhida substitui preço promocional e preserva label', async () => {
     const { service, products, repo } = build();
     (products.findById as jest.Mock).mockResolvedValue({
-      ...PRODUCT, variants: [{ label: 'M', price: 12000 }],
+      ...PRODUCT, variants: [{
+        id: 'var_111111111111111111111111', sku: 'ROS-M', label: 'M',
+        price: 12000, isActive: true, productionPolicy: 'finished_good',
+      }],
     });
 
     await service.create({
@@ -271,7 +288,17 @@ describe('CheckoutService', () => {
 
     expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({
       subtotal: 24000, total: 25500,
-      items: [expect.objectContaining({ variantLabel: 'M', unitPrice: 12000 })],
+      snapshotVersion: 'order-snapshot/v1',
+      promiseSnapshotVersion: null,
+      items: [expect.objectContaining({
+        variantLabel: 'M', variantId: 'var_111111111111111111111111',
+        sku: 'ROS-M', unitPrice: 12000,
+        pricingSnapshot: {
+          pricingVersion: 'order-item-price/v1',
+          listUnitPrice: 12000,
+          unitPrice: 12000,
+        },
+      })],
     }), undefined);
   });
 

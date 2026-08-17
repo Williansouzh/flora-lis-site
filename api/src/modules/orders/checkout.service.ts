@@ -23,6 +23,8 @@ import {
 import { OrdersRepository } from './orders.repository';
 import { OrderLoyaltyService } from './order-loyalty.service';
 import { PaymentInitializationService } from './payment-initialization.service';
+import { OrderSnapshotService } from './order-snapshot.service';
+import type { ProductVariant } from '../products/schemas/product.schema';
 
 /**
  * Orquestra UM checkout: precificação server-side, débito atômico de estoque,
@@ -41,6 +43,7 @@ export class CheckoutService {
     private readonly outbox: OutboxRepository,
     private readonly paymentInitialization: PaymentInitializationService,
     private readonly orderLoyalty: OrderLoyaltyService,
+    private readonly snapshots: OrderSnapshotService,
   ) {}
 
   /**
@@ -115,6 +118,9 @@ export class CheckoutService {
       let listPrice = product.price;
       let effective = product.discountPrice ?? product.price;
       let variantLabel: string | null = null;
+      let variantId: string | null = null;
+      let sku: string | null = product.sku || null;
+      let selectedVariant: ProductVariant | null = null;
       if (requested.variantLabel) {
         const variant = product.variants?.find(
           (v) => v.label === requested.variantLabel,
@@ -127,6 +133,9 @@ export class CheckoutService {
         listPrice = variant.price;
         effective = variant.price;
         variantLabel = variant.label;
+        variantId = variant.id;
+        sku = (variant.sku ?? product.sku) || null;
+        selectedVariant = variant;
       } else if (product.variants?.length) {
         throw new BadRequestException(
           `Selecione uma variação para "${product.name}".`,
@@ -135,13 +144,20 @@ export class CheckoutService {
 
       subtotal += listPrice * requested.quantity;
       total += effective * requested.quantity;
+      const compositionSnapshot = await this.snapshots.composition(
+        selectedVariant,
+      );
       items.push({
         productId: product.id,
         name: product.name,
         variantLabel,
+        variantId,
+        sku,
         unitPrice: effective,
         unitCost: product.cost ?? 0,
         quantity: requested.quantity,
+        pricingSnapshot: this.snapshots.pricing(listPrice, effective),
+        compositionSnapshot,
       });
     }
 
@@ -260,6 +276,8 @@ export class CheckoutService {
           const created = await this.repo.create(
             {
               idempotencyKey: dto.idempotencyKey ?? null,
+              snapshotVersion: 'order-snapshot/v1',
+              promiseSnapshotVersion: null,
               items,
               subtotal,
               discount: subtotal - total + merchandiseDiscount,
@@ -338,6 +356,15 @@ export class CheckoutService {
               payload: {
                 saleEntries: saleEntries.map((entry) => ({ ...entry })),
               },
+            },
+            session,
+          );
+          await this.outbox.enqueue(
+            {
+              type: 'order.placed',
+              aggregateId: created.id,
+              deduplicationKey: `order.placed:${created.id}:v1`,
+              payload: this.snapshots.placedPayload(created.id, items),
             },
             session,
           );

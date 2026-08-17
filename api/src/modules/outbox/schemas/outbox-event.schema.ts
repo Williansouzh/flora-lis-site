@@ -5,6 +5,7 @@ import { tenantScoped } from 'src/common/tenant-scope.plugin';
 
 export const OUTBOX_EVENT_TYPES = [
   'order.created',
+  'order.placed',
   'order.status_changed',
   'fiscal.emit',
   'catalog.variant.created',

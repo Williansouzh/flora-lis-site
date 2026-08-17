@@ -335,4 +335,22 @@ describe('OutboxWorkerService', () => {
       { $set: expect.objectContaining({ state: 'failed', lastError: message }) },
     );
   });
+
+  it('order.placed entrega somente o payload versionado sem efeitos de pedido', async () => {
+    const payload = {
+      eventVersion: 1, snapshotVersion: 'order-snapshot/v1',
+      items: [{ productId: 'p1', variantId: 'var_1' }],
+    };
+    const { service, integrations, orders, stock, notifications, finance } = build({
+      type: 'order.placed', payload,
+    });
+
+    await service.processEventNow('event-1');
+
+    expect(integrations.deliver).toHaveBeenCalledWith('order.placed', payload);
+    expect(orders.findById).not.toHaveBeenCalled();
+    expect(stock.recordSales).not.toHaveBeenCalled();
+    expect(notifications.orderCreated).not.toHaveBeenCalled();
+    expect(finance.ensureOrderReceivable).not.toHaveBeenCalled();
+  });
 });

@@ -5,9 +5,29 @@ export interface OrderItem {
   name: string
   /** Variação escolhida (ex.: "M"). null/ausente = produto sem variação. */
   variantLabel?: string | null
+  variantId?: string | null
+  sku?: string | null
   unitPrice: number // centavos
   unitCost?: number // centavos (custo congelado na venda)
   quantity: number
+  pricingSnapshot?: {
+    pricingVersion: 'order-item-price/v1'
+    listUnitPrice: number
+    unitPrice: number
+  } | null
+  compositionSnapshot?: {
+    templateId: string
+    versionId: string
+    version: number
+    lines: Array<{
+      inventoryItemId: string
+      quantity: number
+      unit: string
+      expectedWastePercent: number
+      required: boolean
+      flexibleGroup: string | null
+    }>
+  } | null
 }
 
 export interface DeliveryAddress {
@@ -144,6 +164,8 @@ export interface OrderResolution {
 
 export interface Order {
   id: string
+  snapshotVersion?: 'legacy' | 'order-snapshot/v1'
+  promiseSnapshotVersion?: string | null
   items: OrderItem[]
   subtotal: number
   discount: number

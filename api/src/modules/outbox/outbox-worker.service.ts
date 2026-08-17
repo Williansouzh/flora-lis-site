@@ -299,7 +299,8 @@ export class OutboxWorkerService {
     type: OutboxEventType,
   ): type is Extract<
     OutboxEventType,
-    | 'catalog.variant.created'
+      | 'order.placed'
+      | 'catalog.variant.created'
     | 'catalog.variant.updated'
     | 'catalog.variant.disabled'
     | 'catalog.variant.inventory-linked'
@@ -320,6 +321,7 @@ export class OutboxWorkerService {
     | 'composition.archived'
   > {
     return (
+      type === 'order.placed' ||
       type.startsWith('catalog.') ||
       type.startsWith('inventory.item.') ||
       type.startsWith('composition.')
