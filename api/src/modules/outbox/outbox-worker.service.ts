@@ -338,6 +338,10 @@ export class OutboxWorkerService {
     | 'inventory.reservation.expired'
     | 'inventory.lot.consumed'
     | 'inventory.allocation.failed'
+    | 'delivery.slot.reserved'
+    | 'delivery.slot.released'
+    | 'delivery.slot.capacity-changed'
+    | 'delivery.blackout.created'
   > {
     return (
       type === 'order.placed' ||
@@ -346,6 +350,7 @@ export class OutboxWorkerService {
       type.startsWith('inventory.') ||
       type.startsWith('composition.') ||
       type.startsWith('payment.') ||
+      type.startsWith('delivery.') ||
       type.startsWith('refund.')
     );
   }

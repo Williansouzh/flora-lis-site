@@ -48,6 +48,7 @@ function build() {
       locationId: 'location-1',
     }),
     applyMovement: jest.fn().mockResolvedValue({ onHand: 10 }),
+    ensureOpeningBalance: jest.fn().mockResolvedValue(undefined),
   } as unknown as StockBalanceService;
   const reservations = {
     commitForOrder: jest.fn().mockResolvedValue(false),

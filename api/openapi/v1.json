@@ -6209,6 +6209,238 @@
         ]
       }
     },
+    "/api/v1/delivery-capacity": {
+      "get": {
+        "operationId": "DeliveryCapacity_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Regras de capacidade da loja.",
+        "tags": [
+          "delivery-capacity"
+        ]
+      },
+      "post": {
+        "description": "Sem nenhuma regra cadastrada a capacidade é ilimitada — cadastrar a primeira regra é o que liga o controle para a loja.",
+        "operationId": "DeliveryCapacity_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDeliveryCapacityRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cria uma regra de capacidade, cutoff ou blackout.",
+        "tags": [
+          "delivery-capacity"
+        ]
+      }
+    },
+    "/api/v1/delivery-capacity/{id}": {
+      "patch": {
+        "operationId": "DeliveryCapacity_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDeliveryCapacityRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Atualiza uma regra de capacidade.",
+        "tags": [
+          "delivery-capacity"
+        ]
+      },
+      "delete": {
+        "operationId": "DeliveryCapacity_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove uma regra de capacidade.",
+        "tags": [
+          "delivery-capacity"
+        ]
+      }
+    },
+    "/api/v1/delivery-slots": {
+      "get": {
+        "operationId": "DeliverySlots_findAll",
+        "parameters": [
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "2026-05-10",
+              "type": "string"
+            }
+          },
+          {
+            "name": "zipCode",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "01310-100",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "summary": "Janelas de entrega disponíveis em uma data.",
+        "tags": [
+          "delivery-capacity"
+        ]
+      }
+    },
     "/api/v1/cash-sessions/current": {
       "get": {
         "operationId": "CashSessions_current",
@@ -13120,6 +13352,114 @@
           "isActive": {
             "type": "boolean",
             "default": true
+          }
+        }
+      },
+      "CreateDeliveryCapacityRuleDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "recurring",
+              "date",
+              "blackout"
+            ],
+            "example": "recurring"
+          },
+          "weekday": {
+            "type": "number",
+            "description": "0 = domingo. Só em regra recorrente."
+          },
+          "date": {
+            "type": "string",
+            "example": "2026-05-10"
+          },
+          "window": {
+            "type": "string",
+            "enum": [
+              "manha",
+              "tarde",
+              "noite"
+            ],
+            "description": "Vazio = todas."
+          },
+          "zoneId": {
+            "type": "string",
+            "description": "Vazio = todas as zonas."
+          },
+          "capacity": {
+            "type": "number",
+            "description": "Entregas aceitas na janela.",
+            "example": 20
+          },
+          "cutoffMinutes": {
+            "type": "number",
+            "description": "Minutos antes do início da janela para fechar os pedidos.",
+            "example": 120
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "capacity"
+        ]
+      },
+      "UpdateDeliveryCapacityRuleDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "recurring",
+              "date",
+              "blackout"
+            ],
+            "example": "recurring"
+          },
+          "weekday": {
+            "type": "number",
+            "description": "0 = domingo. Só em regra recorrente."
+          },
+          "date": {
+            "type": "string",
+            "example": "2026-05-10"
+          },
+          "window": {
+            "type": "string",
+            "enum": [
+              "manha",
+              "tarde",
+              "noite"
+            ],
+            "description": "Vazio = todas."
+          },
+          "zoneId": {
+            "type": "string",
+            "description": "Vazio = todas as zonas."
+          },
+          "capacity": {
+            "type": "number",
+            "description": "Entregas aceitas na janela.",
+            "example": 20
+          },
+          "cutoffMinutes": {
+            "type": "number",
+            "description": "Minutos antes do início da janela para fechar os pedidos.",
+            "example": 120
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          },
+          "note": {
+            "type": "string"
           }
         }
       },

@@ -14,6 +14,7 @@ import type { OrderLoyaltyService } from './order-loyalty.service';
 import type { OrderSnapshotService } from './order-snapshot.service';
 import type { PaymentLedgerService } from '../payments/payment-ledger.service';
 import type { StockReservationService } from '../stock/stock-reservation.service';
+import type { DeliveryCapacityService } from '../delivery-capacity/delivery-capacity.service';
 import type { OrderDocument } from './schemas/order.schema';
 
 const PRODUCT_ID = '507f1f77bcf86cd799439011';
@@ -99,15 +100,18 @@ function build(session: object | undefined = undefined) {
   const reservations = {
     reserveForOrder: jest.fn().mockResolvedValue({ id: 'reservation-1' }),
   } as unknown as StockReservationService;
+  const deliveryCapacity = {
+    reserveForOrder: jest.fn().mockResolvedValue(null),
+  } as unknown as DeliveryCapacityService;
   const service = new CheckoutService(
     repo, products, coupons, pickupPoints, settingsService, deliveryZones,
     tx, outbox, paymentInitialization, orderLoyalty, snapshots, ledger,
-    reservations,
+    reservations, deliveryCapacity,
   );
   return {
     service, repo, products, coupons, pickupPoints, settingsService,
     deliveryZones, tx, outbox, paymentInitialization, orderLoyalty, snapshots,
-    ledger, reservations,
+    ledger, reservations, deliveryCapacity,
   };
 }
 

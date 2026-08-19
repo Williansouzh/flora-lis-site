@@ -13,6 +13,7 @@ import { CouponsService } from '../coupons/coupons.service';
 import { PickupPointsService } from '../pickup-points/pickup-points.service';
 import { SettingsService } from '../settings/settings.service';
 import { DeliveryZonesService } from '../delivery-zones/delivery-zones.service';
+import { DeliveryCapacityService } from '../delivery-capacity/delivery-capacity.service';
 import { OutboxRepository } from '../outbox/outbox.repository';
 import { PaymentLedgerService } from '../payments/payment-ledger.service';
 import { CreateOrderDto } from './dto/create-order.dto';
@@ -48,6 +49,7 @@ export class CheckoutService {
     private readonly snapshots: OrderSnapshotService,
     private readonly ledger: PaymentLedgerService,
     private readonly reservations: StockReservationService,
+    private readonly deliveryCapacity: DeliveryCapacityService,
   ) {}
 
   /**
@@ -361,6 +363,24 @@ export class CheckoutService {
             { orderId: created.id as string, amount: grandTotal },
             session,
           );
+
+          /*
+           * Vaga de entrega: quando a loja limita a data/janela, o pedido só
+           * existe se couber. Diferente do saldo projetado, aqui a recusa é
+           * dura — prometer entrega que a operação não consegue cumprir é
+           * pior do que perder a venda.
+           */
+          if (deliveryMethod === 'entrega' && dto.deliveryDate && dto.deliveryTimeWindow) {
+            await this.deliveryCapacity.reserveForOrder(
+              {
+                orderId: created.id as string,
+                date: dto.deliveryDate,
+                window: dto.deliveryTimeWindow,
+                zipCode: address?.zipCode ?? null,
+              },
+              session,
+            );
+          }
 
           /*
            * Reserva o saldo projetado do pedido. O `Product.stock` já foi

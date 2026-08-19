@@ -97,14 +97,22 @@ export class DeliveryZonesService {
    * sem correspondência, taxa padrão da loja (Settings.deliveryFee).
    */
   async quote(cep: string): Promise<DeliveryQuote> {
+    const zone = await this.findByZip(cep);
+    if (zone) return { fee: zone.fee, zoneName: zone.name };
+    return { fee: await this.settings.getDeliveryFee(), zoneName: null };
+  }
+
+  /**
+   * Zona ativa que cobre o CEP (menor taxa vence a sobreposição). Exposta
+   * porque a capacidade de entrega precisa da IDENTIDADE da zona, não só da
+   * taxa: quem limita entregas limita por região, não por preço.
+   */
+  findByZip(cep: string): Promise<DeliveryZoneDocument | null> {
     const value = cepToNumber(cep);
-    const zone = await this.model
+    return this.model
       .findOne({ isActive: true, zipStart: { $lte: value }, zipEnd: { $gte: value } })
       .sort({ fee: 1 })
       .exec();
-
-    if (zone) return { fee: zone.fee, zoneName: zone.name };
-    return { fee: await this.settings.getDeliveryFee(), zoneName: null };
   }
 
   private parseRange(start: string, end: string): { zipStart: number; zipEnd: number } {

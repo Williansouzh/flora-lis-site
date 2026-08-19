@@ -393,6 +393,8 @@ describe('OutboxWorkerService', () => {
     'inventory.reservation.committed' as const,
     'inventory.lot.consumed' as const,
     'inventory.allocation.failed' as const,
+    'delivery.slot.reserved' as const,
+    'delivery.blackout.created' as const,
   ])('%s entrega o contrato externo sem tocar no pedido', async (type) => {
     const payload = { intentId: 'intent-1', orderId: 'order-1', amount: 10_000 };
     const { service, integrations, orders, stock, notifications, finance } =

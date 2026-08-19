@@ -12,6 +12,7 @@ import { AuditService } from '../audit/audit.service';
 import { StockService } from '../stock/stock.service';
 import { OutboxRepository } from '../outbox/outbox.repository';
 import { PaymentLedgerService } from '../payments/payment-ledger.service';
+import { DeliveryCapacityService } from '../delivery-capacity/delivery-capacity.service';
 import type {
   PaymentEvidence,
   PaymentTransactionStatus,
@@ -102,6 +103,7 @@ export class OrderStatusService {
     private readonly refunds: OrderRefundService,
     private readonly transitions: StateTransitionsRepository,
     private readonly ledger: PaymentLedgerService,
+    private readonly deliveryCapacity: DeliveryCapacityService,
   ) {}
 
   async updateStatus(
@@ -504,6 +506,8 @@ export class OrderStatusService {
     }
 
     if (command.targetState === 'cancelado') {
+      // A vaga volta para a fila: pedido cancelado não segura horário.
+      await this.deliveryCapacity.releaseForOrder(before.id as string, session);
       await this.stock.reverseSale(
         before.id,
         before.items.map((item) => ({

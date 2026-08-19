@@ -11,6 +11,7 @@ import { PickupPointsModule } from '../pickup-points/pickup-points.module';
 import { SettingsModule } from '../settings/settings.module';
 import { CouponsModule } from '../coupons/coupons.module';
 import { DeliveryZonesModule } from '../delivery-zones/delivery-zones.module';
+import { DeliveryCapacityModule } from '../delivery-capacity/delivery-capacity.module';
 import { CashSessionsModule } from '../cash-sessions/cash-sessions.module';
 import { PaymentsController } from '../payments/payments.controller';
 import { PaymentWebhookService } from '../payments/payment-webhook.service';
@@ -70,6 +71,7 @@ import { StateTransitionsModule } from '../state-transitions/state-transitions.m
     SettingsModule,
     CouponsModule,
     DeliveryZonesModule,
+    DeliveryCapacityModule,
     CashSessionsModule,
     FiscalModule,
     IntegrationsModule,

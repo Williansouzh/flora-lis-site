@@ -984,6 +984,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery-capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Regras de capacidade da loja. */
+        get: operations["DeliveryCapacity_findAll"];
+        put?: never;
+        /**
+         * Cria uma regra de capacidade, cutoff ou blackout.
+         * @description Sem nenhuma regra cadastrada a capacidade é ilimitada — cadastrar a primeira regra é o que liga o controle para a loja.
+         */
+        post: operations["DeliveryCapacity_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-capacity/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove uma regra de capacidade. */
+        delete: operations["DeliveryCapacity_remove"];
+        options?: never;
+        head?: never;
+        /** Atualiza uma regra de capacidade. */
+        patch: operations["DeliveryCapacity_update"];
+        trace?: never;
+    };
+    "/api/v1/delivery-slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Janelas de entrega disponíveis em uma data. */
+        get: operations["DeliverySlots_findAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/delivery-zones": {
         parameters: {
             query?: never;
@@ -3147,6 +3203,37 @@ export interface components {
             /** @enum {string} */
             size: "pequeno" | "medio" | "grande";
         };
+        CreateDeliveryCapacityRuleDto: {
+            /**
+             * @description Entregas aceitas na janela.
+             * @example 20
+             */
+            capacity: number;
+            /**
+             * @description Minutos antes do início da janela para fechar os pedidos.
+             * @example 120
+             */
+            cutoffMinutes?: number;
+            /** @example 2026-05-10 */
+            date?: string;
+            /** @default true */
+            isActive: boolean;
+            /**
+             * @example recurring
+             * @enum {string}
+             */
+            kind: "recurring" | "date" | "blackout";
+            note?: string;
+            /** @description 0 = domingo. Só em regra recorrente. */
+            weekday?: number;
+            /**
+             * @description Vazio = todas.
+             * @enum {string}
+             */
+            window?: "manha" | "tarde" | "noite";
+            /** @description Vazio = todas as zonas. */
+            zoneId?: string;
+        };
         CreateDeliveryZoneDto: {
             /**
              * @description Taxa em centavos. 0 = grátis.
@@ -3798,6 +3885,37 @@ export interface components {
             quotedPrice?: number;
             /** @enum {string} */
             status?: "pending" | "quoted" | "approved" | "rejected";
+        };
+        UpdateDeliveryCapacityRuleDto: {
+            /**
+             * @description Entregas aceitas na janela.
+             * @example 20
+             */
+            capacity?: number;
+            /**
+             * @description Minutos antes do início da janela para fechar os pedidos.
+             * @example 120
+             */
+            cutoffMinutes?: number;
+            /** @example 2026-05-10 */
+            date?: string;
+            /** @default true */
+            isActive: boolean;
+            /**
+             * @example recurring
+             * @enum {string}
+             */
+            kind?: "recurring" | "date" | "blackout";
+            note?: string;
+            /** @description 0 = domingo. Só em regra recorrente. */
+            weekday?: number;
+            /**
+             * @description Vazio = todas.
+             * @enum {string}
+             */
+            window?: "manha" | "tarde" | "noite";
+            /** @description Vazio = todas as zonas. */
+            zoneId?: string;
         };
         UpdateDeliveryZoneDto: {
             /**
@@ -5944,6 +6062,131 @@ export interface operations {
     DailyPick_current: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    DeliveryCapacity_findAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    DeliveryCapacity_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDeliveryCapacityRuleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    DeliveryCapacity_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    DeliveryCapacity_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDeliveryCapacityRuleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    DeliverySlots_findAll: {
+        parameters: {
+            query: {
+                date: string;
+                zipCode?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;

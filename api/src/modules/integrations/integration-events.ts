@@ -40,6 +40,10 @@ export const INTEGRATION_EVENT_TYPES = [
   'inventory.reservation.expired',
   'inventory.lot.consumed',
   'inventory.allocation.failed',
+  'delivery.slot.reserved',
+  'delivery.slot.released',
+  'delivery.slot.capacity-changed',
+  'delivery.blackout.created',
 ] as const;
 
 export type IntegrationEventType = (typeof INTEGRATION_EVENT_TYPES)[number];

@@ -8,6 +8,7 @@ import type { AuditService } from '../audit/audit.service';
 import type { FiscalService } from '../fiscal/fiscal.service';
 import type { OutboxRepository } from '../outbox/outbox.repository';
 import type { PaymentLedgerService } from '../payments/payment-ledger.service';
+import type { DeliveryCapacityService } from '../delivery-capacity/delivery-capacity.service';
 import type { StockService } from '../stock/stock.service';
 import type { StateTransitionsRepository } from '../state-transitions/state-transitions.repository';
 import type { OrderRefundService } from './order-refund.service';
@@ -58,6 +59,9 @@ function build(order: OrderDocument = ORDER) {
       .mockResolvedValue({ _id: 'transaction-1', intentId: 'intent-1' }),
     findTransaction: jest.fn().mockResolvedValue(null),
   } as unknown as PaymentLedgerService;
+  const deliveryCapacity = {
+    releaseForOrder: jest.fn().mockResolvedValue(undefined),
+  } as unknown as DeliveryCapacityService;
   const service = new OrderStatusService(
     repo,
     stock,
@@ -68,10 +72,12 @@ function build(order: OrderDocument = ORDER) {
     refunds,
     transitions,
     ledger,
+    deliveryCapacity,
   );
   return {
     service,
     ledger,
+    deliveryCapacity,
     repo,
     stock,
     audit,

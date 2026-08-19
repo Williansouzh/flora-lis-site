@@ -46,6 +46,10 @@ export const OUTBOX_EVENT_TYPES = [
   'inventory.reservation.expired',
   'inventory.lot.consumed',
   'inventory.allocation.failed',
+  'delivery.slot.reserved',
+  'delivery.slot.released',
+  'delivery.slot.capacity-changed',
+  'delivery.blackout.created',
 ] as const;
 export type OutboxEventType = (typeof OUTBOX_EVENT_TYPES)[number];
 

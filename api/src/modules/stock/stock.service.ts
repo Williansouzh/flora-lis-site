@@ -134,7 +134,9 @@ export class StockService {
         ...targetFields(target),
       });
     } else {
-      await this.allocateOrUndo(target, productId, -delta, 'adjustment');
+      await this.allocateOrUndo(
+        target, productId, product.name, -delta, product.stock, 'adjustment',
+      );
     }
 
     const movement = await this.movements.create({
@@ -169,7 +171,9 @@ export class StockService {
       );
     }
     const target = await this.balances.resolveTarget(productId, product.name);
-    await this.allocateOrUndo(target, productId, quantity, 'loss');
+    await this.allocateOrUndo(
+      target, productId, product.name, quantity, product.stock, 'loss',
+    );
     const movement = await this.movements.create({
       productId: new Types.ObjectId(productId),
       productName: product.name,
@@ -362,10 +366,27 @@ export class StockService {
   private async allocateOrUndo(
     target: StockTarget | null,
     productId: string,
+    productName: string,
     quantity: number,
+    resultingStock: number,
     purpose: 'loss' | 'adjustment',
   ): Promise<void> {
     if (!target) return;
+    /*
+     * Produto cadastrado com estoque inicial nunca teve lote. Semear a
+     * abertura aqui é o que permite a primeira saída operada sair de algum
+     * lote — em vez de ser recusada por um estoque que existe de verdade.
+     */
+    await this.balances.ensureOpeningBalance(
+      target,
+      {
+        productId,
+        productName,
+        openingOnHand: resultingStock + quantity,
+      },
+      new Date(),
+    );
+
     const result = await this.allocations.allocate({
       target,
       quantity,

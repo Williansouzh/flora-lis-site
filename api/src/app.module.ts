@@ -53,6 +53,7 @@ import { OutreachModule } from './modules/outreach/outreach.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { CompositionsModule } from './modules/compositions/compositions.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
+import { DeliveryCapacityModule } from './modules/delivery-capacity/delivery-capacity.module';
 
 @Module({
   imports: [
@@ -110,6 +111,7 @@ import { CatalogModule } from './modules/catalog/catalog.module';
     InventoryModule,
     CompositionsModule,
     CatalogModule,
+    DeliveryCapacityModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

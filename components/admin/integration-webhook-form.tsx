@@ -49,6 +49,10 @@ const EVENT_OPTIONS: [string, string][] = [
   ['inventory.reservation.expired', 'Reserva de estoque expirada'],
   ['inventory.lot.consumed', 'Lote consumido (FEFO)'],
   ['inventory.allocation.failed', 'Alocação de lote sem cobertura'],
+  ['delivery.slot.reserved', 'Vaga de entrega reservada'],
+  ['delivery.slot.released', 'Vaga de entrega liberada'],
+  ['delivery.slot.capacity-changed', 'Capacidade de entrega alterada'],
+  ['delivery.blackout.created', 'Data de entrega bloqueada'],
 ]
 
 export function IntegrationWebhookForm() {

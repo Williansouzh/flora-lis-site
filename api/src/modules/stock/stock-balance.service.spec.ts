@@ -9,6 +9,7 @@ import type { StockLocationDocument } from './schemas/stock-location.schema';
 import { StockBalanceService } from './stock-balance.service';
 import type { StockBalancesRepository } from './stock-balances.repository';
 import type { StockLocationsRepository } from './stock-locations.repository';
+import type { StockLotRepository } from './stock-lot.repository';
 import type { StockRepository } from './stock.repository';
 
 const PRODUCT_ID = '507f1f77bcf86cd799439011';
@@ -52,15 +53,19 @@ function build() {
     stockBalanceWriteFailed: jest.fn(),
     stockBalanceDivergenceDetected: jest.fn(),
   } as unknown as OperationalMetricsService;
+  const lots = {
+    create: jest.fn().mockResolvedValue({ _id: 'lot-1' }),
+  } as unknown as StockLotRepository;
   const service = new StockBalanceService(
     balances,
     locations,
     items,
     movements,
+    lots,
     outbox,
     metrics,
   );
-  return { service, balances, locations, items, movements, outbox, metrics };
+  return { service, balances, locations, items, movements, lots, outbox, metrics };
 }
 
 const DELTA = {
@@ -257,6 +262,27 @@ describe('StockBalanceService — diagnóstico e rebuild', () => {
       10,
       0,
       expect.any(Date),
+      undefined,
+    );
+  });
+
+  it('a abertura também cria o lote que o FEFO vai consumir', async () => {
+    const { service, balances, lots } = build();
+    (balances.ensure as jest.Mock).mockResolvedValue({
+      ...BALANCE,
+      onHand: 0,
+      version: 0,
+    });
+
+    await service.applyMovement(TARGET, DELTA);
+
+    expect(lots.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        quantity: 10,
+        initialQuantity: 10,
+        expiresAt: null,
+        isLegacyOpening: true,
+      }),
       undefined,
     );
   });

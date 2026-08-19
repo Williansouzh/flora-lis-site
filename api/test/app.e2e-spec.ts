@@ -372,6 +372,243 @@ describe('Flora & Lis API (e2e)', () => {
     });
   });
 
+  describe('capacidade de entrega (D-017)', () => {
+    // Domingo bem no futuro: o corte da janela não pode ter passado.
+    const DATE = '2030-05-12';
+    let ruleId: string;
+
+    it('sem regra cadastrada, a janela é ilimitada', async () => {
+      const res = await http
+        .get(`/api/delivery-slots?date=${DATE}&zipCode=01310-100`)
+        .expect(200);
+
+      expect(res.body.deliverySlots).toHaveLength(3);
+      expect(res.body.deliverySlots[0]).toEqual(
+        expect.objectContaining({
+          window: 'manha',
+          capacity: null,
+          available: null,
+          blocked: false,
+        }),
+      );
+    });
+
+    it('regra de capacidade limita a janela e recusa o pedido excedente', async () => {
+      const created = await http
+        .post('/api/delivery-capacity')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          kind: 'date',
+          date: DATE,
+          window: 'manha',
+          capacity: 1,
+          cutoffMinutes: 60,
+          note: 'Dia das Mães',
+        })
+        .expect(201);
+      ruleId = created.body.deliveryCapacityRule.id;
+
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Buquê capacidade',
+          slug: 'buque-capacidade',
+          shortDescription: 'Buquê usado no teste de capacidade de entrega.',
+          description: 'Produto usado para verificar a capacidade de entrega.',
+          category: 'buques',
+          price: 9000,
+          images: ['/img.png'],
+          stock: 10,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+
+      const order = (quantity: number) => ({
+        customerName: 'Cliente Capacidade',
+        customerPhone: '(11) 93333-2222',
+        deliveryDate: DATE,
+        deliveryTimeWindow: 'manha',
+        address: {
+          recipientName: 'Quem Recebe',
+          street: 'Rua F',
+          number: '6',
+          neighborhood: 'Centro',
+          city: 'São Paulo',
+          state: 'SP',
+          zipCode: '01310-100',
+        },
+        items: [{ productId: product.body.product.id, quantity }],
+      });
+
+      const first = await http.post('/api/orders').send(order(1)).expect(201);
+
+      const slots = await http
+        .get(`/api/delivery-slots?date=${DATE}&zipCode=01310-100`)
+        .expect(200);
+      expect(slots.body.deliverySlots[0]).toEqual(
+        expect.objectContaining({ capacity: 1, reserved: 1, available: 0 }),
+      );
+
+      // A vaga acabou: o segundo pedido é recusado em vez de prometer o
+      // impossível.
+      await http.post('/api/orders').send(order(1)).expect(409);
+
+      // Cancelar devolve a vaga para quem ainda quer comprar.
+      await http
+        .patch(`/api/orders/${first.body.order.id}/status`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ status: 'cancelado' })
+        .expect(200);
+
+      const afterCancel = await http
+        .get(`/api/delivery-slots?date=${DATE}&zipCode=01310-100`)
+        .expect(200);
+      expect(afterCancel.body.deliverySlots[0]).toEqual(
+        expect.objectContaining({ reserved: 0, available: 1 }),
+      );
+
+      await http.post('/api/orders').send(order(1)).expect(201);
+    });
+
+    it('blackout fecha a data para a vitrine e para o checkout', async () => {
+      const blackoutDate = '2030-05-19';
+      await http
+        .post('/api/delivery-capacity')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ kind: 'blackout', date: blackoutDate, capacity: 0 })
+        .expect(201);
+
+      const slots = await http
+        .get(`/api/delivery-slots?date=${blackoutDate}`)
+        .expect(200);
+      expect(
+        (slots.body.deliverySlots as { blocked: boolean }[]).every(
+          (slot) => slot.blocked,
+        ),
+      ).toBe(true);
+    });
+
+    it('a configuração de capacidade é administrativa', async () => {
+      await http.get('/api/delivery-capacity').expect(401);
+      await http.post('/api/delivery-capacity').send({}).expect(401);
+      await http.delete(`/api/delivery-capacity/${ruleId}`).expect(401);
+    });
+  });
+
+  describe('alocação FEFO atômica (D-011)', () => {
+    it('a venda consome primeiro o lote que vence antes', async () => {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Rosa FEFO',
+          slug: 'rosa-fefo',
+          shortDescription: 'Rosa usada no teste de alocação FEFO.',
+          description: 'Produto usado para verificar a ordem de consumo FEFO.',
+          category: 'buques',
+          price: 6000,
+          images: ['/img.png'],
+          stock: 0,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+      const productId = product.body.product.id;
+
+      // Entra primeiro o lote que vence DEPOIS: a ordem de chegada não decide.
+      await http
+        .post(`/api/stock/${productId}/restock`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ quantity: 3, note: 'Vence depois', expiresAt: '2027-01-20T00:00:00.000Z' })
+        .expect(201);
+      await http
+        .post(`/api/stock/${productId}/restock`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ quantity: 3, note: 'Vence antes', expiresAt: '2027-01-10T00:00:00.000Z' })
+        .expect(201);
+
+      await http
+        .post('/api/orders')
+        .send({
+          customerName: 'Cliente FEFO',
+          customerPhone: '(11) 94444-3333',
+          address: {
+            recipientName: 'Quem Recebe',
+            street: 'Rua E',
+            number: '5',
+            neighborhood: 'Centro',
+            city: 'São Paulo',
+            state: 'SP',
+            zipCode: '01310-100',
+          },
+          items: [{ productId, quantity: 2 }],
+        })
+        .expect(201);
+
+      const { runWithTenant } = await import('../src/common/tenant-context');
+      const { OutboxWorkerService } = await import(
+        '../src/modules/outbox/outbox-worker.service'
+      );
+      await runWithTenant(defaultTenantStore, async () => {
+        // A fila é compartilhada com os outros testes: drena até esvaziar.
+        for (let round = 0; round < 5; round += 1) {
+          await app.get(OutboxWorkerService).processCurrentTenantBatch(100);
+        }
+      });
+
+      const lots = await http
+        .get(`/api/stock/${productId}/lots`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      const byNote = Object.fromEntries(
+        (lots.body.lots as { note: string; quantity: number }[]).map((lot) => [
+          lot.note,
+          lot.quantity,
+        ]),
+      );
+      expect(byNote['Vence antes']).toBe(1);
+      expect(byNote['Vence depois']).toBe(3);
+    });
+
+    it('perda sem cobertura de lote é recusada e não debita estoque', async () => {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Rosa sem lote',
+          slug: 'rosa-sem-lote',
+          shortDescription: 'Rosa usada no teste de perda sem cobertura.',
+          description: 'Produto usado para verificar recusa de perda sem lote.',
+          category: 'buques',
+          price: 6000,
+          images: ['/img.png'],
+          stock: 2,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+      const productId = product.body.product.id;
+
+      // O saldo de abertura cobre 2; pedir 3 não tem de onde sair.
+      await http
+        .post(`/api/stock/${productId}/loss`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ quantity: 3, note: 'Quebra' })
+        .expect(400);
+
+      await http
+        .post(`/api/stock/${productId}/loss`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ quantity: 2, note: 'Quebra' })
+        .expect(201);
+
+      const current = await http.get('/api/products/rosa-sem-lote').expect(200);
+      expect(current.body.product.stock).toBe(0);
+    });
+  });
+
   describe('reservas de estoque (D-013)', () => {
     it('o pedido segura o saldo e a saída no ledger consome a reserva', async () => {
       const product = await http
@@ -448,9 +685,12 @@ describe('Flora & Lis API (e2e)', () => {
       const { OutboxWorkerService } = await import(
         '../src/modules/outbox/outbox-worker.service'
       );
-      await runWithTenant(defaultTenantStore, () =>
-        app.get(OutboxWorkerService).processCurrentTenantBatch(),
-      );
+      await runWithTenant(defaultTenantStore, async () => {
+        // A fila é compartilhada com os outros testes: drena até esvaziar.
+        for (let round = 0; round < 5; round += 1) {
+          await app.get(OutboxWorkerService).processCurrentTenantBatch(100);
+        }
+      });
 
       // Consumida a reserva: a saída sai do onHand e o disponível não muda.
       const committed = await http
