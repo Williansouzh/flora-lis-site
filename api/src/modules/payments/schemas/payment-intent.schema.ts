@@ -39,7 +39,7 @@ export class PaymentIntent {
   @Prop({ required: true, default: 'payment-intent/v1' })
   contractVersion: 'payment-intent/v1';
 
-  @Prop({ required: true, index: true })
+  @Prop({ required: true })
   orderId: string;
 
   /**
@@ -95,3 +95,8 @@ PaymentIntentSchema.index({ tenantId: 1, orderId: 1 });
  */
 PaymentIntentSchema.index({ tenantId: 1, providerPaymentId: 1 });
 PaymentIntentSchema.index({ tenantId: 1, status: 1, createdAt: -1 });
+/*
+ * Fila de confirmação manual: PIX da própria loja que continua pendente. É a
+ * leitura de D-010 — dinheiro pode ter entrado sem ninguém confirmar.
+ */
+PaymentIntentSchema.index({ tenantId: 1, rail: 1, status: 1, createdAt: 1 });

@@ -10,6 +10,8 @@ import {
   PaymentIntentRail,
 } from './schemas/payment-intent.schema';
 import {
+  PaymentEvidence,
+  PaymentTransactionActorType,
   PaymentTransactionDocument,
   PaymentTransactionSource,
   PaymentTransactionStatus,
@@ -26,7 +28,6 @@ export const LEDGER_CURRENCY = 'BRL';
 export interface OpenIntentInput {
   orderId: string;
   amount: number;
-  legacyImported?: boolean;
 }
 
 export interface ChargeObservation {
@@ -39,6 +40,13 @@ export interface ChargeObservation {
   providerStatus: string;
   rail: PaymentIntentRail | null;
   observedAt?: Date;
+  /** Preenchidos na confirmação manual (D-010); integração não os usa. */
+  actorType?: PaymentTransactionActorType;
+  actorId?: string;
+  externalId?: string | null;
+  evidence?: PaymentEvidence | null;
+  /** Sobrescreve a chave derivada do provedor (comando manual tem a sua). */
+  idempotencyKey?: string;
 }
 
 export interface PaymentLedger {
@@ -92,7 +100,6 @@ export class PaymentLedgerService {
         idempotencyKey: `order:${input.orderId}`,
         amount: input.amount,
         currency: LEDGER_CURRENCY,
-        legacyImported: input.legacyImported,
       },
       session,
     );
@@ -173,14 +180,20 @@ export class PaymentLedgerService {
       {
         intentId,
         orderId: observation.orderId,
-        idempotencyKey: `${observation.source}:${
-          observation.providerPaymentId ?? observation.orderId
-        }:${observation.outcome}`,
+        idempotencyKey:
+          observation.idempotencyKey ??
+          `${observation.source}:${
+            observation.providerPaymentId ?? observation.orderId
+          }:${observation.outcome}`,
         status: observation.outcome,
         source: observation.source,
         rail: observation.rail ?? intent.rail,
         providerPaymentId: observation.providerPaymentId,
         providerStatus: observation.providerStatus,
+        actorType: observation.actorType ?? 'integration',
+        actorId: observation.actorId ?? '',
+        externalId: observation.externalId ?? null,
+        evidence: observation.evidence ?? null,
         amount: observation.amount,
         currency: LEDGER_CURRENCY,
         observedAt: observation.observedAt ?? new Date(),
@@ -336,6 +349,50 @@ export class PaymentLedgerService {
     const intent = await this.intents.findByOrderId(orderId);
     if (!intent) throw new NotFoundException('Pagamento não encontrado.');
     return this.ledgerOf(intent);
+  }
+
+  /** Replay de comando: o fato já registrado com esta chave, se existir. */
+  findTransaction(
+    idempotencyKey: string,
+    session?: ClientSession,
+  ): Promise<PaymentTransactionDocument | null> {
+    return this.transactions.findByIdempotencyKey(idempotencyKey, session);
+  }
+
+  /** PIX da loja pendente há mais tempo do que o aceitável. */
+  findAwaitingManualConfirmation(
+    from: Date,
+    to: Date,
+    limit: number,
+  ): Promise<PaymentIntentDocument[]> {
+    return this.intents.findAwaitingManualConfirmation(from, to, limit);
+  }
+
+  /**
+   * Sinaliza que uma cobrança precisa de decisão humana. A chave de
+   * deduplicação é a intenção: o alerta sai uma vez, não a cada varredura.
+   */
+  async flagReconciliationRequired(
+    intent: PaymentIntentDocument,
+    reason: string,
+  ): Promise<void> {
+    await this.safe('flagReconciliationRequired', async () => {
+      this.metrics.paymentLedgerManualConfirmationAlerted();
+      await this.outbox.enqueue({
+        type: 'payment.reconciliation-required',
+        aggregateId: String(intent._id),
+        deduplicationKey: `payment.reconciliation-required:${String(intent._id)}`,
+        payload: {
+          intentId: String(intent._id),
+          orderId: intent.orderId,
+          rail: intent.rail,
+          status: intent.status,
+          amount: intent.amount,
+          currency: intent.currency,
+          reason,
+        },
+      });
+    });
   }
 
   /** Intenções sem desfecho dentro da janela de reconciliação. */

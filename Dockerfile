@@ -5,14 +5,16 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-# O timeout padrão do pnpm (60s por tarball) assume rede de datacenter. Numa
-# conexão doméstica lenta, um único pacote grande (undici, ~384 KB a 10 KiB/s)
-# estoura o limite e derruba o build inteiro — e o lockfile congelado garante
-# que a retentativa baixe exatamente os mesmos arquivos, então insistir é
-# seguro. 10 minutos por requisição com 5 tentativas cobre a pior rede
-# plausível sem mascarar registry realmente fora do ar.
+# Rede doméstica lenta derruba build com o padrão do pnpm (2 tentativas), e o
+# lockfile congelado garante que a retentativa baixe exatamente os mesmos
+# arquivos — então insistir é seguro.
+#
+# `fetch-timeout` NÃO entra aqui: no pnpm 11.8.0, definir esse setting (em
+# qualquer valor, inclusive o default 60000, e tanto em kebab quanto camelCase)
+# faz o install resolver o lockfile e nunca abrir uma única conexão — trava em
+# "downloaded 0" para sempre, sem erro. Reproduzido fora do Docker; sem a flag,
+# o mesmo install termina em ~20s. Só voltar quando o pnpm corrigir.
 RUN pnpm install --frozen-lockfile \
-      --config.fetch-timeout=600000 \
       --config.fetch-retries=5 \
       --config.fetch-retry-maxtimeout=120000
 # GIT_SHA muda a cada commit → quebra o cache a partir daqui, garantindo

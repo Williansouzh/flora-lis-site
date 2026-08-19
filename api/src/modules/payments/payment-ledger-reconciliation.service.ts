@@ -9,6 +9,11 @@ import { PaymentLedgerService } from './payment-ledger.service';
 const SETTLE_GRACE_MS = 5 * 60_000;
 /** Fora desta janela a divergência é histórica e sai do lote recorrente. */
 const RECONCILIATION_WINDOW_MS = 7 * 24 * 60 * 60_000;
+/**
+ * Tempo após o qual um Pix da própria loja sem confirmação vira pendência
+ * humana: o dinheiro pode ter caído na conta e ninguém ter registrado.
+ */
+const MANUAL_CONFIRMATION_GRACE_MS = 48 * 60 * 60_000;
 const BATCH = 50;
 
 /**
@@ -85,6 +90,30 @@ export class PaymentLedgerReconciliationService {
             `sem fato de cobrança no ledger.`,
         );
       }
+    }
+
+    await this.alertManualConfirmations(now, limit);
+  }
+
+  /**
+   * Pix da loja parado tempo demais: ninguém confirma sozinho, então o alerta
+   * é a única forma de o dinheiro recebido não ficar invisível. O evento sai
+   * uma vez por intenção — a chave de deduplicação da outbox garante isso.
+   */
+  private async alertManualConfirmations(
+    now: number,
+    limit: number,
+  ): Promise<void> {
+    const pending = await this.ledger.findAwaitingManualConfirmation(
+      new Date(now - RECONCILIATION_WINDOW_MS),
+      new Date(now - MANUAL_CONFIRMATION_GRACE_MS),
+      limit,
+    );
+    for (const intent of pending) {
+      await this.ledger.flagReconciliationRequired(
+        intent,
+        'pix_offline_awaiting_manual_confirmation',
+      );
     }
   }
 }

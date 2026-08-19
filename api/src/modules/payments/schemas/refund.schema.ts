@@ -37,7 +37,7 @@ export class Refund {
   @Prop({ required: true, default: 'refund/v1' })
   contractVersion: 'refund/v1';
 
-  @Prop({ required: true, index: true })
+  @Prop({ required: true })
   intentId: string;
 
   @Prop({ required: true })

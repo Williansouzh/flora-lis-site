@@ -21,6 +21,8 @@ const ORDER = {
 function build() {
   const ledger = {
     findUnsettledIntents: jest.fn().mockResolvedValue([INTENT]),
+    findAwaitingManualConfirmation: jest.fn().mockResolvedValue([]),
+    flagReconciliationRequired: jest.fn().mockResolvedValue(undefined),
     markInitialized: jest.fn().mockResolvedValue(undefined),
     divergence: jest.fn(),
   } as unknown as PaymentLedgerService;
@@ -121,5 +123,33 @@ describe('PaymentLedgerReconciliationService', () => {
 
     await expect(service.reconcileAllTenants()).resolves.toBeUndefined();
     expect(ledger.findUnsettledIntents).toHaveBeenCalledTimes(2);
+  });
+
+  it('alerta Pix da loja parado tempo demais sem confirmação', async () => {
+    const { service, ledger } = build();
+    const stale = { ...INTENT, _id: 'intent-2', rail: 'pix_offline' };
+    (ledger.findAwaitingManualConfirmation as jest.Mock).mockResolvedValue([
+      stale,
+    ]);
+
+    await service.reconcileCurrentTenant();
+
+    const [from, to] = (ledger.findAwaitingManualConfirmation as jest.Mock).mock
+      .calls[0] as [Date, Date, number];
+    // Janela fechada dos dois lados: velho o bastante para o dinheiro ter
+    // caído, novo o bastante para não ser carrinho abandonado.
+    expect(to.getTime()).toBeGreaterThan(from.getTime());
+    expect(ledger.flagReconciliationRequired).toHaveBeenCalledWith(
+      stale,
+      'pix_offline_awaiting_manual_confirmation',
+    );
+  });
+
+  it('não alerta quando não há Pix pendente na janela', async () => {
+    const { service, ledger } = build();
+
+    await service.reconcileCurrentTenant();
+
+    expect(ledger.flagReconciliationRequired).not.toHaveBeenCalled();
   });
 });

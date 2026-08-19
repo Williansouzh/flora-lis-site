@@ -114,6 +114,30 @@ export class OrderWriteRepository {
   }
 
   /**
+   * CAS financeiro da confirmação manual (D-010). Não escreve referência de
+   * gateway: PIX da própria loja não tem pagamento no provedor, e carimbar o
+   * campo faria a saga de reembolso tentar estornar uma cobrança inexistente.
+   */
+  confirmPaymentManually(
+    id: string,
+    session?: ClientSession,
+  ): Promise<OrderDocument | null> {
+    return this.model
+      .findOneAndUpdate(
+        {
+          _id: id,
+          $or: [
+            { paymentStatus: 'pending' },
+            { paymentStatus: { $exists: false } },
+          ],
+        },
+        { $set: { paymentStatus: 'approved' } },
+        { new: false, session },
+      )
+      .exec();
+  }
+
+  /**
    * Reivindica o direito de acumular fidelidade para este pedido. A escrita é
    * condicional em `loyaltyAccruedAt: null`, então apenas UM chamador recebe
    * `true` por pedido — mesmo com duas réplicas drenando a outbox ao mesmo

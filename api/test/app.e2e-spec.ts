@@ -308,6 +308,136 @@ describe('Flora & Lis API (e2e)', () => {
     });
   });
 
+  describe('confirmação manual de Pix (D-010)', () => {
+    let orderId: string;
+    let intentId: string;
+    let total: number;
+
+    beforeAll(async () => {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Arranjo confirmação manual',
+          slug: 'arranjo-confirmacao-manual',
+          shortDescription: 'Arranjo para o teste de confirmação manual.',
+          description: 'Produto usado no teste de confirmação manual de Pix.',
+          category: 'buques',
+          price: 9000,
+          images: ['/img.png'],
+          stock: 5,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+
+      const order = await http
+        .post('/api/orders')
+        .send({
+          customerName: 'Cliente Pix',
+          customerPhone: '(11) 96666-5555',
+          address: {
+            recipientName: 'Quem Recebe',
+            street: 'Rua C',
+            number: '3',
+            neighborhood: 'Centro',
+            city: 'São Paulo',
+            state: 'SP',
+            zipCode: '01310-100',
+          },
+          items: [{ productId: product.body.product.id, quantity: 1 }],
+        })
+        .expect(201);
+
+      orderId = order.body.order.id;
+      total = order.body.order.total;
+      // Gerar o BR Code não paga nada: a cobrança nasce pendente.
+      expect(order.body.order.paymentStatus).toBe('pending');
+      expect(order.body.order.pixCode).toContain('br.gov.bcb.pix');
+
+      const ledger = await http
+        .get(`/api/payments/intents?orderId=${orderId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      intentId = ledger.body.paymentIntent.id;
+      expect(ledger.body.paymentIntent.status).toBe('pending');
+      expect(ledger.body.paymentIntent.rail).toBe('pix_offline');
+    });
+
+    const command = (overrides: Record<string, unknown> = {}) => ({
+      amount: total,
+      externalId: 'E1234567890',
+      evidence: {
+        type: 'bank_statement',
+        reference: 'E1234567890',
+        note: 'crédito conferido no extrato',
+      },
+      idempotencyKey: 'confirmacao-e2e-1',
+      ...overrides,
+    });
+
+    it('recusa confirmação sem autenticação', async () => {
+      await http
+        .post(`/api/payments/intents/${intentId}/confirm-manual`)
+        .send(command())
+        .expect(401);
+    });
+
+    it('recusa valor diferente do total do pedido', async () => {
+      await http
+        .post(`/api/payments/intents/${intentId}/confirm-manual`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(command({ amount: total - 100 }))
+        .expect(409);
+    });
+
+    it('confirma, registra o fato manual e é idempotente no reenvio', async () => {
+      const confirmed = await http
+        .post(`/api/payments/intents/${intentId}/confirm-manual`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(command())
+        .expect(200);
+
+      expect(confirmed.body.paymentIntent.status).toBe('paid');
+      expect(confirmed.body.paymentIntent.paidAmount).toBe(total);
+      expect(confirmed.body.paymentTransactions).toHaveLength(1);
+      expect(confirmed.body.paymentTransactions[0]).toEqual(
+        expect.objectContaining({
+          source: 'manual',
+          status: 'paid',
+          actorType: 'user',
+          externalId: 'E1234567890',
+          providerPaymentId: null,
+        }),
+      );
+
+      const order = await http
+        .get(`/api/orders/${orderId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(order.body.order.paymentStatus).toBe('approved');
+      expect(order.body.order.status).toBe('confirmado');
+      // Confirmação manual não inventa referência de gateway.
+      expect(order.body.order.gatewayPaymentId).toBeFalsy();
+
+      const replay = await http
+        .post(`/api/payments/intents/${intentId}/confirm-manual`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(command())
+        .expect(200);
+      expect(replay.body.paymentTransactions).toHaveLength(1);
+      expect(replay.body.paymentIntent.paidAmount).toBe(total);
+    });
+
+    it('recusa nova confirmação vinda de outro comando', async () => {
+      await http
+        .post(`/api/payments/intents/${intentId}/confirm-manual`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(command({ idempotencyKey: 'confirmacao-e2e-2' }))
+        .expect(409);
+    });
+  });
+
   describe('auth', () => {
     it('login admin retorna token e protege rotas de escrita', async () => {
       const login = await http

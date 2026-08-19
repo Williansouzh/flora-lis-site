@@ -249,4 +249,26 @@ describe('OrderWriteRepository', () => {
       { new: true, session },
     );
   });
+
+  it('confirma pagamento manual sem carimbar referência de gateway', async () => {
+    const { repository, model } = setup();
+    const previous = { id: 'order-1', paymentStatus: 'pending' };
+    model.findOneAndUpdate.mockReturnValue(fluent(previous));
+    const session = { id: 'session-1' } as never;
+
+    await expect(
+      repository.confirmPaymentManually('order-1', session),
+    ).resolves.toBe(previous);
+    expect(model.findOneAndUpdate).toHaveBeenCalledWith(
+      {
+        _id: 'order-1',
+        $or: [
+          { paymentStatus: 'pending' },
+          { paymentStatus: { $exists: false } },
+        ],
+      },
+      { $set: { paymentStatus: 'approved' } },
+      { new: false, session },
+    );
+  });
 });

@@ -12,7 +12,10 @@ import { AuditService } from '../audit/audit.service';
 import { StockService } from '../stock/stock.service';
 import { OutboxRepository } from '../outbox/outbox.repository';
 import { PaymentLedgerService } from '../payments/payment-ledger.service';
-import type { PaymentTransactionStatus } from '../payments/schemas/payment-transaction.schema';
+import type {
+  PaymentEvidence,
+  PaymentTransactionStatus,
+} from '../payments/schemas/payment-transaction.schema';
 import { FiscalService } from '../fiscal/fiscal.service';
 import {
   OrderDocument,
@@ -36,6 +39,19 @@ export interface OrderTransitionOptions {
   idempotencyKey?: string;
   reason?: string;
   correlationId?: string;
+}
+
+/** Comando de confirmação humana de PIX offline (D-010). */
+export interface ManualPaymentConfirmation {
+  /** Valor recebido, em centavos. Precisa bater com o total do pedido. */
+  amount: number;
+  /** Referência do banco (E2E, comprovante). Nunca a chave Pix da loja. */
+  externalId: string | null;
+  evidence: PaymentEvidence;
+  /** Quando o dinheiro entrou, se o operador souber. */
+  receivedAt: Date | null;
+  /** Chave do comando: reenvio do mesmo formulário não confirma duas vezes. */
+  idempotencyKey: string;
 }
 
 interface OrderTransitionCommand {
@@ -288,6 +304,130 @@ export class OrderStatusService {
     if (paymentStatus === 'approved' && changedOrder) {
       await this.fiscal.request((changedOrder as OrderDocument).id);
     }
+  }
+
+  /**
+   * Confirmação manual de PIX (D-010). Gerar o BR Code NÃO paga nada: só este
+   * comando — autorizado, auditado e idempotente — move o eixo financeiro sem
+   * provedor. O eixo operacional só avança se o pedido ainda estiver pendente;
+   * operador que já adiantou o preparo não é puxado de volta.
+   */
+  async confirmPixPaymentManually(
+    orderId: string,
+    input: ManualPaymentConfirmation,
+    actor: AuthenticatedUser,
+    ip?: string,
+  ): Promise<OrderDocument> {
+    const order = await this.safeFindById(orderId);
+    if (!order) throw new NotFoundException('Pedido não encontrado.');
+    if (order.paymentRail !== 'pix_offline') {
+      throw new ConflictException(
+        'Somente cobrança Pix da própria loja pode ser confirmada manualmente.',
+      );
+    }
+    if (input.amount !== order.total) {
+      throw new ConflictException(
+        'O valor confirmado diverge do total do pedido.',
+      );
+    }
+
+    const ledgerKey = `manual:${orderId}:${input.idempotencyKey}`;
+    let replayed = false;
+
+    const confirmed = await this.tx.run(async (session) => {
+      const changed = await this.repo.confirmPaymentManually(orderId, session);
+      if (!changed) {
+        // Só é replay se o fato tiver a MESMA chave de comando; caso
+        // contrário outra confirmação já venceu e este comando é um erro.
+        const previous = await this.ledger.findTransaction(ledgerKey, session);
+        if (!previous) {
+          throw new ConflictException(
+            'O pagamento deste pedido já foi confirmado.',
+          );
+        }
+        const current = await this.repo.findById(orderId, session);
+        if (!current) throw new NotFoundException('Pedido não encontrado.');
+        replayed = true;
+        return current;
+      }
+
+      const transaction = await this.ledger.recordCharge(
+        {
+          orderId,
+          outcome: 'paid',
+          amount: input.amount,
+          source: 'manual',
+          providerPaymentId: null,
+          providerStatus: 'manual_confirmation',
+          rail: 'pix_offline',
+          observedAt: input.receivedAt ?? undefined,
+          actorType: 'user',
+          actorId: actor.sub,
+          externalId: input.externalId,
+          evidence: input.evidence,
+          idempotencyKey: ledgerKey,
+        },
+        session,
+      );
+
+      await this.outbox.enqueue(
+        {
+          type: 'payment.confirmed-manually',
+          aggregateId: orderId,
+          deduplicationKey: `payment.confirmed-manually:${ledgerKey}`,
+          payload: {
+            orderId,
+            intentId: transaction?.intentId ?? null,
+            transactionId: transaction ? String(transaction._id) : null,
+            amount: input.amount,
+            currency: 'BRL',
+            rail: 'pix_offline',
+            actorRole: actor.role,
+            evidenceType: input.evidence.type,
+            hasExternalId: Boolean(input.externalId),
+          },
+        },
+        session,
+      );
+
+      const transition = await this.applyOrderTransition(
+        orderId,
+        {
+          targetState: 'confirmado',
+          expectedState: 'pendente',
+          idempotencyKey: `manual-payment:${input.idempotencyKey}`,
+          reason: 'payment_confirmed_manually',
+          correlationId: input.idempotencyKey,
+          actorType: 'user',
+          actorId: actor.sub,
+          actorRole: actor.role,
+          explicit: true,
+        },
+        session,
+      );
+      if (transition.kind === 'conflict') {
+        // Pagamento confirmado é fato; o pedido apenas já estava adiante.
+        this.logger.warn(
+          `Pedido ${orderId}: pagamento confirmado manualmente com o pedido em "${transition.order.status}"; status operacional preservado.`,
+        );
+        return transition.order;
+      }
+      return transition.order;
+    });
+
+    if (replayed) return confirmed;
+
+    await this.audit.record({
+      action: 'payment.confirmed_manually',
+      actor,
+      ip,
+      entity: 'order',
+      entityId: orderId,
+      changedFields: ['paymentStatus'],
+      summary: `Pedido de ${confirmed.customerName}: recebimento Pix confirmado manualmente (${input.evidence.type}).`,
+    });
+    await this.fiscal.request(confirmed.id);
+    return confirmed;
   }
 
   private async safeFindById(id: string): Promise<OrderDocument | null> {

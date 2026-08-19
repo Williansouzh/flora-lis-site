@@ -3780,6 +3780,66 @@
         ]
       }
     },
+    "/api/v1/payments/intents/{id}/confirm-manual": {
+      "post": {
+        "description": "Exige valor igual ao total do pedido e evidência do recebimento. Um pedido confirmado por aqui não tem cobrança no gateway: a devolução, se necessária, é registrada manualmente pela loja.",
+        "operationId": "ManualPayment_confirmManual",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmManualPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirma manualmente o recebimento de um Pix da loja.",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
     "/api/v1/stock/low": {
       "get": {
         "operationId": "Stock_low",
@@ -12009,6 +12069,63 @@
           "substituteProductId",
           "quantity",
           "reason"
+        ]
+      },
+      "ManualPaymentEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "bank_statement",
+              "bank_notification",
+              "operator_statement"
+            ],
+            "example": "bank_statement"
+          },
+          "reference": {
+            "type": "string",
+            "description": "Referência curta para reencontrar o crédito no banco.",
+            "example": "E12345678202608191200"
+          },
+          "note": {
+            "type": "string",
+            "description": "Observação do operador."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "ConfirmManualPaymentDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "Valor recebido em centavos.",
+            "example": 15000
+          },
+          "externalId": {
+            "type": "string",
+            "description": "Identificador do crédito no banco."
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/ManualPaymentEvidenceDto"
+          },
+          "receivedAt": {
+            "type": "string",
+            "description": "Quando o dinheiro entrou (ISO 8601)."
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Chave do comando. Reenviar o mesmo formulário não confirma duas vezes.",
+            "example": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+          }
+        },
+        "required": [
+          "amount",
+          "evidence",
+          "idempotencyKey"
         ]
       },
       "RestockDto": {

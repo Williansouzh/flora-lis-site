@@ -244,6 +244,14 @@ export class OrdersRepository {
     );
   }
 
+  /** Confirmação manual de PIX: aprova sem inventar referência de gateway. */
+  confirmPaymentManually(
+    id: string,
+    session?: ClientSession,
+  ): Promise<OrderDocument | null> {
+    return this.writes.confirmPaymentManually(id, session);
+  }
+
   /** Entregues aguardando o convite para avaliar. */
   findAwaitingReviewInvite(cutoff: Date, limit = 100): Promise<OrderDocument[]> {
     return this.writes.findAwaitingReviewInvite(cutoff, limit);

@@ -38,6 +38,8 @@ const EVENT_OPTIONS: [string, string][] = [
   ['refund.requested', 'Devolução solicitada'],
   ['refund.completed', 'Devolução concluída'],
   ['refund.failed', 'Devolução recusada'],
+  ['payment.confirmed-manually', 'Pix confirmado manualmente'],
+  ['payment.reconciliation-required', 'Pagamento exige conciliação'],
 ]
 
 export function IntegrationWebhookForm() {

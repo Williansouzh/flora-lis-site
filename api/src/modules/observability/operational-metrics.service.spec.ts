@@ -65,9 +65,12 @@ describe('OperationalMetricsService', () => {
     service.paymentLedgerDivergenceDetected();
     service.paymentLedgerDivergenceDetected();
 
+    service.paymentLedgerManualConfirmationAlerted();
+
     expect(service.snapshot().criticalFlows.paymentLedger).toEqual({
       writeFailures: 1,
       divergences: 2,
+      manualConfirmationAlerts: 1,
     });
   });
 });

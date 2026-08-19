@@ -13,6 +13,7 @@ import categoryCollections from './0011-category-collections';
 import orderSnapshots from './0012-order-snapshots';
 import stateTransitionKernel from './0013-state-transition-kernel';
 import paymentLedger from './0014-payment-ledger';
+import manualPixConfirmation from './0015-manual-pix-confirmation';
 
 /**
  * Registro ordenado de TODAS as migrações. Novas migrações entram sempre no
@@ -35,4 +36,5 @@ export const migrations: Migration[] = [
   orderSnapshots,
   stateTransitionKernel,
   paymentLedger,
+  manualPixConfirmation,
 ];

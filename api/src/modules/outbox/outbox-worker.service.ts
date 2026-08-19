@@ -327,6 +327,8 @@ export class OutboxWorkerService {
     | 'refund.requested'
     | 'refund.completed'
     | 'refund.failed'
+    | 'payment.confirmed-manually'
+    | 'payment.reconciliation-required'
   > {
     return (
       type === 'order.placed' ||

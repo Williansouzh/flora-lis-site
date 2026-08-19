@@ -5,9 +5,9 @@ WORKDIR /app
 ENV MONGOMS_DISABLE_POSTINSTALL=1
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-# Mesma resiliência de rede do Dockerfile do front — ver o comentário lá.
+# Mesma resiliência de rede do Dockerfile do front — inclusive a ausência
+# deliberada de `fetch-timeout`, que trava o pnpm 11.8.0; ver o comentário lá.
 RUN pnpm install --frozen-lockfile \
-      --config.fetch-timeout=600000 \
       --config.fetch-retries=5 \
       --config.fetch-retry-maxtimeout=120000
 # GIT_SHA muda a cada commit → quebra o cache a partir daqui.
@@ -35,7 +35,6 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # que o scanner aponta sem que nada em runtime as utilize — então remove tudo
 # no mesmo passo, depois do install.
 RUN pnpm install --prod --frozen-lockfile \
-      --config.fetch-timeout=600000 \
       --config.fetch-retries=5 \
       --config.fetch-retry-maxtimeout=120000 \
     && pnpm store prune \

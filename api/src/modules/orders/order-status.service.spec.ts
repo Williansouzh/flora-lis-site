@@ -33,6 +33,7 @@ function build(order: OrderDocument = ORDER) {
     findByAccessToken: jest.fn().mockResolvedValue(order),
     transitionStatus: jest.fn().mockResolvedValue(order),
     transitionPaymentStatus: jest.fn().mockResolvedValue(true),
+    confirmPaymentManually: jest.fn().mockResolvedValue(order),
     markPaymentReconciliationIssue: jest.fn().mockResolvedValue(undefined),
     findRefundsDueForRecovery: jest.fn().mockResolvedValue([]),
   } as unknown as OrdersRepository;
@@ -52,7 +53,10 @@ function build(order: OrderDocument = ORDER) {
     create: jest.fn().mockResolvedValue({ id: 'transition-1' }),
   } as unknown as StateTransitionsRepository;
   const ledger = {
-    recordCharge: jest.fn().mockResolvedValue({ _id: 'transaction-1' }),
+    recordCharge: jest
+      .fn()
+      .mockResolvedValue({ _id: 'transaction-1', intentId: 'intent-1' }),
+    findTransaction: jest.fn().mockResolvedValue(null),
   } as unknown as PaymentLedgerService;
   const service = new OrderStatusService(
     repo,
@@ -471,5 +475,201 @@ describe('allowedSourcesFor', () => {
     await service.updateStatusByGatewayReference('access', 'approved', 'pay-1', 15000);
 
     expect(ledger.recordCharge).not.toHaveBeenCalled();
+  });
+});
+
+describe('OrderStatusService.confirmPixPaymentManually', () => {
+  const ACTOR = {
+    sub: 'user-1',
+    email: 'operador@example.com',
+    name: 'Operador',
+    role: 'gerente',
+    tenantId: 'tenant-1',
+  } as const;
+  const COMMAND = {
+    amount: 15000,
+    externalId: 'E1234567890',
+    evidence: {
+      type: 'bank_statement' as const,
+      reference: 'E1234567890',
+      note: 'extrato conferido',
+    },
+    receivedAt: new Date('2026-08-19T12:00:00.000Z'),
+    idempotencyKey: 'comando-1',
+  };
+  const PIX_ORDER = {
+    ...ORDER,
+    paymentRail: 'pix_offline',
+  } as unknown as OrderDocument;
+
+  it('confirma o recebimento, grava o fato manual e avança o pedido', async () => {
+    const { service, repo, ledger, audit, fiscal } = build(PIX_ORDER);
+
+    const confirmed = await service.confirmPixPaymentManually(
+      ID,
+      COMMAND,
+      ACTOR,
+      '127.0.0.1',
+    );
+
+    expect(confirmed).toBeDefined();
+    expect(repo.confirmPaymentManually).toHaveBeenCalledWith(ID, undefined);
+    expect(ledger.recordCharge).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderId: ID,
+        outcome: 'paid',
+        source: 'manual',
+        rail: 'pix_offline',
+        providerPaymentId: null,
+        actorType: 'user',
+        actorId: 'user-1',
+        externalId: 'E1234567890',
+        idempotencyKey: `manual:${ID}:comando-1`,
+      }),
+      undefined,
+    );
+    expect(repo.transitionStatus).toHaveBeenCalledWith(
+      ID,
+      ['pendente'],
+      'confirmado',
+      undefined,
+    );
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'payment.confirmed_manually',
+        actor: ACTOR,
+        ip: '127.0.0.1',
+      }),
+    );
+    expect(fiscal.request).toHaveBeenCalled();
+  });
+
+  it('publica o evento externo sem a observação livre do operador', async () => {
+    const { service, outbox } = build(PIX_ORDER);
+
+    await service.confirmPixPaymentManually(ID, COMMAND, ACTOR);
+
+    const event = (outbox.enqueue as jest.Mock).mock.calls
+      .map(([value]) => value as { type: string; payload: Record<string, unknown> })
+      .find((value) => value.type === 'payment.confirmed-manually');
+    expect(event?.payload).toEqual({
+      orderId: ID,
+      intentId: 'intent-1',
+      transactionId: 'transaction-1',
+      amount: 15000,
+      currency: 'BRL',
+      rail: 'pix_offline',
+      actorRole: 'gerente',
+      evidenceType: 'bank_statement',
+      hasExternalId: true,
+    });
+    expect(JSON.stringify(event?.payload)).not.toContain('extrato conferido');
+  });
+
+  it('recusa confirmar manualmente cobrança do gateway', async () => {
+    const { service, repo } = build({
+      ...ORDER,
+      paymentRail: 'mercadopago',
+    } as unknown as OrderDocument);
+
+    await expect(
+      service.confirmPixPaymentManually(ID, COMMAND, ACTOR),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(repo.confirmPaymentManually).not.toHaveBeenCalled();
+  });
+
+  it('recusa valor diferente do total do pedido', async () => {
+    const { service, repo } = build(PIX_ORDER);
+
+    await expect(
+      service.confirmPixPaymentManually(
+        ID,
+        { ...COMMAND, amount: 14000 },
+        ACTOR,
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(repo.confirmPaymentManually).not.toHaveBeenCalled();
+  });
+
+  it('recusa pedido inexistente', async () => {
+    const { service, repo } = build(PIX_ORDER);
+    (repo.findById as jest.Mock).mockResolvedValue(null);
+
+    await expect(
+      service.confirmPixPaymentManually(ID, COMMAND, ACTOR),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('replay do mesmo comando não credita nem audita de novo', async () => {
+    const { service, repo, ledger, audit, fiscal } = build(PIX_ORDER);
+    (repo.confirmPaymentManually as jest.Mock).mockResolvedValue(null);
+    (ledger.findTransaction as jest.Mock).mockResolvedValue({
+      _id: 'transaction-1',
+    });
+
+    await expect(
+      service.confirmPixPaymentManually(ID, COMMAND, ACTOR),
+    ).resolves.toBeDefined();
+    expect(ledger.recordCharge).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+    expect(fiscal.request).not.toHaveBeenCalled();
+  });
+
+  it('recusa segunda confirmação vinda de outro comando', async () => {
+    const { service, repo, ledger } = build(PIX_ORDER);
+    (repo.confirmPaymentManually as jest.Mock).mockResolvedValue(null);
+    (ledger.findTransaction as jest.Mock).mockResolvedValue(null);
+
+    await expect(
+      service.confirmPixPaymentManually(ID, COMMAND, ACTOR),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('pedido já adiantado mantém o status operacional e confirma o pagamento', async () => {
+    const { service, repo, ledger, audit } = build({
+      ...PIX_ORDER,
+      status: 'em_preparo',
+    } as unknown as OrderDocument);
+    (repo.transitionStatus as jest.Mock).mockResolvedValue(null);
+
+    await expect(
+      service.confirmPixPaymentManually(ID, COMMAND, ACTOR),
+    ).resolves.toBeDefined();
+    expect(ledger.recordCharge).toHaveBeenCalled();
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'payment.confirmed_manually' }),
+    );
+  });
+
+  it('sem data informada e sem intenção no ledger, o evento sai sem referências', async () => {
+    const { service, ledger, outbox } = build(PIX_ORDER);
+    (ledger.recordCharge as jest.Mock).mockResolvedValue(null);
+
+    await service.confirmPixPaymentManually(
+      ID,
+      {
+        ...COMMAND,
+        receivedAt: null,
+        externalId: null,
+        evidence: { type: 'operator_statement', reference: '', note: '' },
+      },
+      ACTOR,
+    );
+
+    expect(ledger.recordCharge).toHaveBeenCalledWith(
+      expect.objectContaining({ observedAt: undefined, externalId: null }),
+      undefined,
+    );
+    const event = (outbox.enqueue as jest.Mock).mock.calls
+      .map(([value]) => value as { type: string; payload: Record<string, unknown> })
+      .find((value) => value.type === 'payment.confirmed-manually');
+    expect(event?.payload).toEqual(
+      expect.objectContaining({
+        intentId: null,
+        transactionId: null,
+        hasExternalId: false,
+        evidenceType: 'operator_statement',
+      }),
+    );
   });
 });

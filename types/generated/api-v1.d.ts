@@ -1863,6 +1863,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/intents/{id}/confirm-manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirma manualmente o recebimento de um Pix da loja.
+         * @description Exige valor igual ao total do pedido e evidência do recebimento. Um pedido confirmado por aqui não tem cobrança no gateway: a devolução, se necessária, é registrada manualmente pela loja.
+         */
+        post: operations["ManualPayment_confirmManual"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/webhook": {
         parameters: {
             query?: never;
@@ -2891,6 +2911,23 @@ export interface components {
             /** @description Dinheiro contado na gaveta, em centavos. */
             countedCash: number;
         };
+        ConfirmManualPaymentDto: {
+            /**
+             * @description Valor recebido em centavos.
+             * @example 15000
+             */
+            amount: number;
+            evidence: components["schemas"]["ManualPaymentEvidenceDto"];
+            /** @description Identificador do crédito no banco. */
+            externalId?: string;
+            /**
+             * @description Chave do comando. Reenviar o mesmo formulário não confirma duas vezes.
+             * @example a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
+             */
+            idempotencyKey: string;
+            /** @description Quando o dinheiro entrou (ISO 8601). */
+            receivedAt?: string;
+        };
         CouponAutomationDto: {
             /** @description 0 = lembrete de carrinho sem cupom. */
             abandonedCartPercent: number;
@@ -3295,6 +3332,20 @@ export interface components {
             minSpent: number;
             /** @example Florista VIP */
             name: string;
+        };
+        ManualPaymentEvidenceDto: {
+            /** @description Observação do operador. */
+            note?: string;
+            /**
+             * @description Referência curta para reencontrar o crédito no banco.
+             * @example E12345678202608191200
+             */
+            reference?: string;
+            /**
+             * @example bank_statement
+             * @enum {string}
+             */
+            type: "bank_statement" | "bank_notification" | "operator_statement";
         };
         MessageTemplateDto: {
             body: string;
@@ -7521,6 +7572,35 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    ManualPayment_confirmManual: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmManualPaymentDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {

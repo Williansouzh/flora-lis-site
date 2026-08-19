@@ -35,6 +35,8 @@ export const OUTBOX_EVENT_TYPES = [
   'refund.requested',
   'refund.completed',
   'refund.failed',
+  'payment.confirmed-manually',
+  'payment.reconciliation-required',
 ] as const;
 export type OutboxEventType = (typeof OUTBOX_EVENT_TYPES)[number];
 

@@ -38,6 +38,7 @@ export class OperationalMetricsService {
   private authLockouts = 0;
   private paymentLedgerWriteFailures = 0;
   private paymentLedgerDivergences = 0;
+  private paymentLedgerManualAlerts = 0;
 
   authLockoutTriggered(): void {
     this.authLockouts += 1;
@@ -63,6 +64,11 @@ export class OperationalMetricsService {
   /** Ledger e projeção legada de `Order` discordaram. */
   paymentLedgerDivergenceDetected(): void {
     this.paymentLedgerDivergences += 1;
+  }
+
+  /** Pix da loja aguardando confirmação humana há tempo demais (D-010). */
+  paymentLedgerManualConfirmationAlerted(): void {
+    this.paymentLedgerManualAlerts += 1;
   }
 
   requestStarted(): void {
@@ -141,6 +147,7 @@ export class OperationalMetricsService {
         paymentLedger: {
           writeFailures: this.paymentLedgerWriteFailures,
           divergences: this.paymentLedgerDivergences,
+          manualConfirmationAlerts: this.paymentLedgerManualAlerts,
         },
       },
       memoryBytes: {

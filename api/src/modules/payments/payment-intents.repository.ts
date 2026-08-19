@@ -12,7 +12,6 @@ export interface OpenPaymentIntentInput {
   idempotencyKey: string;
   amount: number;
   currency: string;
-  legacyImported?: boolean;
 }
 
 @Injectable()
@@ -46,7 +45,6 @@ export class PaymentIntentsRepository {
             status: 'requires_action',
             amount: input.amount,
             currency: input.currency,
-            legacyImported: input.legacyImported ?? false,
           },
         ],
         { session },
@@ -97,6 +95,27 @@ export class PaymentIntentsRepository {
   ): Promise<PaymentIntentDocument[]> {
     return this.model
       .find({
+        status: { $in: ['requires_action', 'pending'] },
+        createdAt: { $gte: from, $lte: to },
+      })
+      .sort({ createdAt: 1 })
+      .limit(limit)
+      .exec();
+  }
+
+  /**
+   * PIX da própria loja sem confirmação dentro da janela em que ainda faz
+   * sentido cobrar ação humana: velho o bastante para o dinheiro já ter caído,
+   * novo o bastante para não ser apenas um carrinho abandonado.
+   */
+  findAwaitingManualConfirmation(
+    from: Date,
+    to: Date,
+    limit: number,
+  ): Promise<PaymentIntentDocument[]> {
+    return this.model
+      .find({
+        rail: 'pix_offline',
         status: { $in: ['requires_action', 'pending'] },
         createdAt: { $gte: from, $lte: to },
       })

@@ -1,5 +1,5 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { Connection, Model, createConnection } from 'mongoose';
+import { Connection, Model, Types, createConnection } from 'mongoose';
 import { runWithTenant } from 'src/common/tenant-context';
 import { PaymentIntentsRepository } from './payment-intents.repository';
 import { PaymentTransactionsRepository } from './payment-transactions.repository';
@@ -152,6 +152,10 @@ describe('Ledger financeiro — repositories', () => {
         rail: 'mercadopago' as const,
         providerPaymentId: 'pay-1',
         providerStatus: 'approved',
+        actorType: 'integration' as const,
+        actorId: '',
+        externalId: null,
+        evidence: null,
         amount: 10_000,
         currency: 'BRL',
         observedAt: new Date(),
@@ -190,6 +194,29 @@ describe('Ledger financeiro — repositories', () => {
       expect(completed?.status).toBe('completed');
       expect(await refunds.fail(String(refund._id), 'tarde demais')).toBeNull();
       expect(await refunds.findByOrder('order-5')).toHaveLength(1);
+    });
+  });
+
+  it('lista apenas Pix da loja pendente dentro da janela de cobrança', async () => {
+    await runWithTenant(TENANT_A, async () => {
+      const now = Date.now();
+      const at = (hoursAgo: number) =>
+        new Date(now - hoursAgo * 60 * 60 * 1000);
+      await intentModel.collection.insertMany([
+        { tenantId: new Types.ObjectId(TENANT_A.tenantId), orderId: 'na-janela', idempotencyKey: 'order:na-janela', rail: 'pix_offline', status: 'pending', createdAt: at(72) },
+        { tenantId: new Types.ObjectId(TENANT_A.tenantId), orderId: 'recente', idempotencyKey: 'order:recente', rail: 'pix_offline', status: 'pending', createdAt: at(1) },
+        { tenantId: new Types.ObjectId(TENANT_A.tenantId), orderId: 'antigo', idempotencyKey: 'order:antigo', rail: 'pix_offline', status: 'pending', createdAt: at(24 * 30) },
+        { tenantId: new Types.ObjectId(TENANT_A.tenantId), orderId: 'gateway', idempotencyKey: 'order:gateway', rail: 'mercadopago', status: 'pending', createdAt: at(72) },
+        { tenantId: new Types.ObjectId(TENANT_A.tenantId), orderId: 'pago', idempotencyKey: 'order:pago', rail: 'pix_offline', status: 'paid', createdAt: at(72) },
+      ]);
+
+      const due = await intents.findAwaitingManualConfirmation(
+        at(24 * 7),
+        at(48),
+        50,
+      );
+
+      expect(due.map((intent) => intent.orderId)).toEqual(['na-janela']);
     });
   });
 });

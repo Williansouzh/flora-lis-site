@@ -15,6 +15,7 @@ import { CashSessionsModule } from '../cash-sessions/cash-sessions.module';
 import { PaymentsController } from '../payments/payments.controller';
 import { PaymentWebhookService } from '../payments/payment-webhook.service';
 import { PaymentLedgerReconciliationService } from '../payments/payment-ledger-reconciliation.service';
+import { ManualPaymentController } from '../payments/manual-payment.controller';
 import {
   PaymentWebhookEvent,
   PaymentWebhookEventSchema,
@@ -77,7 +78,7 @@ import { StateTransitionsModule } from '../state-transitions/state-transitions.m
     MailModule,
     StateTransitionsModule,
   ],
-  controllers: [OrdersController, PaymentsController],
+  controllers: [OrdersController, PaymentsController, ManualPaymentController],
   providers: [
     // O antigo OrdersService foi particionado por fronteira de workflow:
     // checkout, saga de cobrança, reembolso, máquina de estados e leituras.

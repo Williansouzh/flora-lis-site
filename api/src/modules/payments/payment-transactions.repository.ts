@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Model } from 'mongoose';
 import {
+  PaymentEvidence,
   PaymentTransaction,
+  PaymentTransactionActorType,
   PaymentTransactionDocument,
   PaymentTransactionSource,
   PaymentTransactionStatus,
@@ -18,6 +20,10 @@ export interface RecordTransactionInput {
   rail: PaymentIntentRail | null;
   providerPaymentId: string | null;
   providerStatus: string;
+  actorType: PaymentTransactionActorType;
+  actorId: string;
+  externalId: string | null;
+  evidence: PaymentEvidence | null;
   amount: number;
   currency: string;
   observedAt: Date;

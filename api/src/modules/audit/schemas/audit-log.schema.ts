@@ -23,6 +23,7 @@ export const AUDIT_ACTIONS = [
   'cash.close',
   'cash.movement',
   'order.payment_fallback',
+  'payment.confirmed_manually',
   'order.payment_initialization_failed',
   'order.payment_initialization_recovered',
   'product.created',

@@ -34,6 +34,7 @@ function build() {
     findById: jest.fn().mockResolvedValue(INTENT),
     findByOrderId: jest.fn().mockResolvedValue(INTENT),
     findUnsettledBetween: jest.fn().mockResolvedValue([]),
+    findAwaitingManualConfirmation: jest.fn().mockResolvedValue([]),
     markInitialized: jest.fn().mockResolvedValue({
       ...INTENT,
       status: 'pending',
@@ -54,6 +55,7 @@ function build() {
       created: true,
     }),
     findByIntent: jest.fn().mockResolvedValue([]),
+    findByIdempotencyKey: jest.fn().mockResolvedValue(null),
     sumPaidByIntent: jest.fn().mockResolvedValue(10_000),
   } as unknown as PaymentTransactionsRepository;
   const refunds = {
@@ -68,6 +70,7 @@ function build() {
   const metrics = {
     paymentLedgerWriteFailed: jest.fn(),
     paymentLedgerDivergenceDetected: jest.fn(),
+    paymentLedgerManualConfirmationAlerted: jest.fn(),
   } as unknown as OperationalMetricsService;
   const service = new PaymentLedgerService(
     intents,
@@ -387,5 +390,75 @@ describe('PaymentLedgerService — leitura', () => {
     await service.findUnsettledIntents(from, to, 50);
 
     expect(intents.findUnsettledBetween).toHaveBeenCalledWith(from, to, 50);
+  });
+
+  it('confirmação manual carrega actor, evidência e chave própria', async () => {
+    const { service, transactions } = build();
+
+    await service.recordCharge({
+      ...CHARGE,
+      source: 'manual',
+      providerPaymentId: null,
+      providerStatus: 'manual_confirmation',
+      rail: 'pix_offline',
+      actorType: 'user',
+      actorId: 'user-1',
+      externalId: 'E123',
+      evidence: { type: 'bank_statement', reference: 'E123', note: 'ok' },
+      idempotencyKey: 'manual:order-1:comando-1',
+    });
+
+    expect(transactions.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        idempotencyKey: 'manual:order-1:comando-1',
+        source: 'manual',
+        actorType: 'user',
+        actorId: 'user-1',
+        externalId: 'E123',
+        evidence: { type: 'bank_statement', reference: 'E123', note: 'ok' },
+      }),
+      undefined,
+    );
+  });
+
+  it('alerta de conciliação sai uma vez por intenção e conta a métrica', async () => {
+    const { service, outbox, metrics } = build();
+
+    await service.flagReconciliationRequired(INTENT, 'pix_offline_awaiting');
+
+    expect(metrics.paymentLedgerManualConfirmationAlerted).toHaveBeenCalled();
+    expect(outbox.enqueue).toHaveBeenCalledWith({
+      type: 'payment.reconciliation-required',
+      aggregateId: 'intent-1',
+      deduplicationKey: 'payment.reconciliation-required:intent-1',
+      payload: {
+        intentId: 'intent-1',
+        orderId: 'order-1',
+        rail: null,
+        status: 'requires_action',
+        amount: 10_000,
+        currency: 'BRL',
+        reason: 'pix_offline_awaiting',
+      },
+    });
+  });
+
+  it('expõe o replay do comando manual e a fila de confirmação', async () => {
+    const { service, transactions, intents } = build();
+    const from = new Date('2026-08-12T00:00:00.000Z');
+    const to = new Date('2026-08-17T00:00:00.000Z');
+
+    await service.findTransaction('manual:order-1:comando-1');
+    await service.findAwaitingManualConfirmation(from, to, 50);
+
+    expect(transactions.findByIdempotencyKey).toHaveBeenCalledWith(
+      'manual:order-1:comando-1',
+      undefined,
+    );
+    expect(intents.findAwaitingManualConfirmation).toHaveBeenCalledWith(
+      from,
+      to,
+      50,
+    );
   });
 });
