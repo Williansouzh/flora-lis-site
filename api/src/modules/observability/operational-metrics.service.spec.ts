@@ -73,4 +73,16 @@ describe('OperationalMetricsService', () => {
       manualConfirmationAlerts: 1,
     });
   });
+
+  it('conta falhas e divergências da projection de saldo', () => {
+    const service = new OperationalMetricsService();
+
+    service.stockBalanceWriteFailed();
+    service.stockBalanceDivergenceDetected();
+
+    expect(service.snapshot().criticalFlows.stockBalance).toEqual({
+      writeFailures: 1,
+      divergences: 1,
+    });
+  });
 });

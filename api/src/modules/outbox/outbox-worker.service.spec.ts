@@ -386,6 +386,7 @@ describe('OutboxWorkerService', () => {
     'payment.confirmed-manually' as const,
     'payment.reconciliation-required' as const,
     'refund.completed' as const,
+    'inventory.balance.changed' as const,
   ])('%s entrega o contrato externo sem tocar no pedido', async (type) => {
     const payload = { intentId: 'intent-1', orderId: 'order-1', amount: 10_000 };
     const { service, integrations, orders, stock, notifications, finance } =

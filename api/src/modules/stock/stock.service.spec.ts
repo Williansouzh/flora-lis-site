@@ -3,12 +3,13 @@ import type { ClientSession } from 'mongoose';
 import type { ProductsRepository } from '../products/products.repository';
 import type { StockLotRepository } from './stock-lot.repository';
 import type { StockRepository } from './stock.repository';
+import type { StockBalanceService } from './stock-balance.service';
 import { StockService } from './stock.service';
 
 const PRODUCT_ID = '507f1f77bcf86cd799439011';
 const ORDER_ID = '507f1f77bcf86cd799439099';
 const PRODUCT = { id: PRODUCT_ID, name: 'Rosas', stock: 10, cost: 2000 };
-const MOVEMENT = { id: 'movement-1' };
+const MOVEMENT = { id: 'movement-1', _id: 'movement-1' };
 
 function build() {
   const products = {
@@ -21,7 +22,13 @@ function build() {
   } as unknown as ProductsRepository;
   const movements = {
     create: jest.fn().mockResolvedValue(MOVEMENT),
-    createMany: jest.fn().mockResolvedValue(undefined),
+    createMany: jest
+      .fn()
+      .mockImplementation((docs: unknown[]) =>
+        Promise.resolve(
+          docs.map((_, index) => ({ _id: `movement-${index + 1}` })),
+        ),
+      ),
     listByProduct: jest.fn().mockResolvedValue([]),
   } as unknown as StockRepository;
   const lots = {
@@ -31,8 +38,15 @@ function build() {
     listByProduct: jest.fn().mockResolvedValue([]),
     listExpiring: jest.fn().mockResolvedValue([]),
   } as unknown as StockLotRepository;
-  const service = new StockService(products, movements, lots);
-  return { service, products, movements, lots };
+  const balances = {
+    resolveTarget: jest.fn().mockResolvedValue({
+      inventoryItemId: 'item-1',
+      locationId: 'location-1',
+    }),
+    applyMovement: jest.fn().mockResolvedValue({ onHand: 10 }),
+  } as unknown as StockBalanceService;
+  const service = new StockService(products, movements, lots, balances);
+  return { service, products, movements, lots, balances };
 }
 
 describe('StockService.restock', () => {
@@ -225,5 +239,51 @@ describe('StockService consultas', () => {
     expect(lots.listExpiring).toHaveBeenCalledWith(expect.any(Date));
     expect(products.findLowStock).toHaveBeenCalled();
     expect(products.countLowStock).toHaveBeenCalled();
+  });
+
+  it('espelha cada movimento na projection de saldo', async () => {
+    const { service, balances } = build();
+
+    await service.restock(PRODUCT_ID, 5, 'Fornecedor', 'admin@example.com');
+    await service.registerLoss(PRODUCT_ID, 2, 'Quebra', 'admin@example.com');
+    await service.recordSales(ORDER_ID, [
+      { productId: PRODUCT_ID, productName: 'Rosas', quantity: 3, resultingStock: 5 },
+    ]);
+    await service.reverseSale(ORDER_ID, [
+      { productId: PRODUCT_ID, productName: 'Rosas', quantity: 3 },
+    ]);
+
+    expect(
+      (balances.applyMovement as jest.Mock).mock.calls.map(
+        ([, input]) => (input as { delta: number }).delta,
+      ),
+    ).toEqual([5, -2, -3, 3]);
+  });
+
+  it('projection indisponível não impede a venda nem o estorno', async () => {
+    const { service, balances } = build();
+    (balances.applyMovement as jest.Mock).mockResolvedValue(null);
+
+    await expect(
+      service.recordSales(ORDER_ID, [
+        { productId: PRODUCT_ID, productName: 'Rosas', quantity: 1, resultingStock: 7 },
+      ]),
+    ).resolves.toBeUndefined();
+  });
+
+  it('sem alvo de projection, o movimento nasce sem referência de item', async () => {
+    const { service, movements, balances } = build();
+    (balances.resolveTarget as jest.Mock).mockResolvedValue(null);
+
+    await service.restock(PRODUCT_ID, 5, 'Fornecedor', 'admin@example.com');
+
+    expect(movements.create).toHaveBeenCalledWith(
+      expect.objectContaining({ inventoryItemId: null, locationId: null }),
+    );
+    expect(balances.applyMovement).toHaveBeenCalledWith(
+      null,
+      expect.any(Object),
+      undefined,
+    );
   });
 });

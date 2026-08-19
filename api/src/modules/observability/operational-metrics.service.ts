@@ -39,6 +39,8 @@ export class OperationalMetricsService {
   private paymentLedgerWriteFailures = 0;
   private paymentLedgerDivergences = 0;
   private paymentLedgerManualAlerts = 0;
+  private stockBalanceWriteFailures = 0;
+  private stockBalanceDivergences = 0;
 
   authLockoutTriggered(): void {
     this.authLockouts += 1;
@@ -69,6 +71,16 @@ export class OperationalMetricsService {
   /** Pix da loja aguardando confirmação humana há tempo demais (D-010). */
   paymentLedgerManualConfirmationAlerted(): void {
     this.paymentLedgerManualAlerts += 1;
+  }
+
+  /** Projection de saldo não pôde ser escrita (a venda seguiu mesmo assim). */
+  stockBalanceWriteFailed(): void {
+    this.stockBalanceWriteFailures += 1;
+  }
+
+  /** Saldo projetado discorda do ledger ou recusou um delta. */
+  stockBalanceDivergenceDetected(): void {
+    this.stockBalanceDivergences += 1;
   }
 
   requestStarted(): void {
@@ -148,6 +160,10 @@ export class OperationalMetricsService {
           writeFailures: this.paymentLedgerWriteFailures,
           divergences: this.paymentLedgerDivergences,
           manualConfirmationAlerts: this.paymentLedgerManualAlerts,
+        },
+        stockBalance: {
+          writeFailures: this.stockBalanceWriteFailures,
+          divergences: this.stockBalanceDivergences,
         },
       },
       memoryBytes: {

@@ -75,6 +75,17 @@ export class InventoryItemsRepository {
     return this.model.findOne(query).exec();
   }
 
+  /** Busca pelo vínculo técnico usado por backfills e materializações. */
+  findBySourceKey(
+    sourceKey: string,
+    session?: ClientSession,
+  ): Promise<InventoryItemDocument | null> {
+    return this.model
+      .findOne({ sourceKey })
+      .session(session ?? null)
+      .exec();
+  }
+
   async create(
     data: Partial<InventoryItem>,
     session?: ClientSession,

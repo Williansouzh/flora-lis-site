@@ -8,6 +8,7 @@ export const STOCK_MOVEMENT_TYPES = [
   'entrada', // reposição/compra
   'ajuste', // correção manual (±)
   'perda', // descarte/quebra (flores murcham)
+  'opening_balance', // saldo inicial importado para a projection de estoque
 ] as const;
 export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
 
@@ -50,10 +51,26 @@ export class StockMovement {
   /** Chave técnica para tornar movimentos disparados pela outbox idempotentes. */
   @Prop({ type: String, default: null })
   sourceKey: string | null;
+
+  /**
+   * Item de inventário afetado. Opcional enquanto `Product.stock` for a
+   * verdade: movimento antigo continua legível só com `productId`.
+   */
+  @Prop({ type: Types.ObjectId, ref: 'InventoryItem', default: null })
+  inventoryItemId: Types.ObjectId | null;
+
+  @Prop({ type: Types.ObjectId, ref: 'StockLocation', default: null })
+  locationId: Types.ObjectId | null;
 }
 
 export const StockMovementSchema = SchemaFactory.createForClass(StockMovement);
 tenantScoped(StockMovementSchema);
+StockMovementSchema.index({
+  tenantId: 1,
+  inventoryItemId: 1,
+  locationId: 1,
+  createdAt: 1,
+});
 StockMovementSchema.index(
   { tenantId: 1, sourceKey: 1 },
   {

@@ -329,12 +329,13 @@ export class OutboxWorkerService {
     | 'refund.failed'
     | 'payment.confirmed-manually'
     | 'payment.reconciliation-required'
+    | 'inventory.balance.changed'
   > {
     return (
       type === 'order.placed' ||
       type === 'order.state-transitioned' ||
       type.startsWith('catalog.') ||
-      type.startsWith('inventory.item.') ||
+      type.startsWith('inventory.') ||
       type.startsWith('composition.') ||
       type.startsWith('payment.') ||
       type.startsWith('refund.')

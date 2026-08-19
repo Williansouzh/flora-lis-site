@@ -308,6 +308,70 @@ describe('Flora & Lis API (e2e)', () => {
     });
   });
 
+  describe('projection de saldo de estoque (D-011)', () => {
+    it('reposição alimenta o saldo do item e bate com o ledger', async () => {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Girassol projection',
+          slug: 'girassol-projection',
+          shortDescription: 'Girassol usado no teste de saldo projetado.',
+          description: 'Produto usado para verificar a projection de saldo.',
+          category: 'buques',
+          price: 7000,
+          images: ['/img.png'],
+          stock: 0,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+      const productId = product.body.product.id;
+
+      await http
+        .post(`/api/stock/${productId}/restock`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ quantity: 6, note: 'Entrada inicial' })
+        .expect(201);
+      await http
+        .post(`/api/stock/${productId}/loss`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ quantity: 2, note: 'Quebra' })
+        .expect(201);
+
+      const items = await http
+        .get('/api/inventory-items?search=Girassol projection')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      const item = items.body.inventoryItems[0];
+      expect(item).toBeDefined();
+
+      const balance = await http
+        .get(`/api/inventory-items/${item.id}/balance`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(balance.body.stockBalance).toEqual(
+        expect.objectContaining({ onHand: 4, reserved: 0, available: 4 }),
+      );
+      // A projection só vale enquanto reproduz a soma dos movimentos.
+      expect(balance.body.ledgerOnHand).toBe(4);
+      expect(balance.body.divergence).toBe(0);
+
+      // Product.stock continua sendo a verdade da disponibilidade.
+      const current = await http
+        .get('/api/products/girassol-projection')
+        .expect(200);
+      expect(current.body.product.stock).toBe(4);
+    });
+
+    it('a leitura de saldo é administrativa', async () => {
+      await http
+        .get('/api/inventory-items/507f1f77bcf86cd799439011/balance')
+        .expect(401);
+    });
+  });
+
   describe('confirmação manual de Pix (D-010)', () => {
     let orderId: string;
     let intentId: string;

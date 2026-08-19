@@ -1452,6 +1452,26 @@ export interface paths {
         patch: operations["Inventory_update"];
         trace?: never;
     };
+    "/api/v1/inventory-items/{id}/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Saldo projetado do item e o saldo que o ledger sustenta.
+         * @description A divergência é a diferença entre a projection e a soma dos movimentos. Enquanto ela não for zero, a disponibilidade continua vindo de Product.stock.
+         */
+        get: operations["StockBalance_findBalance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory-items/variants/{variantId}/link": {
         parameters: {
             query?: never;
@@ -6871,6 +6891,31 @@ export interface operations {
                 "application/json": components["schemas"]["UpdateInventoryItemDto"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    StockBalance_findBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

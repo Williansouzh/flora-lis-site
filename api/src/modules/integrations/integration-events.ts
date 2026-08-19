@@ -31,6 +31,7 @@ export const INTEGRATION_EVENT_TYPES = [
   'refund.failed',
   'payment.confirmed-manually',
   'payment.reconciliation-required',
+  'inventory.balance.changed',
 ] as const;
 
 export type IntegrationEventType = (typeof INTEGRATION_EVENT_TYPES)[number];

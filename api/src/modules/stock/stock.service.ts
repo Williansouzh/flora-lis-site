@@ -11,6 +11,7 @@ import { StockMovementDocument } from './schemas/stock-movement.schema';
 import { StockLotDocument } from './schemas/stock-lot.schema';
 import { StockRepository } from './stock.repository';
 import { StockLotRepository } from './stock-lot.repository';
+import { StockBalanceService, type StockTarget } from './stock-balance.service';
 
 /** Item de venda a registrar no ledger (vindo do fluxo de pedido). */
 export interface SaleEntry {
@@ -41,6 +42,7 @@ export class StockService {
     private readonly products: ProductsRepository,
     private readonly movements: StockRepository,
     private readonly lots: StockLotRepository,
+    private readonly balances: StockBalanceService,
   ) {}
 
   /** Reposição/entrada: soma ao estoque, cria um lote e registra o movimento. */
@@ -71,6 +73,7 @@ export class StockService {
       by,
     });
 
+    const target = await this.balances.resolveTarget(productId, product.name);
     const movement = await this.movements.create({
       productId: new Types.ObjectId(productId),
       productName: product.name,
@@ -79,7 +82,11 @@ export class StockService {
       resultingStock: product.stock,
       note: note ?? '',
       by,
+      ...targetFields(target),
     });
+    await this.projectBalance(
+      target, product.name, productId, quantity, product.stock, movement,
+    );
     return { product, movement };
   }
 
@@ -121,6 +128,7 @@ export class StockService {
       await this.consumeFEFO(productId, -delta);
     }
 
+    const target = await this.balances.resolveTarget(productId, product.name);
     const movement = await this.movements.create({
       productId: new Types.ObjectId(productId),
       productName: product.name,
@@ -129,7 +137,11 @@ export class StockService {
       resultingStock: product.stock,
       note: note ?? '',
       by,
+      ...targetFields(target),
     });
+    await this.projectBalance(
+      target, product.name, productId, delta, product.stock, movement,
+    );
     return { product, movement };
   }
 
@@ -149,6 +161,7 @@ export class StockService {
       );
     }
     await this.consumeFEFO(productId, quantity);
+    const target = await this.balances.resolveTarget(productId, product.name);
     const movement = await this.movements.create({
       productId: new Types.ObjectId(productId),
       productName: product.name,
@@ -157,7 +170,11 @@ export class StockService {
       resultingStock: product.stock,
       note: note ?? '',
       by,
+      ...targetFields(target),
     });
+    await this.projectBalance(
+      target, product.name, productId, -quantity, product.stock, movement,
+    );
     return { product, movement };
   }
 
@@ -172,7 +189,17 @@ export class StockService {
     session?: ClientSession,
   ): Promise<void> {
     if (entries.length === 0) return;
-    await this.movements.createMany(
+    const targets: (StockTarget | null)[] = [];
+    for (const entry of entries) {
+      targets.push(
+        await this.balances.resolveTarget(
+          entry.productId,
+          entry.productName,
+          session,
+        ),
+      );
+    }
+    const created = await this.movements.createMany(
       entries.map((e, index) => ({
         productId: new Types.ObjectId(e.productId),
         productName: e.productName,
@@ -182,11 +209,21 @@ export class StockService {
         by: 'sistema',
         orderId: new Types.ObjectId(orderId),
         sourceKey: `order:${orderId}:sale:${index}`,
+        ...targetFields(targets[index]),
       })),
       session,
     );
-    for (const e of entries) {
-      await this.consumeFEFO(e.productId, e.quantity, session, true);
+    for (const [index, entry] of entries.entries()) {
+      await this.projectBalance(
+        targets[index],
+        entry.productName,
+        entry.productId,
+        -entry.quantity,
+        entry.resultingStock,
+        created[index],
+        session,
+      );
+      await this.consumeFEFO(entry.productId, entry.quantity, session, true);
     }
   }
 
@@ -204,6 +241,8 @@ export class StockService {
     session?: ClientSession,
   ): Promise<void> {
     const movements = [];
+    const targets: (StockTarget | null)[] = [];
+    const resultingStocks: number[] = [];
     for (const entry of entries) {
       const product = await this.products.incrementStock(
         entry.productId,
@@ -215,6 +254,13 @@ export class StockService {
           `Produto do pedido não encontrado para estorno: ${entry.productName}.`,
         );
       }
+      const target = await this.balances.resolveTarget(
+        entry.productId,
+        entry.productName,
+        session,
+      );
+      targets.push(target);
+      resultingStocks.push(product.stock);
       movements.push({
         productId: new Types.ObjectId(entry.productId),
         productName: entry.productName,
@@ -224,11 +270,50 @@ export class StockService {
         note: `Estorno do pedido ${orderId}`,
         by: 'sistema',
         orderId: new Types.ObjectId(orderId),
+        ...targetFields(target),
       });
     }
-    if (movements.length > 0) {
-      await this.movements.createMany(movements, session);
+    if (movements.length === 0) return;
+    const created = await this.movements.createMany(movements, session);
+    for (const [index, entry] of entries.entries()) {
+      await this.projectBalance(
+        targets[index],
+        entry.productName,
+        entry.productId,
+        entry.quantity,
+        resultingStocks[index],
+        created[index],
+        session,
+      );
     }
+  }
+
+  /**
+   * Espelha o movimento na projection de saldo (D-011). Best-effort por
+   * definição: `Product.stock` continua sendo a verdade até o incremento 028,
+   * e uma projection que derrubasse a venda seria pior do que uma divergente.
+   */
+  private async projectBalance(
+    target: StockTarget | null,
+    productName: string,
+    productId: string,
+    delta: number,
+    resultingStock: number,
+    movement: StockMovementDocument | undefined,
+    session?: ClientSession,
+  ): Promise<void> {
+    if (!movement) return;
+    await this.balances.applyMovement(
+      target,
+      {
+        productId,
+        productName,
+        delta,
+        resultingStock,
+        movementId: String(movement._id),
+      },
+      session,
+    );
   }
 
   /**
@@ -280,4 +365,18 @@ export class StockService {
   countLowStock(): Promise<number> {
     return this.products.countLowStock();
   }
+}
+
+/**
+ * Referência do movimento para a projection. Sem alvo resolvido o movimento
+ * nasce sem referência — legível como antes, e visível na reconciliação.
+ */
+function targetFields(target: StockTarget | null): {
+  inventoryItemId: Types.ObjectId | null;
+  locationId: Types.ObjectId | null;
+} {
+  return {
+    inventoryItemId: target?.inventoryItemId ?? null,
+    locationId: target?.locationId ?? null,
+  };
 }

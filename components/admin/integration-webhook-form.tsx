@@ -40,6 +40,7 @@ const EVENT_OPTIONS: [string, string][] = [
   ['refund.failed', 'Devolução recusada'],
   ['payment.confirmed-manually', 'Pix confirmado manualmente'],
   ['payment.reconciliation-required', 'Pagamento exige conciliação'],
+  ['inventory.balance.changed', 'Saldo de estoque alterado'],
 ]
 
 export function IntegrationWebhookForm() {
