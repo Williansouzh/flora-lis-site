@@ -264,6 +264,34 @@ describe('Flora & Lis API (e2e)', () => {
       // Estoque debitado de 2 → 0.
       const prod = await http.get('/api/products/rosa-teste');
       expect(prod.body.product.stock).toBe(0);
+
+      /*
+       * Ledger financeiro (D-009): a intenção nasce na mesma transação do
+       * pedido e é legível apenas pela administração da loja.
+       */
+      const orderId = res.body.order.id;
+      await http.get(`/api/payments/intents?orderId=${orderId}`).expect(401);
+      const ledger = await http
+        .get(`/api/payments/intents?orderId=${orderId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(ledger.body.paymentIntent).toEqual(
+        expect.objectContaining({
+          orderId,
+          amount: res.body.order.total,
+          currency: 'BRL',
+          status: 'pending',
+          rail: 'pix_offline',
+          paidAmount: 0,
+          refundedAmount: 0,
+          legacyImported: false,
+        }),
+      );
+      expect(ledger.body.paymentTransactions).toEqual([]);
+      expect(ledger.body.refunds).toEqual([]);
+      // O fato financeiro não carrega dados do comprador.
+      expect(JSON.stringify(ledger.body)).not.toContain('Cliente Teste');
     });
 
     it('recusa pedido sem estoque → 409', async () => {

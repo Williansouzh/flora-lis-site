@@ -31,6 +31,13 @@ const EVENT_OPTIONS: [string, string][] = [
   ['inventory.item.created', 'Item de inventário criado'],
   ['inventory.item.updated', 'Item de inventário atualizado'],
   ['inventory.item.disabled', 'Item de inventário desativado'],
+  ['payment.intent.created', 'Cobrança aberta'],
+  ['payment.pending', 'Cobrança aguardando pagamento'],
+  ['payment.paid', 'Pagamento confirmado'],
+  ['payment.failed', 'Pagamento recusado'],
+  ['refund.requested', 'Devolução solicitada'],
+  ['refund.completed', 'Devolução concluída'],
+  ['refund.failed', 'Devolução recusada'],
 ]
 
 export function IntegrationWebhookForm() {

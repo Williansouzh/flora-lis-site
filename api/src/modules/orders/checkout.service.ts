@@ -13,6 +13,7 @@ import { PickupPointsService } from '../pickup-points/pickup-points.service';
 import { SettingsService } from '../settings/settings.service';
 import { DeliveryZonesService } from '../delivery-zones/delivery-zones.service';
 import { OutboxRepository } from '../outbox/outbox.repository';
+import { PaymentLedgerService } from '../payments/payment-ledger.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import {
   GiftCard,
@@ -44,6 +45,7 @@ export class CheckoutService {
     private readonly paymentInitialization: PaymentInitializationService,
     private readonly orderLoyalty: OrderLoyaltyService,
     private readonly snapshots: OrderSnapshotService,
+    private readonly ledger: PaymentLedgerService,
   ) {}
 
   /**
@@ -347,6 +349,16 @@ export class CheckoutService {
               session,
             );
           }
+
+          /*
+           * Intenção de pagamento na MESMA transação do pedido: o fato
+           * financeiro nasce junto com a venda, e não depois da chamada ao
+           * gateway. `Order.paymentStatus` continua sendo a projeção legada.
+           */
+          await this.ledger.openIntent(
+            { orderId: created.id as string, amount: grandTotal },
+            session,
+          );
 
           await this.outbox.enqueue(
             {

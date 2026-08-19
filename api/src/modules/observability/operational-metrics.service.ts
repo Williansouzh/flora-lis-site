@@ -36,6 +36,8 @@ export class OperationalMetricsService {
   private paymentInitializationRecoveries = 0;
   private paymentFallbacks = 0;
   private authLockouts = 0;
+  private paymentLedgerWriteFailures = 0;
+  private paymentLedgerDivergences = 0;
 
   authLockoutTriggered(): void {
     this.authLockouts += 1;
@@ -51,6 +53,16 @@ export class OperationalMetricsService {
 
   paymentFallbackUsed(): void {
     this.paymentFallbacks += 1;
+  }
+
+  /** Escrita best-effort do ledger financeiro que não pôde ser persistida. */
+  paymentLedgerWriteFailed(): void {
+    this.paymentLedgerWriteFailures += 1;
+  }
+
+  /** Ledger e projeção legada de `Order` discordaram. */
+  paymentLedgerDivergenceDetected(): void {
+    this.paymentLedgerDivergences += 1;
   }
 
   requestStarted(): void {
@@ -125,6 +137,10 @@ export class OperationalMetricsService {
           failures: this.paymentInitializationFailures,
           recoveries: this.paymentInitializationRecoveries,
           offlineFallbacks: this.paymentFallbacks,
+        },
+        paymentLedger: {
+          writeFailures: this.paymentLedgerWriteFailures,
+          divergences: this.paymentLedgerDivergences,
         },
       },
       memoryBytes: {

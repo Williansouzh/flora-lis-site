@@ -320,13 +320,22 @@ export class OutboxWorkerService {
     | 'composition.created'
     | 'composition.version.published'
     | 'composition.archived'
+    | 'payment.intent.created'
+    | 'payment.pending'
+    | 'payment.paid'
+    | 'payment.failed'
+    | 'refund.requested'
+    | 'refund.completed'
+    | 'refund.failed'
   > {
     return (
       type === 'order.placed' ||
       type === 'order.state-transitioned' ||
       type.startsWith('catalog.') ||
       type.startsWith('inventory.item.') ||
-      type.startsWith('composition.')
+      type.startsWith('composition.') ||
+      type.startsWith('payment.') ||
+      type.startsWith('refund.')
     );
   }
 

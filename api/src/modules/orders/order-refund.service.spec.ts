@@ -6,6 +6,7 @@ import {
 import type { AuthenticatedUser } from 'src/common/roles';
 import type { AuditService } from '../audit/audit.service';
 import type { MercadoPagoService } from '../payments/mercadopago.service';
+import type { PaymentLedgerService } from '../payments/payment-ledger.service';
 import type { SettingsService } from '../settings/settings.service';
 import { OrderRefundService } from './order-refund.service';
 import type { OrdersRepository } from './orders.repository';
@@ -40,8 +41,13 @@ function build() {
   const audit = {
     record: jest.fn().mockResolvedValue(undefined),
   } as unknown as AuditService;
-  const service = new OrderRefundService(repo, mp, settings, audit);
-  return { service, repo, mp, settings, audit };
+  const ledger = {
+    requestRefund: jest.fn().mockResolvedValue({ _id: 'refund-1' }),
+    completeRefund: jest.fn().mockResolvedValue(undefined),
+    failRefund: jest.fn().mockResolvedValue(undefined),
+  } as unknown as PaymentLedgerService;
+  const service = new OrderRefundService(repo, mp, settings, audit, ledger);
+  return { service, repo, mp, settings, audit, ledger };
 }
 
 describe('OrderRefundService', () => {
@@ -174,5 +180,41 @@ describe('OrderRefundService', () => {
       'Erro desconhecido no reembolso.',
     );
     expect(service.safeRefundError(new Error('x'.repeat(600)))).toHaveLength(500);
+  });
+
+  it('abre e conclui a devolução no ledger junto com a saga', async () => {
+    const { service, ledger } = build();
+
+    await service.ensureFullRefund(ORDER, ACTOR);
+
+    expect(ledger.requestRefund).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderId: 'order-1',
+        amount: 12500,
+        scope: 'full',
+        method: 'gateway',
+        actor: ACTOR,
+        idempotencyKey: 'order-cancel:order-1:1',
+      }),
+    );
+    expect(ledger.completeRefund).toHaveBeenCalledWith(
+      { _id: 'refund-1' },
+      'refund-1',
+    );
+  });
+
+  it('gateway recusado marca a devolução como falha no ledger', async () => {
+    const { service, mp, ledger } = build();
+    (mp.refundPayment as jest.Mock).mockRejectedValue(new Error('recusado'));
+
+    await expect(service.ensureFullRefund(ORDER)).rejects.toBeInstanceOf(
+      BadGatewayException,
+    );
+
+    expect(ledger.failRefund).toHaveBeenCalledWith(
+      { _id: 'refund-1' },
+      'recusado',
+    );
+    expect(ledger.completeRefund).not.toHaveBeenCalled();
   });
 });

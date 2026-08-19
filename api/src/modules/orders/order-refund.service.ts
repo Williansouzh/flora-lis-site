@@ -7,6 +7,7 @@ import {
 import type { AuthenticatedUser } from 'src/common/roles';
 import { AuditService } from '../audit/audit.service';
 import { MercadoPagoService } from '../payments/mercadopago.service';
+import { PaymentLedgerService } from '../payments/payment-ledger.service';
 import { SettingsService } from '../settings/settings.service';
 import { OrderDocument } from './schemas/order.schema';
 import { OrdersRepository } from './orders.repository';
@@ -25,6 +26,7 @@ export class OrderRefundService {
     private readonly mp: MercadoPagoService,
     private readonly settingsService: SettingsService,
     private readonly audit: AuditService,
+    private readonly ledger: PaymentLedgerService,
   ) {}
 
   /** Garante o reembolso integral antes de o cancelamento prosseguir. */
@@ -70,6 +72,18 @@ export class OrderRefundService {
       );
     }
 
+    // Ledger best-effort: a devolução do dinheiro não pode depender do eixo
+    // financeiro novo enquanto `Order` continua sendo a projeção legada.
+    const ledgerRefund = await this.ledger.requestRefund({
+      orderId: claimed.id as string,
+      amount: claimed.total,
+      scope: 'full',
+      method: 'gateway',
+      actor,
+      reason: 'Cancelamento do pedido.',
+      idempotencyKey: `order-cancel:${claimed.id}:${claimed.refundAttempts}`,
+    });
+
     try {
       const token = await this.settingsService.getMercadoPagoAccessToken();
       if (!token) {
@@ -94,6 +108,7 @@ export class OrderRefundService {
         );
       }
 
+      await this.ledger.completeRefund(ledgerRefund, refund.refundId);
       await this.recordRefundAudit(
         completed,
         'order.refund_succeeded',
@@ -113,6 +128,7 @@ export class OrderRefundService {
         message,
         new Date(Date.now() + delay),
       );
+      await this.ledger.failRefund(ledgerRefund, message);
       await this.recordRefundAudit(
         claimed,
         'order.refund_failed',

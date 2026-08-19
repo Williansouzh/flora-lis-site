@@ -57,4 +57,17 @@ describe('OperationalMetricsService', () => {
       adaptiveLockouts: 1,
     });
   });
+
+  it('conta falhas e divergências do ledger financeiro', () => {
+    const service = new OperationalMetricsService();
+
+    service.paymentLedgerWriteFailed();
+    service.paymentLedgerDivergenceDetected();
+    service.paymentLedgerDivergenceDetected();
+
+    expect(service.snapshot().criticalFlows.paymentLedger).toEqual({
+      writeFailures: 1,
+      divergences: 2,
+    });
+  });
 });

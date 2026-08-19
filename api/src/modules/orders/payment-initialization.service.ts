@@ -9,6 +9,7 @@ import { currentTenant } from 'src/common/tenant-context';
 import { AuditService } from '../audit/audit.service';
 import { PixService } from '../payments/pix.service';
 import { MercadoPagoService } from '../payments/mercadopago.service';
+import { PaymentLedgerService } from '../payments/payment-ledger.service';
 import { SettingsService } from '../settings/settings.service';
 import { OperationalMetricsService } from '../observability/operational-metrics.service';
 import { OrderDocument } from './schemas/order.schema';
@@ -52,6 +53,7 @@ export class PaymentInitializationService {
     private readonly audit: AuditService,
     private readonly config: ConfigService,
     private readonly metrics: OperationalMetricsService,
+    private readonly ledger: PaymentLedgerService,
   ) {}
 
   /**
@@ -110,6 +112,14 @@ export class PaymentInitializationService {
           'A instrução de pagamento foi criada, mas não pôde ser persistida.',
         );
       }
+
+      // Ledger best-effort: a instrução de pagamento já está persistida e não
+      // pode ser desfeita por uma falha de escrita do eixo financeiro.
+      await this.ledger.markInitialized(
+        claimed.id,
+        result.paymentRail,
+        result.gatewayPaymentId,
+      );
 
       if (result.fallbackUsed) {
         this.metrics.paymentFallbackUsed();

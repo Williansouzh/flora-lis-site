@@ -8,6 +8,7 @@ import { runWithTenant } from 'src/common/tenant-context';
 import type { AuditService } from '../audit/audit.service';
 import type { OperationalMetricsService } from '../observability/operational-metrics.service';
 import type { MercadoPagoService } from '../payments/mercadopago.service';
+import type { PaymentLedgerService } from '../payments/payment-ledger.service';
 import type { PixService } from '../payments/pix.service';
 import type { SettingsService } from '../settings/settings.service';
 import type { OrdersRepository } from './orders.repository';
@@ -61,10 +62,13 @@ function build() {
     paymentInitializationRecovered: jest.fn(),
     paymentInitializationFailed: jest.fn(),
   } as unknown as OperationalMetricsService;
+  const ledger = {
+    markInitialized: jest.fn().mockResolvedValue(undefined),
+  } as unknown as PaymentLedgerService;
   const service = new PaymentInitializationService(
-    repo, pix, mp, settings, audit, config, metrics,
+    repo, pix, mp, settings, audit, config, metrics, ledger,
   );
-  return { service, repo, pix, mp, settings, audit, config, metrics };
+  return { service, repo, pix, mp, settings, audit, config, metrics, ledger };
 }
 
 const tenant = {
@@ -235,5 +239,17 @@ describe('PaymentInitializationService', () => {
     await expect(service.recoverDue(10)).resolves.toBeUndefined();
     expect(repo.findPaymentInitializationsDue).toHaveBeenCalledWith(10);
     expect(initialize).toHaveBeenCalledTimes(2);
+  });
+
+  it('informa ao ledger o trilho e a referência da cobrança criada', async () => {
+    const { service, ledger } = build();
+
+    await service.initialize(ORDER, true, MP_CONFIG);
+
+    expect(ledger.markInitialized).toHaveBeenCalledWith(
+      ORDER.id,
+      'mercadopago',
+      'payment-1',
+    );
   });
 });

@@ -5,6 +5,7 @@ import { ProductsModule } from '../products/products.module';
 import { CompositionsPersistenceModule } from '../compositions/compositions-persistence.module';
 import { StockModule } from '../stock/stock.module';
 import { PaymentsModule } from '../payments/payments.module';
+import { PaymentLedgerModule } from '../payments/payment-ledger.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { PickupPointsModule } from '../pickup-points/pickup-points.module';
 import { SettingsModule } from '../settings/settings.module';
@@ -13,6 +14,7 @@ import { DeliveryZonesModule } from '../delivery-zones/delivery-zones.module';
 import { CashSessionsModule } from '../cash-sessions/cash-sessions.module';
 import { PaymentsController } from '../payments/payments.controller';
 import { PaymentWebhookService } from '../payments/payment-webhook.service';
+import { PaymentLedgerReconciliationService } from '../payments/payment-ledger-reconciliation.service';
 import {
   PaymentWebhookEvent,
   PaymentWebhookEventSchema,
@@ -61,6 +63,7 @@ import { StateTransitionsModule } from '../state-transitions/state-transitions.m
     CompositionsPersistenceModule,
     StockModule,
     PaymentsModule,
+    PaymentLedgerModule,
     NotificationsModule,
     PickupPointsModule,
     SettingsModule,
@@ -95,6 +98,7 @@ import { StateTransitionsModule } from '../state-transitions/state-transitions.m
     OutboxRepository,
     OutboxWorkerService,
     PaymentWebhookService,
+    PaymentLedgerReconciliationService,
     TransactionRunner,
     AbandonedOrderService,
   ],

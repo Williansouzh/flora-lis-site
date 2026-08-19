@@ -11,6 +11,8 @@ import type { AuthenticatedUser } from 'src/common/roles';
 import { AuditService } from '../audit/audit.service';
 import { StockService } from '../stock/stock.service';
 import { OutboxRepository } from '../outbox/outbox.repository';
+import { PaymentLedgerService } from '../payments/payment-ledger.service';
+import type { PaymentTransactionStatus } from '../payments/schemas/payment-transaction.schema';
 import { FiscalService } from '../fiscal/fiscal.service';
 import {
   OrderDocument,
@@ -48,6 +50,16 @@ interface OrderTransitionCommand {
   explicit: boolean;
 }
 
+/** Tradução do status do gateway para o desfecho do eixo financeiro. */
+const CHARGE_OUTCOMES: Record<
+  Exclude<PaymentStatus, 'pending'>,
+  PaymentTransactionStatus
+> = {
+  approved: 'paid',
+  rejected: 'failed',
+  cancelled: 'cancelled',
+};
+
 type OrderTransitionResult =
   | {
       kind: 'changed' | 'replayed';
@@ -73,6 +85,7 @@ export class OrderStatusService {
     private readonly fiscal: FiscalService,
     private readonly refunds: OrderRefundService,
     private readonly transitions: StateTransitionsRepository,
+    private readonly ledger: PaymentLedgerService,
   ) {}
 
   async updateStatus(
@@ -201,6 +214,24 @@ export class OrderStatusService {
         session,
       );
       if (!paymentChanged) return;
+
+      /*
+       * Fato financeiro na MESMA transação do compare-and-swap: entrega
+       * repetida do webhook não soma valor nem publica evento duas vezes, e
+       * uma falha de escrita aborta tudo em vez de criar dupla verdade.
+       */
+      await this.ledger.recordCharge(
+        {
+          orderId: order.id as string,
+          outcome: CHARGE_OUTCOMES[paymentStatus],
+          amount: Math.round(transactionAmount),
+          source: 'webhook',
+          providerPaymentId: gatewayPaymentId,
+          providerStatus: paymentStatus,
+          rail: 'mercadopago',
+        },
+        session,
+      );
 
       const targetStatus: OrderStatus =
         paymentStatus === 'approved' ? 'confirmado' : 'cancelado';

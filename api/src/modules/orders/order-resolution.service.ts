@@ -9,6 +9,7 @@ import { Types } from 'mongoose';
 import type { AuthenticatedUser } from 'src/common/roles';
 import { AuditService } from '../audit/audit.service';
 import { MercadoPagoService } from '../payments/mercadopago.service';
+import { PaymentLedgerService } from '../payments/payment-ledger.service';
 import { SettingsService } from '../settings/settings.service';
 import { StockService } from '../stock/stock.service';
 import { OrdersRepository } from './orders.repository';
@@ -48,6 +49,7 @@ export class OrderResolutionService {
     private readonly settings: SettingsService,
     private readonly stock: StockService,
     private readonly audit: AuditService,
+    private readonly ledger: PaymentLedgerService,
   ) {}
 
   /** Reembolso parcial (gateway quando MP; senão registrado como manual). */
@@ -86,10 +88,23 @@ export class OrderResolutionService {
       );
     }
 
-    let method: RefundMethod;
     let gatewayRefundId: string | null = null;
     const useGateway =
       order.paymentRail === 'mercadopago' && !!order.gatewayPaymentId;
+    // Pix manual / sem gateway: o dinheiro volta pela loja; o sistema apenas
+    // registra a devolução para conciliação.
+    const method: RefundMethod = useGateway ? 'gateway' : 'manual';
+    // Ledger best-effort, aberto antes da chamada externa: a devolução fica
+    // registrada mesmo quando o gateway recusa.
+    const ledgerRefund = await this.ledger.requestRefund({
+      orderId: id,
+      amount: input.amount,
+      scope: 'partial',
+      method,
+      actor,
+      reason: input.reason,
+      idempotencyKey: `order-resolution:${id}:${reserved.refundedAmount}`,
+    });
     try {
       if (useGateway) {
         const token = await this.settings.getMercadoPagoAccessToken();
@@ -100,19 +115,15 @@ export class OrderResolutionService {
           input.amount,
           `refund-partial-${id}-${reserved.refundedAmount}`,
         );
-        method = 'gateway';
         gatewayRefundId = refund.refundId;
-      } else {
-        // Pix manual / sem gateway: o dinheiro volta pela loja; o sistema
-        // apenas registra a devolução para conciliação.
-        method = 'manual';
       }
     } catch (err) {
       await this.repo.releaseRefundAmount(id, input.amount);
-      throw new BadGatewayException(
-        `Reembolso não confirmado: ${this.safeError(err)}`,
-      );
+      const message = this.safeError(err);
+      await this.ledger.failRefund(ledgerRefund, message);
+      throw new BadGatewayException(`Reembolso não confirmado: ${message}`);
     }
+    await this.ledger.completeRefund(ledgerRefund, gatewayRefundId);
 
     const restocked =
       input.restock === true && returned.length > 0

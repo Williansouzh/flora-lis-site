@@ -7,6 +7,7 @@ import type { TransactionRunner } from 'src/common/transaction.runner';
 import type { AuditService } from '../audit/audit.service';
 import type { FiscalService } from '../fiscal/fiscal.service';
 import type { OutboxRepository } from '../outbox/outbox.repository';
+import type { PaymentLedgerService } from '../payments/payment-ledger.service';
 import type { StockService } from '../stock/stock.service';
 import type { StateTransitionsRepository } from '../state-transitions/state-transitions.repository';
 import type { OrderRefundService } from './order-refund.service';
@@ -50,6 +51,9 @@ function build(order: OrderDocument = ORDER) {
     findByIdempotencyKey: jest.fn().mockResolvedValue(null),
     create: jest.fn().mockResolvedValue({ id: 'transition-1' }),
   } as unknown as StateTransitionsRepository;
+  const ledger = {
+    recordCharge: jest.fn().mockResolvedValue({ _id: 'transaction-1' }),
+  } as unknown as PaymentLedgerService;
   const service = new OrderStatusService(
     repo,
     stock,
@@ -59,9 +63,11 @@ function build(order: OrderDocument = ORDER) {
     fiscal,
     refunds,
     transitions,
+    ledger,
   );
   return {
     service,
+    ledger,
     repo,
     stock,
     audit,
@@ -423,5 +429,47 @@ describe('allowedSourcesFor', () => {
     ]);
     expect(allowedSourcesFor('pendente')).toEqual([]);
     expect(allowedSourcesFor('desconhecido' as never)).toEqual([]);
+  });
+
+  it('grava o fato de cobrança na mesma transação do CAS financeiro', async () => {
+    const { service, ledger } = build();
+
+    await service.updateStatusByGatewayReference('access', 'approved', 'pay-1', 15000);
+
+    expect(ledger.recordCharge).toHaveBeenCalledWith(
+      {
+        orderId: ID,
+        outcome: 'paid',
+        amount: 15000,
+        source: 'webhook',
+        providerPaymentId: 'pay-1',
+        providerStatus: 'approved',
+        rail: 'mercadopago',
+      },
+      undefined,
+    );
+  });
+
+  it.each([
+    ['rejected' as const, 'failed'],
+    ['cancelled' as const, 'cancelled'],
+  ])('traduz %s do gateway para o eixo financeiro', async (status, outcome) => {
+    const { service, ledger } = build();
+
+    await service.updateStatusByGatewayReference('access', status, 'pay-1', 15000);
+
+    expect(ledger.recordCharge).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome }),
+      undefined,
+    );
+  });
+
+  it('CAS financeiro perdido não grava fato no ledger', async () => {
+    const { service, repo, ledger } = build();
+    (repo.transitionPaymentStatus as jest.Mock).mockResolvedValue(false);
+
+    await service.updateStatusByGatewayReference('access', 'approved', 'pay-1', 15000);
+
+    expect(ledger.recordCharge).not.toHaveBeenCalled();
   });
 });

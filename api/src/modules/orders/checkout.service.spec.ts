@@ -12,6 +12,7 @@ import type { OrdersRepository } from './orders.repository';
 import type { PaymentInitializationService } from './payment-initialization.service';
 import type { OrderLoyaltyService } from './order-loyalty.service';
 import type { OrderSnapshotService } from './order-snapshot.service';
+import type { PaymentLedgerService } from '../payments/payment-ledger.service';
 import type { OrderDocument } from './schemas/order.schema';
 
 const PRODUCT_ID = '507f1f77bcf86cd799439011';
@@ -91,13 +92,17 @@ function build(session: object | undefined = undefined) {
       eventVersion: 1, snapshotVersion: 'order-snapshot/v1', items: [],
     }),
   } as unknown as OrderSnapshotService;
+  const ledger = {
+    openIntent: jest.fn().mockResolvedValue({ _id: 'intent-1' }),
+  } as unknown as PaymentLedgerService;
   const service = new CheckoutService(
     repo, products, coupons, pickupPoints, settingsService, deliveryZones,
-    tx, outbox, paymentInitialization, orderLoyalty, snapshots,
+    tx, outbox, paymentInitialization, orderLoyalty, snapshots, ledger,
   );
   return {
     service, repo, products, coupons, pickupPoints, settingsService,
     deliveryZones, tx, outbox, paymentInitialization, orderLoyalty, snapshots,
+    ledger,
   };
 }
 
@@ -353,5 +358,20 @@ describe('CheckoutService', () => {
 
     expect(products.decrementStock).toHaveBeenLastCalledWith(PRODUCT_ID, -2);
     expect(outbox.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('abre a intenção de pagamento na mesma transação do pedido', async () => {
+    const session = { id: 'session-1' };
+    const { service, ledger, repo } = build(session);
+
+    await service.create(DTO);
+
+    const [persisted] = (repo.create as jest.Mock).mock.calls[0] as [
+      { total: number },
+    ];
+    expect(ledger.openIntent).toHaveBeenCalledWith(
+      { orderId: CREATED.id, amount: persisted.total },
+      session,
+    );
   });
 });

@@ -7,6 +7,7 @@ import {
 import { OrderResolutionService } from './order-resolution.service';
 import type { OrdersRepository } from './orders.repository';
 import type { MercadoPagoService } from '../payments/mercadopago.service';
+import type { PaymentLedgerService } from '../payments/payment-ledger.service';
 import type { SettingsService } from '../settings/settings.service';
 import type { StockService } from '../stock/stock.service';
 import type { AuditService } from '../audit/audit.service';
@@ -55,8 +56,15 @@ function build(order: OrderDocument) {
     adjust: jest.fn().mockResolvedValue({ product: { name: 'Lírios' } }),
   } as unknown as StockService;
   const audit = { record: jest.fn().mockResolvedValue(undefined) } as unknown as AuditService;
-  const service = new OrderResolutionService(repo, mp, settings, stock, audit);
-  return { service, repo, mp, settings, stock, audit };
+  const ledger = {
+    requestRefund: jest.fn().mockResolvedValue({ _id: 'refund-1' }),
+    completeRefund: jest.fn().mockResolvedValue(undefined),
+    failRefund: jest.fn().mockResolvedValue(undefined),
+  } as unknown as PaymentLedgerService;
+  const service = new OrderResolutionService(
+    repo, mp, settings, stock, audit, ledger,
+  );
+  return { service, repo, mp, settings, stock, audit, ledger };
 }
 
 describe('OrderResolutionService.refund', () => {
@@ -315,5 +323,52 @@ describe('OrderResolutionService.substitute', () => {
       ACTOR,
     )).rejects.toBeInstanceOf(NotFoundException);
     expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('registra devolução parcial manual no ledger', async () => {
+    const { service, ledger } = build(makeOrder());
+
+    await service.refund(OID, { amount: 3000, reason: 'atraso' }, ACTOR);
+
+    expect(ledger.requestRefund).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderId: OID,
+        amount: 3000,
+        scope: 'partial',
+        method: 'manual',
+        actor: ACTOR,
+      }),
+    );
+    expect(ledger.completeRefund).toHaveBeenCalledWith({ _id: 'refund-1' }, null);
+  });
+
+  it('devolução via gateway concluída carrega o refundId do provedor', async () => {
+    const { service, ledger } = build(
+      makeOrder({ paymentRail: 'mercadopago', gatewayPaymentId: 'MP1' }),
+    );
+
+    await service.refund(OID, { amount: 3000, reason: 'defeito' }, ACTOR);
+
+    expect(ledger.requestRefund).toHaveBeenCalledWith(
+      expect.objectContaining({ method: 'gateway' }),
+    );
+    expect(ledger.completeRefund).toHaveBeenCalledWith({ _id: 'refund-1' }, 'R1');
+  });
+
+  it('gateway recusado marca a devolução como falha e não conclui', async () => {
+    const { service, mp, ledger } = build(
+      makeOrder({ paymentRail: 'mercadopago', gatewayPaymentId: 'MP1' }),
+    );
+    (mp.refundPaymentPartial as jest.Mock).mockRejectedValue(new Error('recusado'));
+
+    await expect(
+      service.refund(OID, { amount: 3000, reason: 'x' }, ACTOR),
+    ).rejects.toBeInstanceOf(BadGatewayException);
+
+    expect(ledger.failRefund).toHaveBeenCalledWith(
+      { _id: 'refund-1' },
+      'recusado',
+    );
+    expect(ledger.completeRefund).not.toHaveBeenCalled();
   });
 });
