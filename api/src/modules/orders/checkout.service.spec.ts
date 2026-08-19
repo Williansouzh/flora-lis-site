@@ -15,6 +15,7 @@ import type { OrderSnapshotService } from './order-snapshot.service';
 import type { PaymentLedgerService } from '../payments/payment-ledger.service';
 import type { StockReservationService } from '../stock/stock-reservation.service';
 import type { DeliveryCapacityService } from '../delivery-capacity/delivery-capacity.service';
+import type { DeliveryPromiseService } from '../delivery-capacity/delivery-promise.service';
 import type { OrderDocument } from './schemas/order.schema';
 
 const PRODUCT_ID = '507f1f77bcf86cd799439011';
@@ -45,6 +46,7 @@ function build(session: object | undefined = undefined) {
   const repo = {
     findByIdempotencyKey: jest.fn().mockResolvedValue(null),
     create: jest.fn().mockResolvedValue(CREATED),
+    attachPromiseSnapshot: jest.fn().mockResolvedValue(CREATED),
   } as unknown as OrdersRepository;
   const products = {
     findById: jest.fn().mockResolvedValue(PRODUCT),
@@ -103,15 +105,23 @@ function build(session: object | undefined = undefined) {
   const deliveryCapacity = {
     reserveForOrder: jest.fn().mockResolvedValue(null),
   } as unknown as DeliveryCapacityService;
+  const deliveryPromises = {
+    load: jest.fn().mockResolvedValue({ fee: 900 }),
+    accept: jest.fn().mockResolvedValue({
+      promiseVersion: 'delivery-promise/v1',
+      promiseId: 'promise-1',
+      fee: 900,
+    }),
+  } as unknown as DeliveryPromiseService;
   const service = new CheckoutService(
     repo, products, coupons, pickupPoints, settingsService, deliveryZones,
     tx, outbox, paymentInitialization, orderLoyalty, snapshots, ledger,
-    reservations, deliveryCapacity,
+    reservations, deliveryCapacity, deliveryPromises,
   );
   return {
     service, repo, products, coupons, pickupPoints, settingsService,
     deliveryZones, tx, outbox, paymentInitialization, orderLoyalty, snapshots,
-    ledger, reservations, deliveryCapacity,
+    ledger, reservations, deliveryCapacity, deliveryPromises,
   };
 }
 
@@ -401,5 +411,39 @@ describe('CheckoutService', () => {
       },
       session,
     );
+  });
+
+  it('a taxa cotada na promessa é a taxa cobrada, e fica congelada no pedido', async () => {
+    const session = { id: 'session-1' };
+    const { service, repo, deliveryZones, deliveryPromises } = build(session);
+
+    await service.create({ ...DTO, deliveryPromiseId: '507f1f77bcf86cd799439011' });
+
+    // Com promessa, a zona não é consultada de novo: vale o que foi cotado.
+    expect(deliveryZones.quote).not.toHaveBeenCalled();
+    const [persisted] = (repo.create as jest.Mock).mock.calls[0] as [
+      { deliveryFee: number },
+    ];
+    expect(persisted.deliveryFee).toBe(900);
+    expect(deliveryPromises.accept).toHaveBeenCalledWith(
+      '507f1f77bcf86cd799439011',
+      expect.objectContaining({ orderId: CREATED.id, method: 'entrega' }),
+      session,
+    );
+    expect(repo.attachPromiseSnapshot).toHaveBeenCalledWith(
+      CREATED.id,
+      expect.objectContaining({ promiseId: 'promise-1', fee: 900 }),
+      session,
+    );
+  });
+
+  it('sem promessa, a taxa continua vindo da zona de entrega', async () => {
+    const { service, repo, deliveryZones, deliveryPromises } = build();
+
+    await service.create(DTO);
+
+    expect(deliveryZones.quote).toHaveBeenCalledWith(ADDRESS.zipCode);
+    expect(deliveryPromises.load).not.toHaveBeenCalled();
+    expect(repo.attachPromiseSnapshot).not.toHaveBeenCalled();
   });
 });

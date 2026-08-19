@@ -6441,6 +6441,51 @@
         ]
       }
     },
+    "/api/v1/delivery-promises/quote": {
+      "post": {
+        "operationId": "DeliveryPromises_quote",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteDeliveryPromiseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "summary": "Cota a entrega e devolve uma promessa versionada.",
+        "tags": [
+          "delivery-capacity"
+        ]
+      }
+    },
     "/api/v1/cash-sessions/current": {
       "get": {
         "operationId": "CashSessions_current",
@@ -12292,6 +12337,10 @@
       "CreateOrderDto": {
         "type": "object",
         "properties": {
+          "deliveryPromiseId": {
+            "type": "string",
+            "description": "Cotação de entrega aceita (POST /delivery-promises/quote). Quando informada, a taxa cobrada é a que foi cotada."
+          },
           "idempotencyKey": {
             "type": "string",
             "description": "Chave estável por tentativa para impedir pedido duplicado."
@@ -13462,6 +13511,39 @@
             "type": "string"
           }
         }
+      },
+      "QuoteDeliveryPromiseDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "entrega",
+              "retirada"
+            ],
+            "example": "entrega"
+          },
+          "zipCode": {
+            "type": "string",
+            "example": "01310-100"
+          },
+          "date": {
+            "type": "string",
+            "example": "2030-05-12"
+          },
+          "window": {
+            "type": "string",
+            "enum": [
+              "manha",
+              "tarde",
+              "noite"
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "date"
+        ]
       },
       "OpenCashSessionDto": {
         "type": "object",

@@ -102,6 +102,30 @@ const OrderCompositionSnapshotSchema = SchemaFactory.createForClass(
   OrderCompositionSnapshot,
 );
 
+/**
+ * Promessa de entrega congelada (D-016). Guarda a cotação que o comprador viu:
+ * identidade, zona, taxa, data e janela. Mudança posterior de zona ou tabela
+ * não reescreve o que foi prometido.
+ */
+@Schema({ _id: false })
+export class OrderPromiseSnapshot {
+  @Prop({ required: true, default: 'delivery-promise/v1' })
+  promiseVersion: 'delivery-promise/v1';
+
+  @Prop({ required: true }) promiseId: string;
+  @Prop({ required: true, enum: DELIVERY_METHODS }) method: DeliveryMethod;
+  @Prop({ type: String, default: null }) zoneId: string | null;
+  @Prop({ default: '' }) zoneName: string;
+  @Prop({ required: true, min: 0 }) fee: number;
+  @Prop({ required: true }) date: string;
+  @Prop({ enum: [...DELIVERY_TIME_WINDOWS, null], default: null, type: String })
+  window: DeliveryTimeWindow | null;
+  @Prop({ type: Date, required: true }) quotedAt: Date;
+}
+const OrderPromiseSnapshotSchema = SchemaFactory.createForClass(
+  OrderPromiseSnapshot,
+);
+
 @Schema({ _id: false })
 export class OrderItem {
   @Prop({ required: true })
@@ -359,9 +383,13 @@ export class Order {
   })
   snapshotVersion: OrderSnapshotVersion;
 
-  /** Versão da promessa será preenchida pelo incremento DeliveryPromise. */
+  /** Versão da promessa de entrega congelada; null em pedido sem cotação. */
   @Prop({ type: String, default: null })
   promiseSnapshotVersion: string | null;
+
+  /** Cotação de entrega aceita no checkout. Null = pedido sem promessa. */
+  @Prop({ type: OrderPromiseSnapshotSchema, default: null })
+  promiseSnapshot: OrderPromiseSnapshot | null;
 
   @Prop({ type: [OrderItemSchema], required: true })
   items: OrderItem[];

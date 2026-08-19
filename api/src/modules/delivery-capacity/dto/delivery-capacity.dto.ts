@@ -80,6 +80,28 @@ export class UpdateDeliveryCapacityRuleDto extends PartialType(
   CreateDeliveryCapacityRuleDto,
 ) {}
 
+export class QuoteDeliveryPromiseDto {
+  @ApiProperty({ enum: ['entrega', 'retirada'], example: 'entrega' })
+  @IsEnum(['entrega', 'retirada'])
+  method: 'entrega' | 'retirada';
+
+  @ApiPropertyOptional({ example: '01310-100' })
+  @ValidateIf((dto: QuoteDeliveryPromiseDto) => dto.method === 'entrega')
+  @IsString()
+  @MaxLength(9)
+  zipCode?: string;
+
+  @ApiProperty({ example: '2030-05-12' })
+  @IsString()
+  @Matches(CALENDAR_DATE, { message: 'Use o formato AAAA-MM-DD.' })
+  date: string;
+
+  @ApiPropertyOptional({ enum: DELIVERY_WINDOWS })
+  @IsOptional()
+  @IsEnum(DELIVERY_WINDOWS)
+  window?: DeliveryWindow;
+}
+
 export class QueryDeliverySlotsDto {
   @ApiProperty({ example: '2026-05-10' })
   @IsString()

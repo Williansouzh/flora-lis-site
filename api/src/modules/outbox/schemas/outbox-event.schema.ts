@@ -50,6 +50,9 @@ export const OUTBOX_EVENT_TYPES = [
   'delivery.slot.released',
   'delivery.slot.capacity-changed',
   'delivery.blackout.created',
+  'delivery.promise.quoted',
+  'delivery.promise.accepted',
+  'delivery.promise.expired',
 ] as const;
 export type OutboxEventType = (typeof OUTBOX_EVENT_TYPES)[number];
 

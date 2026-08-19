@@ -53,6 +53,9 @@ const EVENT_OPTIONS: [string, string][] = [
   ['delivery.slot.released', 'Vaga de entrega liberada'],
   ['delivery.slot.capacity-changed', 'Capacidade de entrega alterada'],
   ['delivery.blackout.created', 'Data de entrega bloqueada'],
+  ['delivery.promise.quoted', 'Entrega cotada'],
+  ['delivery.promise.accepted', 'Entrega prometida ao cliente'],
+  ['delivery.promise.expired', 'Cotação de entrega expirada'],
 ]
 
 export function IntegrationWebhookForm() {

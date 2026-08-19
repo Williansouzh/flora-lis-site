@@ -6,10 +6,18 @@ import {
   OutboxEvent,
   OutboxEventSchema,
 } from '../outbox/schemas/outbox-event.schema';
+import { SettingsModule } from '../settings/settings.module';
 import {
   DeliveryCapacityController,
+  DeliveryPromisesController,
   DeliverySlotsController,
 } from './delivery-capacity.controller';
+import { DeliveryPromiseRepository } from './delivery-promise.repository';
+import { DeliveryPromiseService } from './delivery-promise.service';
+import {
+  DeliveryPromise,
+  DeliveryPromiseSchema,
+} from './schemas/delivery-promise.schema';
 import { DeliveryCapacityRepository } from './delivery-capacity.repository';
 import { DeliveryCapacityService } from './delivery-capacity.service';
 import {
@@ -31,16 +39,24 @@ import {
       { name: DeliveryCapacityRule.name, schema: DeliveryCapacityRuleSchema },
       { name: DeliverySlot.name, schema: DeliverySlotSchema },
       { name: SlotReservation.name, schema: SlotReservationSchema },
+      { name: DeliveryPromise.name, schema: DeliveryPromiseSchema },
       { name: OutboxEvent.name, schema: OutboxEventSchema },
     ]),
     DeliveryZonesModule,
+    SettingsModule,
   ],
-  controllers: [DeliveryCapacityController, DeliverySlotsController],
+  controllers: [
+    DeliveryCapacityController,
+    DeliverySlotsController,
+    DeliveryPromisesController,
+  ],
   providers: [
     DeliveryCapacityService,
     DeliveryCapacityRepository,
+    DeliveryPromiseService,
+    DeliveryPromiseRepository,
     OutboxRepository,
   ],
-  exports: [DeliveryCapacityService],
+  exports: [DeliveryCapacityService, DeliveryPromiseService],
 })
 export class DeliveryCapacityModule {}

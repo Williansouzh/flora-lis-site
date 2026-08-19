@@ -19,6 +19,7 @@ import stockReconciliation from './0017-stock-reconciliation';
 import stockReservations from './0018-stock-reservations';
 import atomicFefo from './0019-atomic-fefo';
 import deliveryCapacity from './0020-delivery-capacity';
+import deliveryPromise from './0021-delivery-promise';
 
 /**
  * Registro ordenado de TODAS as migrações. Novas migrações entram sempre no
@@ -47,4 +48,5 @@ export const migrations: Migration[] = [
   stockReservations,
   atomicFefo,
   deliveryCapacity,
+  deliveryPromise,
 ];

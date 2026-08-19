@@ -113,6 +113,26 @@ export class OrderWriteRepository {
       .exec();
   }
 
+  /** Congela a promessa de entrega aceita no pedido recém-criado. */
+  attachPromiseSnapshot(
+    id: string,
+    snapshot: Record<string, unknown>,
+    session?: ClientSession,
+  ): Promise<OrderDocument | null> {
+    return this.model
+      .findByIdAndUpdate(
+        id,
+        {
+          $set: {
+            promiseSnapshot: snapshot,
+            promiseSnapshotVersion: 'delivery-promise/v1',
+          },
+        },
+        { new: true, session },
+      )
+      .exec();
+  }
+
   /**
    * CAS financeiro da confirmação manual (D-010). Não escreve referência de
    * gateway: PIX da própria loja não tem pagamento no provedor, e carimbar o

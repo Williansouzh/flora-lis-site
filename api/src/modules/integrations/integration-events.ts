@@ -44,6 +44,9 @@ export const INTEGRATION_EVENT_TYPES = [
   'delivery.slot.released',
   'delivery.slot.capacity-changed',
   'delivery.blackout.created',
+  'delivery.promise.quoted',
+  'delivery.promise.accepted',
+  'delivery.promise.expired',
 ] as const;
 
 export type IntegrationEventType = (typeof INTEGRATION_EVENT_TYPES)[number];

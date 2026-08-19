@@ -244,6 +244,15 @@ export class OrdersRepository {
     );
   }
 
+  /** Congela a promessa de entrega aceita no pedido. */
+  attachPromiseSnapshot(
+    id: string,
+    snapshot: Record<string, unknown>,
+    session?: ClientSession,
+  ): Promise<OrderDocument | null> {
+    return this.writes.attachPromiseSnapshot(id, snapshot, session);
+  }
+
   /** Confirmação manual de PIX: aprova sem inventar referência de gateway. */
   confirmPaymentManually(
     id: string,

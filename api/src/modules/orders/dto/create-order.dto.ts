@@ -7,6 +7,7 @@ import {
   IsEmail,
   IsIn,
   IsInt,
+  IsMongoId,
   IsOptional,
   IsString,
   IsUppercase,
@@ -144,6 +145,15 @@ export class OrderExtraFieldDto {
  * tudo a partir do catálogo. Só o produto e a quantidade são aceitos.
  */
 export class CreateOrderDto {
+  @ApiPropertyOptional({
+    description:
+      'Cotação de entrega aceita (POST /delivery-promises/quote). Quando ' +
+      'informada, a taxa cobrada é a que foi cotada.',
+  })
+  @IsOptional()
+  @IsMongoId()
+  deliveryPromiseId?: string;
+
   @ApiPropertyOptional({
     description: 'Chave estável por tentativa para impedir pedido duplicado.',
   })

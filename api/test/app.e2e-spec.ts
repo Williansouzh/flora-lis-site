@@ -372,6 +372,120 @@ describe('Flora & Lis API (e2e)', () => {
     });
   });
 
+  describe('promessa de entrega (D-016)', () => {
+    const DATE = '2030-06-09';
+
+    it('a taxa cotada é a cobrada, e fica congelada no pedido', async () => {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Buquê promessa',
+          slug: 'buque-promessa',
+          shortDescription: 'Buquê usado no teste de promessa de entrega.',
+          description: 'Produto usado para verificar a promessa de entrega.',
+          category: 'buques',
+          price: 9000,
+          images: ['/img.png'],
+          stock: 5,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+
+      const quote = await http
+        .post('/api/delivery-promises/quote')
+        .send({
+          method: 'entrega',
+          zipCode: '01310-100',
+          date: DATE,
+          window: 'tarde',
+        })
+        .expect(200);
+
+      const promise = quote.body.deliveryPromise;
+      expect(promise).toEqual(
+        expect.objectContaining({
+          contractVersion: 'delivery-promise/v1',
+          date: DATE,
+          window: 'tarde',
+          available: true,
+          state: 'quoted',
+        }),
+      );
+      expect(promise.reasons.length).toBeGreaterThan(0);
+
+      const body = {
+        customerName: 'Cliente Promessa',
+        customerPhone: '(11) 92222-1111',
+        deliveryDate: DATE,
+        deliveryTimeWindow: 'tarde',
+        deliveryPromiseId: promise.id,
+        address: {
+          recipientName: 'Quem Recebe',
+          street: 'Rua G',
+          number: '7',
+          neighborhood: 'Centro',
+          city: 'São Paulo',
+          state: 'SP',
+          zipCode: '01310-100',
+        },
+        items: [{ productId: product.body.product.id, quantity: 1 }],
+      };
+
+      const order = await http.post('/api/orders').send(body).expect(201);
+      expect(order.body.order.deliveryFee).toBe(promise.fee);
+
+      const detail = await http
+        .get(`/api/orders/${order.body.order.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(detail.body.order.promiseSnapshotVersion).toBe('delivery-promise/v1');
+      expect(detail.body.order.promiseSnapshot).toEqual(
+        expect.objectContaining({
+          promiseId: promise.id,
+          fee: promise.fee,
+          date: DATE,
+          window: 'tarde',
+        }),
+      );
+
+      // A mesma cotação não vira dois pedidos.
+      await http.post('/api/orders').send(body).expect(409);
+    });
+
+    it('cotação que não corresponde ao pedido é recusada', async () => {
+      const quote = await http
+        .post('/api/delivery-promises/quote')
+        .send({ method: 'entrega', zipCode: '01310-100', date: DATE, window: 'manha' })
+        .expect(200);
+
+      const products = await http.get('/api/products?search=Buquê promessa').expect(200);
+      const productId = products.body.products[0].id;
+
+      await http
+        .post('/api/orders')
+        .send({
+          customerName: 'Cliente Promessa',
+          customerPhone: '(11) 92222-1111',
+          deliveryDate: DATE,
+          deliveryTimeWindow: 'noite',
+          deliveryPromiseId: quote.body.deliveryPromise.id,
+          address: {
+            recipientName: 'Quem Recebe',
+            street: 'Rua G',
+            number: '7',
+            neighborhood: 'Centro',
+            city: 'São Paulo',
+            state: 'SP',
+            zipCode: '01310-100',
+          },
+          items: [{ productId, quantity: 1 }],
+        })
+        .expect(409);
+    });
+  });
+
   describe('capacidade de entrega (D-017)', () => {
     // Domingo bem no futuro: o corte da janela não pode ter passado.
     const DATE = '2030-05-12';

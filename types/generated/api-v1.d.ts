@@ -1023,6 +1023,23 @@ export interface paths {
         patch: operations["DeliveryCapacity_update"];
         trace?: never;
     };
+    "/api/v1/delivery-promises/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cota a entrega e devolve uma promessa versionada. */
+        post: operations["DeliveryPromises_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/delivery-slots": {
         parameters: {
             query?: never;
@@ -3312,6 +3329,8 @@ export interface components {
              * @enum {string}
              */
             deliveryMethod: "entrega" | "retirada";
+            /** @description Cotação de entrega aceita (POST /delivery-promises/quote). Quando informada, a taxa cobrada é a que foi cotada. */
+            deliveryPromiseId?: string;
             /** @enum {string} */
             deliveryTimeWindow?: "manha" | "tarde" | "noite";
             /** @description Respostas dos campos extras da loja, com rótulo já congelado pelo BFF. */
@@ -3599,6 +3618,19 @@ export interface components {
         PublishCompositionDto: {
             /** @description Revisão atual do template. */
             expectedRevision: number;
+        };
+        QuoteDeliveryPromiseDto: {
+            /** @example 2030-05-12 */
+            date: string;
+            /**
+             * @example entrega
+             * @enum {string}
+             */
+            method: "entrega" | "retirada";
+            /** @enum {string} */
+            window?: "manha" | "tarde" | "noite";
+            /** @example 01310-100 */
+            zipCode?: string;
         };
         ReceivePurchaseDto: Record<string, unknown>;
         RecipeLineDto: {
@@ -6164,6 +6196,33 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateDeliveryCapacityRuleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    DeliveryPromises_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteDeliveryPromiseDto"];
             };
         };
         responses: {

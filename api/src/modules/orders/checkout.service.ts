@@ -14,6 +14,7 @@ import { PickupPointsService } from '../pickup-points/pickup-points.service';
 import { SettingsService } from '../settings/settings.service';
 import { DeliveryZonesService } from '../delivery-zones/delivery-zones.service';
 import { DeliveryCapacityService } from '../delivery-capacity/delivery-capacity.service';
+import { DeliveryPromiseService } from '../delivery-capacity/delivery-promise.service';
 import { OutboxRepository } from '../outbox/outbox.repository';
 import { PaymentLedgerService } from '../payments/payment-ledger.service';
 import { CreateOrderDto } from './dto/create-order.dto';
@@ -50,6 +51,7 @@ export class CheckoutService {
     private readonly ledger: PaymentLedgerService,
     private readonly reservations: StockReservationService,
     private readonly deliveryCapacity: DeliveryCapacityService,
+    private readonly deliveryPromises: DeliveryPromiseService,
   ) {}
 
   /**
@@ -84,6 +86,15 @@ export class CheckoutService {
     const { settings, mercadoPagoAccessToken } =
       await this.settingsService.getCheckoutSettings();
 
+    /*
+     * Promessa de entrega (D-016): quando o comprador traz a cotação, a taxa
+     * COTADA é a taxa cobrada. Sem isso, "o site mostrou R$ 15" viraria uma
+     * discussão sem árbitro.
+     */
+    const promise = dto.deliveryPromiseId
+      ? await this.deliveryPromises.load(dto.deliveryPromiseId)
+      : null;
+
     // Cartão (opcional) — taxa vem das configurações do BD, nunca do cliente.
     const giftCard: GiftCard | null = dto.giftCard
       ? {
@@ -95,9 +106,7 @@ export class CheckoutService {
     // Frete: zona correspondente ao CEP quando cadastrada, senão taxa padrão.
     const [giftCardFee, deliveryFee] = await Promise.all([
       Promise.resolve(giftCard ? settings.giftCardPrice : 0),
-      deliveryMethod === 'entrega' && address
-        ? this.deliveryZones.quote(address.zipCode).then((q) => q.fee)
-        : Promise.resolve(0),
+      this.resolveDeliveryFee(deliveryMethod, address, promise),
     ]);
 
     const items: OrderItem[] = [];
@@ -364,6 +373,24 @@ export class CheckoutService {
             session,
           );
 
+          if (dto.deliveryPromiseId) {
+            const snapshot = await this.deliveryPromises.accept(
+              dto.deliveryPromiseId,
+              {
+                orderId: created.id as string,
+                method: deliveryMethod,
+                date: dto.deliveryDate?.trim() ? dto.deliveryDate : null,
+                window: dto.deliveryTimeWindow ?? null,
+              },
+              session,
+            );
+            await this.repo.attachPromiseSnapshot(
+              created.id as string,
+              { ...snapshot },
+              session,
+            );
+          }
+
           /*
            * Vaga de entrega: quando a loja limita a data/janela, o pedido só
            * existe se couber. Diferente do saldo projetado, aqui a recusa é
@@ -447,6 +474,21 @@ export class CheckoutService {
       settings,
       mercadoPagoAccessToken,
     });
+  }
+
+  /**
+   * Taxa de entrega do pedido: a cotada quando há promessa, a da zona quando
+   * não há. Retirada nunca paga entrega.
+   */
+  private async resolveDeliveryFee(
+    deliveryMethod: 'entrega' | 'retirada',
+    address: OrderDocument['address'],
+    promise: { fee: number } | null,
+  ): Promise<number> {
+    if (deliveryMethod !== 'entrega' || !address) return 0;
+    if (promise) return promise.fee;
+    const quote = await this.deliveryZones.quote(address.zipCode);
+    return quote.fee;
   }
 
   /**
