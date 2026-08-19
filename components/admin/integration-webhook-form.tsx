@@ -41,6 +41,12 @@ const EVENT_OPTIONS: [string, string][] = [
   ['payment.confirmed-manually', 'Pix confirmado manualmente'],
   ['payment.reconciliation-required', 'Pagamento exige conciliação'],
   ['inventory.balance.changed', 'Saldo de estoque alterado'],
+  ['inventory.reconciliation.completed', 'Conferência de estoque concluída'],
+  ['inventory.discrepancy.detected', 'Divergência de estoque detectada'],
+  ['inventory.reservation.created', 'Reserva de estoque criada'],
+  ['inventory.reservation.committed', 'Reserva de estoque consumida'],
+  ['inventory.reservation.released', 'Reserva de estoque liberada'],
+  ['inventory.reservation.expired', 'Reserva de estoque expirada'],
 ]
 
 export function IntegrationWebhookForm() {

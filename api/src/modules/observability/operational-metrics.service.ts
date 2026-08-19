@@ -41,6 +41,8 @@ export class OperationalMetricsService {
   private paymentLedgerManualAlerts = 0;
   private stockBalanceWriteFailures = 0;
   private stockBalanceDivergences = 0;
+  private stockReconciliationDiscrepancies = 0;
+  private stockReservationsExpired = 0;
 
   authLockoutTriggered(): void {
     this.authLockouts += 1;
@@ -81,6 +83,16 @@ export class OperationalMetricsService {
   /** Saldo projetado discorda do ledger ou recusou um delta. */
   stockBalanceDivergenceDetected(): void {
     this.stockBalanceDivergences += 1;
+  }
+
+  /** Diferenças registradas por uma conferência de estoque (D-011). */
+  stockReconciliationDiscrepancyFound(count = 1): void {
+    this.stockReconciliationDiscrepancies += count;
+  }
+
+  /** Reservas que venceram sem virar saída — fluxo que morreu no meio. */
+  stockReservationExpired(count = 1): void {
+    this.stockReservationsExpired += count;
   }
 
   requestStarted(): void {
@@ -164,6 +176,8 @@ export class OperationalMetricsService {
         stockBalance: {
           writeFailures: this.stockBalanceWriteFailures,
           divergences: this.stockBalanceDivergences,
+          reconciliationDiscrepancies: this.stockReconciliationDiscrepancies,
+          reservationsExpired: this.stockReservationsExpired,
         },
       },
       memoryBytes: {

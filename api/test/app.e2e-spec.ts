@@ -372,6 +372,190 @@ describe('Flora & Lis API (e2e)', () => {
     });
   });
 
+  describe('reservas de estoque (D-013)', () => {
+    it('o pedido segura o saldo e a saída no ledger consome a reserva', async () => {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Lisianto reserva',
+          slug: 'lisianto-reserva',
+          shortDescription: 'Lisianto usado no teste de reserva de estoque.',
+          description: 'Produto usado para verificar reserva de estoque.',
+          category: 'buques',
+          price: 8000,
+          images: ['/img.png'],
+          stock: 0,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+      const productId = product.body.product.id;
+
+      await http
+        .post(`/api/stock/${productId}/restock`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ quantity: 5, note: 'Entrada' })
+        .expect(201);
+
+      const items = await http
+        .get('/api/inventory-items?search=Lisianto reserva')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      const itemId = items.body.inventoryItems[0].id;
+
+      const order = await http
+        .post('/api/orders')
+        .send({
+          customerName: 'Cliente Reserva',
+          customerPhone: '(11) 95555-4444',
+          address: {
+            recipientName: 'Quem Recebe',
+            street: 'Rua D',
+            number: '4',
+            neighborhood: 'Centro',
+            city: 'São Paulo',
+            state: 'SP',
+            zipCode: '01310-100',
+          },
+          items: [{ productId, quantity: 2 }],
+        })
+        .expect(201);
+
+      /*
+       * Antes da outbox rodar, o saldo físico continua 5 — mas 2 já estão
+       * segurados, então o disponível caiu. É a janela que D-013 fecha.
+       */
+      const held = await http
+        .get(`/api/inventory-items/${itemId}/balance`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(held.body.stockBalance).toEqual(
+        expect.objectContaining({ onHand: 5, reserved: 2, available: 3 }),
+      );
+
+      const reservations = await http
+        .get('/api/stock/reservations')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(
+        (reservations.body.stockReservations as { ownerId: string }[]).some(
+          (entry) => entry.ownerId === order.body.order.id,
+        ),
+      ).toBe(true);
+
+      const { runWithTenant } = await import('../src/common/tenant-context');
+      const { OutboxWorkerService } = await import(
+        '../src/modules/outbox/outbox-worker.service'
+      );
+      await runWithTenant(defaultTenantStore, () =>
+        app.get(OutboxWorkerService).processCurrentTenantBatch(),
+      );
+
+      // Consumida a reserva: a saída sai do onHand e o disponível não muda.
+      const committed = await http
+        .get(`/api/inventory-items/${itemId}/balance`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(committed.body.stockBalance).toEqual(
+        expect.objectContaining({ onHand: 3, reserved: 0, available: 3 }),
+      );
+      expect(committed.body.ledgerOnHand).toBe(3);
+      expect(committed.body.divergence).toBe(0);
+    });
+
+    it('a leitura e a liberação de reservas são administrativas', async () => {
+      await http.get('/api/stock/reservations').expect(401);
+      await http
+        .post('/api/stock/reservations/507f1f77bcf86cd799439011/release')
+        .expect(401);
+    });
+  });
+
+  describe('conferência de estoque (D-011)', () => {
+    it('roda a conferência, acusa divergência e não corrige nada', async () => {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Orquídea conferência',
+          slug: 'orquidea-conferencia',
+          shortDescription: 'Orquídea usada no teste de conferência.',
+          description: 'Produto usado para verificar a conferência de estoque.',
+          category: 'buques',
+          price: 12000,
+          images: ['/img.png'],
+          stock: 0,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+      const productId = product.body.product.id;
+
+      await http
+        .post(`/api/stock/${productId}/restock`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ quantity: 4, note: 'Entrada' })
+        .expect(201);
+
+      const requested = await http
+        .post('/api/stock/reconciliation-runs')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(202);
+      const runId = requested.body.stockReconciliationRun.id;
+      expect(requested.body.stockReconciliationRun.state).toBe('pending');
+
+      // Pedir de novo não enfileira outra varredura igual.
+      const again = await http
+        .post('/api/stock/reconciliation-runs')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(202);
+      expect(again.body.stockReconciliationRun.id).toBe(runId);
+
+      const stockBefore = await http
+        .get('/api/products/orquidea-conferencia')
+        .expect(200);
+
+      const { runWithTenant } = await import('../src/common/tenant-context');
+      const { StockReconciliationService } = await import(
+        '../src/modules/stock/stock-reconciliation.service'
+      );
+      const reconciliation = app.get(StockReconciliationService);
+      await runWithTenant(defaultTenantStore, async () => {
+        // Varre em lotes pequenos: a run atravessa vários ticks.
+        for (let round = 0; round < 20; round += 1) {
+          await reconciliation.processNext(50);
+        }
+      });
+
+      const report = await http
+        .get(`/api/stock/reconciliation-runs/${runId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(report.body.stockReconciliationRun.state).toBe('completed');
+      expect(report.body.stockReconciliationRun.itemsChecked).toBeGreaterThan(0);
+      // O produto recém-movimentado bate em todas as fontes.
+      const doProduto = (report.body.stockDiscrepancies as {
+        productId: string;
+      }[]).filter((entry) => entry.productId === productId);
+      expect(doProduto).toEqual([]);
+
+      // Conferência é read-only: nada foi corrigido no estoque.
+      const stockAfter = await http
+        .get('/api/products/orquidea-conferencia')
+        .expect(200);
+      expect(stockAfter.body.product.stock).toBe(stockBefore.body.product.stock);
+    });
+
+    it('a conferência é administrativa', async () => {
+      await http.post('/api/stock/reconciliation-runs').expect(401);
+      await http
+        .get('/api/stock/reconciliation-runs/507f1f77bcf86cd799439011')
+        .expect(401);
+    });
+  });
+
   describe('confirmação manual de Pix (D-010)', () => {
     let orderId: string;
     let intentId: string;

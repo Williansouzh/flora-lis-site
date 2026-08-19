@@ -4,6 +4,7 @@ import type { ProductsRepository } from '../products/products.repository';
 import type { StockLotRepository } from './stock-lot.repository';
 import type { StockRepository } from './stock.repository';
 import type { StockBalanceService } from './stock-balance.service';
+import type { StockReservationService } from './stock-reservation.service';
 import { StockService } from './stock.service';
 
 const PRODUCT_ID = '507f1f77bcf86cd799439011';
@@ -45,8 +46,14 @@ function build() {
     }),
     applyMovement: jest.fn().mockResolvedValue({ onHand: 10 }),
   } as unknown as StockBalanceService;
-  const service = new StockService(products, movements, lots, balances);
-  return { service, products, movements, lots, balances };
+  const reservations = {
+    commitForOrder: jest.fn().mockResolvedValue(false),
+    releaseForOrder: jest.fn().mockResolvedValue(undefined),
+  } as unknown as StockReservationService;
+  const service = new StockService(
+    products, movements, lots, balances, reservations,
+  );
+  return { service, products, movements, lots, balances, reservations };
 }
 
 describe('StockService.restock', () => {
@@ -283,6 +290,38 @@ describe('StockService consultas', () => {
     expect(balances.applyMovement).toHaveBeenCalledWith(
       null,
       expect.any(Object),
+      undefined,
+    );
+  });
+
+  it('venda com reserva consome o hold em vez de aplicar o delta de novo', async () => {
+    const { service, balances, reservations } = build();
+    (reservations.commitForOrder as jest.Mock).mockResolvedValue(true);
+
+    await service.recordSales(ORDER_ID, [
+      { productId: PRODUCT_ID, productName: 'Rosas', quantity: 2, resultingStock: 6 },
+    ]);
+
+    expect(reservations.commitForOrder).toHaveBeenCalledWith(
+      ORDER_ID,
+      0,
+      'movement-1',
+      expect.any(Date),
+      undefined,
+    );
+    expect(balances.applyMovement).not.toHaveBeenCalled();
+  });
+
+  it('estorno libera a reserva que nunca virou saída', async () => {
+    const { service, reservations } = build();
+
+    await service.reverseSale(ORDER_ID, [
+      { productId: PRODUCT_ID, productName: 'Rosas', quantity: 3 },
+    ]);
+
+    expect(reservations.releaseForOrder).toHaveBeenCalledWith(
+      ORDER_ID,
+      0,
       undefined,
     );
   });

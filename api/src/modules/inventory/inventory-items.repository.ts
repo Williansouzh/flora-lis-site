@@ -75,6 +75,26 @@ export class InventoryItemsRepository {
     return this.model.findOne(query).exec();
   }
 
+  /**
+   * Página estável por `_id` para varreduras longas: a conferência continua
+   * de onde parou sem repetir item nem depender de offset.
+   */
+  findPageAfter(
+    cursor: string | null,
+    limit: number,
+  ): Promise<InventoryItemDocument[]> {
+    const filter: FilterQuery<InventoryItemDocument> =
+      cursor && Types.ObjectId.isValid(cursor)
+        ? { _id: { $gt: new Types.ObjectId(cursor) } }
+        : {};
+    return this.model
+      .find(filter)
+      .select('+sourceKey')
+      .sort({ _id: 1 })
+      .limit(limit)
+      .exec();
+  }
+
   /** Busca pelo vínculo técnico usado por backfills e materializações. */
   findBySourceKey(
     sourceKey: string,

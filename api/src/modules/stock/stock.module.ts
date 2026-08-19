@@ -21,6 +21,18 @@ import {
   StockLocation,
   StockLocationSchema,
 } from './schemas/stock-location.schema';
+import {
+  StockReconciliationRun,
+  StockReconciliationRunSchema,
+} from './schemas/stock-reconciliation-run.schema';
+import {
+  StockDiscrepancy,
+  StockDiscrepancySchema,
+} from './schemas/stock-discrepancy.schema';
+import {
+  StockReservation,
+  StockReservationSchema,
+} from './schemas/stock-reservation.schema';
 import { StockController } from './stock.controller';
 import { StockService } from './stock.service';
 import { StockRepository } from './stock.repository';
@@ -30,6 +42,12 @@ import { StockBalanceController } from './stock-balance.controller';
 import { StockBalanceService } from './stock-balance.service';
 import { StockBalancesRepository } from './stock-balances.repository';
 import { StockLocationsRepository } from './stock-locations.repository';
+import { StockReconciliationController } from './stock-reconciliation.controller';
+import { StockReconciliationRepository } from './stock-reconciliation.repository';
+import { StockReconciliationService } from './stock-reconciliation.service';
+import { StockReservationController } from './stock-reservation.controller';
+import { StockReservationService } from './stock-reservation.service';
+import { StockReservationsRepository } from './stock-reservations.repository';
 
 @Module({
   imports: [
@@ -39,12 +57,23 @@ import { StockLocationsRepository } from './stock-locations.repository';
       { name: StockBalance.name, schema: StockBalanceSchema },
       { name: StockLocation.name, schema: StockLocationSchema },
       { name: OutboxEvent.name, schema: OutboxEventSchema },
+      {
+        name: StockReconciliationRun.name,
+        schema: StockReconciliationRunSchema,
+      },
+      { name: StockDiscrepancy.name, schema: StockDiscrepancySchema },
+      { name: StockReservation.name, schema: StockReservationSchema },
     ]),
     ProductsModule,
     SettingsModule,
     InventoryModule,
   ],
-  controllers: [StockController, StockBalanceController],
+  controllers: [
+    StockController,
+    StockBalanceController,
+    StockReconciliationController,
+    StockReservationController,
+  ],
   providers: [
     StockService,
     StockRepository,
@@ -53,8 +82,12 @@ import { StockLocationsRepository } from './stock-locations.repository';
     StockBalanceService,
     StockBalancesRepository,
     StockLocationsRepository,
+    StockReconciliationService,
+    StockReconciliationRepository,
+    StockReservationService,
+    StockReservationsRepository,
     OutboxRepository,
   ],
-  exports: [StockService, StockBalanceService],
+  exports: [StockService, StockBalanceService, StockReservationService],
 })
 export class StockModule {}

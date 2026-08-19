@@ -12,6 +12,7 @@ import { StockLotDocument } from './schemas/stock-lot.schema';
 import { StockRepository } from './stock.repository';
 import { StockLotRepository } from './stock-lot.repository';
 import { StockBalanceService, type StockTarget } from './stock-balance.service';
+import { StockReservationService } from './stock-reservation.service';
 
 /** Item de venda a registrar no ledger (vindo do fluxo de pedido). */
 export interface SaleEntry {
@@ -43,6 +44,7 @@ export class StockService {
     private readonly movements: StockRepository,
     private readonly lots: StockLotRepository,
     private readonly balances: StockBalanceService,
+    private readonly reservations: StockReservationService,
   ) {}
 
   /** Reposição/entrada: soma ao estoque, cria um lote e registra o movimento. */
@@ -214,15 +216,29 @@ export class StockService {
       session,
     );
     for (const [index, entry] of entries.entries()) {
-      await this.projectBalance(
-        targets[index],
-        entry.productName,
-        entry.productId,
-        -entry.quantity,
-        entry.resultingStock,
-        created[index],
+      /*
+       * A venda online já segurou saldo no momento do pedido: aqui a reserva
+       * VIRA a saída, num único compare-and-swap. Só quem não tinha reserva
+       * (PDV, pedido antigo) aplica o delta direto.
+       */
+      const committed = await this.reservations.commitForOrder(
+        orderId,
+        index,
+        String(created[index]?._id ?? ''),
+        new Date(),
         session,
       );
+      if (!committed) {
+        await this.projectBalance(
+          targets[index],
+          entry.productName,
+          entry.productId,
+          -entry.quantity,
+          entry.resultingStock,
+          created[index],
+          session,
+        );
+      }
       await this.consumeFEFO(entry.productId, entry.quantity, session, true);
     }
   }
@@ -276,6 +292,8 @@ export class StockService {
     if (movements.length === 0) return;
     const created = await this.movements.createMany(movements, session);
     for (const [index, entry] of entries.entries()) {
+      // Reserva que nunca virou saída não pode continuar segurando saldo.
+      await this.reservations.releaseForOrder(orderId, index, session);
       await this.projectBalance(
         targets[index],
         entry.productName,

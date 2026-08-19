@@ -38,6 +38,12 @@ export const OUTBOX_EVENT_TYPES = [
   'payment.confirmed-manually',
   'payment.reconciliation-required',
   'inventory.balance.changed',
+  'inventory.reconciliation.completed',
+  'inventory.discrepancy.detected',
+  'inventory.reservation.created',
+  'inventory.reservation.committed',
+  'inventory.reservation.released',
+  'inventory.reservation.expired',
 ] as const;
 export type OutboxEventType = (typeof OUTBOX_EVENT_TYPES)[number];
 

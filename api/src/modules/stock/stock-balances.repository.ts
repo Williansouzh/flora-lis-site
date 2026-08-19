@@ -90,6 +90,88 @@ export class StockBalancesRepository {
       .exec();
   }
 
+  /**
+   * Segura quantidade para uma reserva. O `$expr` garante que o disponível
+   * (`onHand - reserved`) cobre o pedido: reserva concorrente não gera
+   * oversell nem disponível negativo.
+   */
+  hold(
+    inventoryItemId: Types.ObjectId,
+    locationId: Types.ObjectId,
+    quantity: number,
+    expectedVersion: number,
+    session?: ClientSession,
+  ): Promise<StockBalanceDocument | null> {
+    return this.model
+      .findOneAndUpdate(
+        {
+          inventoryItemId,
+          locationId,
+          version: expectedVersion,
+          $expr: { $gte: [{ $subtract: ['$onHand', '$reserved'] }, quantity] },
+        },
+        {
+          $inc: { reserved: quantity, available: -quantity, version: 1 },
+        },
+        { new: true, session },
+      )
+      .exec();
+  }
+
+  /**
+   * A reserva virou saída: sai do `reserved` e do `onHand` ao mesmo tempo, e
+   * por isso o disponível não muda — ele já havia descontado no hold.
+   */
+  commitHold(
+    inventoryItemId: Types.ObjectId,
+    locationId: Types.ObjectId,
+    quantity: number,
+    expectedVersion: number,
+    occurredAt: Date,
+    session?: ClientSession,
+  ): Promise<StockBalanceDocument | null> {
+    return this.model
+      .findOneAndUpdate(
+        {
+          inventoryItemId,
+          locationId,
+          version: expectedVersion,
+          reserved: { $gte: quantity },
+          onHand: { $gte: quantity },
+        },
+        {
+          $inc: { reserved: -quantity, onHand: -quantity, version: 1 },
+          $set: { lastMovementAt: occurredAt },
+        },
+        { new: true, session },
+      )
+      .exec();
+  }
+
+  /** Reserva devolvida (liberada ou expirada): o disponível volta. */
+  releaseHold(
+    inventoryItemId: Types.ObjectId,
+    locationId: Types.ObjectId,
+    quantity: number,
+    expectedVersion: number,
+    session?: ClientSession,
+  ): Promise<StockBalanceDocument | null> {
+    return this.model
+      .findOneAndUpdate(
+        {
+          inventoryItemId,
+          locationId,
+          version: expectedVersion,
+          reserved: { $gte: quantity },
+        },
+        {
+          $inc: { reserved: -quantity, available: quantity, version: 1 },
+        },
+        { new: true, session },
+      )
+      .exec();
+  }
+
   /** Reescreve o saldo a partir do ledger (rebuild/reconciliação). */
   rebuild(
     inventoryItemId: Types.ObjectId,

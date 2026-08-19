@@ -79,10 +79,14 @@ describe('OperationalMetricsService', () => {
 
     service.stockBalanceWriteFailed();
     service.stockBalanceDivergenceDetected();
+    service.stockReconciliationDiscrepancyFound(3);
+    service.stockReservationExpired(2);
 
     expect(service.snapshot().criticalFlows.stockBalance).toEqual({
       writeFailures: 1,
       divergences: 1,
+      reconciliationDiscrepancies: 3,
+      reservationsExpired: 2,
     });
   });
 });

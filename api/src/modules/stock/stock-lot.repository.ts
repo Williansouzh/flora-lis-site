@@ -18,6 +18,29 @@ export class StockLotRepository {
     return this.model.create(data);
   }
 
+  /**
+   * Totais de lote de um produto: o que ainda existe e o que já foi recebido.
+   * `received` distingue "produto sem lote nenhum" de "lotes zerados" — só o
+   * segundo é divergência.
+   */
+  async totalsByProduct(
+    productId: Types.ObjectId,
+  ): Promise<{ available: number; received: number }> {
+    const [row] = await this.model
+      .aggregate<{ available: number; received: number }>([
+        { $match: { productId } },
+        {
+          $group: {
+            _id: null,
+            available: { $sum: '$quantity' },
+            received: { $sum: '$initialQuantity' },
+          },
+        },
+      ])
+      .exec();
+    return { available: row?.available ?? 0, received: row?.received ?? 0 };
+  }
+
   /** Todos os lotes de um produto (mais recentes primeiro), para exibição. */
   listByProduct(productId: string): Promise<StockLotDocument[]> {
     return this.model

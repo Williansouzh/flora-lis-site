@@ -165,4 +165,64 @@ describe('Projection de saldo — repositories', () => {
       ),
     ).rejects.toMatchObject({ code: 11000 });
   });
+
+  it('reserva apenas o que o disponível cobre, mesmo em corrida', async () => {
+    await runWithTenant(TENANT_A, async () => {
+      const created = await balances.ensure(item, location);
+      await balances.applyDelta(item, location, 5, created.version, new Date());
+
+      const [first, second] = await Promise.all([
+        balances.hold(item, location, 4, 1),
+        balances.hold(item, location, 4, 1),
+      ]);
+      expect([first, second].filter(Boolean)).toHaveLength(1);
+
+      const afterHold = await balances.findOne(item, location);
+      expect(afterHold).toMatchObject({ onHand: 5, reserved: 4, available: 1 });
+
+      // O que sobrou não cobre outra reserva de 4.
+      expect(
+        await balances.hold(item, location, 4, afterHold!.version),
+      ).toBeNull();
+    });
+  });
+
+  it('consumir a reserva baixa onHand e reserved sem mexer no disponível', async () => {
+    await runWithTenant(TENANT_A, async () => {
+      const created = await balances.ensure(item, location);
+      await balances.applyDelta(item, location, 5, created.version, new Date());
+      const held = await balances.hold(item, location, 3, 1);
+
+      const committed = await balances.commitHold(
+        item,
+        location,
+        3,
+        held!.version,
+        new Date(),
+      );
+
+      expect(committed).toMatchObject({ onHand: 2, reserved: 0, available: 2 });
+    });
+  });
+
+  it('liberar a reserva devolve o disponível sem tocar no onHand', async () => {
+    await runWithTenant(TENANT_A, async () => {
+      const created = await balances.ensure(item, location);
+      await balances.applyDelta(item, location, 5, created.version, new Date());
+      const held = await balances.hold(item, location, 3, 1);
+
+      const released = await balances.releaseHold(
+        item,
+        location,
+        3,
+        held!.version,
+      );
+
+      expect(released).toMatchObject({ onHand: 5, reserved: 0, available: 5 });
+      // Liberar de novo não cria saldo do nada.
+      expect(
+        await balances.releaseHold(item, location, 3, released!.version),
+      ).toBeNull();
+    });
+  });
 });

@@ -330,6 +330,12 @@ export class OutboxWorkerService {
     | 'payment.confirmed-manually'
     | 'payment.reconciliation-required'
     | 'inventory.balance.changed'
+    | 'inventory.reconciliation.completed'
+    | 'inventory.discrepancy.detected'
+    | 'inventory.reservation.created'
+    | 'inventory.reservation.committed'
+    | 'inventory.reservation.released'
+    | 'inventory.reservation.expired'
   > {
     return (
       type === 'order.placed' ||

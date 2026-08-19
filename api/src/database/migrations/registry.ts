@@ -15,6 +15,8 @@ import stateTransitionKernel from './0013-state-transition-kernel';
 import paymentLedger from './0014-payment-ledger';
 import manualPixConfirmation from './0015-manual-pix-confirmation';
 import stockBalanceProjection from './0016-stock-balance-projection';
+import stockReconciliation from './0017-stock-reconciliation';
+import stockReservations from './0018-stock-reservations';
 
 /**
  * Registro ordenado de TODAS as migrações. Novas migrações entram sempre no
@@ -39,4 +41,6 @@ export const migrations: Migration[] = [
   paymentLedger,
   manualPixConfirmation,
   stockBalanceProjection,
+  stockReconciliation,
+  stockReservations,
 ];

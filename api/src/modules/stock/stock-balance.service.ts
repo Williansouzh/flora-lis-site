@@ -94,7 +94,17 @@ export class StockBalanceService {
     if (!target) return null;
     try {
       const occurredAt = input.occurredAt ?? new Date();
-      await this.seedOpeningBalance(target, input, occurredAt, session);
+      await this.ensureOpeningBalance(
+        target,
+        {
+          productId: input.productId,
+          productName: input.productName,
+          // Estoque de antes deste movimento.
+          openingOnHand: input.resultingStock - input.delta,
+        },
+        occurredAt,
+        session,
+      );
       const balance = await this.applyDelta(
         target.inventoryItemId,
         target.locationId,
@@ -109,30 +119,44 @@ export class StockBalanceService {
         return null;
       }
 
-      await this.outbox.enqueue(
-        {
-          type: 'inventory.balance.changed',
-          aggregateId: String(balance._id),
-          deduplicationKey: `inventory.balance.changed:${input.movementId}`,
-          payload: {
-            inventoryItemId: String(target.inventoryItemId),
-            locationId: String(target.locationId),
-            productId: input.productId,
-            movementId: input.movementId,
-            delta: input.delta,
-            onHand: balance.onHand,
-            reserved: balance.reserved,
-            available: balance.available,
-            version: balance.version,
-          },
-        },
-        session,
-      );
+      await this.publishChanged(target, balance, input, session);
       return balance;
     } catch (err) {
       this.writeFailed(input.productName, err);
       return null;
     }
+  }
+
+  /**
+   * Evento de saldo. Público porque a reserva também move `onHand` — e um
+   * consumidor que acompanha saldo não pode depender de qual caminho interno
+   * fez a escrita.
+   */
+  async publishChanged(
+    target: StockTarget,
+    balance: StockBalanceDocument,
+    input: Pick<ProductStockDelta, 'productId' | 'movementId' | 'delta'>,
+    session?: ClientSession,
+  ): Promise<void> {
+    await this.outbox.enqueue(
+      {
+        type: 'inventory.balance.changed',
+        aggregateId: String(balance._id),
+        deduplicationKey: `inventory.balance.changed:${input.movementId}`,
+        payload: {
+          inventoryItemId: String(target.inventoryItemId),
+          locationId: String(target.locationId),
+          productId: input.productId,
+          movementId: input.movementId,
+          delta: input.delta,
+          onHand: balance.onHand,
+          reserved: balance.reserved,
+          available: balance.available,
+          version: balance.version,
+        },
+      },
+      session,
+    );
   }
 
   /**
@@ -218,14 +242,16 @@ export class StockBalanceService {
 
   /**
    * Produto criado depois do backfill chega aqui com saldo zero e um estoque
-   * que ninguém movimentou. O saldo de abertura é reconstruído do próprio
-   * movimento (`resultingStock - delta` é o estoque de antes) e vira FATO no
-   * ledger, com a mesma chave determinística da migration — a projection
-   * nunca nasce de um número sem movimento por trás.
+   * que ninguém movimentou. O saldo de abertura vira FATO no ledger, com a
+   * mesma chave determinística da migration — a projection nunca nasce de um
+   * número sem movimento por trás.
+   *
+   * Público porque a reserva também é a primeira operação possível sobre um
+   * produto novo: sem semear ali, todo primeiro pedido nasceria sem saldo.
    */
-  private async seedOpeningBalance(
+  async ensureOpeningBalance(
     target: StockTarget,
-    input: ProductStockDelta,
+    input: { productId: string; productName: string; openingOnHand: number },
     occurredAt: Date,
     session?: ClientSession,
   ): Promise<void> {
@@ -236,7 +262,7 @@ export class StockBalanceService {
     );
     if (current.version !== 0 || current.onHand !== 0) return;
 
-    const opening = input.resultingStock - input.delta;
+    const opening = input.openingOnHand;
     if (!Number.isFinite(opening) || opening <= 0) return;
 
     try {

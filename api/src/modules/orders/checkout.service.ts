@@ -8,6 +8,7 @@ import { Types } from 'mongoose';
 import { TransactionRunner } from 'src/common/transaction.runner';
 import { ProductsRepository } from '../products/products.repository';
 import type { SaleEntry } from '../stock/stock.service';
+import { StockReservationService } from '../stock/stock-reservation.service';
 import { CouponsService } from '../coupons/coupons.service';
 import { PickupPointsService } from '../pickup-points/pickup-points.service';
 import { SettingsService } from '../settings/settings.service';
@@ -46,6 +47,7 @@ export class CheckoutService {
     private readonly orderLoyalty: OrderLoyaltyService,
     private readonly snapshots: OrderSnapshotService,
     private readonly ledger: PaymentLedgerService,
+    private readonly reservations: StockReservationService,
   ) {}
 
   /**
@@ -359,6 +361,26 @@ export class CheckoutService {
             { orderId: created.id as string, amount: grandTotal },
             session,
           );
+
+          /*
+           * Reserva o saldo projetado do pedido. O `Product.stock` já foi
+           * debitado acima; a reserva cobre a janela até a saída entrar no
+           * ledger (outbox), para que o disponível não venda a mesma flor
+           * duas vezes nesse intervalo.
+           */
+          for (const [index, entry] of saleEntries.entries()) {
+            await this.reservations.reserveForOrder(
+              {
+                orderId: created.id as string,
+                index,
+                productId: entry.productId,
+                productName: entry.productName,
+                quantity: entry.quantity,
+                resultingStock: entry.resultingStock,
+              },
+              session,
+            );
+          }
 
           await this.outbox.enqueue(
             {
