@@ -1,10 +1,15 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import type { ClientSession } from 'mongoose';
 import type { ProductsRepository } from '../products/products.repository';
 import type { StockLotRepository } from './stock-lot.repository';
 import type { StockRepository } from './stock.repository';
 import type { StockBalanceService } from './stock-balance.service';
 import type { StockReservationService } from './stock-reservation.service';
+import type { StockAllocationService } from './stock-allocation.service';
 import { StockService } from './stock.service';
 
 const PRODUCT_ID = '507f1f77bcf86cd799439011';
@@ -34,8 +39,6 @@ function build() {
   } as unknown as StockRepository;
   const lots = {
     create: jest.fn().mockResolvedValue({}),
-    findConsumableByProduct: jest.fn().mockResolvedValue([]),
-    consume: jest.fn().mockResolvedValue({}),
     listByProduct: jest.fn().mockResolvedValue([]),
     listExpiring: jest.fn().mockResolvedValue([]),
   } as unknown as StockLotRepository;
@@ -50,10 +53,15 @@ function build() {
     commitForOrder: jest.fn().mockResolvedValue(false),
     releaseForOrder: jest.fn().mockResolvedValue(undefined),
   } as unknown as StockReservationService;
+  const allocations = {
+    allocate: jest.fn().mockResolvedValue({ kind: 'allocated', allocations: [] }),
+  } as unknown as StockAllocationService;
   const service = new StockService(
-    products, movements, lots, balances, reservations,
+    products, movements, lots, balances, reservations, allocations,
   );
-  return { service, products, movements, lots, balances, reservations };
+  return {
+    service, products, movements, lots, balances, reservations, allocations,
+  };
 }
 
 describe('StockService.restock', () => {
@@ -101,19 +109,29 @@ describe('StockService.adjust/registerLoss', () => {
     }));
   });
 
-  it('ajuste negativo consome lotes em sequência até completar a quantidade', async () => {
-    const { service, lots } = build();
-    (lots.findConsumableByProduct as jest.Mock).mockResolvedValue([
-      { id: 'lot-early', quantity: 1 },
-      { id: 'lot-later', quantity: 5 },
-      { id: 'lot-unused', quantity: 9 },
-    ]);
+  it('ajuste negativo aloca FEFO de verdade em vez de best-effort', async () => {
+    const { service, allocations } = build();
 
     await service.adjust(PRODUCT_ID, -3, 'inventário', 'admin');
 
-    expect(lots.consume).toHaveBeenNthCalledWith(1, 'lot-early', 1, undefined);
-    expect(lots.consume).toHaveBeenNthCalledWith(2, 'lot-later', 2, undefined);
-    expect(lots.consume).toHaveBeenCalledTimes(2);
+    expect(allocations.allocate).toHaveBeenCalledWith(
+      expect.objectContaining({ quantity: 3, purpose: 'adjustment' }),
+    );
+  });
+
+  it('ajuste sem cobertura de lote é desfeito e recusado', async () => {
+    const { service, products, movements, allocations } = build();
+    (allocations.allocate as jest.Mock).mockResolvedValue({
+      kind: 'insufficient',
+      shortfall: 2,
+    });
+
+    await expect(
+      service.adjust(PRODUCT_ID, -3, 'inventário', 'admin'),
+    ).rejects.toBeInstanceOf(ConflictException);
+    // Devolve o que tinha debitado e não grava movimento nenhum.
+    expect(products.incrementStock).toHaveBeenLastCalledWith(PRODUCT_ID, 3);
+    expect(movements.create).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -128,27 +146,31 @@ describe('StockService.adjust/registerLoss', () => {
       .rejects.toBeInstanceOf(error);
   });
 
-  it('perda baixa FEFO e registra delta negativo', async () => {
-    const { service, lots, movements } = build();
-    (lots.findConsumableByProduct as jest.Mock).mockResolvedValue([
-      { id: 'lot-1', quantity: 5 },
-    ]);
+  it('perda aloca o lote e registra delta negativo', async () => {
+    const { service, allocations, movements } = build();
 
     await service.registerLoss(PRODUCT_ID, 2, 'avaria', 'admin');
 
-    expect(lots.consume).toHaveBeenCalledWith('lot-1', 2, undefined);
+    expect(allocations.allocate).toHaveBeenCalledWith(
+      expect.objectContaining({ quantity: 2, purpose: 'loss' }),
+    );
     expect(movements.create).toHaveBeenCalledWith(expect.objectContaining({
       type: 'perda', delta: -2, note: 'avaria',
     }));
   });
 
-  it('falha best-effort nos lotes não perde o movimento da perda', async () => {
-    const { service, lots, movements } = build();
-    (lots.findConsumableByProduct as jest.Mock).mockRejectedValue(new Error('lots offline'));
+  it('perda sem cobertura de lote é desfeita e recusada', async () => {
+    const { service, products, movements, allocations } = build();
+    (allocations.allocate as jest.Mock).mockResolvedValue({
+      kind: 'insufficient',
+      shortfall: 1,
+    });
 
-    await expect(service.registerLoss(PRODUCT_ID, 1, undefined, 'admin'))
-      .resolves.toBeDefined();
-    expect(movements.create).toHaveBeenCalled();
+    await expect(
+      service.registerLoss(PRODUCT_ID, 2, 'avaria', 'admin'),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(products.incrementStock).toHaveBeenLastCalledWith(PRODUCT_ID, 2);
+    expect(movements.create).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -166,18 +188,15 @@ describe('StockService.adjust/registerLoss', () => {
 
 describe('StockService ledger de venda', () => {
   it('lista vazia não grava nada', async () => {
-    const { service, movements, lots } = build();
+    const { service, movements, allocations } = build();
     await service.recordSales(ORDER_ID, []);
     expect(movements.createMany).not.toHaveBeenCalled();
-    expect(lots.findConsumableByProduct).not.toHaveBeenCalled();
+    expect(allocations.allocate).not.toHaveBeenCalled();
   });
 
-  it('grava source keys determinísticas e baixa FEFO na mesma sessão', async () => {
-    const { service, movements, lots } = build();
+  it('grava source keys determinísticas e aloca FEFO na mesma sessão', async () => {
+    const { service, movements, allocations } = build();
     const session = { id: 'session' } as unknown as ClientSession;
-    (lots.findConsumableByProduct as jest.Mock).mockResolvedValue([
-      { id: 'lot-1', quantity: 10 },
-    ]);
     const entries = [
       { productId: PRODUCT_ID, productName: 'Rosas', quantity: 2, resultingStock: 8 },
       { productId: PRODUCT_ID, productName: 'Rosas', quantity: 1, resultingStock: 7 },
@@ -189,17 +208,43 @@ describe('StockService ledger de venda', () => {
       expect.objectContaining({ delta: -2, sourceKey: `order:${ORDER_ID}:sale:0` }),
       expect.objectContaining({ delta: -1, sourceKey: `order:${ORDER_ID}:sale:1` }),
     ], session);
-    expect(lots.consume).toHaveBeenCalledWith('lot-1', 2, session);
-    expect(lots.consume).toHaveBeenCalledWith('lot-1', 1, session);
+    expect(allocations.allocate).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        quantity: 2,
+        purpose: 'sale',
+        ownerId: ORDER_ID,
+        idempotencyKey: `order:${ORDER_ID}:sale:0`,
+      }),
+      session,
+    );
+    expect(allocations.allocate).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ idempotencyKey: `order:${ORDER_ID}:sale:1` }),
+      session,
+    );
   });
 
-  it('falha nos lotes propaga para abortar a transação do ledger', async () => {
-    const { service, lots } = build();
-    (lots.findConsumableByProduct as jest.Mock).mockRejectedValue(new Error('mongo error'));
+  it('falha de infraestrutura na alocação aborta a transação do ledger', async () => {
+    const { service, allocations } = build();
+    (allocations.allocate as jest.Mock).mockRejectedValue(new Error('mongo error'));
 
     await expect(service.recordSales(ORDER_ID, [
       { productId: PRODUCT_ID, productName: 'Rosas', quantity: 1, resultingStock: 9 },
     ])).rejects.toThrow('mongo error');
+  });
+
+  it('venda sem cobertura de lote não derruba o ledger do pedido', async () => {
+    const { service, movements, allocations } = build();
+    (allocations.allocate as jest.Mock).mockResolvedValue({
+      kind: 'insufficient',
+      shortfall: 1,
+    });
+
+    await expect(service.recordSales(ORDER_ID, [
+      { productId: PRODUCT_ID, productName: 'Rosas', quantity: 1, resultingStock: 9 },
+    ])).resolves.toBeUndefined();
+    expect(movements.createMany).toHaveBeenCalled();
   });
 
   it('estorno incrementa produtos e grava movimentos no mesmo commit', async () => {

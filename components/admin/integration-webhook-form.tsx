@@ -47,6 +47,8 @@ const EVENT_OPTIONS: [string, string][] = [
   ['inventory.reservation.committed', 'Reserva de estoque consumida'],
   ['inventory.reservation.released', 'Reserva de estoque liberada'],
   ['inventory.reservation.expired', 'Reserva de estoque expirada'],
+  ['inventory.lot.consumed', 'Lote consumido (FEFO)'],
+  ['inventory.allocation.failed', 'Alocação de lote sem cobertura'],
 ]
 
 export function IntegrationWebhookForm() {

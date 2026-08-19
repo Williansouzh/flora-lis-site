@@ -43,6 +43,7 @@ export class OperationalMetricsService {
   private stockBalanceDivergences = 0;
   private stockReconciliationDiscrepancies = 0;
   private stockReservationsExpired = 0;
+  private stockAllocationFailures = 0;
 
   authLockoutTriggered(): void {
     this.authLockouts += 1;
@@ -93,6 +94,11 @@ export class OperationalMetricsService {
   /** Reservas que venceram sem virar saída — fluxo que morreu no meio. */
   stockReservationExpired(count = 1): void {
     this.stockReservationsExpired += count;
+  }
+
+  /** Saída sem cobertura de lote: FEFO não conseguiu alocar (D-011). */
+  stockAllocationFailed(): void {
+    this.stockAllocationFailures += 1;
   }
 
   requestStarted(): void {
@@ -178,6 +184,7 @@ export class OperationalMetricsService {
           divergences: this.stockBalanceDivergences,
           reconciliationDiscrepancies: this.stockReconciliationDiscrepancies,
           reservationsExpired: this.stockReservationsExpired,
+          allocationFailures: this.stockAllocationFailures,
         },
       },
       memoryBytes: {

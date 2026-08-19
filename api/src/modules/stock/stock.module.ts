@@ -33,6 +33,10 @@ import {
   StockReservation,
   StockReservationSchema,
 } from './schemas/stock-reservation.schema';
+import {
+  LotAllocation,
+  LotAllocationSchema,
+} from './schemas/lot-allocation.schema';
 import { StockController } from './stock.controller';
 import { StockService } from './stock.service';
 import { StockRepository } from './stock.repository';
@@ -48,6 +52,8 @@ import { StockReconciliationService } from './stock-reconciliation.service';
 import { StockReservationController } from './stock-reservation.controller';
 import { StockReservationService } from './stock-reservation.service';
 import { StockReservationsRepository } from './stock-reservations.repository';
+import { StockAllocationService } from './stock-allocation.service';
+import { LotAllocationsRepository } from './lot-allocations.repository';
 
 @Module({
   imports: [
@@ -63,6 +69,7 @@ import { StockReservationsRepository } from './stock-reservations.repository';
       },
       { name: StockDiscrepancy.name, schema: StockDiscrepancySchema },
       { name: StockReservation.name, schema: StockReservationSchema },
+      { name: LotAllocation.name, schema: LotAllocationSchema },
     ]),
     ProductsModule,
     SettingsModule,
@@ -86,6 +93,8 @@ import { StockReservationsRepository } from './stock-reservations.repository';
     StockReconciliationRepository,
     StockReservationService,
     StockReservationsRepository,
+    StockAllocationService,
+    LotAllocationsRepository,
     OutboxRepository,
   ],
   exports: [StockService, StockBalanceService, StockReservationService],

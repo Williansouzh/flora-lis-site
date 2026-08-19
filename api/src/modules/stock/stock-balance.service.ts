@@ -7,6 +7,7 @@ import { InventoryItemDocument } from '../inventory/schemas/inventory-item.schem
 import { StockBalanceDocument } from './schemas/stock-balance.schema';
 import { StockBalancesRepository } from './stock-balances.repository';
 import { StockLocationsRepository } from './stock-locations.repository';
+import { StockLotRepository } from './stock-lot.repository';
 import { StockRepository } from './stock.repository';
 
 /** Tentativas de CAS antes de desistir e registrar divergência. */
@@ -54,6 +55,7 @@ export class StockBalanceService {
     private readonly locations: StockLocationsRepository,
     private readonly items: InventoryItemsRepository,
     private readonly movements: StockRepository,
+    private readonly lots: StockLotRepository,
     private readonly outbox: OutboxRepository,
     private readonly metrics: OperationalMetricsService,
   ) {}
@@ -293,6 +295,28 @@ export class StockBalanceService {
       target.locationId,
       opening,
       occurredAt,
+      session,
+    );
+
+    /*
+     * O lote de abertura acompanha o saldo de abertura. Sem ele o FEFO não
+     * teria de onde tirar a primeira venda de um produto cadastrado com
+     * estoque inicial — e a saída nasceria sem cobertura de lote.
+     */
+    await this.lots.create(
+      {
+        productId: new Types.ObjectId(input.productId),
+        productName: input.productName,
+        quantity: opening,
+        initialQuantity: opening,
+        expiresAt: null,
+        cost: null,
+        note: 'Lote de abertura: estoque inicial sem recebimento rastreado.',
+        by: 'sistema',
+        inventoryItemId: target.inventoryItemId,
+        locationId: target.locationId,
+        isLegacyOpening: true,
+      },
       session,
     );
   }

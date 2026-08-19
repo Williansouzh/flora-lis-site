@@ -336,6 +336,8 @@ export class OutboxWorkerService {
     | 'inventory.reservation.committed'
     | 'inventory.reservation.released'
     | 'inventory.reservation.expired'
+    | 'inventory.lot.consumed'
+    | 'inventory.allocation.failed'
   > {
     return (
       type === 'order.placed' ||

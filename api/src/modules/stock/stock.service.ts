@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -13,6 +15,7 @@ import { StockRepository } from './stock.repository';
 import { StockLotRepository } from './stock-lot.repository';
 import { StockBalanceService, type StockTarget } from './stock-balance.service';
 import { StockReservationService } from './stock-reservation.service';
+import { StockAllocationService } from './stock-allocation.service';
 
 /** Item de venda a registrar no ledger (vindo do fluxo de pedido). */
 export interface SaleEntry {
@@ -45,6 +48,7 @@ export class StockService {
     private readonly lots: StockLotRepository,
     private readonly balances: StockBalanceService,
     private readonly reservations: StockReservationService,
+    private readonly allocations: StockAllocationService,
   ) {}
 
   /** Reposição/entrada: soma ao estoque, cria um lote e registra o movimento. */
@@ -64,6 +68,7 @@ export class StockService {
       product.cost = lot.cost;
     }
 
+    const target = await this.balances.resolveTarget(productId, product.name);
     await this.lots.create({
       productId: new Types.ObjectId(productId),
       productName: product.name,
@@ -73,9 +78,9 @@ export class StockService {
       cost: lot.cost ?? null,
       note: note ?? '',
       by,
+      ...targetFields(target),
     });
 
-    const target = await this.balances.resolveTarget(productId, product.name);
     const movement = await this.movements.create({
       productId: new Types.ObjectId(productId),
       productName: product.name,
@@ -113,8 +118,9 @@ export class StockService {
       );
     }
 
-    // Mantém os lotes em sincronia: positivo vira lote sem validade; negativo
-    // consome FEFO (best-effort — o estoque já é a verdade atômica).
+    const target = await this.balances.resolveTarget(productId, product.name);
+    // Positivo vira lote sem validade; negativo consome FEFO de verdade — e
+    // desfaz o ajuste quando os lotes não sustentam a saída.
     if (delta > 0) {
       await this.lots.create({
         productId: new Types.ObjectId(productId),
@@ -125,12 +131,12 @@ export class StockService {
         cost: null,
         note: note ?? 'Ajuste de inventário',
         by,
+        ...targetFields(target),
       });
     } else {
-      await this.consumeFEFO(productId, -delta);
+      await this.allocateOrUndo(target, productId, -delta, 'adjustment');
     }
 
-    const target = await this.balances.resolveTarget(productId, product.name);
     const movement = await this.movements.create({
       productId: new Types.ObjectId(productId),
       productName: product.name,
@@ -162,8 +168,8 @@ export class StockService {
         'Quantidade de perda maior que o estoque disponível.',
       );
     }
-    await this.consumeFEFO(productId, quantity);
     const target = await this.balances.resolveTarget(productId, product.name);
+    await this.allocateOrUndo(target, productId, quantity, 'loss');
     const movement = await this.movements.create({
       productId: new Types.ObjectId(productId),
       productName: product.name,
@@ -239,7 +245,20 @@ export class StockService {
           session,
         );
       }
-      await this.consumeFEFO(entry.productId, entry.quantity, session, true);
+      await this.allocations.allocate(
+        {
+          target: targets[index] ?? {
+            inventoryItemId: new Types.ObjectId(),
+            locationId: new Types.ObjectId(),
+          },
+          quantity: entry.quantity,
+          purpose: 'sale',
+          ownerId: orderId,
+          movementId: String(created[index]?._id ?? ''),
+          idempotencyKey: `order:${orderId}:sale:${index}`,
+        },
+        session,
+      );
     }
   }
 
@@ -335,29 +354,32 @@ export class StockService {
   }
 
   /**
-   * Baixa `quantity` dos lotes do produto pela ordem FEFO. Best-effort: se os
-   * lotes não cobrirem o total (ex.: estoque inicial sem lote), apenas registra
-   * o que conseguiu — `Product.stock` continua sendo a verdade da disponibilidade.
+   * Saída operada por gente: aloca FEFO de verdade e, se os lotes não
+   * sustentarem a quantidade, DESFAZ o débito de estoque e recusa a operação.
+   * Consumir metade e seguir em frente seria transformar um erro visível numa
+   * divergência silenciosa que só aparece no inventário do mês seguinte.
    */
-  private async consumeFEFO(
+  private async allocateOrUndo(
+    target: StockTarget | null,
     productId: string,
     quantity: number,
-    session?: ClientSession,
-    throwOnFailure = false,
+    purpose: 'loss' | 'adjustment',
   ): Promise<void> {
-    try {
-      let remaining = quantity;
-      const lots = await this.lots.findConsumableByProduct(productId, session);
-      for (const lot of lots) {
-        if (remaining <= 0) break;
-        const take = Math.min(remaining, lot.quantity);
-        const updated = await this.lots.consume(lot.id, take, session);
-        if (updated) remaining -= take;
-      }
-    } catch (err) {
-      this.logger.error('Falha ao baixar lotes FEFO', err as Error);
-      if (throwOnFailure) throw err;
-    }
+    if (!target) return;
+    const result = await this.allocations.allocate({
+      target,
+      quantity,
+      purpose,
+      ownerId: productId,
+      movementId: null,
+      idempotencyKey: `${purpose}:${randomUUID()}`,
+    });
+    if (result.kind !== 'insufficient') return;
+
+    await this.products.incrementStock(productId, quantity);
+    throw new ConflictException(
+      `Os lotes disponíveis não cobrem ${quantity} unidade(s): faltam ${result.shortfall}. Registre a entrada que está faltando antes.`,
+    );
   }
 
   listByProduct(productId: string): Promise<StockMovementDocument[]> {
