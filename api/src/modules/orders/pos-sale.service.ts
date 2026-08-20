@@ -210,7 +210,10 @@ export class PosSaleService {
             type: 'order.placed',
             aggregateId: created.id,
             deduplicationKey: `order.placed:${created.id}:v1`,
-            payload: this.snapshots.placedPayload(created.id, items),
+            payload: this.snapshots.placedPayload(created.id, items, {
+                total: created.total,
+                origin: created.origin,
+              }),
           },
           session,
         );

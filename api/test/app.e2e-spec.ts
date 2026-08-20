@@ -5288,6 +5288,160 @@ describe('Flora & Lis API (e2e)', () => {
     });
   });
 
+  describe('projections analíticas operacionais (D-025)', () => {
+    it('a venda alimenta a margem do dia sem PII', async () => {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(c0Data.product({
+          name: 'Produto Analytics Operacional',
+          shortDescription: 'Produto para validar as projections.',
+          description: 'Produto criado para validar a margem diária.',
+          price: 27500,
+        }))
+        .expect(201);
+      await http
+        .post('/api/orders')
+        .send(c0Data.order({
+          customerName: 'Cliente Analytics',
+          customerEmail: 'analytics@example.com',
+          items: [{ productId: product.body.product.id, quantity: 1 }],
+        }))
+        .expect(201);
+
+      const { runWithTenant } = await import('../src/common/tenant-context');
+      const { OutboxWorkerService } = await import(
+        '../src/modules/outbox/outbox-worker.service'
+      );
+      await runWithTenant(defaultTenantStore, async () => {
+        for (let round = 0; round < 5; round += 1) {
+          await app.get(OutboxWorkerService).processCurrentTenantBatch(100);
+        }
+      });
+
+      const margin = await http
+        .get('/api/analytics/operational?metric=margin&days=2')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(margin.body.totals.orders).toBeGreaterThan(0);
+      expect(margin.body.totals.revenueCents).toBeGreaterThanOrEqual(27500);
+      // Taxa é calculada na leitura, nunca guardada.
+      expect(margin.body.rates).toMatchObject({
+        grossMarginCents: expect.any(Number),
+      });
+      // Projeção é número agregado: nada do comprador atravessa.
+      expect(JSON.stringify(margin.body)).not.toContain('analytics@example.com');
+      expect(JSON.stringify(margin.body)).not.toContain('Cliente Analytics');
+    });
+
+    it('reprocessar o evento não conta a venda de novo', async () => {
+      const before = await http
+        .get('/api/analytics/operational?metric=margin&days=2')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      const { runWithTenant } = await import('../src/common/tenant-context');
+      const { OutboxWorkerService } = await import(
+        '../src/modules/outbox/outbox-worker.service'
+      );
+      const { getModelToken: modelToken } = await import('@nestjs/mongoose');
+      await runWithTenant(defaultTenantStore, async () => {
+        const events = app.get<any>(modelToken('OutboxEvent'));
+        // Devolve os eventos já processados para a fila e drena de novo.
+        await events
+          .updateMany(
+            { type: 'order.placed', state: 'processed' },
+            {
+              $set: {
+                state: 'pending',
+                nextAttemptAt: new Date(Date.now() - 1),
+                leaseUntil: null,
+              },
+            },
+          )
+          .exec();
+        for (let round = 0; round < 5; round += 1) {
+          await app.get(OutboxWorkerService).processCurrentTenantBatch(100);
+        }
+      });
+
+      const after = await http
+        .get('/api/analytics/operational?metric=margin&days=2')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(after.body.totals.orders).toBe(before.body.totals.orders);
+      expect(after.body.totals.revenueCents).toBe(
+        before.body.totals.revenueCents,
+      );
+    });
+
+    it('reconstruir reconcilia o que o incremental aproximou', async () => {
+      const incremental = await http
+        .get('/api/analytics/operational?metric=margin&days=1')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      await http
+        .post('/api/analytics/rebuild')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ days: 1 })
+        .expect(200);
+
+      const rebuilt = await http
+        .get('/api/analytics/operational?metric=margin&days=1')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      /*
+       * O incremental soma a venda no dia em que ela aconteceu e não volta
+       * atrás quando o pedido é cancelado depois; a reconstrução lê os
+       * pedidos e desconta os cancelados. Por isso ela é a autoridade — e
+       * nunca sobe.
+       */
+      expect(rebuilt.body.totals.orders).toBeGreaterThan(0);
+      expect(rebuilt.body.totals.orders).toBeLessThanOrEqual(
+        incremental.body.totals.orders,
+      );
+      expect(rebuilt.body.totals.revenueCents).toBeLessThanOrEqual(
+        incremental.body.totals.revenueCents,
+      );
+
+      // Reconstruir de novo dá exatamente o mesmo dia.
+      await http
+        .post('/api/analytics/rebuild')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ days: 1 })
+        .expect(200);
+      const again = await http
+        .get('/api/analytics/operational?metric=margin&days=1')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(again.body.totals).toEqual(rebuilt.body.totals);
+    });
+
+    it('o catálogo declara contadores e dimensão de cada métrica', async () => {
+      const catalog = await http
+        .get('/api/analytics/catalog')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      const waste = catalog.body.metrics.find(
+        (metric: any) => metric.metric === 'waste',
+      );
+      expect(waste.counters).toEqual(
+        expect.arrayContaining(['records', 'quantity', 'costCents']),
+      );
+      expect(waste.dimension).toMatch(/causa/i);
+    });
+
+    it('as projections exigem autenticação', async () => {
+      await http.get('/api/analytics/operational?metric=margin').expect(401);
+      await http.post('/api/analytics/rebuild').send({ days: 1 }).expect(401);
+    });
+  });
+
   describe('credenciais e revogação de sessão', () => {
     it('cifra o token do gateway, não o devolve e migra plaintext legado', async () => {
       const secret = 'APP_USR-e2e-secret-that-must-not-leak';

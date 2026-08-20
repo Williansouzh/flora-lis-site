@@ -11,6 +11,7 @@ import type { FiscalService } from '../fiscal/fiscal.service';
 import type { IntegrationsService } from '../integrations/integrations.service';
 import type { FinanceService } from '../finance/finance.service';
 import type { OrderLoyaltyService } from '../orders/order-loyalty.service';
+import type { AnalyticsProjectionService } from '../analytics/analytics-projection.service';
 
 function query<T>(value: T) {
   return { exec: jest.fn().mockResolvedValue(value) };
@@ -62,13 +63,16 @@ function build(overrides: Partial<OutboxEventDocument> = {}) {
   const orderLoyalty = {
     applyStatusChange: jest.fn().mockResolvedValue(undefined),
   } as unknown as OrderLoyaltyService;
+  const analytics = {
+    consume: jest.fn().mockResolvedValue(undefined),
+  } as unknown as AnalyticsProjectionService;
   const service = new OutboxWorkerService(
     events, orders, stock, notifications, notificationDelivery, tenants, tx,
-    fiscal, integrations, finance, orderLoyalty,
+    fiscal, integrations, finance, orderLoyalty, analytics,
   );
   return {
     service, events, orders, stock, notifications, notificationDelivery,
-    integrations, finance, fiscal, tx, orderLoyalty,
+    integrations, finance, fiscal, tx, orderLoyalty, analytics,
   };
 }
 

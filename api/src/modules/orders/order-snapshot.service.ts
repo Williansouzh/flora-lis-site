@@ -55,10 +55,17 @@ export class OrderSnapshotService {
     return snapshot;
   }
 
-  placedPayload(orderId: string, items: OrderItem[]): Record<string, unknown> {
+  placedPayload(
+    orderId: string,
+    items: OrderItem[],
+    sale: { total: number; origin: string },
+  ): Record<string, unknown> {
     return {
       eventVersion: 1,
       orderId,
+      // Valor e origem da venda: sem PII e suficientes para a margem diária.
+      total: sale.total,
+      origin: sale.origin,
       snapshotVersion: 'order-snapshot/v1',
       items: items.map((item) => ({
         productId: item.productId,

@@ -258,6 +258,10 @@ export class FulfillmentService {
           state: fulfillment.state,
           version: fulfillment.version,
           scheduledFor: fulfillment.scheduledFor,
+          // Quando a entrega saiu e quando concluiu: é o que permite medir
+          // pontualidade sem consultar o pedido.
+          dispatchedAt: fulfillment.dispatchedAt,
+          deliveredAt: fulfillment.deliveredAt,
           lineCount: fulfillment.lines.length,
         },
       },

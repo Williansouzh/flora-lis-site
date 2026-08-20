@@ -30,6 +30,7 @@ import customQuotes from './0028-custom-quotes';
 import reliableDelivery from './0029-reliable-delivery';
 import whatsappChannel from './0030-whatsapp-channel';
 import capabilityPermissions from './0031-capability-permissions';
+import operationalAnalytics from './0032-operational-analytics';
 
 /**
  * Registro ordenado de TODAS as migrações. Novas migrações entram sempre no
@@ -69,4 +70,5 @@ export const migrations: Migration[] = [
   reliableDelivery,
   whatsappChannel,
   capabilityPermissions,
+  operationalAnalytics,
 ];

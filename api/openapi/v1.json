@@ -8292,6 +8292,155 @@
         ]
       }
     },
+    "/api/v1/analytics/catalog": {
+      "get": {
+        "operationId": "Analytics_catalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Métricas disponíveis, contadores e dimensão.",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/operational": {
+      "get": {
+        "description": "Devolve contadores por dia e os totais do período; as taxas são calculadas na leitura, nunca guardadas.",
+        "operationId": "Analytics_operational",
+        "parameters": [
+          {
+            "name": "metric",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Série diária de uma métrica operacional.",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/rebuild": {
+      "post": {
+        "description": "Use quando um número parecer errado — em vez de corrigir contador, o dia é refeito. Também é o caminho para preencher o histórico.",
+        "operationId": "Analytics_rebuild",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RebuildAnalyticsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reconstrói os últimos N dias a partir dos fatos.",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
     "/api/v1/finance/configuration": {
       "get": {
         "operationId": "Finance_configuration",
@@ -15900,6 +16049,17 @@
           "subject",
           "body"
         ]
+      },
+      "RebuildAnalyticsDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "number",
+            "default": 7,
+            "maximum": 90,
+            "description": "Quantos dias reconstruir, contando de hoje para trás."
+          }
+        }
       },
       "CreateEntryDto": {
         "type": "object",

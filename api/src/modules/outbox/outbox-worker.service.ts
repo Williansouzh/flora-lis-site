@@ -8,6 +8,7 @@ import {
   tenantStoreOf,
 } from 'src/common/tenant-context';
 import { TransactionRunner } from 'src/common/transaction.runner';
+import { AnalyticsProjectionService } from '../analytics/analytics-projection.service';
 import { NotificationDeliveryService } from '../communications/notification-delivery.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { OrdersRepository } from '../orders/orders.repository';
@@ -49,6 +50,7 @@ export class OutboxWorkerService {
     private readonly integrations: IntegrationsService,
     private readonly finance: FinanceService,
     private readonly orderLoyalty: OrderLoyaltyService,
+    private readonly analytics: AnalyticsProjectionService,
   ) {}
 
   /** Varre todas as lojas; o lease no Mongo coordena múltiplas instâncias. */
@@ -127,6 +129,7 @@ export class OutboxWorkerService {
 
     try {
       if (this.isNonOrderDomainEvent(event.type)) {
+        await this.projectAnalytics(event);
         await this.integrations.deliver(
           event.type,
           event.payload,
@@ -135,6 +138,8 @@ export class OutboxWorkerService {
         await this.markProcessed(event.id);
         return;
       }
+
+      await this.projectAnalytics(event);
 
       const order = await this.orders.findById(event.aggregateId);
       if (!order) throw new Error('Pedido referenciado pela outbox não existe.');
@@ -269,6 +274,24 @@ export class OutboxWorkerService {
       this.logger.error(
         `Outbox ${event.type}/${event.aggregateId}, tentativa ${event.attempts}: ${message}`,
       );
+    }
+  }
+
+  /**
+   * Projeção analítica do evento. Nunca derruba o processamento: número de
+   * painel não pode segurar efeito de negócio, e a reconstrução noturna
+   * conserta o dia.
+   */
+  private async projectAnalytics(event: OutboxEventDocument): Promise<void> {
+    try {
+      await this.analytics.consume({
+        type: event.type,
+        deduplicationKey: event.deduplicationKey,
+        payload: event.payload,
+        occurredAt: (event as { createdAt?: Date }).createdAt,
+      });
+    } catch (err) {
+      this.logger.warn(`Projeção de ${event.type}: ${this.safeError(err)}`);
     }
   }
 

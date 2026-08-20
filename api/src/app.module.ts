@@ -49,6 +49,7 @@ import { IntegrationsModule } from './modules/integrations/integrations.module';
 import { CommunicationsModule } from './modules/communications/communications.module';
 import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
 import { AccessModule } from './modules/access/access.module';
+import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { CommercialModule } from './modules/commercial/commercial.module';
 import { FinanceModule } from './modules/finance/finance.module';
@@ -113,6 +114,7 @@ import { SubstitutionModule } from './modules/substitution/substitution.module';
     CommunicationsModule,
     WhatsappModule,
     AccessModule,
+    AnalyticsModule,
     CrmModule,
     CommercialModule,
     FinanceModule,

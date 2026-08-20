@@ -4,6 +4,63 @@
  */
 
 export interface paths {
+    "/api/v1/analytics/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Métricas disponíveis, contadores e dimensão. */
+        get: operations["Analytics_catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/operational": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Série diária de uma métrica operacional.
+         * @description Devolve contadores por dia e os totais do período; as taxas são calculadas na leitura, nunca guardadas.
+         */
+        get: operations["Analytics_operational"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reconstrói os últimos N dias a partir dos fatos.
+         * @description Use quando um número parecer errado — em vez de corrigir contador, o dia é refeito. Também é o caminho para preencher o histórico.
+         */
+        post: operations["Analytics_rebuild"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assembly-jobs": {
         parameters: {
             query?: never;
@@ -4338,6 +4395,13 @@ export interface components {
              */
             unitPrice: number;
         };
+        RebuildAnalyticsDto: {
+            /**
+             * @description Quantos dias reconstruir, contando de hoje para trás.
+             * @default 7
+             */
+            days: number;
+        };
         ReceivePurchaseDto: Record<string, unknown>;
         RecipeLineDto: {
             /** @default 0 */
@@ -5004,6 +5068,82 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    Analytics_catalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Analytics_operational: {
+        parameters: {
+            query: {
+                days: number;
+                metric: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Analytics_rebuild: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RebuildAnalyticsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
     Production_findAll: {
         parameters: {
             query?: {

@@ -42,6 +42,7 @@ import { OrderQueryService } from './order-query.service';
 import { FiscalModule } from '../fiscal/fiscal.module';
 import { IntegrationsModule } from '../integrations/integrations.module';
 import { CommunicationsModule } from '../communications/communications.module';
+import { AnalyticsModule } from '../analytics/analytics.module';
 import { FinanceModule } from '../finance/finance.module';
 import { LoyaltyModule } from '../loyalty/loyalty.module';
 import { MailModule } from '../mail/mail.module';
@@ -98,6 +99,7 @@ import { StateTransitionsModule } from '../state-transitions/state-transitions.m
     FiscalModule,
     IntegrationsModule,
     CommunicationsModule,
+    AnalyticsModule,
     FinanceModule,
     LoyaltyModule,
     MailModule,

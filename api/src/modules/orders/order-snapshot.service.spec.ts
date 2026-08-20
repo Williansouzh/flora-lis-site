@@ -42,9 +42,11 @@ describe('OrderSnapshotService', () => {
       variantId: 'var_1', sku: 'ROS-M', unitPrice: 1000, unitCost: 500,
       quantity: 1, pricingSnapshot: service.pricing(1200, 1000),
       compositionSnapshot: null,
-    }])).toEqual({
+    }], { total: 1000, origin: 'storefront' })).toEqual({
       eventVersion: 1,
       orderId: 'order-1',
+      total: 1000,
+      origin: 'storefront',
       snapshotVersion: 'order-snapshot/v1',
       items: [{
         productId: 'product-1', variantId: 'var_1', sku: 'ROS-M',
