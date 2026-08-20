@@ -226,6 +226,9 @@ export class SettingsService {
      * campo: a ausência dele no payload seria indistinguível de "não mexi".
      */
     if (dto.orderFields !== undefined) patch.orderFields = dto.orderFields;
+    if (dto.inventorySourceOfTruth !== undefined) {
+      patch.inventorySourceOfTruth = dto.inventorySourceOfTruth;
+    }
     if (dto.messageTemplates !== undefined) {
       patch.messageTemplates = dto.messageTemplates;
     }

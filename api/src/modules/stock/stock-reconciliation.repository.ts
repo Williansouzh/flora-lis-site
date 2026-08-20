@@ -4,6 +4,7 @@ import { Model, Types } from 'mongoose';
 import {
   StockDiscrepancy,
   StockDiscrepancyDocument,
+  type StockDiscrepancyKind,
 } from './schemas/stock-discrepancy.schema';
 import {
   ReconciliationTrigger,
@@ -49,6 +50,22 @@ export class StockReconciliationRepository {
   /** Runs mais recentes da loja, para a tela de conferência. */
   listRuns(limit = 20): Promise<StockReconciliationRunDocument[]> {
     return this.runs.find().sort({ createdAt: -1 }).limit(limit).exec();
+  }
+
+  /** Última conferência concluída — a medição que autoriza (ou não) o cutover. */
+  findLastCompletedRun(): Promise<StockReconciliationRunDocument | null> {
+    return this.runs
+      .findOne({ state: 'completed' })
+      .sort({ finishedAt: -1 })
+      .exec();
+  }
+
+  /** Quantas diferenças de um tipo a conferência encontrou. */
+  countDiscrepancies(runId: string, kind: StockDiscrepancyKind): Promise<number> {
+    if (!Types.ObjectId.isValid(runId)) return Promise.resolve(0);
+    return this.discrepancies
+      .countDocuments({ runId: new Types.ObjectId(runId), kind })
+      .exec();
   }
 
   /** Já existe conferência em aberto? Evita fila de runs idênticas. */

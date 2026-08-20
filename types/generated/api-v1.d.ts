@@ -1997,6 +1997,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory-source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fonte de verdade atual e as pré-condições do cutover.
+         * @description As pendências vêm da última conferência de estoque: enquanto houver divergência com o campo legado ou produto sem saldo projetado, a troca é recusada.
+         */
+        get: operations["InventorySource_readiness"];
+        /** Troca a fonte de verdade da loja (kill switch do cutover). */
+        put: operations["InventorySource_switch"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-source/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Disponibilidade dos produtos na fonte vigente. */
+        get: operations["InventorySource_availability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/loyalty/accounts": {
         parameters: {
             query?: never;
@@ -4665,6 +4703,13 @@ export interface components {
             restockOriginal?: boolean;
             substituteProductId: string;
         };
+        SwitchInventorySourceDto: {
+            /**
+             * @description `product` é o legado; `balance` põe a projeção e as reservas no comando.
+             * @enum {string}
+             */
+            source: "product" | "balance";
+        };
         TrackFunnelDto: {
             /** @enum {string} */
             event: "view_product" | "add_to_cart" | "begin_checkout";
@@ -5004,6 +5049,11 @@ export interface components {
             giftCardPrice?: number;
             /** @description Ordem e visibilidade das seções da home. */
             homeSections?: components["schemas"]["HomeSectionDto"][];
+            /**
+             * @description Quem decide se há saldo: `product` (legado) ou `balance` (projeção + reservas). Trocar por aqui é o kill switch do cutover.
+             * @enum {string}
+             */
+            inventorySourceOfTruth?: "product" | "balance";
             /** @description Access Token do Mercado Pago (admin-only). */
             mercadoPagoAccessToken?: string;
             /** @description Autoriza Pix direto da loja quando o Mercado Pago estiver indisponível. */
@@ -8873,6 +8923,81 @@ export interface operations {
                 "application/json": components["schemas"]["LinkVariantInventoryDto"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    InventorySource_readiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    InventorySource_switch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchInventorySourceDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    InventorySource_availability: {
+        parameters: {
+            query: {
+                productIds: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

@@ -8,6 +8,8 @@ import { TransactionRunner } from 'src/common/transaction.runner';
 import type { AuthenticatedUser } from 'src/common/roles';
 import { ProductsRepository } from '../products/products.repository';
 import { StockService, type SaleEntry } from '../stock/stock.service';
+import { StockReservationService } from '../stock/stock-reservation.service';
+import { InventorySourceService } from '../stock/inventory-source.service';
 import { AuditService } from '../audit/audit.service';
 import { CashSessionsService } from '../cash-sessions/cash-sessions.service';
 import { CreatePosSaleDto } from './dto/create-pos-sale.dto';
@@ -34,6 +36,8 @@ export class PosSaleService {
     private readonly repo: OrdersRepository,
     private readonly products: ProductsRepository,
     private readonly stock: StockService,
+    private readonly reservations: StockReservationService,
+    private readonly inventorySource: InventorySourceService,
     private readonly tx: TransactionRunner,
     private readonly audit: AuditService,
     private readonly cashSessions: CashSessionsService,
@@ -143,12 +147,17 @@ export class PosSaleService {
       const saleEntries: SaleEntry[] = [];
       try {
         for (const { requested, product } of resolved) {
-          const updated = await this.products.decrementStock(
-            requested.productId,
-            requested.quantity,
+          // Mesmo adaptador do checkout: em `product` o campo legado guarda a
+          // venda; em `balance` ele é espelho e a reserva guarda.
+          const debit = await this.inventorySource.debitForSale(
+            {
+              productId: requested.productId,
+              productName: product?.name ?? requested.productId,
+              quantity: requested.quantity,
+            },
             session,
           );
-          if (!updated) {
+          if (!debit) {
             throw new ConflictException(
               `Estoque insuficiente para ${product?.name ?? requested.productId}.`,
             );
@@ -158,7 +167,7 @@ export class PosSaleService {
             productId: requested.productId,
             productName: product?.name ?? requested.productId,
             quantity: requested.quantity,
-            resultingStock: updated.stock,
+            resultingStock: debit.resultingStock,
           });
         }
 
@@ -201,6 +210,28 @@ export class PosSaleService {
           },
           session,
         );
+
+        /*
+         * Com a projeção mandando (D-012), a venda de balcão também reserva:
+         * é a reserva que enxerga o disponível real e recusa a venda, e o
+         * `recordSales` abaixo a transforma na saída — sem aplicar o delta
+         * duas vezes.
+         */
+        const guardsWithBalance = await this.inventorySource.guardsWithBalance();
+        for (const [index, entry] of guardsWithBalance ? saleEntries.entries() : []) {
+          const reserved = await this.reservations.reserveForOrder(
+            {
+              orderId: created.id as string,
+              index,
+              productId: entry.productId,
+              productName: entry.productName,
+              quantity: entry.quantity,
+              resultingStock: entry.resultingStock,
+            },
+            session,
+          );
+          await this.inventorySource.assertReservation(reserved, entry.productName);
+        }
 
         // Ledger na MESMA transação (o online faz isso via outbox/worker; aqui,
         // por ser síncrono e sem notificação, gravamos direto).

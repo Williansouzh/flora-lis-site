@@ -28,6 +28,7 @@ import {
   CARD_HOVERS,
   COLLECTIONS_LAYOUTS,
   CORNER_STYLES,
+  INVENTORY_SOURCES,
   MESSAGE_TEMPLATE_KEYS,
   MOTION_LEVELS,
   ORDER_FIELD_KEYS,
@@ -547,4 +548,14 @@ export class UpdateSettingsDto {
   @ValidateNested({ each: true })
   @Type(() => MessageTemplateDto)
   messageTemplates?: MessageTemplateDto[];
+
+  @ApiPropertyOptional({
+    enum: INVENTORY_SOURCES,
+    description:
+      'Quem decide se há saldo: `product` (legado) ou `balance` (projeção + reservas). ' +
+      'Trocar por aqui é o kill switch do cutover.',
+  })
+  @IsOptional()
+  @IsIn(INVENTORY_SOURCES as unknown as string[])
+  inventorySourceOfTruth?: (typeof INVENTORY_SOURCES)[number];
 }

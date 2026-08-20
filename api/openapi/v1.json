@@ -4883,6 +4883,144 @@
         ]
       }
     },
+    "/api/v1/inventory-source": {
+      "get": {
+        "description": "As pendências vêm da última conferência de estoque: enquanto houver divergência com o campo legado ou produto sem saldo projetado, a troca é recusada.",
+        "operationId": "InventorySource_readiness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Fonte de verdade atual e as pré-condições do cutover.",
+        "tags": [
+          "stock"
+        ]
+      },
+      "put": {
+        "operationId": "InventorySource_switch",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchInventorySourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Troca a fonte de verdade da loja (kill switch do cutover).",
+        "tags": [
+          "stock"
+        ]
+      }
+    },
+    "/api/v1/inventory-source/availability": {
+      "get": {
+        "operationId": "InventorySource_availability",
+        "parameters": [
+          {
+            "name": "productIds",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Disponibilidade dos produtos na fonte vigente.",
+        "tags": [
+          "stock"
+        ]
+      }
+    },
     "/api/v1/inventory-items": {
       "get": {
         "operationId": "Inventory_findAll",
@@ -14100,6 +14238,14 @@
             "items": {
               "$ref": "#/components/schemas/MessageTemplateDto"
             }
+          },
+          "inventorySourceOfTruth": {
+            "type": "string",
+            "enum": [
+              "product",
+              "balance"
+            ],
+            "description": "Quem decide se há saldo: `product` (legado) ou `balance` (projeção + reservas). Trocar por aqui é o kill switch do cutover."
           }
         }
       },
@@ -15131,6 +15277,22 @@
         },
         "required": [
           "quantity"
+        ]
+      },
+      "SwitchInventorySourceDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "product",
+              "balance"
+            ],
+            "description": "`product` é o legado; `balance` põe a projeção e as reservas no comando."
+          }
+        },
+        "required": [
+          "source"
         ]
       },
       "CreateInventoryItemDto": {

@@ -14,6 +14,7 @@ import type { OrderLoyaltyService } from './order-loyalty.service';
 import type { OrderSnapshotService } from './order-snapshot.service';
 import type { PaymentLedgerService } from '../payments/payment-ledger.service';
 import type { StockReservationService } from '../stock/stock-reservation.service';
+import type { InventorySourceService } from '../stock/inventory-source.service';
 import type { DeliveryCapacityService } from '../delivery-capacity/delivery-capacity.service';
 import type { DeliveryPromiseService } from '../delivery-capacity/delivery-promise.service';
 import type { CheckoutWorkflowService } from './checkout-workflow.service';
@@ -132,17 +133,31 @@ function build(session: object | undefined = undefined) {
       fee: 900,
     }),
   } as unknown as DeliveryPromiseService;
+  const inventorySource = {
+    // Loja em `product`: o comportamento legado, que é o padrão de todas.
+    debitForSale: jest.fn().mockImplementation((
+      input: { productId: string; quantity: number },
+      session?: never,
+    ) =>
+      products.decrementStock(input.productId, input.quantity, session).then(
+        (updated: { stock: number } | null) =>
+          updated ? { resultingStock: updated.stock, guardedBy: 'product' } : null,
+      ),
+    ),
+    assertReservation: jest.fn().mockResolvedValue(undefined),
+    guardsWithBalance: jest.fn().mockResolvedValue(false),
+  } as unknown as InventorySourceService;
   const service = new CheckoutService(
     repo, products, coupons, pickupPoints, settingsService, deliveryZones,
     tx, outbox, paymentInitialization, orderLoyalty, snapshots, ledger,
-    reservations, deliveryCapacity, deliveryPromises, workflow, strict,
-    fulfillments, production,
+    reservations, inventorySource, deliveryCapacity, deliveryPromises, workflow,
+    strict, fulfillments, production,
   );
   return {
     service, repo, products, coupons, pickupPoints, settingsService,
     deliveryZones, tx, outbox, paymentInitialization, orderLoyalty, snapshots,
-    ledger, reservations, deliveryCapacity, deliveryPromises, workflow, strict,
-    fulfillments, production,
+    ledger, reservations, inventorySource, deliveryCapacity, deliveryPromises,
+    workflow, strict, fulfillments, production,
   };
 }
 

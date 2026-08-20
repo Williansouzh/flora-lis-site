@@ -3,6 +3,8 @@ import { PosSaleService } from './pos-sale.service';
 import type { OrdersRepository } from './orders.repository';
 import type { ProductsRepository } from '../products/products.repository';
 import type { StockService } from '../stock/stock.service';
+import type { StockReservationService } from '../stock/stock-reservation.service';
+import type { InventorySourceService } from '../stock/inventory-source.service';
 import type { TransactionRunner } from 'src/common/transaction.runner';
 import type { AuditService } from '../audit/audit.service';
 import type { CashSessionsService } from '../cash-sessions/cash-sessions.service';
@@ -68,13 +70,29 @@ function build(prod: Record<string, unknown> | null = product(), session: object
       eventVersion: 1, snapshotVersion: 'order-snapshot/v1', items: [],
     }),
   } as unknown as OrderSnapshotService;
+  const reservations = {
+    reserveForOrder: jest.fn().mockResolvedValue({ _id: 'reservation-1' }),
+  } as unknown as StockReservationService;
+  const inventorySource = {
+    debitForSale: jest.fn().mockImplementation((
+      input: { productId: string; quantity: number },
+      session?: never,
+    ) =>
+      products.decrementStock(input.productId, input.quantity, session).then(
+        (updated: { stock: number } | null) =>
+          updated ? { resultingStock: updated.stock, guardedBy: 'product' } : null,
+      ),
+    ),
+    assertReservation: jest.fn().mockResolvedValue(undefined),
+    guardsWithBalance: jest.fn().mockResolvedValue(false),
+  } as unknown as InventorySourceService;
   const service = new PosSaleService(
-    repo, products, stock, tx, audit, cashSessions, fiscal, fiscalProfiles,
-    finance, outbox, snapshots,
+    repo, products, stock, reservations, inventorySource, tx, audit,
+    cashSessions, fiscal, fiscalProfiles, finance, outbox, snapshots,
   );
   return {
-    service, repo, products, stock, tx, audit, cashSessions, fiscal,
-    fiscalProfiles, finance, outbox, snapshots, created,
+    service, repo, products, stock, reservations, inventorySource, tx, audit,
+    cashSessions, fiscal, fiscalProfiles, finance, outbox, snapshots, created,
   };
 }
 

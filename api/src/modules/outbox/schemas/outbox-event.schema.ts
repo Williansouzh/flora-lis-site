@@ -92,6 +92,7 @@ export const OUTBOX_EVENT_TYPES = [
   'purchase-order.sent',
   'purchase-order.received',
   'goods.received',
+  'inventory.source-of-truth.switched',
 ] as const;
 export type OutboxEventType = (typeof OUTBOX_EVENT_TYPES)[number];
 

@@ -86,6 +86,7 @@ export const INTEGRATION_EVENT_TYPES = [
   'purchase-order.sent',
   'purchase-order.received',
   'goods.received',
+  'inventory.source-of-truth.switched',
 ] as const;
 
 export type IntegrationEventType = (typeof INTEGRATION_EVENT_TYPES)[number];

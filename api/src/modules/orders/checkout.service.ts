@@ -9,6 +9,7 @@ import { TransactionRunner } from 'src/common/transaction.runner';
 import { ProductsRepository } from '../products/products.repository';
 import type { SaleEntry } from '../stock/stock.service';
 import { StockReservationService } from '../stock/stock-reservation.service';
+import { InventorySourceService } from '../stock/inventory-source.service';
 import { CouponsService } from '../coupons/coupons.service';
 import { PickupPointsService } from '../pickup-points/pickup-points.service';
 import { SettingsService } from '../settings/settings.service';
@@ -55,6 +56,7 @@ export class CheckoutService {
     private readonly snapshots: OrderSnapshotService,
     private readonly ledger: PaymentLedgerService,
     private readonly reservations: StockReservationService,
+    private readonly inventorySource: InventorySourceService,
     private readonly deliveryCapacity: DeliveryCapacityService,
     private readonly deliveryPromises: DeliveryPromiseService,
     private readonly workflow: CheckoutWorkflowService,
@@ -301,12 +303,21 @@ export class CheckoutService {
 
         try {
           for (const { requested, product } of resolved) {
-            const updated = await this.products.decrementStock(
-              requested.productId,
-              requested.quantity,
+            /*
+             * O débito passa pelo adaptador do cutover (D-012): com a loja em
+             * `product`, é o compare-and-swap no campo legado, como sempre
+             * foi; em `balance`, o campo só é espelhado e quem recusa a venda
+             * é a reserva criada adiante, nesta mesma transação.
+             */
+            const debit = await this.inventorySource.debitForSale(
+              {
+                productId: requested.productId,
+                productName: product?.name ?? requested.productId,
+                quantity: requested.quantity,
+              },
               session,
             );
-            if (!updated) {
+            if (!debit) {
               throw new ConflictException(
                 `Estoque insuficiente para ${product?.name ?? requested.productId}.`,
               );
@@ -316,7 +327,7 @@ export class CheckoutService {
               productId: requested.productId,
               productName: product?.name ?? requested.productId,
               quantity: requested.quantity,
-              resultingStock: updated.stock,
+              resultingStock: debit.resultingStock,
             });
           }
 
@@ -450,7 +461,7 @@ export class CheckoutService {
            * duas vezes nesse intervalo.
            */
           for (const [index, entry] of saleEntries.entries()) {
-            await this.reservations.reserveForOrder(
+            const reserved = await this.reservations.reserveForOrder(
               {
                 orderId: created.id as string,
                 index,
@@ -460,6 +471,12 @@ export class CheckoutService {
                 resultingStock: entry.resultingStock,
               },
               session,
+            );
+            // Com a projeção mandando, a reserva É a guarda: recusá-la aqui
+            // aborta a transação inteira, e o espelho volta atrás com ela.
+            await this.inventorySource.assertReservation(
+              reserved,
+              entry.productName,
             );
           }
 

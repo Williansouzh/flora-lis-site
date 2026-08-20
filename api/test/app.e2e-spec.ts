@@ -4972,11 +4972,18 @@ describe('Flora & Lis API (e2e)', () => {
       const { OutboxWorkerService } = await import(
         '../src/modules/outbox/outbox-worker.service'
       );
+      /*
+       * Processa O evento deste pedido em vez de drenar a fila inteira: a
+       * outbox é compartilhada com os outros testes e cresce a cada
+       * incremento — depender de esvaziá-la torna o teste refém do vizinho.
+       */
       await runWithTenant(defaultTenantStore, async () => {
-        // A fila é compartilhada com os outros testes: drena até esvaziar.
-        for (let round = 0; round < 5; round += 1) {
-          await app.get(OutboxWorkerService).processCurrentTenantBatch(100);
-        }
+        const events = app.get<any>(getModelToken('OutboxEvent'));
+        const created = await events
+          .findOne({ deduplicationKey: `order.created:${orderId}` })
+          .lean()
+          .exec();
+        await app.get(OutboxWorkerService).processEventNow(String(created._id));
       });
 
       const log = await http
@@ -5377,12 +5384,7 @@ describe('Flora & Lis API (e2e)', () => {
       );
     });
 
-    it('reconstruir reconcilia o que o incremental aproximou', async () => {
-      const incremental = await http
-        .get('/api/analytics/operational?metric=margin&days=1')
-        .set('Authorization', `Bearer ${adminToken}`)
-        .expect(200);
-
+    it('reconstruir bate com os pedidos do dia e é idempotente', async () => {
       await http
         .post('/api/analytics/rebuild')
         .set('Authorization', `Bearer ${adminToken}`)
@@ -5395,18 +5397,25 @@ describe('Flora & Lis API (e2e)', () => {
         .expect(200);
 
       /*
-       * O incremental soma a venda no dia em que ela aconteceu e não volta
-       * atrás quando o pedido é cancelado depois; a reconstrução lê os
-       * pedidos e desconta os cancelados. Por isso ela é a autoridade — e
-       * nunca sobe.
+       * A reconstrução é a autoridade: ela lê os pedidos, não os eventos. O
+       * incremental é uma aproximação que não volta atrás no cancelamento —
+       * por isso a conferência aqui é contra a coleção de pedidos, e não
+       * contra o que a fila conseguiu processar até agora.
        */
-      expect(rebuilt.body.totals.orders).toBeGreaterThan(0);
-      expect(rebuilt.body.totals.orders).toBeLessThanOrEqual(
-        incremental.body.totals.orders,
-      );
-      expect(rebuilt.body.totals.revenueCents).toBeLessThanOrEqual(
-        incremental.body.totals.revenueCents,
-      );
+      const { runWithTenant } = await import('../src/common/tenant-context');
+      const expected = await runWithTenant(defaultTenantStore, async () => {
+        const orders = app.get<any>(getModelToken('Order'));
+        const start = new Date(
+          `${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())}T00:00:00.000-03:00`,
+        );
+        return orders
+          .countDocuments({
+            createdAt: { $gte: start },
+            status: { $ne: 'cancelado' },
+          })
+          .exec();
+      });
+      expect(rebuilt.body.totals.orders).toBe(expected);
 
       // Reconstruir de novo dá exatamente o mesmo dia.
       await http
@@ -5593,6 +5602,81 @@ describe('Flora & Lis API (e2e)', () => {
     it('compras exigem autenticação', async () => {
       await http.get('/api/finance/purchases/suggestions').expect(401);
       await http.get(`/api/finance/purchases/${purchaseId}/receipts`).expect(401);
+    });
+  });
+
+  describe('cutover da fonte de verdade do estoque (D-011, D-012)', () => {
+    it('toda loja começa no campo legado e o comportamento não muda', async () => {
+      const readiness = await http
+        .get('/api/inventory-source')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      expect(readiness.body.source).toBe('product');
+      expect(readiness.body).toHaveProperty('blockers');
+    });
+
+    it('a troca é recusada enquanto houver pendência medida', async () => {
+      const readiness = await http
+        .get('/api/inventory-source')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      if (readiness.body.ready) {
+        // Base limpa: a troca é aceita e volta atrás em seguida.
+        const switched = await http
+          .put('/api/inventory-source')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ source: 'balance' })
+          .expect(200);
+        expect(switched.body.source).toBe('balance');
+
+        // Voltar para o legado nunca é bloqueado — é o rollback do cutover.
+        const back = await http
+          .put('/api/inventory-source')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ source: 'product' })
+          .expect(200);
+        expect(back.body.source).toBe('product');
+      } else {
+        await http
+          .put('/api/inventory-source')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ source: 'balance' })
+          .expect(409);
+        expect(readiness.body.blockers.length).toBeGreaterThan(0);
+      }
+    });
+
+    it('a disponibilidade responde pela projeção, com o campo como reserva', async () => {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(c0Data.product({
+          name: 'Produto Cutover',
+          shortDescription: 'Produto para validar a disponibilidade.',
+          description: 'Produto criado para validar o contrato de disponibilidade.',
+          price: 8800,
+          stock: 6,
+        }))
+        .expect(201);
+      const productId = product.body.product.id;
+
+      const availability = await http
+        .get(`/api/inventory-source/availability?productIds=${productId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      const mine = availability.body.availability[0];
+      expect(mine).toMatchObject({ productId, onHand: 6, available: 6 });
+      // Produto recém-criado ainda não tem projeção: o número honesto é o do
+      // campo legado, não um zero inventado.
+      expect(mine.source).toBe('product');
+    });
+
+    it('o cutover exige autenticação', async () => {
+      await http.get('/api/inventory-source').expect(401);
+      await http.put('/api/inventory-source').send({ source: 'balance' }).expect(401);
     });
   });
 

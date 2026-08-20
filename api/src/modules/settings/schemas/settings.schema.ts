@@ -144,6 +144,10 @@ export const ORDER_FIELD_KEYS = [
 ] as const;
 export type OrderFieldKey = (typeof ORDER_FIELD_KEYS)[number];
 
+/** Fonte de verdade do estoque durante o cutover (D-011, D-012). */
+export const INVENTORY_SOURCES = ['product', 'balance'] as const;
+export type InventorySource = (typeof INVENTORY_SOURCES)[number];
+
 /** Textos de comunicação que a loja pode sobrescrever. */
 export const MESSAGE_TEMPLATE_KEYS = [
   'orderConfirmation',
@@ -550,6 +554,17 @@ export class Settings {
   /** Textos de comunicação sobrescritos pela loja (o resto vem do tom). */
   @Prop({ type: [MessageTemplateSchema], default: [] })
   messageTemplates: MessageTemplate[];
+
+  /**
+   * Quem manda no estoque desta loja (D-011, D-012).
+   *
+   * `product` é o legado: `Product.stock` decide se há saldo. `balance` é o
+   * destino: a projeção de saldo e as reservas decidem, e `Product.stock`
+   * vira espelho de compatibilidade. Trocar é o kill switch do cutover, e é
+   * por loja de propósito — um canário não arrasta a plataforma.
+   */
+  @Prop({ required: true, enum: INVENTORY_SOURCES, default: 'product' })
+  inventorySourceOfTruth: InventorySource;
 }
 
 export const SettingsSchema = SchemaFactory.createForClass(Settings);

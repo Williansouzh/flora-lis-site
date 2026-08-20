@@ -9,6 +9,7 @@ import {
   StockLocation,
   StockLocationSchema,
 } from './schemas/stock-location.schema';
+import { Product, ProductSchema } from '../products/schemas/product.schema';
 import { StockBalancesRepository } from './stock-balances.repository';
 import { StockLocationsRepository } from './stock-locations.repository';
 
@@ -49,7 +50,11 @@ describe('Projection de saldo — repositories', () => {
       StockLocationSchema,
     ) as unknown as Model<StockLocation>;
     await Promise.all([balanceModel.init(), locationModel.init()]);
-    balances = new StockBalancesRepository(balanceModel as never);
+    const productModel = connection.model(
+      Product.name,
+      ProductSchema,
+    ) as unknown as Model<Product>;
+    balances = new StockBalancesRepository(balanceModel as never, productModel as never);
     locations = new StockLocationsRepository(locationModel as never);
   });
 

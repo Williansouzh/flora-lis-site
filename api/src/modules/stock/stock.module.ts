@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ProductsModule } from '../products/products.module';
+import { Product, ProductSchema } from '../products/schemas/product.schema';
 import { SettingsModule } from '../settings/settings.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { OutboxRepository } from '../outbox/outbox.repository';
@@ -50,6 +51,8 @@ import { StockReconciliationController } from './stock-reconciliation.controller
 import { StockReconciliationRepository } from './stock-reconciliation.repository';
 import { StockReconciliationService } from './stock-reconciliation.service';
 import { StockReservationController } from './stock-reservation.controller';
+import { InventorySourceController } from './inventory-source.controller';
+import { InventorySourceService } from './inventory-source.service';
 import { StockReservationService } from './stock-reservation.service';
 import { StockReservationsRepository } from './stock-reservations.repository';
 import { StockAllocationService } from './stock-allocation.service';
@@ -70,6 +73,7 @@ import { LotAllocationsRepository } from './lot-allocations.repository';
       { name: StockDiscrepancy.name, schema: StockDiscrepancySchema },
       { name: StockReservation.name, schema: StockReservationSchema },
       { name: LotAllocation.name, schema: LotAllocationSchema },
+      { name: Product.name, schema: ProductSchema },
     ]),
     ProductsModule,
     SettingsModule,
@@ -80,6 +84,7 @@ import { LotAllocationsRepository } from './lot-allocations.repository';
     StockBalanceController,
     StockReconciliationController,
     StockReservationController,
+    InventorySourceController,
   ],
   providers: [
     StockService,
@@ -96,7 +101,13 @@ import { LotAllocationsRepository } from './lot-allocations.repository';
     StockAllocationService,
     LotAllocationsRepository,
     OutboxRepository,
+    InventorySourceService,
   ],
-  exports: [StockService, StockBalanceService, StockReservationService],
+  exports: [
+    StockService,
+    StockBalanceService,
+    StockReservationService,
+    InventorySourceService,
+  ],
 })
 export class StockModule {}

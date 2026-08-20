@@ -417,6 +417,7 @@ export class OutboxWorkerService {
     | 'purchase-order.sent'
     | 'purchase-order.received'
     | 'goods.received'
+    | 'inventory.source-of-truth.switched'
   > {
     return (
       type === 'order.placed' ||

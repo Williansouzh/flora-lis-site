@@ -249,6 +249,28 @@ export class ProductsRepository {
   }
 
   /** Soma `quantity` ao estoque (entrada/ajuste positivo). */
+  /**
+   * Espelha o saldo em `Product.stock` **sem guarda**.
+   *
+   * Existe só para o cutover (D-012): quando a projeção passa a mandar, o
+   * campo legado vira cópia para os consumidores antigos (vitrine, feeds,
+   * PDV) e não pode recusar o ajuste — recusar aqui deixaria o espelho
+   * mentindo, e é o saldo projetado que decide a venda.
+   */
+  mirrorStock(
+    id: string,
+    delta: number,
+    session?: ClientSession,
+  ): Promise<ProductDocument | null> {
+    return this.model
+      .findOneAndUpdate(
+        { _id: id },
+        { $inc: { stock: delta } },
+        { new: true, session },
+      )
+      .exec();
+  }
+
   incrementStock(
     id: string,
     quantity: number,
