@@ -1,6 +1,7 @@
 import { Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
+import { RequireCapability } from 'src/common/decorators/require-capability.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { ADMIN_ROLES, type AuthenticatedUser } from 'src/common/roles';
 import { StockReconciliationService } from './stock-reconciliation.service';
@@ -17,6 +18,7 @@ export class StockReconciliationController {
   constructor(private readonly reconciliation: StockReconciliationService) {}
 
   @Post()
+  @RequireCapability('inventory.reconcile')
   @HttpCode(202)
   @ApiOperation({
     summary: 'Pede uma conferência de estoque.',

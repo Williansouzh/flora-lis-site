@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
+import { RequireCapability } from 'src/common/decorators/require-capability.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { ADMIN_ROLES, type AuthenticatedUser } from 'src/common/roles';
 import {
@@ -32,6 +33,7 @@ export class ProductionController {
   }
 
   @Post(':id/allocate')
+  @RequireCapability('production.manage')
   @ApiOperation({
     summary: 'Separa o material da receita para o job.',
     description:
@@ -47,6 +49,7 @@ export class ProductionController {
   }
 
   @Post(':id/consume')
+  @RequireCapability('production.manage')
   @ApiOperation({
     summary: 'Registra o consumo do material separado para o job.',
     description:
@@ -58,6 +61,7 @@ export class ProductionController {
   }
 
   @Post(':id/waste')
+  @RequireCapability('production.manage')
   @ApiOperation({
     summary: 'Registra perda de material na bancada, com causa.',
   })

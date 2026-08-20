@@ -19,6 +19,7 @@ import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
 import { Public } from 'src/common/decorators/public.decorator';
+import { RequireCapability } from 'src/common/decorators/require-capability.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { PlanFeature } from 'src/common/decorators/plan-feature.decorator';
 import { OptionalJwtAuthGuard } from 'src/common/guards/optional-jwt-auth.guard';
@@ -174,6 +175,7 @@ export class OrdersController {
 
   /** Devolução: reembolso parcial (gateway ou manual) + retorno ao estoque. */
   @Post(':id/resolutions/refund')
+  @RequireCapability('orders.refund')
   @Roles(...ADMIN_ROLES)
   @HttpCode(200)
   @ApiBearerAuth()

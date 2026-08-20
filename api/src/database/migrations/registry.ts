@@ -29,6 +29,7 @@ import substitutionConsent from './0027-substitution-consent';
 import customQuotes from './0028-custom-quotes';
 import reliableDelivery from './0029-reliable-delivery';
 import whatsappChannel from './0030-whatsapp-channel';
+import capabilityPermissions from './0031-capability-permissions';
 
 /**
  * Registro ordenado de TODAS as migrações. Novas migrações entram sempre no
@@ -67,4 +68,5 @@ export const migrations: Migration[] = [
   customQuotes,
   reliableDelivery,
   whatsappChannel,
+  capabilityPermissions,
 ];

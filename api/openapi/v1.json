@@ -11151,6 +11151,250 @@
         ]
       }
     },
+    "/api/v1/permissions/catalog": {
+      "get": {
+        "operationId": "Access_catalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Capabilities disponíveis e o que cada uma faz.",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/api/v1/users/me/permissions": {
+      "get": {
+        "operationId": "Access_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Minhas capabilities efetivas.",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/api/v1/users/{id}/permissions": {
+      "get": {
+        "operationId": "Access_describe",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Permissões efetivas de um membro da equipe.",
+        "tags": [
+          "access"
+        ]
+      },
+      "put": {
+        "description": "Negar vence o padrão do papel. Ninguém altera as próprias permissões e o proprietário não perde a gestão da equipe.",
+        "operationId": "Access_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecidePermissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Concede ou nega uma capability para um membro.",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/api/v1/users/{id}/permissions/{capability}": {
+      "delete": {
+        "operationId": "Access_reset",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "capability",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Volta a capability ao padrão do papel.",
+        "tags": [
+          "access"
+        ]
+      }
+    },
     "/api/v1/crm": {
       "get": {
         "operationId": "Crm_dashboard",
@@ -16062,6 +16306,46 @@
             "description": "Liga o canal para esta loja."
           }
         }
+      },
+      "DecidePermissionDto": {
+        "type": "object",
+        "properties": {
+          "capability": {
+            "type": "string",
+            "enum": [
+              "catalog.manage",
+              "inventory.manage",
+              "inventory.reconcile",
+              "orders.manage",
+              "orders.refund",
+              "production.manage",
+              "quotes.manage",
+              "communications.manage",
+              "channel.manage",
+              "integrations.manage",
+              "settings.manage",
+              "team.manage",
+              "finance.read",
+              "pos.operate"
+            ]
+          },
+          "effect": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "deny"
+            ],
+            "description": "allow dá o que o papel não dá; deny tira o que ele dá."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Por que a loja decidiu isso."
+          }
+        },
+        "required": [
+          "capability",
+          "effect"
+        ]
       },
       "CreateReminderDto": {
         "type": "object",

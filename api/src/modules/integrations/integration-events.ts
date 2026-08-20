@@ -80,6 +80,9 @@ export const INTEGRATION_EVENT_TYPES = [
   'webhook.dead-lettered',
   'conversation.started',
   'conversation.handed-off',
+  'access.role.updated',
+  'access.permission-granted',
+  'access.permission-revoked',
 ] as const;
 
 export type IntegrationEventType = (typeof INTEGRATION_EVENT_TYPES)[number];

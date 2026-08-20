@@ -86,6 +86,9 @@ export const OUTBOX_EVENT_TYPES = [
   'webhook.dead-lettered',
   'conversation.started',
   'conversation.handed-off',
+  'access.role.updated',
+  'access.permission-granted',
+  'access.permission-revoked',
 ] as const;
 export type OutboxEventType = (typeof OUTBOX_EVENT_TYPES)[number];
 

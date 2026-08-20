@@ -388,6 +388,9 @@ export class OutboxWorkerService {
     | 'webhook.dead-lettered'
     | 'conversation.started'
     | 'conversation.handed-off'
+    | 'access.role.updated'
+    | 'access.permission-granted'
+    | 'access.permission-revoked'
   > {
     return (
       type === 'order.placed' ||
@@ -408,6 +411,7 @@ export class OutboxWorkerService {
       type.startsWith('notification.') ||
       type.startsWith('webhook.') ||
       type.startsWith('conversation.') ||
+      type.startsWith('access.') ||
       type.startsWith('refund.')
     );
   }

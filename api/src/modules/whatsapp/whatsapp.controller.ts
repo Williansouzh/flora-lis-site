@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PlanFeature } from 'src/common/decorators/plan-feature.decorator';
+import { RequireCapability } from 'src/common/decorators/require-capability.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { ADMIN_ROLES } from 'src/common/roles';
 import { ConversationsService } from './conversations.service';
@@ -18,6 +19,7 @@ import { WhatsappConfigService } from './whatsapp-config.service';
 @ApiBearerAuth()
 @Roles(...ADMIN_ROLES)
 @PlanFeature('allowWhatsapp')
+@RequireCapability('channel.manage')
 @Controller('whatsapp')
 export class WhatsappController {
   constructor(

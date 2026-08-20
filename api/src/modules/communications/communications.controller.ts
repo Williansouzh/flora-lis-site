@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
+import { RequireCapability } from 'src/common/decorators/require-capability.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { ADMIN_ROLES, type AuthenticatedUser } from 'src/common/roles';
 import {
@@ -37,6 +38,7 @@ export class NotificationTemplatesController {
   }
 
   @Put(':key')
+  @RequireCapability('communications.manage')
   @ApiOperation({
     summary: 'Publica a próxima versão do texto.',
     description:

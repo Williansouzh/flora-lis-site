@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { Public } from 'src/common/decorators/public.decorator';
 import type { AuthenticatedUser } from 'src/common/roles';
+import { RequireCapability } from 'src/common/decorators/require-capability.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { ADMIN_ROLES } from 'src/common/roles';
 import { SettingsService } from './settings.service';
@@ -36,6 +37,7 @@ export class SettingsController {
 
   @Put()
   @Roles(...ADMIN_ROLES)
+  @RequireCapability('settings.manage')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Atualiza as configurações da loja (admin).' })
   async updateSettings(

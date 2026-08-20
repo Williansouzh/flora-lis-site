@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Patch, Post } from '@nestjs/com
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from 'src/common/decorators/public.decorator';
+import { RequireCapability } from 'src/common/decorators/require-capability.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { ADMIN_ROLES } from 'src/common/roles';
 import { CustomQuotesService } from './custom-quotes.service';
@@ -59,6 +60,7 @@ export class CustomQuoteCommandsController {
   }
 
   @Post(':id/publish')
+  @RequireCapability('quotes.manage')
   @HttpCode(200)
   @ApiOperation({
     summary: 'Envia o orçamento ao cliente.',
@@ -74,6 +76,7 @@ export class CustomQuoteCommandsController {
   }
 
   @Post(':id/convert')
+  @RequireCapability('quotes.manage')
   @HttpCode(200)
   @ApiOperation({
     summary: 'Marca o orçamento aceito como convertido no pedido informado.',

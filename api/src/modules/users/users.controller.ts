@@ -16,6 +16,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import * as bcrypt from 'bcryptjs';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
+import { RequireCapability } from 'src/common/decorators/require-capability.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import type { AuthenticatedUser } from 'src/common/roles';
 import {
@@ -24,6 +25,7 @@ import {
   UpdateTeamUserDto,
 } from './dto/team.dto';
 import { UsersService } from './users.service';
+import { AccessService } from '../access/access.service';
 import { currentTenant } from 'src/common/tenant-context';
 import { TenantsService } from '../tenants/tenants.service';
 
@@ -37,6 +39,7 @@ export class UsersController {
   constructor(
     private readonly users: UsersService,
     private readonly tenants: TenantsService,
+    private readonly access: AccessService,
   ) {}
 
   @Get()
@@ -50,6 +53,7 @@ export class UsersController {
 
   @Post()
   @Roles('master')
+  @RequireCapability('team.manage')
   @ApiBearerAuth()
   @HttpCode(201)
   @ApiOperation({ summary: 'Adiciona um usuário à equipe (master).' })
@@ -97,6 +101,7 @@ export class UsersController {
 
   @Patch(':id')
   @Roles('master')
+  @RequireCapability('team.manage')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Atualiza papel e/ou senha de um membro (master).' })
   async update(
@@ -126,7 +131,12 @@ export class UsersController {
       }
     }
 
-    if (dto.role !== undefined) await this.users.updateRole(id, dto.role);
+    if (dto.role !== undefined) {
+      await this.users.updateRole(id, dto.role);
+      // O padrão do papel novo passa a valer; as concessões explícitas da
+      // loja continuam valendo por cima dele.
+      await this.access.roleChanged(id, dto.role);
+    }
     if (dto.password !== undefined) {
       const passwordHash = await bcrypt.hash(dto.password, 10);
       await this.users.updatePasswordHash(id, passwordHash);
@@ -138,6 +148,7 @@ export class UsersController {
 
   @Delete(':id')
   @Roles('master')
+  @RequireCapability('team.manage')
   @ApiBearerAuth()
   @HttpCode(204)
   @ApiOperation({ summary: 'Remove um membro da equipe (master).' })
@@ -158,5 +169,7 @@ export class UsersController {
       }
     }
     await this.users.delete(id);
+    // Sem isto, criar outro usuário poderia herdar a decisão de um antigo.
+    await this.access.forgetUser(id);
   }
 }

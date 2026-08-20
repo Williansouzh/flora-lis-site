@@ -5145,6 +5145,149 @@ describe('Flora & Lis API (e2e)', () => {
     });
   });
 
+  describe('permissões por capability (D-002, D-024)', () => {
+    let gerenteToken: string;
+    let gerenteId: string;
+
+    beforeAll(async () => {
+      const created = await http
+        .post('/api/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Gerente Capabilities',
+          email: 'gerente-caps@floraelis.com.br',
+          password: 'flora2026-capabilities',
+          role: 'gerente',
+        })
+        .expect(201);
+      gerenteId = created.body.id;
+      const login = await http
+        .post('/api/auth/admin/login')
+        .send({
+          email: 'gerente-caps@floraelis.com.br',
+          password: 'flora2026-capabilities',
+        })
+        .expect(200);
+      gerenteToken = login.body.accessToken;
+    });
+
+    it('o padrão do papel é o acesso de hoje', async () => {
+      const mine = await http
+        .get('/api/users/me/permissions')
+        .set('Authorization', `Bearer ${gerenteToken}`)
+        .expect(200);
+
+      expect(mine.body.role).toBe('gerente');
+      expect(mine.body.capabilities).toEqual(
+        expect.arrayContaining(['orders.refund', 'settings.manage']),
+      );
+      // Equipe continua sendo do proprietário.
+      expect(mine.body.capabilities).not.toContain('team.manage');
+    });
+
+    it('negar uma capability tira a ação sem mexer no papel', async () => {
+      // Antes: o gerente altera as configurações da loja.
+      await http
+        .put('/api/settings')
+        .set('Authorization', `Bearer ${gerenteToken}`)
+        .send({ whatsappNumber: '11999990000' })
+        .expect(200);
+
+      const denied = await http
+        .put(`/api/users/${gerenteId}/permissions`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          capability: 'settings.manage',
+          effect: 'deny',
+          reason: 'só o balcão',
+        })
+        .expect(200);
+      expect(denied.body.capabilities).not.toContain('settings.manage');
+
+      // Depois: a mesma sessão, o mesmo papel, e a ação fechada.
+      await http
+        .put('/api/settings')
+        .set('Authorization', `Bearer ${gerenteToken}`)
+        .send({ whatsappNumber: '11999990000' })
+        .expect(403);
+      // O papel não mudou: o resto do painel continua aberto.
+      await http
+        .get('/api/settings')
+        .set('Authorization', `Bearer ${gerenteToken}`)
+        .expect(200);
+    });
+
+    it('voltar ao padrão devolve a ação na hora', async () => {
+      await http
+        .delete(`/api/users/${gerenteId}/permissions/settings.manage`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      await http
+        .put('/api/settings')
+        .set('Authorization', `Bearer ${gerenteToken}`)
+        .send({ whatsappNumber: '11999990000' })
+        .expect(200);
+    });
+
+    it('conceder dá o que o papel não dá', async () => {
+      // O gerente não gerencia a equipe por padrão.
+      await http
+        .get(`/api/users/${gerenteId}/permissions`)
+        .set('Authorization', `Bearer ${gerenteToken}`)
+        .expect(403);
+
+      await http
+        .put(`/api/users/${gerenteId}/permissions`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ capability: 'team.manage', effect: 'allow' })
+        .expect(200);
+
+      await http
+        .get(`/api/users/${gerenteId}/permissions`)
+        .set('Authorization', `Bearer ${gerenteToken}`)
+        .expect(200);
+
+      await http
+        .delete(`/api/users/${gerenteId}/permissions/team.manage`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+    });
+
+    it('as travas contra lockout valem', async () => {
+      const me = await http
+        .get('/api/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      const master = me.body.users.find((user: any) => user.role === 'master');
+
+      // O proprietário não perde a gestão da equipe.
+      await http
+        .put(`/api/users/${master.id}/permissions`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ capability: 'team.manage', effect: 'deny' })
+        .expect(403);
+    });
+
+    it('o catálogo de capabilities é legível para a equipe', async () => {
+      const catalog = await http
+        .get('/api/permissions/catalog')
+        .set('Authorization', `Bearer ${gerenteToken}`)
+        .expect(200);
+
+      expect(catalog.body.capabilities.length).toBeGreaterThan(5);
+      expect(catalog.body.capabilities[0]).toMatchObject({
+        capability: expect.any(String),
+        label: expect.any(String),
+      });
+    });
+
+    it('permissões exigem autenticação', async () => {
+      await http.get('/api/permissions/catalog').expect(401);
+      await http.get(`/api/users/${gerenteId}/permissions`).expect(401);
+    });
+  });
+
   describe('credenciais e revogação de sessão', () => {
     it('cifra o token do gateway, não o devolve e migra plaintext legado', async () => {
       const secret = 'APP_USR-e2e-secret-that-must-not-leak';

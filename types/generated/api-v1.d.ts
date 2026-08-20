@@ -2392,6 +2392,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/permissions/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Capabilities disponíveis e o que cada uma faz. */
+        get: operations["Access_catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pickup-points": {
         parameters: {
             query?: never;
@@ -3473,6 +3490,44 @@ export interface paths {
         patch: operations["Users_update"];
         trace?: never;
     };
+    "/api/v1/users/{id}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Permissões efetivas de um membro da equipe. */
+        get: operations["Access_describe"];
+        /**
+         * Concede ou nega uma capability para um membro.
+         * @description Negar vence o padrão do papel. Ninguém altera as próprias permissões e o proprietário não perde a gestão da equipe.
+         */
+        put: operations["Access_decide"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/permissions/{capability}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Volta a capability ao padrão do papel. */
+        delete: operations["Access_reset"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/me/password": {
         parameters: {
             query?: never;
@@ -3488,6 +3543,23 @@ export interface paths {
         head?: never;
         /** Troca a própria senha (exige a senha atual). */
         patch: operations["Users_changeMyPassword"];
+        trace?: never;
+    };
+    "/api/v1/users/me/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Minhas capabilities efetivas. */
+        get: operations["Access_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/whatsapp/config": {
@@ -4017,6 +4089,17 @@ export interface components {
              * @enum {string}
              */
             role: "master" | "gerente" | "caixa";
+        };
+        DecidePermissionDto: {
+            /** @enum {string} */
+            capability: "catalog.manage" | "inventory.manage" | "inventory.reconcile" | "orders.manage" | "orders.refund" | "production.manage" | "quotes.manage" | "communications.manage" | "channel.manage" | "integrations.manage" | "settings.manage" | "team.manage" | "finance.read" | "pos.operate";
+            /**
+             * @description allow dá o que o papel não dá; deny tira o que ele dá.
+             * @enum {string}
+             */
+            effect: "allow" | "deny";
+            /** @description Por que a loja decidiu isso. */
+            reason?: string;
         };
         DecideSubstitutionDto: {
             /** @description true aprova, false recusa. */
@@ -9363,6 +9446,29 @@ export interface operations {
             default: components["responses"]["ApiErrorResponse"];
         };
     };
+    Access_catalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
     PickupPoints_findActive: {
         parameters: {
             query?: never;
@@ -11435,6 +11541,86 @@ export interface operations {
             default: components["responses"]["ApiErrorResponse"];
         };
     };
+    Access_describe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Access_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecidePermissionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Access_reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                capability: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
     Users_changeMyPassword: {
         parameters: {
             query?: never;
@@ -11447,6 +11633,29 @@ export interface operations {
                 "application/json": components["schemas"]["ChangeMyPasswordDto"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Access_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
