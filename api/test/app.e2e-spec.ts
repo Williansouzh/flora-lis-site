@@ -372,6 +372,124 @@ describe('Flora & Lis API (e2e)', () => {
     });
   });
 
+  describe('orçamento de pedido personalizado (D-018)', () => {
+    it('versiona, envia, o cliente aceita e converte uma vez só', async () => {
+      const request = await http
+        .post('/api/custom-orders')
+        .send({
+          customerName: 'Cliente Orçamento',
+          customerPhone: '(11) 96666-0000',
+          customerEmail: 'orcamento@example.com',
+          occasion: 'aniversario',
+          containerType: 'cesta_vime',
+          size: 'grande',
+          colorPalette: ['mix_colorido'],
+          flowerPreferences: ['rosas'],
+          budgetRange: '200_350',
+        })
+        .expect(201);
+      const requestId = request.body.request.id;
+
+      const draft = await http
+        .post(`/api/custom-orders/${requestId}/quotes`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          lines: [
+            { description: 'Cesta grande com rosas', quantity: 1, unitPrice: 28000 },
+          ],
+          notes: 'Inclui cartão',
+        })
+        .expect(201);
+      expect(draft.body.customQuote).toEqual(
+        expect.objectContaining({ version: 1, total: 28000, state: 'draft' }),
+      );
+      const quoteId = draft.body.customQuote.id;
+
+      // Rascunho ainda pode ser corrigido.
+      await http
+        .patch(`/api/custom-quotes/${quoteId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          lines: [
+            { description: 'Cesta grande com rosas', quantity: 1, unitPrice: 30000 },
+          ],
+        })
+        .expect(200);
+
+      const published = await http
+        .post(`/api/custom-quotes/${quoteId}/publish`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ validityDays: 3 })
+        .expect(200);
+      expect(published.body.customQuote.state).toBe('published');
+      expect(published.body.responseToken).toEqual(expect.any(String));
+
+      // Depois de enviado, a versão não muda mais.
+      await http
+        .patch(`/api/custom-quotes/${quoteId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          lines: [{ description: 'Outro preço', quantity: 1, unitPrice: 1000 }],
+        })
+        .expect(409);
+
+      // Converter antes do aceite é recusado.
+      await http
+        .post(`/api/custom-quotes/${quoteId}/convert`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ orderId: '507f1f77bcf86cd799439011' })
+        .expect(409);
+
+      await http
+        .post(`/api/custom-quotes/${quoteId}/decision`)
+        .send({ token: 'x'.repeat(24), accept: true })
+        .expect(400);
+
+      await http
+        .post(`/api/custom-quotes/${quoteId}/decision`)
+        .send({ token: published.body.responseToken, accept: true })
+        .expect(200);
+
+      const orders = await http
+        .get('/api/orders')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      const orderId = orders.body.orders[0].id;
+
+      await http
+        .post(`/api/custom-quotes/${quoteId}/convert`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ orderId })
+        .expect(200);
+
+      // O mesmo orçamento não vira duas vendas.
+      await http
+        .post(`/api/custom-quotes/${quoteId}/convert`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ orderId })
+        .expect(409);
+
+      const versions = await http
+        .get(`/api/custom-orders/${requestId}/quotes`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(versions.body.customQuotes).toHaveLength(1);
+      expect(versions.body.customQuotes[0].state).toBe('converted');
+    });
+
+    it('orçar é administrativo; responder é público', async () => {
+      await http.get('/api/custom-orders/507f1f77bcf86cd799439011/quotes').expect(401);
+      await http
+        .post('/api/custom-orders/507f1f77bcf86cd799439011/quotes')
+        .send({ lines: [] })
+        .expect(401);
+      await http
+        .post('/api/custom-quotes/507f1f77bcf86cd799439011/decision')
+        .send({ token: 'x'.repeat(24), accept: true })
+        .expect(404);
+    });
+  });
+
   describe('substituição com consentimento (D-015)', () => {
     it('pedido exato recusa proposta; ask_me exige resposta do comprador', async () => {
       const product = await http

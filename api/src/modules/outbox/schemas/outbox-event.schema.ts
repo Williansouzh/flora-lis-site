@@ -76,6 +76,11 @@ export const OUTBOX_EVENT_TYPES = [
   'substitution.approved',
   'substitution.rejected',
   'substitution.applied',
+  'custom-quote.published',
+  'custom-quote.accepted',
+  'custom-quote.rejected',
+  'custom-quote.expired',
+  'custom-quote.converted',
 ] as const;
 export type OutboxEventType = (typeof OUTBOX_EVENT_TYPES)[number];
 

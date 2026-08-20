@@ -408,6 +408,8 @@ describe('OutboxWorkerService', () => {
     'waste.recorded' as const,
     'substitution.proposed' as const,
     'substitution.applied' as const,
+    'custom-quote.published' as const,
+    'custom-quote.converted' as const,
   ])('%s entrega o contrato externo sem tocar no pedido', async (type) => {
     const payload = { intentId: 'intent-1', orderId: 'order-1', amount: 10_000 };
     const { service, integrations, orders, stock, notifications, finance } =

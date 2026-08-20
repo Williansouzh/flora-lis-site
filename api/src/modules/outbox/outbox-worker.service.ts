@@ -368,6 +368,11 @@ export class OutboxWorkerService {
     | 'substitution.approved'
     | 'substitution.rejected'
     | 'substitution.applied'
+    | 'custom-quote.published'
+    | 'custom-quote.accepted'
+    | 'custom-quote.rejected'
+    | 'custom-quote.expired'
+    | 'custom-quote.converted'
   > {
     return (
       type === 'order.placed' ||
@@ -384,6 +389,7 @@ export class OutboxWorkerService {
       type.startsWith('material.') ||
       type.startsWith('waste.') ||
       type.startsWith('substitution.') ||
+      type.startsWith('custom-quote.') ||
       type.startsWith('refund.')
     );
   }

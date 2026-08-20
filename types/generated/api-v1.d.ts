@@ -1078,6 +1078,101 @@ export interface paths {
         patch: operations["CustomOrders_update"];
         trace?: never;
     };
+    "/api/v1/custom-orders/{requestId}/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Versões de orçamento da solicitação. */
+        get: operations["CustomQuotes_findAll"];
+        put?: never;
+        /**
+         * Cria uma nova versão de orçamento (rascunho).
+         * @description Cada revisão é uma versão nova: a proposta que o cliente já viu continua legível.
+         */
+        post: operations["CustomQuotes_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/custom-quotes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Corrige um rascunho ainda não enviado. */
+        patch: operations["CustomQuoteCommands_update"];
+        trace?: never;
+    };
+    "/api/v1/custom-quotes/{id}/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marca o orçamento aceito como convertido no pedido informado.
+         * @description Converte uma única vez: dois cliques não viram duas vendas.
+         */
+        post: operations["CustomQuoteCommands_convert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/custom-quotes/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cliente aceita ou recusa o orçamento recebido. */
+        post: operations["CustomQuoteResponse_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/custom-quotes/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envia o orçamento ao cliente.
+         * @description O token de resposta volta uma única vez aqui; o banco guarda só o hash.
+         */
+        post: operations["CustomQuoteCommands_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customers/me": {
         parameters: {
             query?: never;
@@ -3373,6 +3468,10 @@ export interface components {
             /** @description Token recebido no link. */
             token: string;
         };
+        ConvertQuoteDto: {
+            /** @description Pedido criado a partir do orçamento aceito. */
+            orderId: string;
+        };
         CouponAutomationDto: {
             /** @description 0 = lembrete de carrinho sem cupom. */
             abandonedCartPercent: number;
@@ -3764,6 +3863,10 @@ export interface components {
             approve: boolean;
             reason?: string;
         };
+        DraftQuoteDto: {
+            lines: components["schemas"]["QuoteLineDto"][];
+            notes?: string;
+        };
         EraseMyAccountDto: Record<string, unknown>;
         ForgotPasswordDto: {
             /** @example dona@floricultura.com.br */
@@ -3933,6 +4036,10 @@ export interface components {
             /** @description Revisão atual do template. */
             expectedRevision: number;
         };
+        PublishQuoteDto: {
+            /** @description Dias de validade (padrão 7). */
+            validityDays?: number;
+        };
         PublishSubstitutionPolicyDto: {
             /** @description Horas para o comprador responder. */
             consentWindowHours?: number;
@@ -3949,6 +4056,12 @@ export interface components {
             /** @example var_a1b2c3d4e5f60718293a4b5c */
             variantId: string;
         };
+        QuoteDecisionDto: {
+            accept: boolean;
+            reason?: string;
+            /** @description Token recebido no link. */
+            token: string;
+        };
         QuoteDeliveryPromiseDto: {
             /** @example 2030-05-12 */
             date: string;
@@ -3961,6 +4074,17 @@ export interface components {
             window?: "manha" | "tarde" | "noite";
             /** @example 01310-100 */
             zipCode?: string;
+        };
+        QuoteLineDto: {
+            /** @example Cesta grande com rosas e lírios */
+            description: string;
+            /** @example 1 */
+            quantity: number;
+            /**
+             * @description Preço unitário em centavos.
+             * @example 25000
+             */
+            unitPrice: number;
         };
         ReceivePurchaseDto: Record<string, unknown>;
         RecipeLineDto: {
@@ -6610,6 +6734,176 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateCustomOrderRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    CustomQuotes_findAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    CustomQuotes_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftQuoteDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    CustomQuoteCommands_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftQuoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    CustomQuoteCommands_convert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvertQuoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    CustomQuoteResponse_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteDecisionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    CustomQuoteCommands_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishQuoteDto"];
             };
         };
         responses: {

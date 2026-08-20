@@ -79,6 +79,11 @@ const EVENT_OPTIONS: [string, string][] = [
   ['substitution.approved', 'Substituição aprovada'],
   ['substitution.rejected', 'Substituição recusada'],
   ['substitution.applied', 'Substituição aplicada'],
+  ['custom-quote.published', 'Orçamento enviado'],
+  ['custom-quote.accepted', 'Orçamento aceito'],
+  ['custom-quote.rejected', 'Orçamento recusado'],
+  ['custom-quote.expired', 'Orçamento vencido'],
+  ['custom-quote.converted', 'Orçamento virou pedido'],
 ]
 
 export function IntegrationWebhookForm() {

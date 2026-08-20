@@ -70,6 +70,11 @@ export const INTEGRATION_EVENT_TYPES = [
   'substitution.approved',
   'substitution.rejected',
   'substitution.applied',
+  'custom-quote.published',
+  'custom-quote.accepted',
+  'custom-quote.rejected',
+  'custom-quote.expired',
+  'custom-quote.converted',
 ] as const;
 
 export type IntegrationEventType = (typeof INTEGRATION_EVENT_TYPES)[number];
