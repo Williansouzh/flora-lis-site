@@ -75,6 +75,10 @@ const EVENT_OPTIONS: [string, string][] = [
   ['material.consumed', 'Material consumido'],
   ['waste.recorded', 'Perda registrada'],
   ['assembly.yield-calculated', 'Rendimento da montagem calculado'],
+  ['substitution.proposed', 'Substituição proposta'],
+  ['substitution.approved', 'Substituição aprovada'],
+  ['substitution.rejected', 'Substituição recusada'],
+  ['substitution.applied', 'Substituição aplicada'],
 ]
 
 export function IntegrationWebhookForm() {

@@ -25,6 +25,7 @@ import checkoutWorkflow from './0023-checkout-workflow';
 import fulfillment from './0024-fulfillment';
 import assemblyJobs from './0025-assembly-jobs';
 import materialConsumption from './0026-material-consumption';
+import substitutionConsent from './0027-substitution-consent';
 
 /**
  * Registro ordenado de TODAS as migrações. Novas migrações entram sempre no
@@ -59,4 +60,5 @@ export const migrations: Migration[] = [
   fulfillment,
   assemblyJobs,
   materialConsumption,
+  substitutionConsent,
 ];

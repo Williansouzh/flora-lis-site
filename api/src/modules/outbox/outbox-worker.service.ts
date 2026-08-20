@@ -364,6 +364,10 @@ export class OutboxWorkerService {
     | 'material.consumed'
     | 'waste.recorded'
     | 'assembly.yield-calculated'
+    | 'substitution.proposed'
+    | 'substitution.approved'
+    | 'substitution.rejected'
+    | 'substitution.applied'
   > {
     return (
       type === 'order.placed' ||
@@ -379,6 +383,7 @@ export class OutboxWorkerService {
       type.startsWith('assembly.') ||
       type.startsWith('material.') ||
       type.startsWith('waste.') ||
+      type.startsWith('substitution.') ||
       type.startsWith('refund.')
     );
   }

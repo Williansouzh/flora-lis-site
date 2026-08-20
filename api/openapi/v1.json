@@ -4006,6 +4006,212 @@
         ]
       }
     },
+    "/api/v1/substitutions": {
+      "get": {
+        "operationId": "SubstitutionAdmin_findAll",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Propostas pendentes ou de um pedido.",
+        "tags": [
+          "substitutions"
+        ]
+      },
+      "post": {
+        "description": "Pedido fechado como exato recusa a proposta. Pré-aprovado dentro do teto de custo já nasce aprovado; o resto vira pergunta com prazo, e o token do link volta uma única vez nesta resposta.",
+        "operationId": "SubstitutionAdmin_propose",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeSubstitutionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Propõe substituir um material do pedido.",
+        "tags": [
+          "substitutions"
+        ]
+      }
+    },
+    "/api/v1/substitutions/{id}/decision": {
+      "post": {
+        "operationId": "SubstitutionAdmin_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideSubstitutionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registra a decisão pela loja (recusa ou aprovação autorizada).",
+        "tags": [
+          "substitutions"
+        ]
+      }
+    },
+    "/api/v1/substitutions/{id}/apply": {
+      "post": {
+        "operationId": "SubstitutionAdmin_apply",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Aplica a substituição aprovada e registra a resolução no pedido.",
+        "tags": [
+          "substitutions"
+        ]
+      }
+    },
     "/api/v1/stock/low": {
       "get": {
         "operationId": "Stock_low",
@@ -7028,6 +7234,149 @@
         "summary": "Inicia, conclui, bloqueia ou cancela a montagem.",
         "tags": [
           "assembly-jobs"
+        ]
+      }
+    },
+    "/api/v1/substitutions/{id}/consent": {
+      "post": {
+        "operationId": "SubstitutionConsent_consent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "summary": "Comprador aprova ou recusa a substituição pelo link recebido.",
+        "tags": [
+          "substitutions"
+        ]
+      }
+    },
+    "/api/v1/substitution-policy": {
+      "get": {
+        "operationId": "SubstitutionPolicy_current",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Política vigente de substituição.",
+        "tags": [
+          "substitutions"
+        ]
+      },
+      "put": {
+        "description": "A versão anterior continua legível: propostas já criadas guardam a versão sob a qual foram decididas.",
+        "operationId": "SubstitutionPolicy_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishSubstitutionPolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Publica uma nova versão da política.",
+        "tags": [
+          "substitutions"
         ]
       }
     },
@@ -12894,6 +13243,15 @@
             "type": "string",
             "description": "Cotação de entrega aceita (POST /delivery-promises/quote). Quando informada, a taxa cobrada é a que foi cotada."
           },
+          "substitutionMode": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "preapproved",
+              "ask_me"
+            ],
+            "description": "O que fazer se faltar material: manter exato, aceitar equivalente ou perguntar antes. Padrão: perguntar."
+          },
           "availabilityQuoteIds": {
             "description": "Cotações de disponibilidade (POST /availability/quote), na mesma ordem dos itens. Obrigatórias quando a loja usa checkout estrito.",
             "type": "array",
@@ -13281,6 +13639,70 @@
         "required": [
           "targetState",
           "idempotencyKey"
+        ]
+      },
+      "ProposeSubstitutionDto": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "orderItemIndex": {
+            "type": "number",
+            "example": 0
+          },
+          "jobId": {
+            "type": "string"
+          },
+          "originalInventoryItemId": {
+            "type": "string"
+          },
+          "substituteInventoryItemId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 12
+          },
+          "costDelta": {
+            "type": "number",
+            "description": "Diferença de custo em centavos (negativo = mais barato).",
+            "example": 500
+          },
+          "reason": {
+            "type": "string",
+            "description": "Motivo da troca.",
+            "example": "Rosa vermelha em falta"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Chave do comando; reenvio não duplica."
+          }
+        },
+        "required": [
+          "orderId",
+          "orderItemIndex",
+          "originalInventoryItemId",
+          "substituteInventoryItemId",
+          "quantity",
+          "costDelta",
+          "reason",
+          "idempotencyKey"
+        ]
+      },
+      "DecideSubstitutionDto": {
+        "type": "object",
+        "properties": {
+          "approve": {
+            "type": "boolean",
+            "description": "true aprova, false recusa."
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "approve"
         ]
       },
       "RestockDto": {
@@ -14233,6 +14655,43 @@
         "required": [
           "targetState"
         ]
+      },
+      "ConsentDecisionDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Token recebido no link."
+          },
+          "approve": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "token",
+          "approve"
+        ]
+      },
+      "PublishSubstitutionPolicyDto": {
+        "type": "object",
+        "properties": {
+          "defaultMode": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "preapproved",
+              "ask_me"
+            ]
+          },
+          "preapprovedCostTolerancePercent": {
+            "type": "number",
+            "description": "Teto de encarecimento pré-aprovado (%)."
+          },
+          "consentWindowHours": {
+            "type": "number",
+            "description": "Horas para o comprador responder."
+          }
+        }
       },
       "OpenCashSessionDto": {
         "type": "object",

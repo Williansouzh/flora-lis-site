@@ -58,6 +58,10 @@ import {
 import { AvailabilityModule } from '../availability/availability.module';
 import { FulfillmentModule } from '../fulfillment/fulfillment.module';
 import { ProductionModule } from '../production/production.module';
+import { SubstitutionModule } from '../substitution/substitution.module';
+import { SubstitutionOrchestratorService } from './substitution-orchestrator.service';
+import { SubstitutionAdminController } from './substitution.controller';
+import { InventoryModule } from '../inventory/inventory.module';
 import { FulfillmentOrchestratorService } from './fulfillment-orchestrator.service';
 import { FulfillmentController } from './fulfillment.controller';
 import { StateTransitionsModule } from '../state-transitions/state-transitions.module';
@@ -87,6 +91,8 @@ import { StateTransitionsModule } from '../state-transitions/state-transitions.m
     AvailabilityModule,
     FulfillmentModule,
     ProductionModule,
+    SubstitutionModule,
+    InventoryModule,
     CashSessionsModule,
     FiscalModule,
     IntegrationsModule,
@@ -100,6 +106,7 @@ import { StateTransitionsModule } from '../state-transitions/state-transitions.m
     PaymentsController,
     ManualPaymentController,
     FulfillmentController,
+    SubstitutionAdminController,
   ],
   providers: [
     // O antigo OrdersService foi particionado por fronteira de workflow:
@@ -108,6 +115,7 @@ import { StateTransitionsModule } from '../state-transitions/state-transitions.m
     CheckoutWorkflowService,
     CheckoutStrictValidator,
     FulfillmentOrchestratorService,
+    SubstitutionOrchestratorService,
     PaymentInitializationService,
     OrderRefundService,
     OrderResolutionService,

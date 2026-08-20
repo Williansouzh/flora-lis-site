@@ -372,6 +372,134 @@ describe('Flora & Lis API (e2e)', () => {
     });
   });
 
+  describe('substituição com consentimento (D-015)', () => {
+    it('pedido exato recusa proposta; ask_me exige resposta do comprador', async () => {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Arranjo substituição',
+          slug: 'arranjo-substituicao',
+          shortDescription: 'Arranjo usado no teste de substituição.',
+          description: 'Produto usado para verificar substituição com consentimento.',
+          category: 'buques',
+          price: 10000,
+          images: ['/img.png'],
+          stock: 6,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+
+      const base = {
+        customerName: 'Cliente Substituição',
+        customerPhone: '(11) 97777-0000',
+        address: {
+          recipientName: 'Quem Recebe',
+          street: 'Rua K',
+          number: '11',
+          neighborhood: 'Centro',
+          city: 'São Paulo',
+          state: 'SP',
+          zipCode: '01310-100',
+        },
+        items: [{ productId: product.body.product.id, quantity: 1 }],
+      };
+
+      const exato = await http
+        .post('/api/orders')
+        .send({ ...base, substitutionMode: 'exact' })
+        .expect(201);
+      const perguntar = await http.post('/api/orders').send(base).expect(201);
+
+      const items = await http
+        .get('/api/inventory-items')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      const [primeiro, segundo] = items.body.inventoryItems as { id: string }[];
+
+      const proposta = (orderId: string, key: string) => ({
+        orderId,
+        orderItemIndex: 0,
+        originalInventoryItemId: primeiro.id,
+        substituteInventoryItemId: segundo.id,
+        quantity: 5,
+        costDelta: 0,
+        reason: 'rosa vermelha em falta',
+        idempotencyKey: key,
+      });
+
+      // Pedido exato: nada pode ser trocado.
+      await http
+        .post('/api/substitutions')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(proposta(exato.body.order.id, 'proposta-exata'))
+        .expect(409);
+
+      const criada = await http
+        .post('/api/substitutions')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(proposta(perguntar.body.order.id, 'proposta-perguntar'))
+        .expect(201);
+      expect(criada.body.substitutionProposal.state).toBe('proposed');
+      expect(criada.body.consentToken).toEqual(expect.any(String));
+
+      const proposalId = criada.body.substitutionProposal.id;
+
+      // Sem consentimento válido, não se aplica.
+      await http
+        .post(`/api/substitutions/${proposalId}/apply`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(409);
+
+      // A loja não aprova no lugar de quem pediu para ser perguntado.
+      await http
+        .post(`/api/substitutions/${proposalId}/decision`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ approve: true })
+        .expect(409);
+
+      // Token errado não passa.
+      await http
+        .post(`/api/substitutions/${proposalId}/consent`)
+        .send({ token: 'x'.repeat(24), approve: true })
+        .expect(400);
+
+      await http
+        .post(`/api/substitutions/${proposalId}/consent`)
+        .send({ token: criada.body.consentToken, approve: true })
+        .expect(200);
+
+      const aplicada = await http
+        .post(`/api/substitutions/${proposalId}/apply`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(201);
+      expect(aplicada.body.substitutionProposal.state).toBe('applied');
+
+      // A troca fica escrita no histórico do pedido.
+      const pedido = await http
+        .get(`/api/orders/${perguntar.body.order.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(pedido.body.order.resolutions[0]).toEqual(
+        expect.objectContaining({ type: 'substitution' }),
+      );
+    });
+
+    it('a política é administrativa e o consentimento é público', async () => {
+      await http.get('/api/substitution-policy').expect(401);
+      await http.post('/api/substitutions').send({}).expect(401);
+
+      const policy = await http
+        .get('/api/substitution-policy')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(policy.body.substitutionPolicy).toEqual(
+        expect.objectContaining({ version: expect.any(Number), defaultMode: 'ask_me' }),
+      );
+    });
+  });
+
   describe('consumo e perda na montagem (D-014/D-025)', () => {
     it('as rotas de consumo e perda são administrativas', async () => {
       await http

@@ -66,6 +66,10 @@ export const INTEGRATION_EVENT_TYPES = [
   'material.consumed',
   'waste.recorded',
   'assembly.yield-calculated',
+  'substitution.proposed',
+  'substitution.approved',
+  'substitution.rejected',
+  'substitution.applied',
 ] as const;
 
 export type IntegrationEventType = (typeof INTEGRATION_EVENT_TYPES)[number];

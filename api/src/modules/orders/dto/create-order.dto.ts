@@ -20,7 +20,14 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { DELIVERY_METHODS, DELIVERY_TIME_WINDOWS, type DeliveryMethod, type DeliveryTimeWindow } from '../schemas/order.schema';
+import {
+  DELIVERY_METHODS,
+  DELIVERY_TIME_WINDOWS,
+  SUBSTITUTION_CHOICES,
+  type DeliveryMethod,
+  type DeliveryTimeWindow,
+  type SubstitutionChoice,
+} from '../schemas/order.schema';
 
 const PHONE_REGEX = /^\(?\d{2}\)?\s?\d{4,5}-?\d{4}$/;
 const CEP_REGEX = /^\d{5}-?\d{3}$/;
@@ -153,6 +160,16 @@ export class CreateOrderDto {
   @IsOptional()
   @IsMongoId()
   deliveryPromiseId?: string;
+
+  @ApiPropertyOptional({
+    enum: SUBSTITUTION_CHOICES,
+    description:
+      'O que fazer se faltar material: manter exato, aceitar equivalente ou ' +
+      'perguntar antes. Padrão: perguntar.',
+  })
+  @IsOptional()
+  @IsIn(SUBSTITUTION_CHOICES)
+  substitutionMode?: SubstitutionChoice;
 
   @ApiPropertyOptional({
     description:

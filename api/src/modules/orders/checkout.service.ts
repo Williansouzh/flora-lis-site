@@ -346,6 +346,8 @@ export class CheckoutService {
               extraFields: dto.extraFields ?? [],
               deliveryDate: dto.deliveryDate?.trim() ? dto.deliveryDate : null,
               deliveryTimeWindow: dto.deliveryTimeWindow ?? null,
+              // Sem escolha explícita, o pedido nasce "pergunte antes".
+              substitutionMode: dto.substitutionMode ?? 'ask_me',
               paymentMethod: 'pix',
               paymentStatus: 'pending',
               paymentInitializationStatus: 'pending',

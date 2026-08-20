@@ -2900,6 +2900,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/substitution-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Política vigente de substituição. */
+        get: operations["SubstitutionPolicy_current"];
+        /**
+         * Publica uma nova versão da política.
+         * @description A versão anterior continua legível: propostas já criadas guardam a versão sob a qual foram decididas.
+         */
+        put: operations["SubstitutionPolicy_publish"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/substitutions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Propostas pendentes ou de um pedido. */
+        get: operations["SubstitutionAdmin_findAll"];
+        put?: never;
+        /**
+         * Propõe substituir um material do pedido.
+         * @description Pedido fechado como exato recusa a proposta. Pré-aprovado dentro do teto de custo já nasce aprovado; o resto vira pergunta com prazo, e o token do link volta uma única vez nesta resposta.
+         */
+        post: operations["SubstitutionAdmin_propose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/substitutions/{id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aplica a substituição aprovada e registra a resolução no pedido. */
+        post: operations["SubstitutionAdmin_apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/substitutions/{id}/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Comprador aprova ou recusa a substituição pelo link recebido. */
+        post: operations["SubstitutionConsent_consent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/substitutions/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registra a decisão pela loja (recusa ou aprovação autorizada). */
+        post: operations["SubstitutionAdmin_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenants": {
         parameters: {
             query?: never;
@@ -3275,6 +3368,11 @@ export interface components {
             /** @description Quando o dinheiro entrou (ISO 8601). */
             receivedAt?: string;
         };
+        ConsentDecisionDto: {
+            approve: boolean;
+            /** @description Token recebido no link. */
+            token: string;
+        };
         CouponAutomationDto: {
             /** @description 0 = lembrete de carrinho sem cupom. */
             abandonedCartPercent: number;
@@ -3524,6 +3622,11 @@ export interface components {
             idempotencyKey?: string;
             items: components["schemas"]["OrderItemDto"][];
             pickupPointId?: string;
+            /**
+             * @description O que fazer se faltar material: manter exato, aceitar equivalente ou perguntar antes. Padrão: perguntar.
+             * @enum {string}
+             */
+            substitutionMode?: "exact" | "preapproved" | "ask_me";
             /** @description Cashback a usar, em centavos. */
             useCashback?: number;
         };
@@ -3655,6 +3758,11 @@ export interface components {
              * @enum {string}
              */
             role: "master" | "gerente" | "caixa";
+        };
+        DecideSubstitutionDto: {
+            /** @description true aprova, false recusa. */
+            approve: boolean;
+            reason?: string;
         };
         EraseMyAccountDto: Record<string, unknown>;
         ForgotPasswordDto: {
@@ -3799,9 +3907,39 @@ export interface components {
             /** @example BUQ-001-M */
             sku?: string;
         };
+        ProposeSubstitutionDto: {
+            /**
+             * @description Diferença de custo em centavos (negativo = mais barato).
+             * @example 500
+             */
+            costDelta: number;
+            /** @description Chave do comando; reenvio não duplica. */
+            idempotencyKey: string;
+            jobId?: string;
+            orderId: string;
+            /** @example 0 */
+            orderItemIndex: number;
+            originalInventoryItemId: string;
+            /** @example 12 */
+            quantity: number;
+            /**
+             * @description Motivo da troca.
+             * @example Rosa vermelha em falta
+             */
+            reason: string;
+            substituteInventoryItemId: string;
+        };
         PublishCompositionDto: {
             /** @description Revisão atual do template. */
             expectedRevision: number;
+        };
+        PublishSubstitutionPolicyDto: {
+            /** @description Horas para o comprador responder. */
+            consentWindowHours?: number;
+            /** @enum {string} */
+            defaultMode?: "exact" | "preapproved" | "ask_me";
+            /** @description Teto de encarecimento pré-aprovado (%). */
+            preapprovedCostTolerancePercent?: number;
         };
         QuoteAvailabilityDto: {
             /** @example 2 */
@@ -9858,6 +9996,191 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    SubstitutionPolicy_current: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    SubstitutionPolicy_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishSubstitutionPolicyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    SubstitutionAdmin_findAll: {
+        parameters: {
+            query: {
+                orderId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    SubstitutionAdmin_propose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposeSubstitutionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    SubstitutionAdmin_apply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    SubstitutionConsent_consent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentDecisionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    SubstitutionAdmin_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideSubstitutionDto"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

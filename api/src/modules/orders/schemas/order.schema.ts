@@ -54,6 +54,13 @@ export const PAYMENT_RECONCILIATION_ISSUES = [
 export type PaymentReconciliationIssue =
   (typeof PAYMENT_RECONCILIATION_ISSUES)[number];
 
+/**
+ * O que o comprador autoriza em caso de falta de material (D-015). Pedido
+ * antigo e pedido sem escolha assumem `ask_me`: na dúvida, pergunta-se.
+ */
+export const SUBSTITUTION_CHOICES = ['exact', 'preapproved', 'ask_me'] as const;
+export type SubstitutionChoice = (typeof SUBSTITUTION_CHOICES)[number];
+
 export const DELIVERY_METHODS = ['entrega', 'retirada'] as const;
 export type DeliveryMethod = (typeof DELIVERY_METHODS)[number];
 
@@ -448,6 +455,14 @@ export class Order {
 
   @Prop({ required: true, default: 'pix' })
   paymentMethod: string;
+
+  /** Autorização de substituição escolhida no checkout. */
+  @Prop({
+    required: true,
+    enum: SUBSTITUTION_CHOICES,
+    default: 'ask_me',
+  })
+  substitutionMode: SubstitutionChoice;
 
   /** Canal de origem: `online` (vitrine) ou `pdv` (venda no balcão). */
   @Prop({ required: true, enum: ORDER_ORIGINS, default: 'online', index: true })

@@ -72,6 +72,10 @@ export const OUTBOX_EVENT_TYPES = [
   'material.consumed',
   'waste.recorded',
   'assembly.yield-calculated',
+  'substitution.proposed',
+  'substitution.approved',
+  'substitution.rejected',
+  'substitution.applied',
 ] as const;
 export type OutboxEventType = (typeof OUTBOX_EVENT_TYPES)[number];
 

@@ -56,6 +56,7 @@ import { CatalogModule } from './modules/catalog/catalog.module';
 import { DeliveryCapacityModule } from './modules/delivery-capacity/delivery-capacity.module';
 import { AvailabilityModule } from './modules/availability/availability.module';
 import { ProductionModule } from './modules/production/production.module';
+import { SubstitutionModule } from './modules/substitution/substitution.module';
 
 @Module({
   imports: [
@@ -116,6 +117,7 @@ import { ProductionModule } from './modules/production/production.module';
     DeliveryCapacityModule,
     AvailabilityModule,
     ProductionModule,
+    SubstitutionModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
