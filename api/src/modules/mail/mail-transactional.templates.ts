@@ -18,6 +18,8 @@ export interface OrderConfirmationData {
   customerName: string; orderId: string; total: number;
   items: { name: string; quantity: number; unitPrice: number }[];
   accessToken: string; frontendUrl: string;
+  /** Assunto e abertura do template versionado da loja (incremento 023). */
+  subject?: string; intro?: string;
 }
 
 export function orderConfirmationTemplate(storeName: string, data: OrderConfirmationData): MailTemplate {
@@ -27,10 +29,13 @@ export function orderConfirmationTemplate(storeName: string, data: OrderConfirma
     <td style="padding:8px 0;color:#3d2b1f;font-size:14px;text-align:right">${formatBRL(item.unitPrice * item.quantity)}</td>
   </tr>`).join('');
   const href = escapeHtmlAttribute(orderUrl(data.frontendUrl, data.orderId, data.accessToken));
-  return { subject: `✅ Pedido recebido — ${storeName}`, html: `
+  const intro = data.intro
+    ? escapeHtml(data.intro)
+    : `Olá, ${escapeHtml(data.customerName)}. Recebemos seu pedido e em breve entraremos em contato.`;
+  return { subject: data.subject ?? `✅ Pedido recebido — ${storeName}`, html: `
     <div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
       <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 4px">Pedido recebido! 🌸</h1>
-      <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">Olá, ${escapeHtml(data.customerName)}. Recebemos seu pedido e em breve entraremos em contato.</p>
+      <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">${intro}</p>
       <table style="width:100%;border-collapse:collapse;margin:0 0 16px"><thead><tr style="border-bottom:1px solid #ecddcf">
         <th style="text-align:left;padding:8px 0">Produto</th><th style="text-align:center;padding:8px 0">Qtd</th><th style="text-align:right;padding:8px 0">Valor</th>
       </tr></thead><tbody>${rows}</tbody><tfoot><tr style="border-top:1px solid #ecddcf">
@@ -43,6 +48,8 @@ export function orderConfirmationTemplate(storeName: string, data: OrderConfirma
 
 export interface OrderStatusData {
   customerName: string; orderId: string; status: string; statusLabel: string; accessToken: string; frontendUrl: string;
+  /** Assunto e abertura do template versionado da loja (incremento 023). */
+  subject?: string; intro?: string;
 }
 const STATUS_EMOJI: Record<string, string> = {
   confirmado: '✅', em_preparo: '🌸', em_entrega: '🚚', entregue: '🎉', cancelado: '❌',
@@ -52,10 +59,13 @@ export function orderStatusTemplate(storeName: string, data: OrderStatusData): M
   const emoji = STATUS_EMOJI[data.status] ?? '📦';
   const label = escapeHtml(data.statusLabel);
   const href = escapeHtmlAttribute(orderUrl(data.frontendUrl, data.orderId, data.accessToken));
-  return { subject: `${emoji} Pedido ${data.statusLabel} — ${storeName}`, html: `
+  const intro = data.intro
+    ? escapeHtml(data.intro)
+    : `Olá, ${escapeHtml(data.customerName)}! O status do seu pedido foi atualizado para <strong>${label}</strong>.`;
+  return { subject: data.subject ?? `${emoji} Pedido ${data.statusLabel} — ${storeName}`, html: `
     <div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
       <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">${emoji} ${label}</h1>
-      <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">Olá, ${escapeHtml(data.customerName)}! O status do seu pedido foi atualizado para <strong>${label}</strong>.</p>
+      <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">${intro}</p>
       <a href="${href}" style="display:inline-block;background:#7a2e3d;color:#fff;padding:12px 24px">Ver pedido</a>
     </div>`,
   };

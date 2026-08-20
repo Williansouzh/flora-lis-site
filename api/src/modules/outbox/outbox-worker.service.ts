@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Cron } from '@nestjs/schedule';
 import { ClientSession, Model } from 'mongoose';
@@ -9,13 +8,12 @@ import {
   tenantStoreOf,
 } from 'src/common/tenant-context';
 import { TransactionRunner } from 'src/common/transaction.runner';
-import { MailService } from '../mail/mail.service';
+import { NotificationDeliveryService } from '../communications/notification-delivery.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { OrdersRepository } from '../orders/orders.repository';
 import { OrderLoyaltyService } from '../orders/order-loyalty.service';
 import {
   ORDER_STATUSES,
-  OrderDocument,
   OrderStatus,
 } from '../orders/schemas/order.schema';
 import { StockService, type SaleEntry } from '../stock/stock.service';
@@ -32,14 +30,6 @@ import {
 const LEASE_MS = 5 * 60_000;
 const MAX_BACKOFF_MS = 60 * 60_000;
 const BATCH_SIZE = 25;
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  pendente: 'Pendente',
-  confirmado: 'Confirmado',
-  em_preparo: 'Em preparo',
-  em_entrega: 'Em entrega',
-  entregue: 'Entregue',
-  cancelado: 'Cancelado',
-};
 
 @Injectable()
 export class OutboxWorkerService {
@@ -52,10 +42,9 @@ export class OutboxWorkerService {
     private readonly orders: OrdersRepository,
     private readonly stock: StockService,
     private readonly notifications: NotificationsService,
-    private readonly mail: MailService,
+    private readonly notificationDelivery: NotificationDeliveryService,
     private readonly tenants: TenantsService,
     private readonly tx: TransactionRunner,
-    private readonly config: ConfigService,
     private readonly fiscal: FiscalService,
     private readonly integrations: IntegrationsService,
     private readonly finance: FinanceService,
@@ -138,7 +127,11 @@ export class OutboxWorkerService {
 
     try {
       if (this.isNonOrderDomainEvent(event.type)) {
-        await this.integrations.deliver(event.type, event.payload);
+        await this.integrations.deliver(
+          event.type,
+          event.payload,
+          event.deduplicationKey,
+        );
         await this.markProcessed(event.id);
         return;
       }
@@ -193,8 +186,24 @@ export class OutboxWorkerService {
         completed.add('notification');
       }
 
+      /*
+       * O e-mail do cliente vira um registro de entrega com ciclo próprio
+       * (incremento 023): daqui em diante, SMTP fora do ar não reprocessa o
+       * pedido inteiro — a mensagem tem tentativa, backoff e DLQ dela.
+       */
       if (!completed.has('email')) {
-        await this.sendEmail(event, order);
+        await this.notificationDelivery.enqueueOrderEmail({
+          eventType:
+            event.type === 'order.created'
+              ? 'order.created'
+              : 'order.status_changed',
+          orderId: order.id,
+          status:
+            event.type === 'order.created'
+              ? undefined
+              : this.statusFrom(event.payload),
+          eventId: event.deduplicationKey,
+        });
         await this.markStep(event.id, 'email');
         completed.add('email');
       }
@@ -220,6 +229,7 @@ export class OutboxWorkerService {
             paymentStatus: order.paymentStatus,
             total: order.total,
           },
+          event.deduplicationKey,
         );
         await this.markStep(event.id, 'webhook');
       }
@@ -373,6 +383,9 @@ export class OutboxWorkerService {
     | 'custom-quote.rejected'
     | 'custom-quote.expired'
     | 'custom-quote.converted'
+    | 'notification.delivered'
+    | 'notification.failed'
+    | 'webhook.dead-lettered'
   > {
     return (
       type === 'order.placed' ||
@@ -390,48 +403,9 @@ export class OutboxWorkerService {
       type.startsWith('waste.') ||
       type.startsWith('substitution.') ||
       type.startsWith('custom-quote.') ||
+      type.startsWith('notification.') ||
+      type.startsWith('webhook.') ||
       type.startsWith('refund.')
-    );
-  }
-
-  private async sendEmail(
-    event: OutboxEventDocument,
-    order: OrderDocument,
-  ): Promise<void> {
-    if (!order.customerEmail) return;
-    const frontendUrl = this.config.get<string>('frontendUrl') ?? '';
-    if (event.type === 'order.created') {
-      await this.mail.sendOrderConfirmation(
-        order.customerEmail,
-        {
-          customerName: order.customerName,
-          orderId: order.id,
-          total: order.total,
-          items: order.items.map((item) => ({
-            name: item.name,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice,
-          })),
-          accessToken: order.accessToken,
-          frontendUrl,
-        },
-        true,
-      );
-      return;
-    }
-
-    const status = this.statusFrom(event.payload);
-    await this.mail.sendOrderStatusChanged(
-      order.customerEmail,
-      {
-        customerName: order.customerName,
-        orderId: order.id,
-        status,
-        statusLabel: STATUS_LABELS[status],
-        accessToken: order.accessToken,
-        frontendUrl,
-      },
-      true,
     );
   }
 

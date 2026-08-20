@@ -45,6 +45,7 @@ import { ObservabilityModule } from './modules/observability/observability.modul
 import { StorageModule } from './modules/storage/storage.module';
 import { FiscalModule } from './modules/fiscal/fiscal.module';
 import { IntegrationsModule } from './modules/integrations/integrations.module';
+import { CommunicationsModule } from './modules/communications/communications.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { CommercialModule } from './modules/commercial/commercial.module';
 import { FinanceModule } from './modules/finance/finance.module';
@@ -106,6 +107,7 @@ import { SubstitutionModule } from './modules/substitution/substitution.module';
     PrivacyModule,
     FiscalModule,
     IntegrationsModule,
+    CommunicationsModule,
     CrmModule,
     CommercialModule,
     FinanceModule,

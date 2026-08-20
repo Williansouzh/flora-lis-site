@@ -75,6 +75,9 @@ export const INTEGRATION_EVENT_TYPES = [
   'custom-quote.rejected',
   'custom-quote.expired',
   'custom-quote.converted',
+  'notification.delivered',
+  'notification.failed',
+  'webhook.dead-lettered',
 ] as const;
 
 export type IntegrationEventType = (typeof INTEGRATION_EVENT_TYPES)[number];

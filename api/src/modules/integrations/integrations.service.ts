@@ -1,18 +1,29 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { createHmac, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { Model } from 'mongoose';
 import { currentTenantId } from 'src/common/tenant-context';
 import { SecretEncryptionService } from 'src/common/security/secret-encryption.service';
+import { WebhookDispatcherService } from '../communications/webhook-dispatcher.service';
+import { assertPublicHttpsUrl } from '../communications/webhook-url';
 import { UpdateIntegrationDto } from './dto/update-integration.dto';
 import { IntegrationConfig, IntegrationConfigDocument } from './schemas/integration-config.schema';
 import { IntegrationEventType } from './integration-events';
 
+/**
+ * Configuração de webhooks da loja.
+ *
+ * A partir do incremento 023 este serviço **não entrega mais nada**: ele
+ * mantém a configuração e espelha-a como assinatura. Quem entrega (com
+ * tentativa persistida, retry e DLQ) é o dispatcher de comunicações — assim
+ * um endpoint fora do ar não reprocessa o pedido inteiro na outbox.
+ */
 @Injectable()
 export class IntegrationsService {
   constructor(
     @InjectModel(IntegrationConfig.name) private readonly model: Model<IntegrationConfigDocument>,
     private readonly encryption: SecretEncryptionService,
+    private readonly webhooks: WebhookDispatcherService,
   ) {}
 
   async get() {
@@ -21,7 +32,7 @@ export class IntegrationsService {
   }
 
   async update(dto: UpdateIntegrationDto) {
-    if (dto.webhookUrl) this.assertSafeUrl(dto.webhookUrl);
+    if (dto.webhookUrl) assertPublicHttpsUrl(dto.webhookUrl);
     let config = await this.model.findOne().exec();
     if (!config) config = new this.model();
     let secret: string | undefined;
@@ -36,44 +47,35 @@ export class IntegrationsService {
       throw new BadRequestException('Informe a URL antes de ativar o webhook.');
     }
     await config.save();
-    return { ...this.view(config), secret };
-  }
-
-  async deliver(event: IntegrationEventType, data: unknown) {
-    const config = await this.model.findOne({ webhookActive: true, webhookEvents: event }).exec();
-    if (!config?.webhookUrl || !config.webhookSecretEncrypted) return;
-    this.assertSafeUrl(config.webhookUrl);
-    const body = JSON.stringify({
-      id: randomBytes(12).toString('hex'),
-      event,
-      occurredAt: new Date().toISOString(),
-      data,
+    await this.webhooks.syncSubscription({
+      url: config.webhookUrl,
+      events: config.webhookEvents,
+      active: config.webhookActive,
+      secretEncrypted: config.webhookSecretEncrypted,
     });
-    const secret = this.encryption.decrypt(config.webhookSecretEncrypted, this.context()).plaintext;
-    const signature = createHmac('sha256', secret).update(body).digest('hex');
-    try {
-      const response = await fetch(config.webhookUrl, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'user-agent': 'FloraLis-Webhooks/1.0',
-          'x-flora-signature': `sha256=${signature}`,
-        },
-        body,
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      await this.model.updateOne({ _id: config.id }, {
-        $set: { lastDeliveryAt: new Date(), lastDeliveryError: '' },
-      }).exec();
-    } catch (error) {
-      const message = (error instanceof Error ? error.message : 'Falha de entrega').slice(0, 300);
-      await this.model.updateOne({ _id: config.id }, { $set: { lastDeliveryError: message } }).exec();
-      throw new Error(`Webhook: ${message}`);
-    }
+    return { ...(await this.view(config)), secret };
   }
 
-  private view(config: IntegrationConfigDocument | null) {
+  /**
+   * Registra o evento para entrega. Não faz requisição: retorna assim que a
+   * entrega está persistida, e falha de parceiro não sobe para o chamador.
+   */
+  async deliver(
+    event: IntegrationEventType,
+    data: unknown,
+    eventId?: string,
+  ): Promise<void> {
+    await this.webhooks.enqueue(
+      event,
+      (data ?? {}) as Record<string, unknown>,
+      eventId ?? `${event}:${randomBytes(12).toString('hex')}`,
+    );
+  }
+
+  private async view(config: IntegrationConfigDocument | null) {
+    const health = config?.webhookUrl
+      ? await this.webhooks.healthOf(config.webhookUrl)
+      : null;
     return {
       webhookUrl: config?.webhookUrl ?? '',
       webhookActive: config?.webhookActive ?? false,
@@ -83,23 +85,15 @@ export class IntegrationsService {
         'order.status_changed',
       ],
       hasSecret: Boolean(config?.webhookSecretEncrypted),
-      lastDeliveryAt: config?.lastDeliveryAt ?? null,
-      lastDeliveryError: config?.lastDeliveryError ?? '',
+      // A saúde vem da assinatura, que é quem realmente tenta entregar.
+      lastDeliveryAt: health?.lastDeliveryAt ?? config?.lastDeliveryAt ?? null,
+      lastDeliveryError:
+        health?.lastDeliveryError ?? config?.lastDeliveryError ?? '',
+      endpointState: health?.state ?? 'healthy',
     };
   }
 
   private context() {
     return `${currentTenantId()}:integration:webhook`;
-  }
-
-  private assertSafeUrl(value: string) {
-    const url = new URL(value);
-    if (url.protocol !== 'https:') throw new BadRequestException('O webhook deve usar HTTPS.');
-    const host = url.hostname.toLowerCase();
-    if (host === 'localhost' || host === '127.0.0.1' || host === '::1' ||
-      host.startsWith('10.') || host.startsWith('192.168.') ||
-      /^172\.(1[6-9]|2\d|3[01])\./.test(host)) {
-      throw new BadRequestException('Endereço privado não é permitido.');
-    }
   }
 }

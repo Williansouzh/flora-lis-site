@@ -24,6 +24,8 @@ import {
 import {
   type CustomOrderRequestData,
   customOrderRequestTemplate,
+  type OrderConfirmationData,
+  type OrderStatusData,
   orderConfirmationTemplate,
   orderStatusTemplate,
   otpTemplate,
@@ -55,26 +57,12 @@ export class MailService {
     await this.transport.send(to, message.subject, message.html);
   }
 
-  async sendOrderConfirmation(to: string, orderData: {
-    customerName: string;
-    orderId: string;
-    total: number;
-    items: { name: string; quantity: number; unitPrice: number }[];
-    accessToken: string;
-    frontendUrl: string;
-  }, throwOnFailure = false): Promise<void> {
+  async sendOrderConfirmation(to: string, orderData: OrderConfirmationData, throwOnFailure = false): Promise<void> {
     const message = orderConfirmationTemplate(this.storeName, orderData);
     await this.transport.send(to, message.subject, message.html, throwOnFailure);
   }
 
-  async sendOrderStatusChanged(to: string, orderData: {
-    customerName: string;
-    orderId: string;
-    status: string;
-    statusLabel: string;
-    accessToken: string;
-    frontendUrl: string;
-  }, throwOnFailure = false): Promise<void> {
+  async sendOrderStatusChanged(to: string, orderData: OrderStatusData, throwOnFailure = false): Promise<void> {
     const message = orderStatusTemplate(this.storeName, orderData);
     await this.transport.send(to, message.subject, message.html, throwOnFailure);
   }

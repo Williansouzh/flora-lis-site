@@ -81,6 +81,9 @@ export const OUTBOX_EVENT_TYPES = [
   'custom-quote.rejected',
   'custom-quote.expired',
   'custom-quote.converted',
+  'notification.delivered',
+  'notification.failed',
+  'webhook.dead-lettered',
 ] as const;
 export type OutboxEventType = (typeof OUTBOX_EVENT_TYPES)[number];
 

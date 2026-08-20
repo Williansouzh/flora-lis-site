@@ -16,6 +16,16 @@ export const ORDER_STATUSES = [
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+/** Rótulo que o cliente lê. Um só lugar, para as mensagens não divergirem. */
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  pendente: 'Pendente',
+  confirmado: 'Confirmado',
+  em_preparo: 'Em preparo',
+  em_entrega: 'Em entrega',
+  entregue: 'Entregue',
+  cancelado: 'Cancelado',
+};
+
 export const PAYMENT_STATUSES = [
   'pending',
   'approved',

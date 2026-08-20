@@ -27,6 +27,7 @@ import assemblyJobs from './0025-assembly-jobs';
 import materialConsumption from './0026-material-consumption';
 import substitutionConsent from './0027-substitution-consent';
 import customQuotes from './0028-custom-quotes';
+import reliableDelivery from './0029-reliable-delivery';
 
 /**
  * Registro ordenado de TODAS as migrações. Novas migrações entram sempre no
@@ -63,4 +64,5 @@ export const migrations: Migration[] = [
   materialConsumption,
   substitutionConsent,
   customQuotes,
+  reliableDelivery,
 ];

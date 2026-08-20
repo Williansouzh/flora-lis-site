@@ -4656,6 +4656,8 @@ describe('Flora & Lis API (e2e)', () => {
     let movementModel: any;
     let notifications: any;
     let mail: any;
+    let notificationModel: any;
+    let notificationDelivery: any;
     let runWithTenant: <T>(
       store: typeof defaultTenantStore,
       fn: () => Promise<T>,
@@ -4669,10 +4671,15 @@ describe('Flora & Lis API (e2e)', () => {
         '../src/modules/notifications/notifications.service'
       );
       const { MailService } = await import('../src/modules/mail/mail.service');
+      const { NotificationDeliveryService } = await import(
+        '../src/modules/communications/notification-delivery.service'
+      );
       ({ runWithTenant } = await import('../src/common/tenant-context'));
       worker = app.get(OutboxWorkerService);
       notifications = app.get(NotificationsService);
       mail = app.get(MailService);
+      notificationDelivery = app.get(NotificationDeliveryService);
+      notificationModel = app.get<any>(getModelToken('Notification'));
       eventModel = app.get<any>(getModelToken('OutboxEvent'));
       movementModel = app.get<any>(getModelToken('StockMovement'));
 
@@ -4776,7 +4783,7 @@ describe('Flora & Lis API (e2e)', () => {
       notificationSpy.mockRestore();
     });
 
-    it('retoma somente o e-mail após falha, sem repetir ledger/notificação', async () => {
+    it('falha de SMTP fica na mensagem, não no evento de negócio', async () => {
       const { order } = await createOrder(
         'Produto Retry de Outbox',
         'outbox@example.com',
@@ -4791,27 +4798,38 @@ describe('Flora & Lis API (e2e)', () => {
       await runWithTenant(defaultTenantStore, () =>
         worker.processEventNow(String(event._id)),
       );
-      const failed = await eventByKey(`order.created:${order.id}`);
-      expect(failed.state).toBe('failed');
-      expect(failed.completedSteps).toEqual(
-        expect.arrayContaining(['ledger', 'notification']),
+
+      // A venda não fica presa ao SMTP: o evento conclui e a mensagem guarda
+      // o próprio ciclo de reenvio (incremento 023).
+      const processed = await eventByKey(`order.created:${order.id}`);
+      expect(processed.state).toBe('processed');
+      expect(processed.completedSteps).toEqual(
+        expect.arrayContaining(['ledger', 'notification', 'email']),
       );
-      expect(failed.completedSteps).not.toContain('email');
+
+      const key = `order.created:${order.id}:email`;
+      const pendingMessage: any = await runWithTenant(defaultTenantStore, () =>
+        notificationModel.findOne({ idempotencyKey: key }).lean().exec(),
+      );
+      expect(pendingMessage.state).toBe('failed');
+      expect(pendingMessage.attempts).toBe(1);
+      expect(pendingMessage.recipientMasked).toBe('ou***@example.com');
 
       await runWithTenant(defaultTenantStore, async () => {
-        await eventModel
+        await notificationModel
           .updateOne(
-            { _id: event._id },
+            { _id: pendingMessage._id },
             { $set: { nextAttemptAt: new Date(Date.now() - 1) } },
           )
           .exec();
+        await notificationDelivery.attempt(String(pendingMessage._id));
       });
-      await runWithTenant(defaultTenantStore, () =>
-        worker.processEventNow(String(event._id)),
-      );
 
-      const recovered = await eventByKey(`order.created:${order.id}`);
-      expect(recovered.state).toBe('processed');
+      const deliveredMessage: any = await runWithTenant(defaultTenantStore, () =>
+        notificationModel.findOne({ idempotencyKey: key }).lean().exec(),
+      );
+      expect(deliveredMessage.state).toBe('delivered');
+
       const targetNotificationCalls = notificationSpy.mock.calls.filter(
         ([notifiedOrder]) =>
           (notifiedOrder as { id: string }).id === order.id,
@@ -4877,6 +4895,120 @@ describe('Flora & Lis API (e2e)', () => {
       ).toBe('processed');
       notificationSpy.mockRestore();
       emailSpy.mockRestore();
+    });
+  });
+
+  describe('entrega confiável de mensagens e webhooks (D-022)', () => {
+    it('versiona o texto, recusa variável inexistente e mantém o histórico', async () => {
+      const before = await http
+        .get('/api/notification-templates')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      const confirmation = before.body.notificationTemplates.find(
+        (template: any) => template.key === 'orderConfirmation',
+      );
+      expect(confirmation).toMatchObject({ version: 1, active: true });
+
+      // Variável que a chave não oferece é recusada antes de publicar.
+      await http
+        .put('/api/notification-templates/orderConfirmation')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ subject: 'Recebemos', body: 'Status: {{statusLabel}}' })
+        .expect(400);
+
+      const published = await http
+        .put('/api/notification-templates/orderConfirmation')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          subject: 'Recebemos seu pedido — {{storeName}}',
+          body: 'Olá, {{customerName}}. Já estamos preparando tudo.',
+        })
+        .expect(200);
+      expect(published.body.notificationTemplate).toMatchObject({
+        version: confirmation.version + 1,
+        source: 'store',
+        active: true,
+      });
+
+      const versions = await http
+        .get('/api/notification-templates/orderConfirmation/versions')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      // A versão anterior continua legível: é o texto já enviado a alguém.
+      expect(
+        versions.body.notificationTemplateVersions.map((item: any) => item.version),
+      ).toEqual(expect.arrayContaining([1, confirmation.version + 1]));
+      expect(
+        versions.body.notificationTemplateVersions.filter(
+          (item: any) => item.active,
+        ),
+      ).toHaveLength(1);
+    });
+
+    it('a mensagem do pedido aparece no log com a versão usada', async () => {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(c0Data.product({
+          name: 'Produto Log de Entrega',
+          shortDescription: 'Produto para validar o log de entrega.',
+          description: 'Produto criado para validar o registro de mensagens.',
+          price: 9100,
+        }))
+        .expect(201);
+      const created = await http
+        .post('/api/orders')
+        .send(c0Data.order({
+          customerName: 'Cliente Log',
+          customerEmail: 'log@example.com',
+          items: [{ productId: product.body.product.id, quantity: 1 }],
+        }))
+        .expect(201);
+      const orderId = created.body.order.id;
+
+      const { runWithTenant } = await import('../src/common/tenant-context');
+      const { OutboxWorkerService } = await import(
+        '../src/modules/outbox/outbox-worker.service'
+      );
+      await runWithTenant(defaultTenantStore, async () => {
+        // A fila é compartilhada com os outros testes: drena até esvaziar.
+        for (let round = 0; round < 5; round += 1) {
+          await app.get(OutboxWorkerService).processCurrentTenantBatch(100);
+        }
+      });
+
+      const log = await http
+        .get(`/api/delivery-log/notifications?orderId=${orderId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(log.body.notifications).toHaveLength(1);
+      const message = log.body.notifications[0];
+      expect(message).toMatchObject({
+        eventType: 'order.created',
+        channel: 'email',
+        templateKey: 'orderConfirmation',
+        state: 'delivered',
+      });
+      expect(message.templateVersion).toBeGreaterThanOrEqual(1);
+      // O endereço do cliente não é copiado para o log.
+      expect(message.recipientMasked).toBe('lo***@example.com');
+      expect(JSON.stringify(message)).not.toContain('log@example.com');
+
+      const attempts = await http
+        .get(`/api/delivery-log/notifications/${message.id}/attempts`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(attempts.body.deliveryAttempts[0]).toMatchObject({
+        targetType: 'notification',
+        outcome: 'delivered',
+        attempt: 1,
+      });
+    });
+
+    it('o log de entregas exige autenticação', async () => {
+      await http.get('/api/delivery-log/notifications').expect(401);
+      await http.get('/api/delivery-log/webhooks').expect(401);
+      await http.get('/api/notification-templates').expect(401);
     });
   });
 

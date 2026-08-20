@@ -4,10 +4,9 @@ import type { OutboxEventDocument } from './schemas/outbox-event.schema';
 import type { OrdersRepository } from '../orders/orders.repository';
 import type { StockService } from '../stock/stock.service';
 import type { NotificationsService } from '../notifications/notifications.service';
-import type { MailService } from '../mail/mail.service';
+import type { NotificationDeliveryService } from '../communications/notification-delivery.service';
 import type { TenantsService } from '../tenants/tenants.service';
 import type { TransactionRunner } from 'src/common/transaction.runner';
-import type { ConfigService } from '@nestjs/config';
 import type { FiscalService } from '../fiscal/fiscal.service';
 import type { IntegrationsService } from '../integrations/integrations.service';
 import type { FinanceService } from '../finance/finance.service';
@@ -22,6 +21,7 @@ function build(overrides: Partial<OutboxEventDocument> = {}) {
     _id: 'event-1',
     id: 'event-1',
     aggregateId: 'order-1',
+    deduplicationKey: 'dedup-1',
     type: 'order.status_changed',
     attempts: 1,
     payload: { status: 'confirmado' },
@@ -49,15 +49,13 @@ function build(overrides: Partial<OutboxEventDocument> = {}) {
     orderCreated: jest.fn().mockResolvedValue(undefined),
     orderStatusChanged: jest.fn().mockResolvedValue(undefined),
   } as unknown as NotificationsService;
-  const mail = {
-    sendOrderConfirmation: jest.fn().mockResolvedValue(undefined),
-    sendOrderStatusChanged: jest.fn().mockResolvedValue(undefined),
-  } as unknown as MailService;
+  const notificationDelivery = {
+    enqueueOrderEmail: jest.fn().mockResolvedValue(null),
+  } as unknown as NotificationDeliveryService;
   const tenants = { listActive: jest.fn().mockResolvedValue([]) } as unknown as TenantsService;
   const tx = {
     run: jest.fn().mockImplementation((fn: (session?: undefined) => unknown) => fn(undefined)),
   } as unknown as TransactionRunner;
-  const config = { get: jest.fn().mockReturnValue('https://flora.test') } as unknown as ConfigService;
   const fiscal = { emit: jest.fn().mockResolvedValue(undefined) } as unknown as FiscalService;
   const integrations = { deliver: jest.fn().mockResolvedValue(undefined) } as unknown as IntegrationsService;
   const finance = { ensureOrderReceivable: jest.fn().mockResolvedValue(undefined) } as unknown as FinanceService;
@@ -65,12 +63,12 @@ function build(overrides: Partial<OutboxEventDocument> = {}) {
     applyStatusChange: jest.fn().mockResolvedValue(undefined),
   } as unknown as OrderLoyaltyService;
   const service = new OutboxWorkerService(
-    events, orders, stock, notifications, mail, tenants, tx, config,
+    events, orders, stock, notifications, notificationDelivery, tenants, tx,
     fiscal, integrations, finance, orderLoyalty,
   );
   return {
-    service, events, orders, stock, notifications, mail, integrations, finance,
-    fiscal, tx, orderLoyalty,
+    service, events, orders, stock, notifications, notificationDelivery,
+    integrations, finance, fiscal, tx, orderLoyalty,
   };
 }
 
@@ -179,6 +177,7 @@ describe('OutboxWorkerService', () => {
     expect(integrations.deliver).toHaveBeenCalledWith(
       'catalog.variant.created',
       expect.objectContaining({ productId: 'product-1' }),
+      'dedup-1',
     );
     expect(events.updateOne).toHaveBeenLastCalledWith(
       { _id: 'event-1', state: 'processing' },
@@ -200,6 +199,7 @@ describe('OutboxWorkerService', () => {
     expect(integrations.deliver).toHaveBeenCalledWith(
       'inventory.item.created',
       expect.objectContaining({ inventoryItemId: 'inventory-item-1' }),
+      'dedup-1',
     );
     expect(events.updateOne).toHaveBeenLastCalledWith(
       { _id: 'event-1', state: 'processing' },
@@ -225,6 +225,7 @@ describe('OutboxWorkerService', () => {
     expect(integrations.deliver).toHaveBeenCalledWith(
       'composition.version.published',
       expect.objectContaining({ compositionId: 'composition-1' }),
+      'dedup-1',
     );
     expect(events.updateOne).toHaveBeenLastCalledWith(
       { _id: 'event-1', state: 'processing' },
@@ -245,6 +246,7 @@ describe('OutboxWorkerService', () => {
     expect(integrations.deliver).toHaveBeenCalledWith(
       'catalog.collection.membership-changed',
       expect.objectContaining({ collectionId: 'collection-1' }),
+      'dedup-1',
     );
     expect(events.updateOne).toHaveBeenLastCalledWith(
       { _id: 'event-1', state: 'processing' },
@@ -285,11 +287,11 @@ describe('OutboxWorkerService', () => {
     );
   });
 
-  it('order.created grava ledger na transação e envia confirmação', async () => {
+  it('order.created grava ledger na transação e registra a confirmação', async () => {
     const saleEntry = {
       productId: 'product-1', productName: 'Rosas', quantity: 1, resultingStock: 4,
     };
-    const { service, events, orders, stock, notifications, mail, tx } = build({
+    const { service, events, orders, stock, notifications, notificationDelivery, tx } = build({
       type: 'order.created',
       payload: { saleEntries: [saleEntry] },
     });
@@ -305,11 +307,12 @@ describe('OutboxWorkerService', () => {
     expect(tx.run).toHaveBeenCalledTimes(1);
     expect(stock.recordSales).toHaveBeenCalledWith('order-1', [saleEntry], undefined);
     expect(notifications.orderCreated).toHaveBeenCalledTimes(1);
-    expect(mail.sendOrderConfirmation).toHaveBeenCalledWith(
-      'ana@example.com',
-      expect.objectContaining({ orderId: 'order-1', frontendUrl: 'https://flora.test' }),
-      true,
-    );
+    expect(notificationDelivery.enqueueOrderEmail).toHaveBeenCalledWith({
+      eventType: 'order.created',
+      orderId: 'order-1',
+      status: undefined,
+      eventId: 'dedup-1',
+    });
     const steps = (events.updateOne as jest.Mock).mock.calls
       .map((call) => call[1]?.$addToSet?.completedSteps)
       .filter(Boolean);
@@ -347,7 +350,7 @@ describe('OutboxWorkerService', () => {
 
     await service.processEventNow('event-1');
 
-    expect(integrations.deliver).toHaveBeenCalledWith('order.placed', payload);
+    expect(integrations.deliver).toHaveBeenCalledWith('order.placed', payload, 'dedup-1');
     expect(orders.findById).not.toHaveBeenCalled();
     expect(stock.recordSales).not.toHaveBeenCalled();
     expect(notifications.orderCreated).not.toHaveBeenCalled();
@@ -373,6 +376,7 @@ describe('OutboxWorkerService', () => {
     expect(integrations.deliver).toHaveBeenCalledWith(
       'order.state-transitioned',
       payload,
+      'dedup-1',
     );
     expect(orders.findById).not.toHaveBeenCalled();
     expect(stock.recordSales).not.toHaveBeenCalled();
@@ -417,7 +421,7 @@ describe('OutboxWorkerService', () => {
 
     await service.processEventNow('event-1');
 
-    expect(integrations.deliver).toHaveBeenCalledWith(type, payload);
+    expect(integrations.deliver).toHaveBeenCalledWith(type, payload, 'dedup-1');
     expect(orders.findById).not.toHaveBeenCalled();
     expect(stock.recordSales).not.toHaveBeenCalled();
     expect(notifications.orderStatusChanged).not.toHaveBeenCalled();
