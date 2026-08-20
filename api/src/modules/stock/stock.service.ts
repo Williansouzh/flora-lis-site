@@ -330,6 +330,103 @@ export class StockService {
   }
 
   /**
+   * Saída de MATERIAL (montagem ou perda de produção). Diferente das saídas de
+   * catálogo, aqui não existe `Product.stock` a debitar: o item é insumo, e a
+   * verdade é o lote. Por isso a alocação FEFO é obrigatória — sem lote que
+   * cubra, a saída não acontece.
+   */
+  async consumeMaterial(
+    input: {
+      inventoryItemId: Types.ObjectId;
+      quantity: number;
+      purpose: 'production' | 'loss';
+      ownerId: string;
+      note: string;
+      by: string;
+      idempotencyKey: string;
+      /** Reserva a consumir; quando ausente, o saldo é baixado direto. */
+      reservationId?: Types.ObjectId | null;
+    },
+    session?: ClientSession,
+  ): Promise<{
+    movement: StockMovementDocument;
+    quantity: number;
+    totalCost: number;
+  }> {
+    const quantity = Math.ceil(input.quantity);
+    const locationId = await this.balances.defaultLocationId();
+    const target: StockTarget = {
+      inventoryItemId: input.inventoryItemId,
+      locationId,
+    };
+
+    const allocation = await this.allocations.allocate(
+      {
+        target,
+        quantity,
+        purpose: input.purpose === 'production' ? 'production' : 'loss',
+        ownerId: input.ownerId,
+        movementId: null,
+        idempotencyKey: input.idempotencyKey,
+      },
+      session,
+    );
+    if (allocation.kind === 'insufficient') {
+      throw new ConflictException(
+        `Os lotes disponíveis não cobrem ${quantity} unidade(s) do material: faltam ${allocation.shortfall}.`,
+      );
+    }
+
+    const totalCost = allocation.allocations.reduce(
+      (sum, entry) => sum + (entry.unitCost ?? 0) * entry.quantity,
+      0,
+    );
+
+    const movement = await this.movements.create(
+      {
+        productId: null,
+        productName: input.note || 'Material',
+        type: input.purpose === 'production' ? 'consumo' : 'perda',
+        delta: -quantity,
+        // Material não tem saldo de catálogo: o resultante é o do lote.
+        resultingStock: 0,
+        note: input.note,
+        by: input.by,
+        sourceKey: input.idempotencyKey,
+        inventoryItemId: target.inventoryItemId,
+        locationId: target.locationId,
+      },
+      session,
+    );
+
+    /*
+     * Com reserva, o saldo sai de `reserved` e `onHand` no mesmo CAS; sem ela,
+     * é uma saída direta. Nos dois casos o `onHand` cai exatamente uma vez.
+     */
+    if (input.reservationId) {
+      await this.reservations.commitReservation(
+        input.reservationId,
+        String(movement._id),
+        session,
+      );
+    } else {
+      await this.balances.applyMovement(
+        target,
+        {
+          productId: '',
+          productName: input.note || 'Material',
+          delta: -quantity,
+          resultingStock: 0,
+          movementId: String(movement._id),
+        },
+        session,
+      );
+    }
+
+    return { movement, quantity, totalCost };
+  }
+
+  /**
    * Espelha o movimento na projection de saldo (D-011). Best-effort por
    * definição: `Product.stock` continua sendo a verdade até o incremento 028,
    * e uma projection que derrubasse a venda seria pior do que uma divergente.

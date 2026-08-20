@@ -372,6 +372,504 @@ describe('Flora & Lis API (e2e)', () => {
     });
   });
 
+  describe('consumo e perda na montagem (D-014/D-025)', () => {
+    it('as rotas de consumo e perda são administrativas', async () => {
+      await http
+        .post('/api/assembly-jobs/507f1f77bcf86cd799439011/consume')
+        .expect(401);
+      await http
+        .post('/api/assembly-jobs/507f1f77bcf86cd799439011/waste')
+        .send({
+          inventoryItemId: '507f1f77bcf86cd799439012',
+          quantity: 1,
+          reason: 'quebra',
+          idempotencyKey: 'perda-e2e-1',
+        })
+        .expect(401);
+    });
+
+    it('perda em job inexistente é recusada com 404', async () => {
+      await http
+        .post('/api/assembly-jobs/507f1f77bcf86cd799439011/waste')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          inventoryItemId: '507f1f77bcf86cd799439012',
+          quantity: 1,
+          reason: 'quebra',
+          idempotencyKey: 'perda-e2e-2',
+        })
+        .expect(404);
+    });
+  });
+
+  describe('fila de montagem (D-014)', () => {
+    afterAll(async () => {
+      await http
+        .put('/api/settings')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ assemblyQueueEnabled: false })
+        .expect(200);
+    });
+
+    it('a fila só existe quando a loja liga o painel', async () => {
+      const before = await http
+        .get('/api/assembly-jobs')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      const antes = before.body.assemblyJobs.length;
+
+      await http
+        .put('/api/settings')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ assemblyQueueEnabled: true })
+        .expect(200);
+
+      // Produto simples (sem composição publicada) não gera job de bancada.
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Buquê montagem',
+          slug: 'buque-montagem',
+          shortDescription: 'Buquê usado no teste da fila de montagem.',
+          description: 'Produto usado para verificar a fila de montagem.',
+          category: 'buques',
+          price: 11000,
+          images: ['/img.png'],
+          stock: 4,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+
+      await http
+        .post('/api/orders')
+        .send({
+          customerName: 'Cliente Montagem',
+          customerPhone: '(11) 98888-7777',
+          deliveryDate: '2030-09-01',
+          address: {
+            recipientName: 'Quem Recebe',
+            street: 'Rua J',
+            number: '10',
+            neighborhood: 'Centro',
+            city: 'São Paulo',
+            state: 'SP',
+            zipCode: '01310-100',
+          },
+          items: [{ productId: product.body.product.id, quantity: 1 }],
+        })
+        .expect(201);
+
+      const after = await http
+        .get('/api/assembly-jobs')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(after.body.assemblyJobs.length).toBe(antes);
+    });
+
+    it('a fila de montagem é administrativa', async () => {
+      await http.get('/api/assembly-jobs').expect(401);
+      await http
+        .post('/api/assembly-jobs/507f1f77bcf86cd799439011/allocate')
+        .expect(401);
+      await http
+        .patch('/api/assembly-jobs/507f1f77bcf86cd799439011/state')
+        .send({ targetState: 'ready' })
+        .expect(401);
+    });
+  });
+
+  describe('execução do pedido (D-006)', () => {
+    it('a execução nasce com o pedido e caminha até a entrega', async () => {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Buquê execução',
+          slug: 'buque-execucao',
+          shortDescription: 'Buquê usado no teste de execução do pedido.',
+          description: 'Produto usado para verificar o fulfillment.',
+          category: 'buques',
+          price: 9500,
+          images: ['/img.png'],
+          stock: 5,
+          isActive: true,
+          isFeatured: false,
+        })
+        .expect(201);
+
+      const order = await http
+        .post('/api/orders')
+        .send({
+          customerName: 'Cliente Execução',
+          customerPhone: '(11) 90000-1111',
+          deliveryDate: '2030-08-10',
+          deliveryTimeWindow: 'tarde',
+          address: {
+            recipientName: 'Quem Recebe',
+            street: 'Rua I',
+            number: '9',
+            neighborhood: 'Centro',
+            city: 'São Paulo',
+            state: 'SP',
+            zipCode: '01310-100',
+          },
+          items: [{ productId: product.body.product.id, quantity: 1 }],
+        })
+        .expect(201);
+      const orderId = order.body.order.id;
+
+      const list = await http
+        .get('/api/fulfillments?state=unassigned')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      const fulfillment = (list.body.fulfillments as { orderId: string; id: string }[])
+        .find((entry) => entry.orderId === orderId);
+      expect(fulfillment).toBeDefined();
+
+      const scheduled = await http
+        .patch(`/api/fulfillments/${fulfillment!.id}/state`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ targetState: 'scheduled', idempotencyKey: `agenda-${orderId}` })
+        .expect(200);
+      expect(scheduled.body.fulfillment.state).toBe('scheduled');
+
+      const dispatched = await http
+        .patch(`/api/fulfillments/${fulfillment!.id}/state`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          targetState: 'out_for_delivery',
+          idempotencyKey: `saida-${orderId}`,
+          courier: 'João',
+        })
+        .expect(200);
+      expect(dispatched.body.fulfillment.state).toBe('out_for_delivery');
+
+      // A execução projeta na leitura oficial, que ainda é o pedido.
+      const afterDispatch = await http
+        .get(`/api/orders/${orderId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(afterDispatch.body.order.status).toBe('em_entrega');
+
+      // Reenvio da mesma chave não repete efeito.
+      await http
+        .patch(`/api/fulfillments/${fulfillment!.id}/state`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          targetState: 'out_for_delivery',
+          idempotencyKey: `saida-${orderId}`,
+        })
+        .expect(200);
+
+      const report = await http
+        .get(`/api/fulfillments/${fulfillment!.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(report.body.deliveryTasks).toHaveLength(1);
+      expect(report.body.deliveryTasks[0]).toEqual(
+        expect.objectContaining({ state: 'open', courier: 'João' }),
+      );
+
+      await http
+        .patch(`/api/fulfillments/${fulfillment!.id}/state`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ targetState: 'delivered', idempotencyKey: `entrega-${orderId}` })
+        .expect(200);
+
+      const delivered = await http
+        .get(`/api/orders/${orderId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(delivered.body.order.status).toBe('entregue');
+
+      const closed = await http
+        .get(`/api/fulfillments/${fulfillment!.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(closed.body.deliveryTasks[0].state).toBe('delivered');
+    });
+
+    it('mover o pedido pela tela antiga sincroniza a execução', async () => {
+      const products = await http.get('/api/products?search=Buquê execução').expect(200);
+      const order = await http
+        .post('/api/orders')
+        .send({
+          customerName: 'Cliente Sincronia',
+          customerPhone: '(11) 90000-2222',
+          address: {
+            recipientName: 'Quem Recebe',
+            street: 'Rua I',
+            number: '9',
+            neighborhood: 'Centro',
+            city: 'São Paulo',
+            state: 'SP',
+            zipCode: '01310-100',
+          },
+          items: [{ productId: products.body.products[0].id, quantity: 1 }],
+        })
+        .expect(201);
+
+      await http
+        .patch(`/api/orders/${order.body.order.id}/status`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ status: 'em_preparo' })
+        .expect(200);
+
+      const list = await http
+        .get('/api/fulfillments?state=scheduled')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(
+        (list.body.fulfillments as { orderId: string }[]).some(
+          (entry) => entry.orderId === order.body.order.id,
+        ),
+      ).toBe(true);
+    });
+
+    it('a operação de execução é administrativa', async () => {
+      await http.get('/api/fulfillments').expect(401);
+      await http
+        .patch('/api/fulfillments/507f1f77bcf86cd799439011/state')
+        .send({ targetState: 'scheduled', idempotencyKey: 'x'.repeat(10) })
+        .expect(401);
+    });
+  });
+
+  describe('workflow de checkout (D-008)', () => {
+    afterAll(async () => {
+      // A loja padrão volta ao checkout legado para os demais testes.
+      await http
+        .put('/api/settings')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ checkoutStrictWorkflow: false })
+        .expect(200);
+    });
+
+    it('estrito exige cotação de entrega e de disponibilidade', async () => {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Buquê workflow',
+          slug: 'buque-workflow',
+          shortDescription: 'Buquê usado no teste de workflow de checkout.',
+          description: 'Produto usado para verificar o checkout estrito.',
+          category: 'buques',
+          price: 9000,
+          images: ['/img.png'],
+          stock: 10,
+          isActive: true,
+          isFeatured: false,
+          variants: [{ label: 'Único', price: 9000 }],
+        })
+        .expect(201);
+      const created = product.body.product;
+      const variantId = created.variants[0].id;
+
+      // O item de inventário nasce na primeira movimentação do produto.
+      await http
+        .post(`/api/stock/${created.id}/restock`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ quantity: 5, note: 'Entrada' })
+        .expect(201);
+
+      const items = await http
+        .get('/api/inventory-items?search=Buquê workflow')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      await http
+        .put(`/api/inventory-items/variants/${variantId}/link`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ inventoryItemId: items.body.inventoryItems[0].id })
+        .expect(200);
+
+      await http
+        .put('/api/settings')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ checkoutStrictWorkflow: true })
+        .expect(200);
+
+      const DATE = '2030-07-14';
+      const address = {
+        recipientName: 'Quem Recebe',
+        street: 'Rua H',
+        number: '8',
+        neighborhood: 'Centro',
+        city: 'São Paulo',
+        state: 'SP',
+        zipCode: '01310-100',
+      };
+      const base = {
+        customerName: 'Cliente Workflow',
+        customerPhone: '(11) 91111-0000',
+        deliveryDate: DATE,
+        deliveryTimeWindow: 'manha',
+        address,
+        items: [{ productId: created.id, variantLabel: 'Único', quantity: 1 }],
+      };
+
+      // Sem as cotações, o pedido não passa.
+      await http.post('/api/orders').send(base).expect(400);
+
+      const promise = await http
+        .post('/api/delivery-promises/quote')
+        .send({ method: 'entrega', zipCode: '01310-100', date: DATE, window: 'manha' })
+        .expect(200);
+
+      await http
+        .post('/api/orders')
+        .send({ ...base, deliveryPromiseId: promise.body.deliveryPromise.id })
+        .expect(400);
+
+      const availability = await http
+        .post('/api/availability/quote')
+        .send({ variantId, quantity: 1, targetDate: DATE })
+        .expect(200);
+      expect(availability.body.availabilityQuote.available).toBe(true);
+
+      const order = await http
+        .post('/api/orders')
+        .send({
+          ...base,
+          deliveryPromiseId: promise.body.deliveryPromise.id,
+          availabilityQuoteIds: [availability.body.availabilityQuote.id],
+        })
+        .expect(201);
+      expect(order.body.order.promiseSnapshotVersion).toBe('delivery-promise/v1');
+    });
+
+    it('cotação de outra data é recusada no checkout estrito', async () => {
+      await http
+        .put('/api/settings')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ checkoutStrictWorkflow: true })
+        .expect(200);
+
+      const products = await http.get('/api/products?search=Buquê workflow').expect(200);
+      const product = products.body.products[0];
+      const variantId = product.variants[0].id;
+
+      const promise = await http
+        .post('/api/delivery-promises/quote')
+        .send({
+          method: 'entrega',
+          zipCode: '01310-100',
+          date: '2030-07-15',
+          window: 'manha',
+        })
+        .expect(200);
+      const availability = await http
+        .post('/api/availability/quote')
+        .send({ variantId, quantity: 1, targetDate: '2030-07-20' })
+        .expect(200);
+
+      await http
+        .post('/api/orders')
+        .send({
+          customerName: 'Cliente Workflow',
+          customerPhone: '(11) 91111-0000',
+          deliveryDate: '2030-07-15',
+          deliveryTimeWindow: 'manha',
+          deliveryPromiseId: promise.body.deliveryPromise.id,
+          availabilityQuoteIds: [availability.body.availabilityQuote.id],
+          address: {
+            recipientName: 'Quem Recebe',
+            street: 'Rua H',
+            number: '8',
+            neighborhood: 'Centro',
+            city: 'São Paulo',
+            state: 'SP',
+            zipCode: '01310-100',
+          },
+          items: [{ productId: product.id, variantLabel: 'Único', quantity: 1 }],
+        })
+        .expect(409);
+    });
+  });
+
+  describe('disponibilidade material (D-013)', () => {
+    it('cota pelo estoque e recusa quantidade acima do possível', async () => {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Rosa disponibilidade',
+          slug: 'rosa-disponibilidade',
+          shortDescription: 'Rosa usada no teste de disponibilidade material.',
+          description: 'Produto usado para verificar a cotação de material.',
+          category: 'buques',
+          price: 7000,
+          images: ['/img.png'],
+          stock: 0,
+          isActive: true,
+          isFeatured: false,
+          variants: [{ label: 'Único', price: 7000 }],
+        })
+        .expect(201);
+      const created = product.body.product;
+      const variantId = created.variants[0].id;
+
+      await http
+        .post(`/api/stock/${created.id}/restock`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ quantity: 4, note: 'Entrada' })
+        .expect(201);
+
+      // Sem vínculo de inventário nem receita, não há o que cotar.
+      await http
+        .post('/api/availability/quote')
+        .send({ variantId, quantity: 1, targetDate: '2030-05-12' })
+        .expect(404);
+
+      const items = await http
+        .get('/api/inventory-items?search=Rosa disponibilidade')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      const inventoryItemId = items.body.inventoryItems[0].id;
+
+      await http
+        .put(`/api/inventory-items/variants/${variantId}/link`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ inventoryItemId })
+        .expect(200);
+
+      const ok = await http
+        .post('/api/availability/quote')
+        .send({ variantId, quantity: 2, targetDate: '2030-05-12' })
+        .expect(200);
+      expect(ok.body.availabilityQuote).toEqual(
+        expect.objectContaining({
+          contractVersion: 'availability-quote/v1',
+          available: true,
+          maxQuantity: 4,
+          compositionVersionId: null,
+        }),
+      );
+
+      const tooMuch = await http
+        .post('/api/availability/quote')
+        .send({ variantId, quantity: 9, targetDate: '2030-05-12' })
+        .expect(200);
+      expect(tooMuch.body.availabilityQuote).toEqual(
+        expect.objectContaining({ available: false, maxQuantity: 4 }),
+      );
+      expect(tooMuch.body.availabilityQuote.shortages[0]).toEqual(
+        expect.objectContaining({ needed: 9, have: 4 }),
+      );
+
+      // Cotação é leitura: o estoque continua livre depois dela.
+      const balance = await http
+        .get(`/api/inventory-items/${inventoryItemId}/balance`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(balance.body.stockBalance).toEqual(
+        expect.objectContaining({ onHand: 4, reserved: 0, available: 4 }),
+      );
+    });
+  });
+
   describe('promessa de entrega (D-016)', () => {
     const DATE = '2030-06-09';
 
@@ -2732,7 +3230,7 @@ describe('Flora & Lis API (e2e)', () => {
   describe('filtro de preço no catálogo', () => {
     it('inclui o produto pelo preço promocional, não pelo cheio', async () => {
       const res = await http
-        .get('/api/products?onlyActive=true&maxPrice=9000')
+        .get('/api/products?onlyActive=true&maxPrice=9000&search=Rosa Teste')
         .expect(200);
       const slugs = res.body.products.map((p: { slug: string }) => p.slug);
       expect(slugs).toContain('rosa-teste');
@@ -2740,7 +3238,7 @@ describe('Flora & Lis API (e2e)', () => {
 
     it('exclui o produto quando o piso passa do preço efetivo', async () => {
       const res = await http
-        .get('/api/products?onlyActive=true&minPrice=9000')
+        .get('/api/products?onlyActive=true&minPrice=9000&search=Rosa Teste')
         .expect(200);
       const slugs = res.body.products.map((p: { slug: string }) => p.slug);
       expect(slugs).not.toContain('rosa-teste');
@@ -2748,7 +3246,7 @@ describe('Flora & Lis API (e2e)', () => {
 
     it('faixa min–max delimita dos dois lados', async () => {
       const dentro = await http
-        .get('/api/products?onlyActive=true&minPrice=7000&maxPrice=9000')
+        .get('/api/products?onlyActive=true&minPrice=7000&maxPrice=9000&search=Rosa Teste')
         .expect(200);
       expect(dentro.body.products.map((p: { slug: string }) => p.slug)).toContain(
         'rosa-teste',

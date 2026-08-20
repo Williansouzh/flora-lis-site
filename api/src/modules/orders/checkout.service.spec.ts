@@ -16,6 +16,10 @@ import type { PaymentLedgerService } from '../payments/payment-ledger.service';
 import type { StockReservationService } from '../stock/stock-reservation.service';
 import type { DeliveryCapacityService } from '../delivery-capacity/delivery-capacity.service';
 import type { DeliveryPromiseService } from '../delivery-capacity/delivery-promise.service';
+import type { CheckoutWorkflowService } from './checkout-workflow.service';
+import type { CheckoutStrictValidator } from './checkout-strict.validator';
+import type { FulfillmentService } from '../fulfillment/fulfillment.service';
+import type { ProductionService } from '../production/production.service';
 import type { OrderDocument } from './schemas/order.schema';
 
 const PRODUCT_ID = '507f1f77bcf86cd799439011';
@@ -105,6 +109,21 @@ function build(session: object | undefined = undefined) {
   const deliveryCapacity = {
     reserveForOrder: jest.fn().mockResolvedValue(null),
   } as unknown as DeliveryCapacityService;
+  const workflow = {
+    start: jest.fn().mockResolvedValue({ _id: 'attempt-1' }),
+    step: jest.fn().mockResolvedValue(undefined),
+    complete: jest.fn().mockResolvedValue(undefined),
+    fail: jest.fn().mockResolvedValue(undefined),
+  } as unknown as CheckoutWorkflowService;
+  const strict = {
+    assert: jest.fn().mockResolvedValue(undefined),
+  } as unknown as CheckoutStrictValidator;
+  const fulfillments = {
+    createForOrder: jest.fn().mockResolvedValue({ _id: 'fulfillment-1' }),
+  } as unknown as FulfillmentService;
+  const production = {
+    planForOrderItem: jest.fn().mockResolvedValue({ _id: 'job-1' }),
+  } as unknown as ProductionService;
   const deliveryPromises = {
     load: jest.fn().mockResolvedValue({ fee: 900 }),
     accept: jest.fn().mockResolvedValue({
@@ -116,12 +135,14 @@ function build(session: object | undefined = undefined) {
   const service = new CheckoutService(
     repo, products, coupons, pickupPoints, settingsService, deliveryZones,
     tx, outbox, paymentInitialization, orderLoyalty, snapshots, ledger,
-    reservations, deliveryCapacity, deliveryPromises,
+    reservations, deliveryCapacity, deliveryPromises, workflow, strict,
+    fulfillments, production,
   );
   return {
     service, repo, products, coupons, pickupPoints, settingsService,
     deliveryZones, tx, outbox, paymentInitialization, orderLoyalty, snapshots,
-    ledger, reservations, deliveryCapacity, deliveryPromises,
+    ledger, reservations, deliveryCapacity, deliveryPromises, workflow, strict,
+    fulfillments, production,
   };
 }
 
@@ -445,5 +466,123 @@ describe('CheckoutService', () => {
     expect(deliveryZones.quote).toHaveBeenCalledWith(ADDRESS.zipCode);
     expect(deliveryPromises.load).not.toHaveBeenCalled();
     expect(repo.attachPromiseSnapshot).not.toHaveBeenCalled();
+  });
+
+  it('registra os passos do workflow e conclui a tentativa', async () => {
+    const { service, workflow } = build();
+
+    await service.create(DTO);
+
+    expect(workflow.start).toHaveBeenCalledWith(
+      expect.objectContaining({ itemCount: 1 }),
+    );
+    expect(
+      (workflow.step as jest.Mock).mock.calls.map(([, step]) => step),
+    ).toEqual(['quote', 'validate', 'reserve', 'persist', 'payment']);
+    expect(workflow.complete).toHaveBeenCalledWith(
+      { _id: 'attempt-1' },
+      CREATED.id,
+    );
+    expect(workflow.fail).not.toHaveBeenCalled();
+  });
+
+  it('falha de reserva marca o passo em que o checkout morreu', async () => {
+    const { service, products, workflow } = build();
+    (products.decrementStock as jest.Mock).mockResolvedValue(null);
+
+    await expect(service.create(DTO)).rejects.toBeInstanceOf(ConflictException);
+
+    expect(workflow.fail).toHaveBeenCalledWith(
+      { _id: 'attempt-1' },
+      'reserve',
+      expect.any(Error),
+    );
+    expect(workflow.complete).not.toHaveBeenCalled();
+  });
+
+  it('recusa da validação estrita não chega a mexer no estoque', async () => {
+    const { service, products, strict, workflow } = build();
+    (strict.assert as jest.Mock).mockRejectedValue(
+      new BadRequestException('Informe a cotação de entrega.'),
+    );
+
+    await expect(service.create(DTO)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+
+    expect(products.decrementStock).not.toHaveBeenCalled();
+    expect(workflow.fail).toHaveBeenCalledWith(
+      { _id: 'attempt-1' },
+      'validate',
+      expect.any(Error),
+    );
+  });
+
+  it('a execução nasce com o pedido, com as linhas e a promessa', async () => {
+    const session = { id: 'session-1' };
+    const { service, fulfillments } = build(session);
+
+    await service.create({ ...DTO, deliveryDate: '2030-05-12' });
+
+    expect(fulfillments.createForOrder).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderId: CREATED.id,
+        method: 'entrega',
+        lines: [
+          expect.objectContaining({ productId: PRODUCT_ID, quantity: 2 }),
+        ],
+        promise: expect.objectContaining({ date: '2030-05-12' }),
+      }),
+      session,
+    );
+  });
+
+  it('a fila de montagem só recebe job quando a loja liga o painel', async () => {
+    const { service, production, settingsService } = build();
+    (settingsService.getCheckoutSettings as jest.Mock).mockResolvedValue({
+      settings: { giftCardPrice: 500, assemblyQueueEnabled: true },
+      mercadoPagoAccessToken: 'mp-token',
+    });
+
+    await service.create(DTO);
+
+    // O produto do teste é simples: sem composição, não há bancada envolvida.
+    expect(production.planForOrderItem).not.toHaveBeenCalled();
+  });
+
+  it('item composto vira job com a receita congelada do pedido', async () => {
+    const { service, production, settingsService, snapshots } = build();
+    (settingsService.getCheckoutSettings as jest.Mock).mockResolvedValue({
+      settings: { giftCardPrice: 500, assemblyQueueEnabled: true },
+      mercadoPagoAccessToken: 'mp-token',
+    });
+    (snapshots.composition as jest.Mock).mockResolvedValue({
+      templateId: 'template-1',
+      versionId: 'version-1',
+      version: 3,
+      lines: [
+        {
+          inventoryItemId: '507f1f77bcf86cd799439011',
+          quantity: 12,
+          unit: 'stem',
+          expectedWastePercent: 10,
+          required: true,
+          flexibleGroup: null,
+        },
+      ],
+    });
+
+    await service.create({ ...DTO, deliveryDate: '2030-05-12' });
+
+    expect(production.planForOrderItem).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderId: CREATED.id,
+        orderItemIndex: 0,
+        quantity: 2,
+        dueDate: '2030-05-12',
+        composition: expect.objectContaining({ versionId: 'version-1', version: 3 }),
+      }),
+      undefined,
+    );
   });
 });

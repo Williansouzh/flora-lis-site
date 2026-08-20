@@ -2,6 +2,9 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Connection, Model, Schema, Types, createConnection } from 'mongoose';
 import { runWithTenant, TenantContextMissingError } from './tenant-context';
 import { SKIP_TENANT_SCOPE, tenantScoped } from './tenant-scope.plugin';
+/* Subir o Mongo em memória passa dos 5s padrão quando a máquina está ocupada. */
+jest.setTimeout(60_000);
+
 
 interface ScopedRecord {
   name: string;

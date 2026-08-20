@@ -444,6 +444,21 @@ export class UpdateSettingsDto {
   @IsBoolean()
   mercadoPagoOfflineFallbackEnabled?: boolean;
 
+  @ApiPropertyOptional({
+    description:
+      'Checkout estrito: exige cotação de entrega e de disponibilidade material.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  checkoutStrictWorkflow?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Cria jobs de montagem para os itens compostos dos pedidos.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  assemblyQueueEnabled?: boolean;
+
   @ApiPropertyOptional({ description: 'Access Token do Mercado Pago (admin-only).' })
   @IsOptional()
   @IsString()

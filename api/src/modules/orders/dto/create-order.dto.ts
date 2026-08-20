@@ -155,6 +155,18 @@ export class CreateOrderDto {
   deliveryPromiseId?: string;
 
   @ApiPropertyOptional({
+    description:
+      'Cotações de disponibilidade (POST /availability/quote), na mesma ordem ' +
+      'dos itens. Obrigatórias quando a loja usa checkout estrito.',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsMongoId({ each: true })
+  availabilityQuoteIds?: string[];
+
+  @ApiPropertyOptional({
     description: 'Chave estável por tentativa para impedir pedido duplicado.',
   })
   @IsOptional()

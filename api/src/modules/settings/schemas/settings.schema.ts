@@ -474,6 +474,22 @@ export class Settings {
   mercadoPagoOfflineFallbackEnabled: boolean;
 
   /**
+   * Checkout estrito (D-008/D-013): exige cotação de entrega e de material
+   * antes de fechar o pedido. Desligado por padrão — a loja migra quando a
+   * vitrine já envia as cotações, e desligar é o rollback.
+   */
+  @Prop({ required: true, default: false })
+  checkoutStrictWorkflow: boolean;
+
+  /**
+   * Fila de montagem (D-014). Desligada por padrão: a bancada só ganha jobs
+   * quando a loja decidir usar o painel, e desligar volta ao fluxo anterior
+   * sem apagar histórico.
+   */
+  @Prop({ required: true, default: false })
+  assemblyQueueEnabled: boolean;
+
+  /**
    * Chave Pix DA LOJA (CPF/CNPJ, email, telefone ou aleatória). O BR Code
    * "copia e cola" é gerado com ela — o pagamento cai na conta da loja.
    * Vazio = a loja ainda não configurou; nenhum código Pix é gerado.

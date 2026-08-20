@@ -186,6 +186,12 @@ export class SettingsService {
       patch.mercadoPagoOfflineFallbackEnabled =
         dto.mercadoPagoOfflineFallbackEnabled;
     }
+    if (dto.checkoutStrictWorkflow !== undefined) {
+      patch.checkoutStrictWorkflow = dto.checkoutStrictWorkflow;
+    }
+    if (dto.assemblyQueueEnabled !== undefined) {
+      patch.assemblyQueueEnabled = dto.assemblyQueueEnabled;
+    }
     if (dto.mercadoPagoAccessToken !== undefined) {
       const token = dto.mercadoPagoAccessToken.trim();
       patch.mercadoPagoAccessToken = token

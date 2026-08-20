@@ -70,6 +70,32 @@ export class StockLotRepository {
   }
 
   /**
+   * Quanto do item ainda serve para entregar em `targetDate`. Lote que vence
+   * ANTES da data prometida não conta: flor que murcha na véspera não é
+   * estoque disponível para aquele pedido (regra floral 4).
+   */
+  async sumUsableByItem(
+    inventoryItemId: Types.ObjectId,
+    locationId: Types.ObjectId,
+    targetDate: Date,
+  ): Promise<number> {
+    const [row] = await this.model
+      .aggregate<{ total: number }>([
+        {
+          $match: {
+            inventoryItemId,
+            locationId,
+            quantity: { $gt: 0 },
+            $or: [{ expiresAt: null }, { expiresAt: { $gte: targetDate } }],
+          },
+        },
+        { $group: { _id: null, total: { $sum: '$quantity' } } },
+      ])
+      .exec();
+    return row?.total ?? 0;
+  }
+
+  /**
    * Totais de lote de um produto: o que ainda existe e o que já foi recebido.
    * `received` distingue "produto sem lote nenhum" de "lotes zerados" — só o
    * segundo é divergência.

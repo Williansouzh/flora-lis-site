@@ -4,7 +4,12 @@ import { baseToJSON } from 'src/common/schema.helpers';
 import { tenantScoped } from 'src/common/tenant-scope.plugin';
 
 /** De onde veio a saída que consumiu o lote. */
-export const LOT_ALLOCATION_PURPOSES = ['sale', 'loss', 'adjustment'] as const;
+export const LOT_ALLOCATION_PURPOSES = [
+  'sale',
+  'loss',
+  'adjustment',
+  'production',
+] as const;
 export type LotAllocationPurpose = (typeof LOT_ALLOCATION_PURPOSES)[number];
 
 export type LotAllocationDocument = HydratedDocument<LotAllocation>;

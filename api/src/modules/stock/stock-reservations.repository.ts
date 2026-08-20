@@ -69,6 +69,13 @@ export class StockReservationsRepository {
       .exec();
   }
 
+  findHeldByOwner(
+    ownerType: ReservationOwnerType,
+    ownerId: string,
+  ): Promise<StockReservationDocument[]> {
+    return this.model.find({ ownerType, ownerId, state: 'held' }).exec();
+  }
+
   findExpired(now: Date, limit: number): Promise<StockReservationDocument[]> {
     return this.model
       .find({ state: 'held', expiresAt: { $lte: now } })

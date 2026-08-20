@@ -20,6 +20,8 @@ import { StockReservationsRepository } from './stock-reservations.repository';
  * em que o fluxo morre no meio e o saldo ficaria preso.
  */
 const ORDER_RESERVATION_TTL_MS = 2 * 60 * 60_000;
+/** Montagem separa material com dias de antecedência: o prazo é maior. */
+const ASSEMBLY_RESERVATION_TTL_MS = 7 * 24 * 60 * 60_000;
 const CAS_ATTEMPTS = 3;
 const EXPIRY_BATCH = 100;
 
@@ -132,6 +134,134 @@ export class StockReservationService {
     } catch (err) {
       this.writeFailed('reserva', err);
       return null;
+    }
+  }
+
+  /**
+   * Segura material para um job de montagem. Diferente da venda, aqui o item
+   * de estoque já é conhecido — a receita diz qual insumo, não qual produto.
+   */
+  async reserveForAssembly(input: {
+    jobId: string;
+    inventoryItemId: Types.ObjectId;
+    quantity: number;
+    idempotencyKey: string;
+  }): Promise<StockReservationDocument | null> {
+    try {
+      const location = await this.balanceService.defaultLocationId();
+      const target: StockTarget = {
+        inventoryItemId: input.inventoryItemId,
+        locationId: location,
+      };
+      const quantity = Math.ceil(input.quantity);
+
+      const { reservation, created } = await this.reservations.create({
+        inventoryItemId: target.inventoryItemId,
+        locationId: target.locationId,
+        ownerType: 'assembly',
+        ownerId: input.jobId,
+        productId: null,
+        quantity,
+        idempotencyKey: input.idempotencyKey,
+        expiresAt: new Date(Date.now() + ASSEMBLY_RESERVATION_TTL_MS),
+        reason: '',
+      });
+      if (!created) return reservation;
+
+      const held = await this.retry((version) =>
+        this.balances.hold(
+          target.inventoryItemId,
+          target.locationId,
+          quantity,
+          version,
+        ),
+        target,
+      );
+      if (!held) {
+        await this.reservations.settle(
+          reservation._id as Types.ObjectId,
+          'released',
+          'saldo projetado insuficiente',
+        );
+        this.divergence(
+          `material do job ${input.jobId} não coube no saldo projetado.`,
+        );
+        return null;
+      }
+      await this.publish(reservation, 'created');
+      return reservation;
+    } catch (err) {
+      this.writeFailed('reserva de montagem', err);
+      return null;
+    }
+  }
+
+  /**
+   * Consome uma reserva conhecida (montagem). Igual ao consumo da venda: o
+   * saldo sai de `reserved` e de `onHand` no mesmo compare-and-swap.
+   */
+  async commitReservation(
+    reservationId: Types.ObjectId,
+    movementId: string,
+    session?: ClientSession,
+  ): Promise<boolean> {
+    try {
+      const reservation = await this.reservations.findById(
+        String(reservationId),
+      );
+      if (!reservation || reservation.state !== 'held') return false;
+
+      const target = this.targetOf(reservation);
+      const committed = await this.retry((version) =>
+        this.balances.commitHold(
+          target.inventoryItemId,
+          target.locationId,
+          reservation.quantity,
+          version,
+          new Date(),
+          session,
+        ),
+        target,
+        session,
+      );
+      if (!committed) {
+        this.divergence(
+          `reserva ${String(reservation._id)} não pôde ser consumida no saldo.`,
+        );
+        return false;
+      }
+      const settled = await this.reservations.settle(
+        reservation._id as Types.ObjectId,
+        'committed',
+        '',
+        session,
+      );
+      if (settled) await this.publish(settled, 'committed', session);
+      await this.balanceService.publishChanged(
+        target,
+        committed,
+        {
+          productId: '',
+          movementId,
+          delta: -reservation.quantity,
+        },
+        session,
+      );
+      return true;
+    } catch (err) {
+      this.writeFailed('consumo de reserva de montagem', err);
+      return false;
+    }
+  }
+
+  /** Libera as reservas de um dono (job cancelado, por exemplo). */
+  async releaseForOwner(
+    ownerType: 'assembly' | 'manual',
+    ownerId: string,
+  ): Promise<void> {
+    const held = await this.reservations.findHeldByOwner(ownerType, ownerId);
+    for (const reservation of held) {
+      await this.settleAndRelease(reservation, 'released', 'dono encerrado');
     }
   }
 

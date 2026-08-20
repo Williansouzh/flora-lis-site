@@ -9,6 +9,7 @@ import type { FiscalService } from '../fiscal/fiscal.service';
 import type { OutboxRepository } from '../outbox/outbox.repository';
 import type { PaymentLedgerService } from '../payments/payment-ledger.service';
 import type { DeliveryCapacityService } from '../delivery-capacity/delivery-capacity.service';
+import type { FulfillmentService } from '../fulfillment/fulfillment.service';
 import type { StockService } from '../stock/stock.service';
 import type { StateTransitionsRepository } from '../state-transitions/state-transitions.repository';
 import type { OrderRefundService } from './order-refund.service';
@@ -62,6 +63,12 @@ function build(order: OrderDocument = ORDER) {
   const deliveryCapacity = {
     releaseForOrder: jest.fn().mockResolvedValue(undefined),
   } as unknown as DeliveryCapacityService;
+  const fulfillments = {
+    findByOrder: jest
+      .fn()
+      .mockResolvedValue({ _id: 'fulfillment-1', state: 'unassigned', method: 'entrega' }),
+    transition: jest.fn().mockResolvedValue({ state: 'scheduled' }),
+  } as unknown as FulfillmentService;
   const service = new OrderStatusService(
     repo,
     stock,
@@ -73,11 +80,13 @@ function build(order: OrderDocument = ORDER) {
     transitions,
     ledger,
     deliveryCapacity,
+    fulfillments,
   );
   return {
     service,
     ledger,
     deliveryCapacity,
+    fulfillments,
     repo,
     stock,
     audit,
@@ -677,5 +686,46 @@ describe('OrderStatusService.confirmPixPaymentManually', () => {
         evidenceType: 'operator_statement',
       }),
     );
+  });
+
+  it('mover o pedido sincroniza a execução no mesmo commit', async () => {
+    const { service, fulfillments } = build();
+
+    await service.updateStatus(ID, 'em_preparo');
+
+    expect(fulfillments.transition).toHaveBeenCalledWith(
+      'fulfillment-1',
+      expect.objectContaining({
+        targetState: 'scheduled',
+        idempotencyKey: `order-status:${ID}:em_preparo`,
+        actorType: 'system',
+      }),
+      undefined,
+    );
+  });
+
+  it('execução fora de sincronia não derruba a venda', async () => {
+    const { service, fulfillments } = build();
+    (fulfillments.transition as jest.Mock).mockRejectedValue(
+      new Error('transição inválida'),
+    );
+
+    await expect(service.updateStatus(ID, 'em_preparo')).resolves.toBeDefined();
+  });
+
+  it('retirada não é empurrada para saída de entrega', async () => {
+    const { service, fulfillments } = build({
+      ...ORDER,
+      status: 'em_preparo',
+    } as unknown as OrderDocument);
+    (fulfillments.findByOrder as jest.Mock).mockResolvedValue({
+      _id: 'fulfillment-1',
+      state: 'scheduled',
+      method: 'retirada',
+    });
+
+    await service.updateStatus(ID, 'em_entrega');
+
+    expect(fulfillments.transition).not.toHaveBeenCalled();
   });
 });

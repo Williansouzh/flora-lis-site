@@ -13,6 +13,8 @@ import { StockService } from '../stock/stock.service';
 import { OutboxRepository } from '../outbox/outbox.repository';
 import { PaymentLedgerService } from '../payments/payment-ledger.service';
 import { DeliveryCapacityService } from '../delivery-capacity/delivery-capacity.service';
+import { FulfillmentService } from '../fulfillment/fulfillment.service';
+import { FULFILLMENT_STATE_BY_ORDER_STATUS } from '../fulfillment/fulfillment-states';
 import type {
   PaymentEvidence,
   PaymentTransactionStatus,
@@ -104,6 +106,7 @@ export class OrderStatusService {
     private readonly transitions: StateTransitionsRepository,
     private readonly ledger: PaymentLedgerService,
     private readonly deliveryCapacity: DeliveryCapacityService,
+    private readonly fulfillments: FulfillmentService,
   ) {}
 
   async updateStatus(
@@ -432,6 +435,51 @@ export class OrderStatusService {
     return confirmed;
   }
 
+  /**
+   * Mantém a execução em sincronia quando o operador move o PEDIDO pela tela
+   * atual. Não projeta de volta — a origem da mudança já é o pedido — e não
+   * derruba a venda: execução divergente é um problema menor do que pedido que
+   * não avança.
+   */
+  private async syncFulfillment(
+    order: OrderDocument,
+    status: OrderStatus,
+    session?: ClientSession,
+  ): Promise<void> {
+    const targetState = FULFILLMENT_STATE_BY_ORDER_STATUS[status];
+    if (!targetState) return;
+    try {
+      const fulfillment = await this.fulfillments.findByOrder(
+        order.id as string,
+      );
+      if (!fulfillment || fulfillment.state === targetState) return;
+      if (
+        targetState === 'out_for_delivery' &&
+        fulfillment.method !== 'entrega'
+      ) {
+        return;
+      }
+      await this.fulfillments.transition(
+        String(fulfillment._id),
+        {
+          targetState,
+          idempotencyKey: `order-status:${order.id as string}:${status}`,
+          reason: `order_${status}`,
+          actorType: 'system',
+          actorId: '',
+          actorRole: '',
+        },
+        session,
+      );
+    } catch (err) {
+      this.logger.warn(
+        `Pedido ${order.id}: execução não acompanhou "${status}": ${
+          err instanceof Error ? err.message : 'erro desconhecido'
+        }`,
+      );
+    }
+  }
+
   private async safeFindById(id: string): Promise<OrderDocument | null> {
     if (!Types.ObjectId.isValid(id)) return null;
     return this.repo.findById(id);
@@ -538,6 +586,7 @@ export class OrderStatusService {
       },
       session,
     );
+    await this.syncFulfillment(updated, command.targetState, session);
     await this.outbox.enqueue(
       {
         type: 'order.status_changed',

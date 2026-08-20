@@ -49,6 +49,17 @@ import { OrderPaymentInitializationRepository } from './order-payment-initializa
 import { OrderRefundRepository } from './order-refund.repository';
 import { OrderWriteRepository } from './order-write.repository';
 import { OrderSnapshotService } from './order-snapshot.service';
+import { CheckoutWorkflowService } from './checkout-workflow.service';
+import { CheckoutStrictValidator } from './checkout-strict.validator';
+import {
+  CheckoutAttempt,
+  CheckoutAttemptSchema,
+} from './schemas/checkout-attempt.schema';
+import { AvailabilityModule } from '../availability/availability.module';
+import { FulfillmentModule } from '../fulfillment/fulfillment.module';
+import { ProductionModule } from '../production/production.module';
+import { FulfillmentOrchestratorService } from './fulfillment-orchestrator.service';
+import { FulfillmentController } from './fulfillment.controller';
 import { StateTransitionsModule } from '../state-transitions/state-transitions.module';
 
 @Module({
@@ -60,6 +71,7 @@ import { StateTransitionsModule } from '../state-transitions/state-transitions.m
         schema: PaymentWebhookEventSchema,
       },
       { name: OutboxEvent.name, schema: OutboxEventSchema },
+      { name: CheckoutAttempt.name, schema: CheckoutAttemptSchema },
     ]),
     ProductsModule,
     CompositionsPersistenceModule,
@@ -72,6 +84,9 @@ import { StateTransitionsModule } from '../state-transitions/state-transitions.m
     CouponsModule,
     DeliveryZonesModule,
     DeliveryCapacityModule,
+    AvailabilityModule,
+    FulfillmentModule,
+    ProductionModule,
     CashSessionsModule,
     FiscalModule,
     IntegrationsModule,
@@ -80,11 +95,19 @@ import { StateTransitionsModule } from '../state-transitions/state-transitions.m
     MailModule,
     StateTransitionsModule,
   ],
-  controllers: [OrdersController, PaymentsController, ManualPaymentController],
+  controllers: [
+    OrdersController,
+    PaymentsController,
+    ManualPaymentController,
+    FulfillmentController,
+  ],
   providers: [
     // O antigo OrdersService foi particionado por fronteira de workflow:
     // checkout, saga de cobrança, reembolso, máquina de estados e leituras.
     CheckoutService,
+    CheckoutWorkflowService,
+    CheckoutStrictValidator,
+    FulfillmentOrchestratorService,
     PaymentInitializationService,
     OrderRefundService,
     OrderResolutionService,

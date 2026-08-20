@@ -3,8 +3,8 @@ import { HydratedDocument, Types } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
 import { tenantScoped } from 'src/common/tenant-scope.plugin';
 
-/** Quem segura o estoque. `assembly` entra com a produção (incremento 019). */
-export const RESERVATION_OWNER_TYPES = ['order', 'manual'] as const;
+/** Quem segura o estoque: a venda, a bancada ou um hold manual do suporte. */
+export const RESERVATION_OWNER_TYPES = ['order', 'assembly', 'manual'] as const;
 export type ReservationOwnerType = (typeof RESERVATION_OWNER_TYPES)[number];
 
 /**

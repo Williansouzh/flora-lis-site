@@ -197,6 +197,30 @@ export class StockBalanceService {
     }
   }
 
+  /**
+   * Oferta de um item para uma data: o que está livre no saldo e o que os
+   * lotes ainda conseguem entregar sem vencer antes. A disponibilidade real é
+   * o MENOR dos dois — saldo sem lote válido não entrega nada.
+   */
+  async supplyFor(
+    inventoryItemId: Types.ObjectId,
+    targetDate: Date,
+  ): Promise<{ available: number; usable: number }> {
+    const location = await this.locations.ensureDefault();
+    const locationId = location._id as Types.ObjectId;
+    const [balance, usable] = await Promise.all([
+      this.balances.findOne(inventoryItemId, locationId),
+      this.lots.sumUsableByItem(inventoryItemId, locationId, targetDate),
+    ]);
+    return { available: Math.max(0, balance?.available ?? 0), usable };
+  }
+
+  /** Local padrão da loja, materializado se ainda não existir. */
+  async defaultLocationId(): Promise<Types.ObjectId> {
+    const location = await this.locations.ensureDefault();
+    return location._id as Types.ObjectId;
+  }
+
   /** Saldo atual e o que o ledger sustenta — leitura de diagnóstico. */
   async diagnose(inventoryItemId: string): Promise<StockBalanceDiagnosis> {
     const item = await this.items.findById(inventoryItemId);

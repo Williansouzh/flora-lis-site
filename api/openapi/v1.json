@@ -3840,6 +3840,172 @@
         ]
       }
     },
+    "/api/v1/fulfillments": {
+      "get": {
+        "operationId": "Fulfillment_findAll",
+        "parameters": [
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "unassigned",
+                "scheduled",
+                "out_for_delivery",
+                "delivered",
+                "failed",
+                "cancelled"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Execuções da loja, por estado.",
+        "tags": [
+          "fulfillments"
+        ]
+      }
+    },
+    "/api/v1/fulfillments/{id}": {
+      "get": {
+        "operationId": "Fulfillment_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Execução e suas tarefas de entrega.",
+        "tags": [
+          "fulfillments"
+        ]
+      }
+    },
+    "/api/v1/fulfillments/{id}/state": {
+      "patch": {
+        "description": "Reenvio da mesma chave não repete efeito. A transição projeta o estado no pedido quando corresponde a saída para entrega ou entrega concluída.",
+        "operationId": "Fulfillment_transition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionFulfillmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Move a execução (agendar, despachar, entregar, falhar).",
+        "tags": [
+          "fulfillments"
+        ]
+      }
+    },
     "/api/v1/stock/low": {
       "get": {
         "operationId": "Stock_low",
@@ -6483,6 +6649,385 @@
         "summary": "Cota a entrega e devolve uma promessa versionada.",
         "tags": [
           "delivery-capacity"
+        ]
+      }
+    },
+    "/api/v1/availability/quote": {
+      "post": {
+        "description": "Considera receita publicada, perda esperada, saldo livre e validade dos lotes. É leitura: não reserva estoque.",
+        "operationId": "Availability_quote",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteAvailabilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "summary": "Verifica se a variação pode ser produzida para a data.",
+        "tags": [
+          "availability"
+        ]
+      }
+    },
+    "/api/v1/assembly-jobs": {
+      "get": {
+        "operationId": "Production_findAll",
+        "parameters": [
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "planned",
+                "allocated",
+                "assembling",
+                "ready",
+                "blocked",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "dueDate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2030-05-12",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Fila de montagem, por estado e data prometida.",
+        "tags": [
+          "assembly-jobs"
+        ]
+      }
+    },
+    "/api/v1/assembly-jobs/{id}": {
+      "get": {
+        "operationId": "Production_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Job de montagem e o material separado.",
+        "tags": [
+          "assembly-jobs"
+        ]
+      }
+    },
+    "/api/v1/assembly-jobs/{id}/allocate": {
+      "post": {
+        "description": "Material obrigatório sem saldo bloqueia o job: descobrir a falta na bancada, com o cliente esperando, é pior do que bloquear agora.",
+        "operationId": "Production_allocate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Separa o material da receita para o job.",
+        "tags": [
+          "assembly-jobs"
+        ]
+      }
+    },
+    "/api/v1/assembly-jobs/{id}/consume": {
+      "post": {
+        "description": "Baixa os lotes por FEFO, grava o movimento e congela o custo real. Consumo é fato append-only: reenviar não gasta duas vezes.",
+        "operationId": "Production_consume",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registra o consumo do material separado para o job.",
+        "tags": [
+          "assembly-jobs"
+        ]
+      }
+    },
+    "/api/v1/assembly-jobs/{id}/waste": {
+      "post": {
+        "operationId": "Production_waste",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordWasteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registra perda de material na bancada, com causa.",
+        "tags": [
+          "assembly-jobs"
+        ]
+      }
+    },
+    "/api/v1/assembly-jobs/{id}/state": {
+      "patch": {
+        "operationId": "Production_transition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransitionAssemblyJobDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inicia, conclui, bloqueia ou cancela a montagem.",
+        "tags": [
+          "assembly-jobs"
         ]
       }
     },
@@ -11767,6 +12312,14 @@
             "type": "boolean",
             "description": "Autoriza Pix direto da loja quando o Mercado Pago estiver indisponível."
           },
+          "checkoutStrictWorkflow": {
+            "type": "boolean",
+            "description": "Checkout estrito: exige cotação de entrega e de disponibilidade material."
+          },
+          "assemblyQueueEnabled": {
+            "type": "boolean",
+            "description": "Cria jobs de montagem para os itens compostos dos pedidos."
+          },
           "mercadoPagoAccessToken": {
             "type": "string",
             "description": "Access Token do Mercado Pago (admin-only)."
@@ -12341,6 +12894,13 @@
             "type": "string",
             "description": "Cotação de entrega aceita (POST /delivery-promises/quote). Quando informada, a taxa cobrada é a que foi cotada."
           },
+          "availabilityQuoteIds": {
+            "description": "Cotações de disponibilidade (POST /availability/quote), na mesma ordem dos itens. Obrigatórias quando a loja usa checkout estrito.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "idempotencyKey": {
             "type": "string",
             "description": "Chave estável por tentativa para impedir pedido duplicado."
@@ -12673,6 +13233,53 @@
         "required": [
           "amount",
           "evidence",
+          "idempotencyKey"
+        ]
+      },
+      "TransitionFulfillmentDto": {
+        "type": "object",
+        "properties": {
+          "targetState": {
+            "type": "string",
+            "enum": [
+              "unassigned",
+              "scheduled",
+              "out_for_delivery",
+              "delivered",
+              "failed",
+              "cancelled"
+            ],
+            "example": "out_for_delivery"
+          },
+          "expectedState": {
+            "type": "string",
+            "enum": [
+              "unassigned",
+              "scheduled",
+              "out_for_delivery",
+              "delivered",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Chave do comando; reenvio não repete efeito."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Motivo (obrigatório na falha)."
+          },
+          "courier": {
+            "type": "string",
+            "description": "Quem saiu com a entrega."
+          },
+          "trackingCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "targetState",
           "idempotencyKey"
         ]
       },
@@ -13543,6 +14150,88 @@
         "required": [
           "method",
           "date"
+        ]
+      },
+      "QuoteAvailabilityDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "example": "var_a1b2c3d4e5f60718293a4b5c"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 2
+          },
+          "targetDate": {
+            "type": "string",
+            "example": "2030-05-12"
+          }
+        },
+        "required": [
+          "variantId",
+          "quantity",
+          "targetDate"
+        ]
+      },
+      "RecordWasteDto": {
+        "type": "object",
+        "properties": {
+          "inventoryItemId": {
+            "type": "string",
+            "description": "Insumo perdido."
+          },
+          "quantity": {
+            "type": "number",
+            "example": 3
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "quebra",
+              "murcha",
+              "aparo",
+              "sobra",
+              "erro_montagem",
+              "outro"
+            ],
+            "example": "quebra"
+          },
+          "note": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Chave do comando; reenvio não baixa de novo."
+          }
+        },
+        "required": [
+          "inventoryItemId",
+          "quantity",
+          "reason",
+          "idempotencyKey"
+        ]
+      },
+      "TransitionAssemblyJobDto": {
+        "type": "object",
+        "properties": {
+          "targetState": {
+            "type": "string",
+            "enum": [
+              "assembling",
+              "ready",
+              "blocked",
+              "cancelled"
+            ],
+            "example": "assembling"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Motivo (obrigatório no bloqueio)."
+          }
+        },
+        "required": [
+          "targetState"
         ]
       },
       "OpenCashSessionDto": {

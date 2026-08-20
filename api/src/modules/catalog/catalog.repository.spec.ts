@@ -18,6 +18,8 @@ import {
   CollectionDocument,
   CollectionSchema,
 } from './schemas/collection.schema';
+/* Subir o Mongo em memória passa dos 5s padrão quando a máquina está ocupada. */
+jest.setTimeout(60_000);
 
 const TENANT_A = {
   tenantId: '507f1f77bcf86cd799439011',

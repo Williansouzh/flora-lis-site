@@ -20,6 +20,11 @@ import stockReservations from './0018-stock-reservations';
 import atomicFefo from './0019-atomic-fefo';
 import deliveryCapacity from './0020-delivery-capacity';
 import deliveryPromise from './0021-delivery-promise';
+import availabilityQuote from './0022-availability-quote';
+import checkoutWorkflow from './0023-checkout-workflow';
+import fulfillment from './0024-fulfillment';
+import assemblyJobs from './0025-assembly-jobs';
+import materialConsumption from './0026-material-consumption';
 
 /**
  * Registro ordenado de TODAS as migrações. Novas migrações entram sempre no
@@ -49,4 +54,9 @@ export const migrations: Migration[] = [
   atomicFefo,
   deliveryCapacity,
   deliveryPromise,
+  availabilityQuote,
+  checkoutWorkflow,
+  fulfillment,
+  assemblyJobs,
+  materialConsumption,
 ];

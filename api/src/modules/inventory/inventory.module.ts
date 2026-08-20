@@ -40,7 +40,11 @@ import { VariantInventoryLinksRepository } from './variant-inventory-links.repos
     OutboxRepository,
     TransactionRunner,
   ],
-  exports: [InventoryService, InventoryItemsRepository],
+  exports: [
+    InventoryService,
+    InventoryItemsRepository,
+    VariantInventoryLinksRepository,
+  ],
 })
 export class InventoryModule {}
 

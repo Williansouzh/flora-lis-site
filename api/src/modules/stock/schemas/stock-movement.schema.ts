@@ -9,6 +9,7 @@ export const STOCK_MOVEMENT_TYPES = [
   'ajuste', // correção manual (±)
   'perda', // descarte/quebra (flores murcham)
   'opening_balance', // saldo inicial importado para a projection de estoque
+  'consumo', // material consumido por um job de montagem
 ] as const;
 export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
 
@@ -21,8 +22,13 @@ export type StockMovementDocument = HydratedDocument<StockMovement>;
  */
 @Schema({ timestamps: { createdAt: true, updatedAt: false }, toJSON: baseToJSON })
 export class StockMovement {
-  @Prop({ type: Types.ObjectId, ref: 'Product', required: true, index: true })
-  productId: Types.ObjectId;
+  /**
+   * Produto de catálogo afetado. Nulo em movimento de **material**: haste,
+   * folhagem e embalagem não são produtos vendáveis, e forçar um id aqui
+   * inventaria uma relação que não existe.
+   */
+  @Prop({ type: Types.ObjectId, ref: 'Product', default: null, index: true })
+  productId: Types.ObjectId | null;
 
   @Prop({ required: true })
   productName: string;

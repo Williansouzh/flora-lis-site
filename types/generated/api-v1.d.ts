@@ -4,6 +4,114 @@
  */
 
 export interface paths {
+    "/api/v1/assembly-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fila de montagem, por estado e data prometida. */
+        get: operations["Production_findAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assembly-jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Job de montagem e o material separado. */
+        get: operations["Production_findOne"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assembly-jobs/{id}/allocate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Separa o material da receita para o job.
+         * @description Material obrigatório sem saldo bloqueia o job: descobrir a falta na bancada, com o cliente esperando, é pior do que bloquear agora.
+         */
+        post: operations["Production_allocate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assembly-jobs/{id}/consume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registra o consumo do material separado para o job.
+         * @description Baixa os lotes por FEFO, grava o movimento e congela o custo real. Consumo é fato append-only: reenviar não gasta duas vezes.
+         */
+        post: operations["Production_consume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assembly-jobs/{id}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Inicia, conclui, bloqueia ou cancela a montagem. */
+        patch: operations["Production_transition"];
+        trace?: never;
+    };
+    "/api/v1/assembly-jobs/{id}/waste": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registra perda de material na bancada, com causa. */
+        post: operations["Production_waste"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit": {
         parameters: {
             query?: never;
@@ -185,6 +293,26 @@ export interface paths {
         put?: never;
         /** Cadastro de cliente. */
         post: operations["Auth_register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/availability/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verifica se a variação pode ser produzida para a data.
+         * @description Considera receita publicada, perda esperada, saldo livre e validade dos lotes. É leitura: não reserva estoque.
+         */
+        post: operations["Availability_quote"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1419,6 +1547,60 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fulfillments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Execuções da loja, por estado. */
+        get: operations["Fulfillment_findAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fulfillments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Execução e suas tarefas de entrega. */
+        get: operations["Fulfillment_findOne"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fulfillments/{id}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Move a execução (agendar, despachar, entregar, falhar).
+         * @description Reenvio da mesma chave não repete efeito. A transição projeta o estado no pedido quando corresponde a saída para entrega ou entrega concluída.
+         */
+        patch: operations["Fulfillment_transition"];
         trace?: never;
     };
     "/api/v1/health": {
@@ -3316,6 +3498,8 @@ export interface components {
         };
         CreateOrderDto: {
             address?: components["schemas"]["AddressDto"];
+            /** @description Cotações de disponibilidade (POST /availability/quote), na mesma ordem dos itens. Obrigatórias quando a loja usa checkout estrito. */
+            availabilityQuoteIds?: string[];
             /** @example FLORES10 */
             couponCode?: string;
             /** @example cliente@email.com */
@@ -3619,6 +3803,14 @@ export interface components {
             /** @description Revisão atual do template. */
             expectedRevision: number;
         };
+        QuoteAvailabilityDto: {
+            /** @example 2 */
+            quantity: number;
+            /** @example 2030-05-12 */
+            targetDate: string;
+            /** @example var_a1b2c3d4e5f60718293a4b5c */
+            variantId: string;
+        };
         QuoteDeliveryPromiseDto: {
             /** @example 2030-05-12 */
             date: string;
@@ -3648,6 +3840,20 @@ export interface components {
              * @enum {string}
              */
             unit: "stem" | "unit" | "bundle" | "meter";
+        };
+        RecordWasteDto: {
+            /** @description Chave do comando; reenvio não baixa de novo. */
+            idempotencyKey: string;
+            /** @description Insumo perdido. */
+            inventoryItemId: string;
+            note?: string;
+            /** @example 3 */
+            quantity: number;
+            /**
+             * @example quebra
+             * @enum {string}
+             */
+            reason: "quebra" | "murcha" | "aparo" | "sobra" | "erro_montagem" | "outro";
         };
         RegisterCustomerDto: {
             email: string;
@@ -3852,6 +4058,31 @@ export interface components {
         TrackFunnelDto: {
             /** @enum {string} */
             event: "view_product" | "add_to_cart" | "begin_checkout";
+        };
+        TransitionAssemblyJobDto: {
+            /** @description Motivo (obrigatório no bloqueio). */
+            reason?: string;
+            /**
+             * @example assembling
+             * @enum {string}
+             */
+            targetState: "assembling" | "ready" | "blocked" | "cancelled";
+        };
+        TransitionFulfillmentDto: {
+            /** @description Quem saiu com a entrega. */
+            courier?: string;
+            /** @enum {string} */
+            expectedState?: "unassigned" | "scheduled" | "out_for_delivery" | "delivered" | "failed" | "cancelled";
+            /** @description Chave do comando; reenvio não repete efeito. */
+            idempotencyKey: string;
+            /** @description Motivo (obrigatório na falha). */
+            reason?: string;
+            /**
+             * @example out_for_delivery
+             * @enum {string}
+             */
+            targetState: "unassigned" | "scheduled" | "out_for_delivery" | "delivered" | "failed" | "cancelled";
+            trackingCode?: string;
         };
         UpdateCampaignDto: {
             /** @example #c67b6a */
@@ -4140,6 +4371,10 @@ export interface components {
         UpdateSettingsDto: {
             /** @description Emails dos admins para alertas (separados por vírgula). */
             alertEmails?: string;
+            /** @description Cria jobs de montagem para os itens compostos dos pedidos. */
+            assemblyQueueEnabled?: boolean;
+            /** @description Checkout estrito: exige cotação de entrega e de disponibilidade material. */
+            checkoutStrictWorkflow?: boolean;
             /** @description Produto do "arranjo do dia" (vazio remove). */
             dailyPickProductId?: string;
             /**
@@ -4236,6 +4471,165 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    Production_findAll: {
+        parameters: {
+            query?: {
+                dueDate?: string;
+                state?: "planned" | "allocated" | "assembling" | "ready" | "blocked" | "cancelled";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Production_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Production_allocate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Production_consume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Production_transition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionAssemblyJobDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Production_waste: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordWasteDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
     Audit_list: {
         parameters: {
             query: {
@@ -4510,6 +4904,33 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Availability_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteAvailabilityDto"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7055,6 +7476,85 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateFiscalProfileDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Fulfillment_findAll: {
+        parameters: {
+            query?: {
+                state?: "unassigned" | "scheduled" | "out_for_delivery" | "delivered" | "failed" | "cancelled";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Fulfillment_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Fulfillment_transition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionFulfillmentDto"];
             };
         };
         responses: {

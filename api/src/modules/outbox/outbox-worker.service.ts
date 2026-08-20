@@ -345,6 +345,25 @@ export class OutboxWorkerService {
     | 'delivery.promise.quoted'
     | 'delivery.promise.accepted'
     | 'delivery.promise.expired'
+    | 'availability.quote.failed'
+    | 'checkout.started'
+    | 'checkout.completed'
+    | 'checkout.failed'
+    | 'fulfillment.created'
+    | 'fulfillment.scheduled'
+    | 'fulfillment.dispatched'
+    | 'fulfillment.delivered'
+    | 'fulfillment.failed'
+    | 'fulfillment.cancelled'
+    | 'assembly.planned'
+    | 'assembly.allocated'
+    | 'assembly.started'
+    | 'assembly.ready'
+    | 'assembly.blocked'
+    | 'assembly.cancelled'
+    | 'material.consumed'
+    | 'waste.recorded'
+    | 'assembly.yield-calculated'
   > {
     return (
       type === 'order.placed' ||
@@ -354,6 +373,12 @@ export class OutboxWorkerService {
       type.startsWith('composition.') ||
       type.startsWith('payment.') ||
       type.startsWith('delivery.') ||
+      type.startsWith('availability.') ||
+      type.startsWith('checkout.') ||
+      type.startsWith('fulfillment.') ||
+      type.startsWith('assembly.') ||
+      type.startsWith('material.') ||
+      type.startsWith('waste.') ||
       type.startsWith('refund.')
     );
   }

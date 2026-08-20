@@ -15,6 +15,11 @@ import { SettingsService } from '../settings/settings.service';
 import { DeliveryZonesService } from '../delivery-zones/delivery-zones.service';
 import { DeliveryCapacityService } from '../delivery-capacity/delivery-capacity.service';
 import { DeliveryPromiseService } from '../delivery-capacity/delivery-promise.service';
+import { FulfillmentService } from '../fulfillment/fulfillment.service';
+import { ProductionService } from '../production/production.service';
+import { CheckoutStrictValidator } from './checkout-strict.validator';
+import { CheckoutWorkflowService } from './checkout-workflow.service';
+import type { CheckoutStep } from './schemas/checkout-attempt.schema';
 import { OutboxRepository } from '../outbox/outbox.repository';
 import { PaymentLedgerService } from '../payments/payment-ledger.service';
 import { CreateOrderDto } from './dto/create-order.dto';
@@ -52,6 +57,10 @@ export class CheckoutService {
     private readonly reservations: StockReservationService,
     private readonly deliveryCapacity: DeliveryCapacityService,
     private readonly deliveryPromises: DeliveryPromiseService,
+    private readonly workflow: CheckoutWorkflowService,
+    private readonly strict: CheckoutStrictValidator,
+    private readonly fulfillments: FulfillmentService,
+    private readonly production: ProductionService,
   ) {}
 
   /**
@@ -73,6 +82,13 @@ export class CheckoutService {
       if (existing) return this.paymentInitialization.initialize(existing, true);
     }
 
+    const attempt = await this.workflow.start({
+      idempotencyKey: dto.idempotencyKey ?? randomUUID(),
+      strict: false,
+      itemCount: dto.items.length,
+    });
+    let step: CheckoutStep = 'quote';
+    try {
     // Resolve a forma de entrega ANTES de mexer no estoque (falha barata).
     const deliveryMethod = dto.deliveryMethod ?? 'entrega';
     const { address, pickupPoint } = await this.resolveFulfillment(
@@ -94,6 +110,8 @@ export class CheckoutService {
     const promise = dto.deliveryPromiseId
       ? await this.deliveryPromises.load(dto.deliveryPromiseId)
       : null;
+    await this.workflow.step(attempt, 'quote');
+    step = 'validate';
 
     // Cartão (opcional) — taxa vem das configurações do BD, nunca do cliente.
     const giftCard: GiftCard | null = dto.giftCard
@@ -175,6 +193,17 @@ export class CheckoutService {
         compositionSnapshot,
       });
     }
+
+    await this.strict.assert(settings.checkoutStrictWorkflow === true, {
+      deliveryMethod,
+      deliveryDate: dto.deliveryDate?.trim() ? dto.deliveryDate : null,
+      deliveryPromiseId: dto.deliveryPromiseId,
+      availabilityQuoteIds: dto.availabilityQuoteIds,
+      items: items.map((item) => ({
+        variantId: item.variantId ?? null,
+        quantity: item.quantity,
+      })),
+    });
 
     /*
      * Pré-checagem de disponibilidade ANTES de falar com o gateway. Não
@@ -261,6 +290,9 @@ export class CheckoutService {
      * gravado, ou nada. Sem replica set, o TransactionRunner roda o mesmo
      * bloco sem sessão e a compensação manual (`rollbackStock`) assume.
      */
+    await this.workflow.step(attempt, 'validate');
+    step = 'reserve';
+
     let order: OrderDocument;
     try {
       order = await this.tx.run(async (session) => {
@@ -450,6 +482,56 @@ export class CheckoutService {
             session,
           );
 
+          /*
+           * A execução nasce com o pedido (D-006): entregar é um trabalho com
+           * vida própria, e ele precisa existir antes de alguém agendar.
+           */
+          await this.fulfillments.createForOrder(
+            {
+              orderId: created.id as string,
+              method: deliveryMethod,
+              lines: items.map((item) => ({
+                productId: item.productId,
+                name: item.name,
+                quantity: item.quantity,
+              })),
+              promise: {
+                date: dto.deliveryDate?.trim() ? dto.deliveryDate : null,
+                window: dto.deliveryTimeWindow ?? null,
+                zoneName: promise?.zoneName ?? null,
+                fee: effectiveDeliveryFee,
+              },
+            },
+            session,
+          );
+
+          /*
+           * Fila de montagem (D-014): cada item composto vira um trabalho de
+           * bancada, com a receita congelada do próprio pedido.
+           */
+          if (settings.assemblyQueueEnabled === true) {
+            for (const [index, item] of items.entries()) {
+              if (!item.compositionSnapshot) continue;
+              await this.production.planForOrderItem(
+                {
+                  orderId: created.id as string,
+                  orderItemIndex: index,
+                  variantId: item.variantId ?? null,
+                  productName: item.name,
+                  quantity: item.quantity,
+                  dueDate: dto.deliveryDate?.trim() ? dto.deliveryDate : null,
+                  composition: {
+                    versionId: item.compositionSnapshot.versionId,
+                    version: item.compositionSnapshot.version,
+                    lines: item.compositionSnapshot.lines,
+                  },
+                },
+                session,
+              );
+            }
+          }
+
+          await this.workflow.step(attempt, 'reserve');
           return created;
         } catch (err) {
           // Com sessão, o abort da transação já desfaz os débitos.
@@ -470,10 +552,20 @@ export class CheckoutService {
       throw err;
     }
 
-    return this.paymentInitialization.initialize(order, true, {
+    await this.workflow.step(attempt, 'persist');
+    step = 'payment';
+
+    const initialized = await this.paymentInitialization.initialize(order, true, {
       settings,
       mercadoPagoAccessToken,
     });
+    await this.workflow.step(attempt, 'payment');
+    await this.workflow.complete(attempt, order.id as string);
+    return initialized;
+    } catch (err) {
+      await this.workflow.fail(attempt, step, err);
+      throw err;
+    }
   }
 
   /**
