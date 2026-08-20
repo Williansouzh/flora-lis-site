@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ProductsModule } from '../products/products.module';
-import { Product, ProductSchema } from '../products/schemas/product.schema';
 import { SettingsModule } from '../settings/settings.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { OutboxRepository } from '../outbox/outbox.repository';
@@ -73,7 +72,6 @@ import { LotAllocationsRepository } from './lot-allocations.repository';
       { name: StockDiscrepancy.name, schema: StockDiscrepancySchema },
       { name: StockReservation.name, schema: StockReservationSchema },
       { name: LotAllocation.name, schema: LotAllocationSchema },
-      { name: Product.name, schema: ProductSchema },
     ]),
     ProductsModule,
     SettingsModule,

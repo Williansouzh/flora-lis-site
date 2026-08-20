@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Model, Types } from 'mongoose';
-import { Product, ProductDocument } from '../products/schemas/product.schema';
 import {
   StockBalance,
   StockBalanceDocument,
@@ -12,10 +11,14 @@ export class StockBalancesRepository {
   constructor(
     @InjectModel(StockBalance.name)
     private readonly model: Model<StockBalanceDocument>,
-    // Só para medir a cobertura da projeção no portão do cutover (D-012).
-    @InjectModel(Product.name)
-    private readonly products: Model<ProductDocument>,
   ) {}
+
+  /** Itens de inventário que já têm saldo projetado. */
+  distinctItemsWithBalance(): Promise<Types.ObjectId[]> {
+    return this.model.distinct('inventoryItemId').exec() as Promise<
+      Types.ObjectId[]
+    >;
+  }
 
   findOne(
     inventoryItemId: Types.ObjectId,
@@ -26,20 +29,6 @@ export class StockBalancesRepository {
       .findOne({ inventoryItemId, locationId })
       .session(session ?? null)
       .exec();
-  }
-
-  /**
-   * Produtos com estoque que ainda não têm saldo projetado. Enquanto houver
-   * algum, o cutover está incompleto por definição: a projeção não cobre a
-   * loja inteira.
-   */
-  async countProductsWithoutBalance(): Promise<number> {
-    const withBalance = await this.model.distinct('productId').exec();
-    const ids = withBalance.filter(Boolean).map((id) => String(id));
-    return this.products.countDocuments({
-      stock: { $gt: 0 },
-      _id: { $nin: ids },
-    }).exec();
   }
 
   findByItem(inventoryItemId: Types.ObjectId): Promise<StockBalanceDocument[]> {

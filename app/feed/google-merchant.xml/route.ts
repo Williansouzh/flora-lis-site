@@ -1,5 +1,6 @@
 import { productRepository, tenantRepository } from '@/lib/repositories'
 import { getBaseUrl } from '@/lib/utils/base-url'
+import { isSoldOut } from '@/lib/product-availability'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,7 +29,7 @@ export async function GET() {
 <description>${xml(product.shortDescription)}</description>
 <link>${xml(`${baseUrl}/produtos/${product.slug}`)}</link>
 <g:image_link>${xml(image)}</g:image_link>
-<g:availability>${product.stock > 0 ? 'in_stock' : 'out_of_stock'}</g:availability>
+<g:availability>${isSoldOut(product) ? 'out_of_stock' : 'in_stock'}</g:availability>
 <g:condition>new</g:condition>
 <g:price>${(price / 100).toFixed(2)} BRL</g:price>
 <g:brand>${xml(store.name)}</g:brand>

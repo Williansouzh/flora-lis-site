@@ -4,6 +4,7 @@ import { SmartImage } from '@/components/ui/smart-image'
 import { formatCurrency } from '@/lib/utils/format'
 import { CATEGORY_LABELS, type Product } from '@/types/product'
 import { isLowStock, marginBand, marginPct } from './product-model'
+import { availableOf, isSoldOut } from '@/lib/product-availability'
 
 interface Props {
   products: Product[]
@@ -35,8 +36,8 @@ export function ProductsTable({ products, onStock, onEdit, onDelete }: Props) {
           <td className="px-4 py-3">{margin === null
             ? <span className="text-texto-suave" title="Sem custo cadastrado — informe o custo em Estoque para acompanhar a margem.">—</span>
             : <span className={band?.className} title={band?.hint}>{margin}%</span>}</td>
-          <td className="px-4 py-3 text-foreground"><span className="inline-flex items-center gap-2">{product.stock}
-            {isLowStock(product) && <Badge variant="esgotado">{product.stock === 0 ? 'Esgotado' : 'Baixo'}</Badge>}
+          <td className="px-4 py-3 text-foreground"><span className="inline-flex items-center gap-2">{availableOf(product)}
+            {isLowStock(product) && <Badge variant="esgotado">{isSoldOut(product) ? 'Esgotado' : 'Baixo'}</Badge>}
           </span></td>
           <td className="px-4 py-3"><Badge variant={product.isActive ? 'rosa' : 'esgotado'}>{product.isActive ? 'Ativo' : 'Inativo'}</Badge></td>
           <td className="px-4 py-3"><div className="flex justify-end gap-2">

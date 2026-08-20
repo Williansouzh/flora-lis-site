@@ -1,4 +1,5 @@
 import type { Product } from '@/types/product'
+import { availableOf } from '@/lib/product-availability'
 
 export const PRODUCTS_PAGE_SIZE = 20
 const DEFAULT_LOW_STOCK = 3
@@ -12,7 +13,7 @@ export function productsKey(page: number, search: string) {
 }
 
 export function isLowStock(product: Product) {
-  return product.stock <= (product.lowStockThreshold ?? DEFAULT_LOW_STOCK)
+  return availableOf(product) <= (product.lowStockThreshold ?? DEFAULT_LOW_STOCK)
 }
 
 export function marginPct(product: Product): number | null {

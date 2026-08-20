@@ -7,6 +7,7 @@ import { InputCurrency } from '@/components/ui/input-currency'
 import { formatCurrency } from '@/lib/utils/format'
 import type { AdminAppSettings } from '@/types/settings'
 import type { SettingsFormState } from './settings-form-model'
+import { isSoldOut } from '@/lib/product-availability'
 
 interface ProductOption { id: string; name: string; stock: number }
 
@@ -64,7 +65,7 @@ export function StoreOperationsSettings({ settings, form, products, patch }: Pro
               <option value="">Nenhum (ocultar a seção)</option>
               {(products ?? []).map((product) => (
                 <option key={product.id} value={product.id}>
-                  {product.name}{product.stock <= 0 ? ' — esgotado' : ''}
+                  {product.name}{isSoldOut(product) ? ' — esgotado' : ''}
                 </option>
               ))}
             </NativeSelect>

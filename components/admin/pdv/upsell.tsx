@@ -8,6 +8,7 @@ import { adminFetch } from '@/lib/api/admin-fetch'
 import { formatCurrency } from '@/lib/utils/format'
 import { usePdvStore } from '@/stores/pdv-store'
 import type { Product, ProductCategory } from '@/types/product'
+import { isSoldOut } from '@/lib/product-availability'
 
 /**
  * Regras de associação simples por categoria: o que sugerir logo após o
@@ -51,7 +52,7 @@ export function UpsellStrip() {
 
   const cartIds = new Set(cart.map((item) => item.productId))
   const suggestions = data
-    .filter((product) => product.isActive && product.stock > 0 && !cartIds.has(product.id))
+    .filter((product) => product.isActive && !isSoldOut(product) && !cartIds.has(product.id))
     .sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured))
     .slice(0, 3)
 

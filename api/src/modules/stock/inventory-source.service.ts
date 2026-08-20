@@ -5,9 +5,13 @@ import type { InventorySource } from '../settings/schemas/settings.schema';
 import { SettingsService } from '../settings/settings.service';
 import { OutboxRepository } from '../outbox/outbox.repository';
 import { ProductsRepository } from '../products/products.repository';
+import { InventoryItemsRepository } from '../inventory/inventory-items.repository';
 import { StockBalancesRepository } from './stock-balances.repository';
 import { StockBalanceService } from './stock-balance.service';
 import { StockReconciliationRepository } from './stock-reconciliation.repository';
+
+/** Vínculo produto → item de inventário criado pelo backfill (incremento 009). */
+const LEGACY_PRODUCT_PREFIX = 'legacy-product:';
 
 export interface SaleDebit {
   productId: string;
@@ -55,6 +59,7 @@ export class InventorySourceService {
     private readonly products: ProductsRepository,
     private readonly balances: StockBalancesRepository,
     private readonly balanceService: StockBalanceService,
+    private readonly inventoryItems: InventoryItemsRepository,
     private readonly reconciliation: StockReconciliationRepository,
     private readonly outbox: OutboxRepository,
   ) {}
@@ -171,7 +176,7 @@ export class InventorySourceService {
     const legacyDivergences = run
       ? await this.reconciliation.countDiscrepancies(String(run._id), 'legacy_stock')
       : 0;
-    const productsWithoutBalance = await this.balances.countProductsWithoutBalance();
+    const productsWithoutBalance = await this.countProductsWithoutBalance();
 
     const blockers: string[] = [];
     if (!run) {
@@ -195,6 +200,30 @@ export class InventorySourceService {
       legacyDivergences,
       productsWithoutBalance,
     };
+  }
+
+  /**
+   * Produtos com saldo no campo legado que ainda não têm saldo projetado.
+   *
+   * O caminho é `produto → item de inventário → saldo`: a projeção é por item
+   * e local, e o vínculo com o produto vive no `sourceKey` do item
+   * (`legacy-product:{id}`), criado pelo backfill do incremento 009. Enquanto
+   * houver produto fora desse caminho, a projeção não cobre a loja inteira —
+   * e trocar a fonte esconderia estoque que existe.
+   */
+  private async countProductsWithoutBalance(): Promise<number> {
+    const itemIds = await this.balances.distinctItemsWithBalance();
+    const items = await this.inventoryItems.findManyByIds(
+      itemIds.map((id) => String(id)),
+    );
+    const covered = new Set(
+      items
+        .map((item) => item.sourceKey ?? '')
+        .filter((key) => key.startsWith(LEGACY_PRODUCT_PREFIX))
+        .map((key) => key.slice(LEGACY_PRODUCT_PREFIX.length)),
+    );
+    const withStock = await this.products.findWithLegacyStock();
+    return withStock.filter((product) => !covered.has(String(product.id))).length;
   }
 
   /** Troca a fonte de verdade da loja. Voltar para `product` é sempre aceito. */

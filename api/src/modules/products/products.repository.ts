@@ -292,6 +292,18 @@ export class ProductsRepository {
       .exec();
   }
 
+  /**
+   * Produtos com saldo no campo legado — usados para medir a cobertura da
+   * projeção antes do cutover (D-012). Só id e nome: é uma contagem.
+   */
+  findWithLegacyStock(): Promise<ProductDocument[]> {
+    return this.model
+      .find({ stock: { $gt: 0 } })
+      .select('_id name stock')
+      .limit(SAFETY_LIST_LIMIT)
+      .exec();
+  }
+
   /** Produtos com estoque <= limite de alerta. */
   findLowStock(): Promise<ProductDocument[]> {
     return this.model

@@ -15,6 +15,7 @@ import { ProductGrid } from '@/components/products/product-grid'
 import { SectionHeading } from '@/components/shared/section-heading'
 import { ProductReviews } from '@/components/site/product-reviews'
 import { FunnelTracker } from '@/components/site/funnel-tracker'
+import { isSoldOut } from '@/lib/product-availability'
 
 interface Params {
   params: Promise<{ slug: string }>
@@ -61,9 +62,9 @@ export default async function ProdutoPage({ params }: Params) {
       '@type': 'Offer',
       price: effectivePrice.toFixed(2),
       priceCurrency: 'BRL',
-      availability: product.stock > 0
-        ? 'https://schema.org/InStock'
-        : 'https://schema.org/OutOfStock',
+      availability: isSoldOut(product)
+        ? 'https://schema.org/OutOfStock'
+        : 'https://schema.org/InStock',
       url: `${baseUrl}/produtos/${product.slug}`,
     },
   }
@@ -88,7 +89,7 @@ export default async function ProdutoPage({ params }: Params) {
         <ProductGallery
           images={product.images}
           name={product.name}
-          soldOut={product.stock === 0}
+          soldOut={isSoldOut(product)}
         />
 
         <div className="flex flex-col gap-5">

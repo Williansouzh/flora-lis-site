@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { PLAN_LIMITS } from '../tenants/plans';
 import { TenantsService } from '../tenants/tenants.service';
 import { ProductsService } from './products.service';
+import { ProductAvailabilityService } from './product-availability.service';
 import { ProductsRepository } from './products.repository';
 import { CreateProductDto } from './dto/create-product.dto';
 import { TransactionRunner } from 'src/common/transaction.runner';
@@ -39,6 +40,19 @@ describe('ProductsService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         ProductsService,
+        {
+          // Loja no campo legado (padrão): a disponibilidade sai do próprio
+          // produto, sem consulta nenhuma.
+          provide: ProductAvailabilityService,
+          useValue: {
+            decorate: jest.fn().mockImplementation((items: unknown[]) =>
+              Promise.resolve(items),
+            ),
+            decorateOne: jest.fn().mockImplementation((item: unknown) =>
+              Promise.resolve(item),
+            ),
+          },
+        },
         {
           provide: ProductsRepository,
           useValue: {

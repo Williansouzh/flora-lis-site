@@ -32,6 +32,7 @@ import {
   VariantProductionPolicy,
 } from './schemas/product.schema';
 import { ProductFilter, ProductsRepository } from './products.repository';
+import { ProductAvailabilityService } from './product-availability.service';
 import { createVariantId, normalizeVariantSku } from './product-variants';
 
 interface VariantEvent {
@@ -55,6 +56,7 @@ export class ProductsService {
     private readonly categories: CategoriesRepository,
     private readonly collections: CollectionsRepository,
     private readonly collectionProducts: CollectionProductsRepository,
+    private readonly availability: ProductAvailabilityService,
   ) {}
 
   async findAll(query: QueryProductDto): Promise<ProductDocument[]> {
@@ -74,7 +76,7 @@ export class ProductsService {
     const limit = query.limit ?? 12;
     const { items, total } = await this.repo.findAllPaginated(filter, page, limit);
     return {
-      products: items,
+      products: await this.availability.decorate(items),
       total,
       page,
       limit,
@@ -104,10 +106,29 @@ export class ProductsService {
       limit,
       true,
     );
-    return { products: items, total, page, limit, pages: Math.ceil(total / limit) };
+    return {
+      products: await this.availability.decorate(items),
+      total,
+      page,
+      limit,
+      pages: Math.ceil(total / limit),
+    };
   }
 
-  async findBySlug(slug: string): Promise<ProductDocument> {
+  /**
+   * Produto da vitrine, já com a disponibilidade anexada — é por ela que os
+   * consumidores devem decidir "esgotado", não mais pelo campo legado.
+   */
+  async findBySlug(slug: string) {
+    const product = await this.repo.findBySlug(slug);
+    if (!product) throw new NotFoundException('Produto não encontrado.');
+    return this.availability.decorateOne(
+      product.toJSON() as Record<string, unknown>,
+    );
+  }
+
+  /** Documento cru, para os fluxos internos que precisam do modelo. */
+  async findDocumentBySlug(slug: string): Promise<ProductDocument> {
     const product = await this.repo.findBySlug(slug);
     if (!product) throw new NotFoundException('Produto não encontrado.');
     return product;

@@ -51,7 +51,22 @@ export interface Product {
   /** Custo unitário corrente em centavos (base para margem/lucro). */
   cost?: number | null
   images: string[]
+  /**
+   * Saldo do campo legado. Durante o cutover (incremento 028) ele continua
+   * preenchido — como espelho quando a loja já está na projeção. Para decidir
+   * "esgotado", use `availability`.
+   */
   stock: number
+  /**
+   * Disponibilidade resolvida pela API: `available` é o número que decide a
+   * venda, e `source` diz se ele veio da projeção de saldo ou do campo legado.
+   */
+  availability?: {
+    onHand: number
+    reserved: number
+    available: number
+    source: 'product' | 'balance'
+  }
   /** Limite para alerta de estoque baixo (estoque <= limite). */
   lowStockThreshold?: number
   isActive: boolean

@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Plus, Search, X } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils/format'
 import { usePdvStore } from '@/stores/pdv-store'
 import { CATEGORY_LABELS, type Product } from '@/types/product'
+import { availableOf, isSoldOut } from '@/lib/product-availability'
 
 const CATEGORIES = [
   ['todos', 'Todos'],
@@ -91,7 +92,7 @@ export function ProductCard({
   const addProduct = usePdvStore((s) => s.addProduct)
   const [pulse, setPulse] = useState(false)
   const [flying, setFlying] = useState(false)
-  const out = product.stock <= 0
+  const out = isSoldOut(product)
   const price = product.discountPrice ?? product.price
   const activeVariants = (product.variants ?? []).filter(
     (variant) => variant.isActive !== false,
@@ -124,7 +125,7 @@ export function ProductCard({
         <h3 className="line-clamp-2 min-h-10 font-heading text-sm font-semibold leading-5 text-neutral-900">{product.name}</h3>
         <div className="flex items-center justify-between gap-2">
           <p className="text-base font-bold tabular-nums text-[var(--color-primary)]">{formatCurrency(price)}</p>
-          <StockIndicator stock={product.stock} out={out} />
+          <StockIndicator stock={availableOf(product)} out={out} />
         </div>
         {!out && (
           activeVariants.length ? (

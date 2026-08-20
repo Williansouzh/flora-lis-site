@@ -6,6 +6,7 @@ import { SmartImage } from '@/components/ui/smart-image'
 import { useCartStore } from '@/store/cart-store'
 import { formatCurrency } from '@/lib/utils/format'
 import type { Product } from '@/types/product'
+import { availableOf, isSoldOut } from '@/lib/product-availability'
 
 /**
  * Sugestões de produtos no checkout (cross-sell). Mostra itens em destaque que
@@ -21,7 +22,7 @@ export function CheckoutUpsell({ products }: { products: Product[] }) {
   )
   // Produtos com variações exigem escolha na página deles — fora do 1-clique.
   const suggestions = products
-    .filter((p) => p.stock > 0 && !inCart.has(p.id) && !p.variants?.length)
+    .filter((p) => !isSoldOut(p) && !inCart.has(p.id) && !p.variants?.length)
     .slice(0, 3)
 
   if (suggestions.length === 0) return null
@@ -61,7 +62,7 @@ function SuggestionRow({
       image: product.images[0] ?? '',
       variantLabel: null,
       unitPrice: price,
-      stock: product.stock,
+      stock: availableOf(product),
     })
     setAdded(true)
     setTimeout(() => setAdded(false), 1500)

@@ -97,6 +97,26 @@ A ordem de implementação do incremento vai até "remover o campo em release po
 - **depreciar a resposta e remover o campo** exigem migrar os consumidores que hoje leem `product.stock` (vitrine, `feed/meta.csv`, `feed/google-merchant.xml`, PDV, tabela do painel, upsell do checkout) para `availability`. Enquanto eles não migrarem, remover o campo quebra a loja;
 - nenhuma loja foi trocada nesta entrega, e o inventário de consumidores acima é o trabalho restante antes do passo 6.
 
+### Passo 6 — consumidores migrados para `availability`
+
+**FACT:** a resposta do produto passou a dizer quanto dá para vender.
+
+**Project:** Floralist
+
+**Path:** `api/src/modules/products/product-availability.service.ts`; `lib/product-availability.ts`
+
+**Concept:** `availability` no contrato do produto
+
+**Evidence:** listagem, listagem do painel e detalhe do produto passaram a devolver `availability` (`onHand`, `reserved`, `available` e a **origem** do número). Enquanto a loja está no campo legado — o padrão de todas —, a disponibilidade é derivada dele **sem consulta nenhuma**: o cutover não pode custar uma query a mais por produto para quem sequer trocou. Com a projeção mandando, a página inteira é resolvida em **duas** consultas (itens e saldos), nunca uma por produto, e saldos do mesmo produto em locais diferentes são somados — a loja vende do que tem, não de um depósito.
+
+Os sete consumidores que decidiam "esgotado" pelo campo legado passaram a usar `availableOf`/`isSoldOut`: página do produto (incluindo o JSON-LD), feed do Meta, feed do Google Merchant, upsell do PDV, catálogo do PDV, upsell do checkout, seleção de produto nas configurações e a tabela do painel (contagem e alerta de estoque baixo). O helper **cai no campo legado** quando `availability` não vem: deploy fora de ordem ou produto sem projeção não pode fazer a vitrine mostrar tudo esgotado.
+
+`Product.stock` continua na resposta durante a transição — remover o campo agora quebraria qualquer cliente que ainda não subiu.
+
+### Correção do portão
+
+A primeira versão de `readiness()` contava "produtos sem saldo projetado" via `StockBalance.productId` — campo que **não existe**: a projeção é por item de inventário e local, e o vínculo com o produto vive no `sourceKey` do item (`legacy-product:{id}`). O efeito era o portão contar todo produto com saldo como pendente (91 na base local), o que o deixava permanentemente fechado — falha segura, mas inútil. A contagem passou a seguir o caminho real (produto → item → saldo) e, conferida contra o banco do container, mostra **50 produtos com saldo, 50 cobertos, 0 sem projeção**.
+
 ### Verificação
 
 - adaptador: no legado o débito é o compare-and-swap do campo e sem saldo a venda é recusada como sempre; com a projeção mandando o campo é só espelho e o débito não passa por guarda; a reserva recusada derruba a venda **apenas** quando a projeção manda; a disponibilidade vem da projeção quando existe e do campo legado quando não;
@@ -104,7 +124,9 @@ A ordem de implementação do incremento vai até "remover o campo em release po
 - checkout e PDV: as 40 asserções existentes seguem válidas com o débito pelo adaptador, incluindo a que verifica que ele carrega a sessão da transação;
 - migration reexecutada: todas as lojas declaradas em `product`, quem já escolheu `balance` **não** é revertido, e nenhum `Product.stock` é apagado;
 - e2e com replica set: a loja começa em `product`; a troca respeita o portão (409 com pendência, ida e volta quando limpo); a disponibilidade responde pela projeção com o campo como reserva; as rotas exigem autenticação;
-- container: migration aplicada, **6 lojas em `product`, nenhuma em `balance`**, 91 produtos com saldo intactos, rota protegida.
+- disponibilidade: no legado deriva do produto **sem consultar saldo**, com a projeção responde saldo e reservado, soma os locais, cai no campo legado quando o produto não tem projeção, página vazia não consulta nada e uma página inteira custa duas consultas;
+- helper da vitrine: prefere a disponibilidade da API, cai no campo legado quando ela não vem, e trata `available: 0` como esgotado em vez de ausência;
+- container: migration aplicada, **6 lojas em `product`, nenhuma em `balance`**; a listagem devolve `availability` com `source: 'product'`; vitrine e os dois feeds respondem 200 com a disponibilidade correta (50 `in_stock`, 1 `out_of_stock`); cobertura da projeção conferida no banco real: 50 de 50 produtos.
 
 ### Rollout e rollback
 

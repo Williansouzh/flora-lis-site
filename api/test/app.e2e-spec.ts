@@ -5648,6 +5648,40 @@ describe('Flora & Lis API (e2e)', () => {
       }
     });
 
+    it('o produto da vitrine já vem com a disponibilidade resolvida', async () => {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(c0Data.product({
+          name: 'Produto Disponibilidade Vitrine',
+          shortDescription: 'Produto para validar o contrato de disponibilidade.',
+          description: 'Produto criado para validar availability na vitrine.',
+          price: 7700,
+          stock: 4,
+        }))
+        .expect(201);
+
+      const detail = await http
+        .get(`/api/products/${product.body.product.slug}`)
+        .expect(200);
+      expect(detail.body.product.availability).toEqual({
+        onHand: 4,
+        reserved: 0,
+        available: 4,
+        source: 'product',
+      });
+      // O campo legado continua na resposta durante a transição.
+      expect(detail.body.product.stock).toBe(4);
+
+      const list = await http
+        .get('/api/products?search=Produto Disponibilidade Vitrine')
+        .expect(200);
+      expect(list.body.products[0].availability).toMatchObject({
+        available: 4,
+        source: 'product',
+      });
+    });
+
     it('a disponibilidade responde pela projeção, com o campo como reserva', async () => {
       const product = await http
         .post('/api/products')

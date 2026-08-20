@@ -4,6 +4,7 @@ import { InventorySourceService } from './inventory-source.service';
 import type { SettingsService } from '../settings/settings.service';
 import type { ProductsRepository } from '../products/products.repository';
 import type { StockBalancesRepository } from './stock-balances.repository';
+import type { InventoryItemsRepository } from '../inventory/inventory-items.repository';
 import type { StockBalanceService } from './stock-balance.service';
 import type { StockReconciliationRepository } from './stock-reconciliation.repository';
 import type { OutboxRepository } from '../outbox/outbox.repository';
@@ -34,15 +35,32 @@ function build(options: {
     decrementStock: jest.fn().mockResolvedValue({ stock: 8 }),
     mirrorStock: jest.fn().mockResolvedValue({ stock: 8 }),
     findById: jest.fn().mockResolvedValue({ id: String(PRODUCT_ID), name: 'Rosas', stock: 10 }),
+    findWithLegacyStock: jest.fn().mockImplementation(() =>
+      Promise.resolve([
+        // O produto coberto pela projeção nunca conta como pendência.
+        { id: String(PRODUCT_ID), name: 'Rosas', stock: 10 },
+        ...Array.from({ length: uncovered }, (_, index) => ({
+          id: String(new Types.ObjectId()),
+          name: `Sem projeção ${index}`,
+          stock: 4,
+        })),
+      ]),
+    ),
   } as unknown as ProductsRepository;
+  const uncovered = options.productsWithoutBalance ?? 0;
+  const coveredItemId = new Types.ObjectId();
   const balances = {
     findOne: jest
       .fn()
       .mockResolvedValue(options.balance === undefined ? { onHand: 9, reserved: 2, available: 7 } : options.balance),
-    countProductsWithoutBalance: jest
-      .fn()
-      .mockResolvedValue(options.productsWithoutBalance ?? 0),
+    distinctItemsWithBalance: jest.fn().mockResolvedValue([coveredItemId]),
   } as unknown as StockBalancesRepository;
+  const inventoryItems = {
+    // O item coberto aponta para o produto pelo vínculo do backfill.
+    findManyByIds: jest.fn().mockResolvedValue([
+      { _id: coveredItemId, sourceKey: `legacy-product:${String(PRODUCT_ID)}` },
+    ]),
+  } as unknown as InventoryItemsRepository;
   const balanceService = {
     resolveTarget: jest.fn().mockResolvedValue({
       inventoryItemId: new Types.ObjectId(),
@@ -64,7 +82,8 @@ function build(options: {
   } as unknown as OutboxRepository;
   return {
     service: new InventorySourceService(
-      settings, products, balances, balanceService, reconciliation, outbox,
+      settings, products, balances, balanceService, inventoryItems,
+      reconciliation, outbox,
     ),
     settings, products, balances, reconciliation, outbox,
   };

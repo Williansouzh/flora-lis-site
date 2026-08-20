@@ -1,6 +1,7 @@
 import { productRepository } from '@/lib/repositories'
 import { getBaseUrl } from '@/lib/utils/base-url'
 import { csvFile, csvResponse } from '@/lib/utils/csv'
+import { isSoldOut } from '@/lib/product-availability'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +16,7 @@ export async function GET() {
       product.id,
       product.name,
       product.shortDescription,
-      product.stock > 0 ? 'in stock' : 'out of stock',
+      isSoldOut(product) ? 'out of stock' : 'in stock',
       'new',
       `${((product.discountPrice ?? product.price) / 100).toFixed(2)} BRL`,
       `${baseUrl}/produtos/${product.slug}`,
