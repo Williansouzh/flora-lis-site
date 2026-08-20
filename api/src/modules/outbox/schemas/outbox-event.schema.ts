@@ -89,6 +89,9 @@ export const OUTBOX_EVENT_TYPES = [
   'access.role.updated',
   'access.permission-granted',
   'access.permission-revoked',
+  'purchase-order.sent',
+  'purchase-order.received',
+  'goods.received',
 ] as const;
 export type OutboxEventType = (typeof OUTBOX_EVENT_TYPES)[number];
 

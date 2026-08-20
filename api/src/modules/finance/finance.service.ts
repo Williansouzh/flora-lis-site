@@ -204,6 +204,9 @@ export class FinanceService {
   listPurchases() { return this.queries.listPurchases(); }
   createPurchase(dto: CreatePurchaseDto, by: string) { return this.purchaseCommands.create(dto, by); }
   orderPurchase(id: string) { return this.purchaseCommands.order(id); }
+  purchaseSuggestions() { return this.purchaseCommands.suggestions(); }
+  purchaseReceipts(id: string) { return this.purchaseCommands.listReceipts(id); }
+
   receivePurchase(id: string, dto: ReceivePurchaseDto, by: string) {
     return this.purchaseCommands.receive(id, dto, by);
   }

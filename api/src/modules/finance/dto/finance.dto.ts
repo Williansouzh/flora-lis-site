@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsArray, IsDateString, IsEmail, IsIn, IsInt, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator';
+import { IsArray, IsDateString, IsEmail, IsIn, IsInt, IsOptional, IsString, Length, MaxLength, Min, ValidateNested } from 'class-validator';
 
 export class CreateSupplierDto {
   @IsString() @MaxLength(120) name: string;
@@ -62,8 +62,16 @@ export class ReceivePurchaseItemDto {
   @IsString() productId: string;
   @IsInt() @Min(1) quantity: number;
   @IsOptional() @IsDateString() expiresAt?: string;
+  /** Custo do que chegou, quando divergiu do combinado. */
+  @IsOptional() @IsInt() @Min(0) unitCost?: number;
 }
 export class ReceivePurchaseDto {
   @IsArray() @ValidateNested({ each: true }) @Type(() => ReceivePurchaseItemDto)
   items: ReceivePurchaseItemDto[];
+  /**
+   * Chave da conferência. Obrigatória: sem ela, um segundo clique em
+   * "receber" dá entrada no estoque duas vezes.
+   */
+  @IsString() @Length(6, 120) idempotencyKey: string;
+  @IsOptional() @IsString() notes?: string;
 }

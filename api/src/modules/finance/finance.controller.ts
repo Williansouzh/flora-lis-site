@@ -49,6 +49,10 @@ export class FinanceController {
   @Post('suppliers/:id/archive') archiveSupplier(@Param('id') id: string) { return this.service.archiveSupplier(id); }
 
   @Get('purchases') purchases() { return this.service.listPurchases(); }
+  @Get('purchases/suggestions') purchaseSuggestions() { return this.service.purchaseSuggestions(); }
+  @Get('purchases/:id/receipts') purchaseReceipts(@Param('id') id: string) {
+    return this.service.purchaseReceipts(id);
+  }
   @Post('purchases') createPurchase(@Body() dto: CreatePurchaseDto, @CurrentUser() user: AuthenticatedUser) {
     return this.service.createPurchase(dto, user.name);
   }

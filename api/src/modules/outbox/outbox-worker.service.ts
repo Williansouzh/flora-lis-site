@@ -414,6 +414,9 @@ export class OutboxWorkerService {
     | 'access.role.updated'
     | 'access.permission-granted'
     | 'access.permission-revoked'
+    | 'purchase-order.sent'
+    | 'purchase-order.received'
+    | 'goods.received'
   > {
     return (
       type === 'order.placed' ||
@@ -435,6 +438,8 @@ export class OutboxWorkerService {
       type.startsWith('webhook.') ||
       type.startsWith('conversation.') ||
       type.startsWith('access.') ||
+      type.startsWith('purchase-order.') ||
+      type.startsWith('goods.') ||
       type.startsWith('refund.')
     );
   }

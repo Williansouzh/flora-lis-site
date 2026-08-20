@@ -83,6 +83,9 @@ export const INTEGRATION_EVENT_TYPES = [
   'access.role.updated',
   'access.permission-granted',
   'access.permission-revoked',
+  'purchase-order.sent',
+  'purchase-order.received',
+  'goods.received',
 ] as const;
 
 export type IntegrationEventType = (typeof INTEGRATION_EVENT_TYPES)[number];

@@ -1,5 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
+import { Types } from 'mongoose';
 import { FinancePurchaseService } from './finance-purchase.service';
+
+/** Id real: o serviço deriva o recebido consultando as conferências por id. */
+const PURCHASE_ID = new Types.ObjectId();
 
 const exec = (value: unknown) => ({ exec: jest.fn().mockResolvedValue(value) });
 const dto = {
@@ -10,17 +14,37 @@ const dto = {
   paymentPlan: [{ dueDate: '2026-09-01T00:00:00.000Z', amount: 1000 }],
 };
 
-function setup() {
+function setup(existingReceipts: unknown[] = []) {
   const suppliers = { findById: jest.fn() };
   const categories = { findOne: jest.fn() };
   const entries = { findOneAndUpdate: jest.fn() };
   const purchases = { create: jest.fn(), findById: jest.fn() };
   const products = { find: jest.fn() };
-  const stock = { restock: jest.fn() };
+  const stock = {
+    restock: jest.fn().mockResolvedValue({ movement: { _id: 'movement-1' } }),
+  };
+  const stored: Record<string, unknown>[] = [...(existingReceipts as Record<string, unknown>[])];
+  const receipts = {
+    findOne: jest.fn().mockImplementation((filter: { idempotencyKey: string }) =>
+      exec(stored.find((item) => item.idempotencyKey === filter.idempotencyKey) ?? null),
+    ),
+    create: jest.fn().mockImplementation((data: Record<string, unknown>) => {
+      const created = { _id: `receipt-${stored.length + 1}`, ...data };
+      stored.push(created);
+      return Promise.resolve(created);
+    }),
+    updateOne: jest.fn().mockReturnValue(exec({ modifiedCount: 1 })),
+    find: jest.fn().mockReturnValue({
+      sort: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockImplementation(() => Promise.resolve(stored)),
+    }),
+  };
+  const outbox = { enqueue: jest.fn().mockResolvedValue(undefined) };
   return {
     service: new FinancePurchaseService(suppliers as never, categories as never, entries as never,
-      purchases as never, products as never, stock as never),
-    suppliers, categories, entries, purchases, products, stock,
+      purchases as never, products as never, receipts as never, stock as never, outbox as never),
+    suppliers, categories, entries, purchases, products, stock, receipts, outbox, stored,
   };
 }
 
@@ -72,22 +96,115 @@ describe('FinancePurchaseService', () => {
     purchases.findById.mockReturnValueOnce(exec({ status: 'draft' })).mockReturnValueOnce(exec({
       status: 'ordered', items: [{ productId: 'p1', orderedQuantity: 2, receivedQuantity: 2 }],
     }));
-    await expect(service.receive('p1', { items: [] }, 'Ana')).rejects.toThrow('Compra não pode ser recebida.');
-    await expect(service.receive('p1', { items: [{ productId: 'p1', quantity: 1 }] }, 'Ana'))
-      .rejects.toThrow('Quantidade recebida excede a compra.');
+    await expect(service.receive('p1', { items: [], idempotencyKey: 'receipt-a' }, 'Ana'))
+      .rejects.toThrow('Compra não pode ser recebida.');
+    await expect(service.receive('p1', {
+      items: [{ productId: 'p1', quantity: 1 }], idempotencyKey: 'receipt-a',
+    }, 'Ana')).rejects.toThrow('Quantidade recebida excede a compra.');
     expect(stock.restock).not.toHaveBeenCalled();
   });
 
   it('restocks with frozen cost and tracks partial then complete receipt', async () => {
-    const { service, purchases, stock } = setup();
-    const item = { productId: 'p1', orderedQuantity: 2, receivedQuantity: 0, unitCost: 500, expiresAt: new Date('2026-10-01') };
-    const purchase = { number: 'CP-1', status: 'ordered', items: [item], save: jest.fn().mockImplementation(async function () { return { status: purchase.status }; }) };
+    const { service, purchases, stock, outbox } = setup();
+    const item = {
+      productId: 'p1', productName: 'Rosas', orderedQuantity: 2, receivedQuantity: 0,
+      unitCost: 500, expiresAt: new Date('2026-10-01'),
+    };
+    const purchase = {
+      _id: PURCHASE_ID, number: 'CP-1', status: 'ordered', supplierId: 's1', total: 1000,
+      items: [item],
+      save: jest.fn().mockImplementation(async function () {
+        return { _id: PURCHASE_ID, number: 'CP-1', status: purchase.status, supplierId: 's1', total: 1000, items: purchase.items };
+      }),
+    };
     purchases.findById.mockReturnValue(exec(purchase));
-    await expect(service.receive('p1', { items: [{ productId: 'p1', quantity: 1 }] }, 'Ana'))
-      .resolves.toEqual({ status: 'partially_received' });
-    await expect(service.receive('p1', { items: [{ productId: 'p1', quantity: 1, expiresAt: '2026-11-01' }] }, 'Ana'))
-      .resolves.toEqual({ status: 'received' });
+
+    const partial = await service.receive('p1', {
+      items: [{ productId: 'p1', quantity: 1 }], idempotencyKey: 'receipt-1',
+    }, 'Ana');
+    expect(partial.status).toBe('partially_received');
+
+    const complete = await service.receive('p1', {
+      items: [{ productId: 'p1', quantity: 1, expiresAt: '2026-11-01' }],
+      idempotencyKey: 'receipt-2',
+    }, 'Ana');
+    expect(complete.status).toBe('received');
+
     expect(stock.restock).toHaveBeenNthCalledWith(1, 'p1', 1, 'Recebimento CP-1', 'Ana',
       { cost: 500, expiresAt: new Date('2026-10-01').toISOString() });
+    const types = outbox.enqueue.mock.calls.map((call) => call[0].type);
+    expect(types).toEqual(
+      expect.arrayContaining(['goods.received', 'purchase-order.received']),
+    );
+  });
+
+  it('reenviar a mesma conferência não dá entrada de novo', async () => {
+    const { service, purchases, stock, receipts } = setup();
+    const item = {
+      productId: 'p1', productName: 'Rosas', orderedQuantity: 4, receivedQuantity: 0,
+      unitCost: 500, expiresAt: null,
+    };
+    const purchase = {
+      _id: PURCHASE_ID, number: 'CP-1', status: 'ordered', supplierId: 's1', total: 2000,
+      items: [item],
+      save: jest.fn().mockImplementation(async function () {
+        return { _id: PURCHASE_ID, number: 'CP-1', status: purchase.status, supplierId: 's1', total: 2000, items: purchase.items };
+      }),
+    };
+    purchases.findById.mockReturnValue(exec(purchase));
+
+    await service.receive('p1', {
+      items: [{ productId: 'p1', quantity: 2 }], idempotencyKey: 'receipt-1',
+    }, 'Ana');
+    await service.receive('p1', {
+      items: [{ productId: 'p1', quantity: 2 }], idempotencyKey: 'receipt-1',
+    }, 'Ana');
+
+    expect(stock.restock).toHaveBeenCalledTimes(1);
+    expect(receipts.create).toHaveBeenCalledTimes(1);
+    // O recebido é derivado das conferências: repetir não soma de novo.
+    expect(purchase.items[0].receivedQuantity).toBe(2);
+    expect(purchase.status).toBe('partially_received');
+  });
+
+  it('o custo do que chegou vale mais do que o combinado', async () => {
+    const { service, purchases, stock } = setup();
+    const item = {
+      productId: 'p1', productName: 'Rosas', orderedQuantity: 2, receivedQuantity: 0,
+      unitCost: 500, expiresAt: null,
+    };
+    const purchase = {
+      _id: PURCHASE_ID, number: 'CP-1', status: 'ordered', supplierId: 's1', total: 1000,
+      items: [item],
+      save: jest.fn().mockImplementation(async () => ({ status: 'partially_received', items: [item] })),
+    };
+    purchases.findById.mockReturnValue(exec(purchase));
+
+    await service.receive('p1', {
+      items: [{ productId: 'p1', quantity: 1, unitCost: 640 }],
+      idempotencyKey: 'receipt-3',
+    }, 'Ana');
+
+    expect(stock.restock).toHaveBeenCalledWith('p1', 1, 'Recebimento CP-1', 'Ana',
+      expect.objectContaining({ cost: 640 }));
+  });
+
+  it('sugere o que falta a partir do estoque atual', async () => {
+    const { service, products } = setup();
+    products.find.mockReturnValue({
+      sort: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue([
+        { id: 'p1', name: 'Rosas', stock: 1, lowStockThreshold: 3, cost: 500 },
+        { id: 'p2', name: 'Lírios', stock: 0, lowStockThreshold: 0, cost: null },
+      ]),
+    });
+
+    const suggestions = await service.suggestions();
+
+    // Limite (3) + cobertura (7) - saldo (1) = 9.
+    expect(suggestions[0]).toMatchObject({ productId: 'p1', suggestedQuantity: 9, unitCost: 500 });
+    // Nunca sugere zero: se está no limite, comprar alguma coisa é o mínimo.
+    expect(suggestions[1]).toMatchObject({ suggestedQuantity: 7, unitCost: 0 });
   });
 });

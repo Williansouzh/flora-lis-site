@@ -5442,6 +5442,160 @@ describe('Flora & Lis API (e2e)', () => {
     });
   });
 
+  describe('compras leves e recebimento por lote (D-023)', () => {
+    let purchaseId: string;
+    let productId: string;
+    let productSlug: string;
+
+    it('sugere compra a partir do estoque baixo, sem guardar sugestão', async () => {
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(c0Data.product({
+          name: 'Rosa para Reposição',
+          shortDescription: 'Produto para validar a sugestão de compra.',
+          description: 'Produto criado para validar compras leves.',
+          price: 9900,
+          stock: 1,
+          lowStockThreshold: 3,
+        }))
+        .expect(201);
+      productId = product.body.product.id;
+      productSlug = product.body.product.slug;
+
+      const suggestions = await http
+        .get('/api/finance/purchases/suggestions')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+
+      const mine = suggestions.body.find(
+        (item: any) => item.productId === productId,
+      );
+      // Limite (3) + cobertura (7) - saldo (1) = 9.
+      expect(mine).toMatchObject({ stock: 1, suggestedQuantity: 9 });
+    });
+
+    it('recebimento vira fato registrado e não entra duas vezes', async () => {
+      const supplier = await http
+        .post('/api/finance/suppliers')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ name: 'Ceasa E2E — Box 12', phone: '11999990000' })
+        .expect(201);
+
+      const purchase = await http
+        .post('/api/finance/purchases')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          supplierId: supplier.body.id,
+          items: [{ productId, quantity: 10, unitCost: 2000 }],
+          freightAmount: 0,
+          discountAmount: 0,
+          paymentPlan: [{ dueDate: '2030-09-01T00:00:00.000Z', amount: 20000 }],
+        })
+        .expect(201);
+      purchaseId = purchase.body.id;
+
+      await http
+        .post(`/api/finance/purchases/${purchaseId}/order`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(201);
+
+      const before = await http.get(`/api/products/${productSlug}`).expect(200);
+
+      const partial = await http
+        .post(`/api/finance/purchases/${purchaseId}/receive`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          items: [
+            { productId, quantity: 4, unitCost: 2100, expiresAt: '2030-12-01' },
+          ],
+          idempotencyKey: 'e2e-conferencia-1',
+        })
+        .expect(201);
+      expect(partial.body.status).toBe('partially_received');
+
+      // A entrada é a mesma da tela de estoque: saldo, lote e custo do que chegou.
+      const afterPartial = await http
+        .get(`/api/products/${productSlug}`)
+        .expect(200);
+      expect(afterPartial.body.product.stock).toBe(
+        before.body.product.stock + 4,
+      );
+      const lots = await http
+        .get(`/api/stock/${productId}/lots`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(
+        lots.body.lots.some((lot: any) => lot.quantity === 4 && lot.cost === 2100),
+      ).toBe(true);
+
+      // Reenviar a MESMA conferência não dá entrada de novo (o defeito que
+      // este incremento fecha: dois cliques em "receber tudo").
+      const replay = await http
+        .post(`/api/finance/purchases/${purchaseId}/receive`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          items: [{ productId, quantity: 4 }],
+          idempotencyKey: 'e2e-conferencia-1',
+        })
+        .expect(201);
+      expect(replay.body.items[0].receivedQuantity).toBe(4);
+      const afterReplay = await http
+        .get(`/api/products/${productSlug}`)
+        .expect(200);
+      expect(afterReplay.body.product.stock).toBe(
+        afterPartial.body.product.stock,
+      );
+
+      // Receber acima do pedido continua recusado.
+      await http
+        .post(`/api/finance/purchases/${purchaseId}/receive`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          items: [{ productId, quantity: 7 }],
+          idempotencyKey: 'e2e-conferencia-demais',
+        })
+        .expect(400);
+
+      const rest = await http
+        .post(`/api/finance/purchases/${purchaseId}/receive`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          items: [{ productId, quantity: 6 }],
+          idempotencyKey: 'e2e-conferencia-2',
+        })
+        .expect(201);
+      expect(rest.body.status).toBe('received');
+      expect(rest.body.items[0].receivedQuantity).toBe(10);
+
+      const receipts = await http
+        .get(`/api/finance/purchases/${purchaseId}/receipts`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(receipts.body).toHaveLength(2);
+      expect(
+        receipts.body.every((receipt: any) =>
+          receipt.lines.every(
+            (line: any) => line.state === 'applied' && line.movementId,
+          ),
+        ),
+      ).toBe(true);
+    });
+
+    it('conferência sem chave de idempotência é recusada', async () => {
+      await http
+        .post(`/api/finance/purchases/${purchaseId}/receive`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ items: [{ productId, quantity: 1 }] })
+        .expect(400);
+    });
+
+    it('compras exigem autenticação', async () => {
+      await http.get('/api/finance/purchases/suggestions').expect(401);
+      await http.get(`/api/finance/purchases/${purchaseId}/receipts`).expect(401);
+    });
+  });
+
   describe('credenciais e revogação de sessão', () => {
     it('cifra o token do gateway, não o devolve e migra plaintext legado', async () => {
       const secret = 'APP_USR-e2e-secret-that-must-not-leak';
