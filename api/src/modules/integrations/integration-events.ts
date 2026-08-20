@@ -78,6 +78,8 @@ export const INTEGRATION_EVENT_TYPES = [
   'notification.delivered',
   'notification.failed',
   'webhook.dead-lettered',
+  'conversation.started',
+  'conversation.handed-off',
 ] as const;
 
 export type IntegrationEventType = (typeof INTEGRATION_EVENT_TYPES)[number];

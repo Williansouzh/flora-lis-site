@@ -386,6 +386,8 @@ export class OutboxWorkerService {
     | 'notification.delivered'
     | 'notification.failed'
     | 'webhook.dead-lettered'
+    | 'conversation.started'
+    | 'conversation.handed-off'
   > {
     return (
       type === 'order.placed' ||
@@ -405,6 +407,7 @@ export class OutboxWorkerService {
       type.startsWith('custom-quote.') ||
       type.startsWith('notification.') ||
       type.startsWith('webhook.') ||
+      type.startsWith('conversation.') ||
       type.startsWith('refund.')
     );
   }

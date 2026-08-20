@@ -34,6 +34,8 @@ describe('Flora & Lis API (e2e)', () => {
     process.env.AUTH_SECRET = 'segredo-de-teste-com-mais-de-32-caracteres!';
     process.env.NODE_ENV = 'test';
     process.env.TWO_FACTOR_ENABLED = 'false'; // sem SMTP nos testes
+    // Credencial máquina-a-máquina do canal (incremento 024).
+    process.env.CHANNEL_SERVICE_TOKEN = 'token-de-servico-de-teste-32-chars!';
 
     const { AppModule } = await import('../src/app.module');
     const { Product } = await import('../src/modules/products/schemas/product.schema');
@@ -5009,6 +5011,137 @@ describe('Flora & Lis API (e2e)', () => {
       await http.get('/api/delivery-log/notifications').expect(401);
       await http.get('/api/delivery-log/webhooks').expect(401);
       await http.get('/api/notification-templates').expect(401);
+    });
+  });
+
+  describe('contrato do canal WhatsApp (D-021)', () => {
+    const SERVICE_TOKEN = 'token-de-servico-de-teste-32-chars!';
+    const PHONE_NUMBER_ID = '5511987654321';
+    const WA_ID = '5585999990000';
+
+    it('configura o canal sem nunca devolver o token', async () => {
+      const saved = await http
+        .put('/api/whatsapp/config')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          wabaId: 'waba-e2e',
+          phoneNumberId: PHONE_NUMBER_ID,
+          displayNumber: '+55 11 98765-4321',
+          accessToken: 'EAAG-token-da-loja-e2e',
+          templates: [{ key: 'orderConfirmed', name: 'pedido_confirmado' }],
+          active: true,
+        })
+        .expect(200);
+
+      expect(saved.body.whatsappConfig).toMatchObject({
+        phoneNumberId: PHONE_NUMBER_ID,
+        active: true,
+        hasAccessToken: true,
+      });
+      expect(JSON.stringify(saved.body)).not.toContain('EAAG-token-da-loja-e2e');
+    });
+
+    it('o serviço resolve a loja pelo número e recebe o token decifrado', async () => {
+      const resolved = await http
+        .get(`/api/internal/whatsapp/resolve?phoneNumberId=${PHONE_NUMBER_ID}`)
+        .set('Authorization', `Bearer ${SERVICE_TOKEN}`)
+        .expect(200);
+
+      expect(resolved.body).toMatchObject({
+        accessToken: 'EAAG-token-da-loja-e2e',
+        templates: { orderConfirmed: 'pedido_confirmado' },
+      });
+      expect(resolved.body.tenantHost).toContain('.');
+      // Número que não atende ninguém não revela o motivo.
+      await http
+        .get('/api/internal/whatsapp/resolve?phoneNumberId=000')
+        .set('Authorization', `Bearer ${SERVICE_TOKEN}`)
+        .expect(404);
+    });
+
+    it('sem credencial de serviço a rota interna não responde', async () => {
+      await http
+        .get(`/api/internal/whatsapp/resolve?phoneNumberId=${PHONE_NUMBER_ID}`)
+        .expect(401);
+      await http
+        .get(`/api/internal/whatsapp/resolve?phoneNumberId=${PHONE_NUMBER_ID}`)
+        .set('Authorization', 'Bearer token-de-servico-errado-com-32-x')
+        .expect(401);
+      // A credencial de serviço não vale como sessão de admin.
+      await http
+        .get('/api/whatsapp/config')
+        .set('Authorization', `Bearer ${SERVICE_TOKEN}`)
+        .expect(401);
+    });
+
+    it('registra a conversa, o consentimento, o handoff e o pedido', async () => {
+      const started = await http
+        .post('/api/internal/whatsapp/conversations')
+        .set('Authorization', `Bearer ${SERVICE_TOKEN}`)
+        .send({ externalId: WA_ID, phoneNumberId: PHONE_NUMBER_ID })
+        .expect(200);
+      const conversationId = started.body.conversation.id;
+      expect(started.body.conversation).toMatchObject({
+        state: 'open',
+        consent: 'unknown',
+      });
+
+      // Reentrada do mesmo contato não abre outra conversa.
+      const again = await http
+        .post('/api/internal/whatsapp/conversations')
+        .set('Authorization', `Bearer ${SERVICE_TOKEN}`)
+        .send({ externalId: WA_ID, phoneNumberId: PHONE_NUMBER_ID })
+        .expect(200);
+      expect(again.body.conversation.id).toBe(conversationId);
+
+      await http
+        .post(`/api/internal/whatsapp/conversations/${conversationId}/consent`)
+        .set('Authorization', `Bearer ${SERVICE_TOKEN}`)
+        .send({ granted: true, source: 'menu do canal' })
+        .expect(200);
+
+      const handedOff = await http
+        .post(`/api/internal/whatsapp/conversations/${conversationId}/handoff`)
+        .set('Authorization', `Bearer ${SERVICE_TOKEN}`)
+        .send({ to: 'human', reason: 'cliente pediu atendente' })
+        .expect(200);
+      expect(handedOff.body.conversation.state).toBe('handed_off');
+
+      const product = await http
+        .post('/api/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(c0Data.product({
+          name: 'Produto do Canal WhatsApp',
+          shortDescription: 'Produto para validar o contrato do canal.',
+          description: 'Produto criado para validar o pedido vindo do canal.',
+          price: 12300,
+        }))
+        .expect(201);
+      // O pedido do canal entra pelo MESMO checkout público da vitrine.
+      const order = await http
+        .post('/api/orders')
+        .send(c0Data.order({
+          customerName: 'Cliente WhatsApp',
+          // O serviço normaliza o waId para o formato que o core valida.
+          customerPhone: '(85) 99999-0000',
+          items: [{ productId: product.body.product.id, quantity: 1 }],
+        }))
+        .expect(201);
+
+      const linked = await http
+        .post(`/api/internal/whatsapp/conversations/${conversationId}/order`)
+        .set('Authorization', `Bearer ${SERVICE_TOKEN}`)
+        .send({ orderId: order.body.order.id })
+        .expect(200);
+      expect(linked.body.conversation.lastOrderId).toBe(order.body.order.id);
+
+      const list = await http
+        .get('/api/whatsapp/conversations?state=handed_off')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(
+        list.body.conversations.map((item: any) => item.id),
+      ).toContain(conversationId);
     });
   });
 

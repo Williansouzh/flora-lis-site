@@ -113,4 +113,8 @@ export const envValidationSchema = Joi.object({
     .optional(),
   FISCAL_PROVIDER_URL: Joi.string().uri().allow('').optional(),
   FISCAL_PROVIDER_TOKEN: Joi.string().allow('').optional(),
+  // Credencial de serviço dos canais (WhatsApp). Curta demais é o mesmo que
+  // não ter: exigimos 32 caracteres quando definida.
+  CHANNEL_SERVICE_TOKEN: Joi.string().min(32).allow('').optional(),
+  CHANNEL_SERVICE_TOKEN_PREVIOUS: Joi.string().min(32).allow('').optional(),
 });

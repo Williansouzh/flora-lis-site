@@ -89,5 +89,13 @@ export class PlanReconciliationService {
         { $set: { webhookActive: false, updatedAt: new Date() } },
       );
     }
+    // Canal de conversa: desligar no downgrade evita que o serviço externo
+    // continue vendendo por uma loja que já perdeu o recurso.
+    if (!limits.allowWhatsapp) {
+      await this.connection.collection('whatsappconfigs').updateMany(
+        { tenantId },
+        { $set: { active: false, updatedAt: new Date() } },
+      );
+    }
   }
 }

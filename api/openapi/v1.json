@@ -10999,6 +10999,158 @@
         ]
       }
     },
+    "/api/v1/whatsapp/config": {
+      "get": {
+        "operationId": "Whatsapp_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Configuração do canal (sem o token).",
+        "tags": [
+          "whatsapp"
+        ]
+      },
+      "put": {
+        "description": "O token é guardado cifrado e nunca devolvido. Ativar exige WABA, número e token.",
+        "operationId": "Whatsapp_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWhatsappConfigDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Atualiza a configuração do canal.",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/conversations": {
+      "get": {
+        "operationId": "Whatsapp_list",
+        "parameters": [
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "handed_off"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 200,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Conversas do canal e em que mãos elas estão.",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
     "/api/v1/crm": {
       "get": {
         "operationId": "Crm_dashboard",
@@ -15857,6 +16009,59 @@
       "SubjectContactDto": {
         "type": "object",
         "properties": {}
+      },
+      "WhatsappTemplateDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "orderConfirmed",
+              "paymentApproved",
+              "outForDelivery",
+              "delivered"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "pedido_confirmado"
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ]
+      },
+      "UpdateWhatsappConfigDto": {
+        "type": "object",
+        "properties": {
+          "wabaId": {
+            "type": "string",
+            "description": "WhatsApp Business Account da loja."
+          },
+          "phoneNumberId": {
+            "type": "string",
+            "description": "Número da Meta que atende a loja."
+          },
+          "displayNumber": {
+            "type": "string",
+            "description": "Número como o cliente o vê."
+          },
+          "accessToken": {
+            "type": "string",
+            "description": "Token da Cloud API. Guardado cifrado e nunca devolvido."
+          },
+          "templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WhatsappTemplateDto"
+            }
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Liga o canal para esta loja."
+          }
+        }
       },
       "CreateReminderDto": {
         "type": "object",

@@ -8,6 +8,7 @@ import { envValidationSchema } from './config/env.validation';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ApiEnvelopeInterceptor } from './common/interceptors/api-envelope.interceptor';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { ServiceTokenGuard } from './common/guards/service-token.guard';
 import { RequestContextMiddleware } from './common/middleware/request-context.middleware';
 import { rateLimitTracker } from './common/rate-limit/client-tracker';
 import { MongoThrottlerStorage } from './common/rate-limit/mongo-throttler.storage';
@@ -46,6 +47,7 @@ import { StorageModule } from './modules/storage/storage.module';
 import { FiscalModule } from './modules/fiscal/fiscal.module';
 import { IntegrationsModule } from './modules/integrations/integrations.module';
 import { CommunicationsModule } from './modules/communications/communications.module';
+import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { CommercialModule } from './modules/commercial/commercial.module';
 import { FinanceModule } from './modules/finance/finance.module';
@@ -108,6 +110,7 @@ import { SubstitutionModule } from './modules/substitution/substitution.module';
     FiscalModule,
     IntegrationsModule,
     CommunicationsModule,
+    WhatsappModule,
     CrmModule,
     CommercialModule,
     FinanceModule,
@@ -122,6 +125,7 @@ import { SubstitutionModule } from './modules/substitution/substitution.module';
     SubstitutionModule,
   ],
   providers: [
+    { provide: APP_GUARD, useClass: ServiceTokenGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: PlanFeatureGuard },

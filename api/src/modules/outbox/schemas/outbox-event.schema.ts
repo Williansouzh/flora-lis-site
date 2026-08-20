@@ -84,6 +84,8 @@ export const OUTBOX_EVENT_TYPES = [
   'notification.delivered',
   'notification.failed',
   'webhook.dead-lettered',
+  'conversation.started',
+  'conversation.handed-off',
 ] as const;
 export type OutboxEventType = (typeof OUTBOX_EVENT_TYPES)[number];
 

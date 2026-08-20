@@ -28,6 +28,7 @@ import materialConsumption from './0026-material-consumption';
 import substitutionConsent from './0027-substitution-consent';
 import customQuotes from './0028-custom-quotes';
 import reliableDelivery from './0029-reliable-delivery';
+import whatsappChannel from './0030-whatsapp-channel';
 
 /**
  * Registro ordenado de TODAS as migrações. Novas migrações entram sempre no
@@ -65,4 +66,5 @@ export const migrations: Migration[] = [
   substitutionConsent,
   customQuotes,
   reliableDelivery,
+  whatsappChannel,
 ];

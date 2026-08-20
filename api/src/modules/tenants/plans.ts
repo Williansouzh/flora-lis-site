@@ -36,6 +36,12 @@ export interface PlanLimits {
   allowCrm: boolean;
   allowCommercial: boolean;
   allowIntegrations: boolean;
+  /**
+   * Canal de venda por WhatsApp (D-021). Fica do `pro` para cima: cada
+   * conversa tem custo cobrado pela Meta, e uma loja no plano grátis — que
+   * muitas vezes está só testando — não deveria gerar essa despesa.
+   */
+  allowWhatsapp: boolean;
   allowAdvancedReports: boolean;
   /**
    * Programa de fidelidade (pontos, cashback, níveis). Fica do `pro` para
@@ -61,6 +67,7 @@ export const PLAN_LIMITS: Record<TenantPlan, PlanLimits> = {
     allowCrm: false,
     allowCommercial: false,
     allowIntegrations: false,
+    allowWhatsapp: false,
     allowAdvancedReports: false,
     allowLoyalty: false,
   },
@@ -78,6 +85,7 @@ export const PLAN_LIMITS: Record<TenantPlan, PlanLimits> = {
     allowCrm: false,
     allowCommercial: false,
     allowIntegrations: false,
+    allowWhatsapp: false,
     allowAdvancedReports: false,
     allowLoyalty: false,
   },
@@ -98,6 +106,7 @@ export const PLAN_LIMITS: Record<TenantPlan, PlanLimits> = {
     allowCrm: true,
     allowCommercial: true,
     allowIntegrations: false,
+    allowWhatsapp: true,
     allowAdvancedReports: true,
     allowLoyalty: true,
   },
@@ -115,6 +124,7 @@ export const PLAN_LIMITS: Record<TenantPlan, PlanLimits> = {
     allowCrm: true,
     allowCommercial: true,
     allowIntegrations: true,
+    allowWhatsapp: true,
     allowAdvancedReports: true,
     allowLoyalty: true,
   },

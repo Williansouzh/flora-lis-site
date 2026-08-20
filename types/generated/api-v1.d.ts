@@ -3490,6 +3490,44 @@ export interface paths {
         patch: operations["Users_changeMyPassword"];
         trace?: never;
     };
+    "/api/v1/whatsapp/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Configuração do canal (sem o token). */
+        get: operations["Whatsapp_get"];
+        /**
+         * Atualiza a configuração do canal.
+         * @description O token é guardado cifrado e nunca devolvido. Ativar exige WABA, número e token.
+         */
+        put: operations["Whatsapp_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatsapp/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Conversas do canal e em que mãos elas estão. */
+        get: operations["Whatsapp_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4839,11 +4877,30 @@ export interface components {
             /** @enum {string} */
             status?: "active" | "suspended";
         };
+        UpdateWhatsappConfigDto: {
+            /** @description Token da Cloud API. Guardado cifrado e nunca devolvido. */
+            accessToken?: string;
+            /** @description Liga o canal para esta loja. */
+            active?: boolean;
+            /** @description Número como o cliente o vê. */
+            displayNumber?: string;
+            /** @description Número da Meta que atende a loja. */
+            phoneNumberId?: string;
+            templates?: components["schemas"]["WhatsappTemplateDto"][];
+            /** @description WhatsApp Business Account da loja. */
+            wabaId?: string;
+        };
         VerifyOtpDto: {
             /** @description Código de 6 dígitos enviado por email. */
             code: string;
             /** @description Token temporário recebido na resposta do login. */
             pendingToken: string;
+        };
+        WhatsappTemplateDto: {
+            /** @enum {string} */
+            key: "orderConfirmed" | "paymentApproved" | "outForDelivery" | "delivered";
+            /** @example pedido_confirmado */
+            name: string;
         };
     };
     responses: {
@@ -11390,6 +11447,82 @@ export interface operations {
                 "application/json": components["schemas"]["ChangeMyPasswordDto"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Whatsapp_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Whatsapp_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWhatsappConfigDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Whatsapp_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                state?: "open" | "handed_off";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

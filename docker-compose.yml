@@ -50,6 +50,10 @@ services:
       CORS_ORIGIN: http://localhost:3000
       FISCAL_PROVIDER_URL: ${FISCAL_PROVIDER_URL:-}
       FISCAL_PROVIDER_TOKEN: ${FISCAL_PROVIDER_TOKEN:-}
+      # Credencial máquina-a-máquina do serviço de canal (WhatsApp). Vazio =
+      # rotas /internal/* fechadas, que é o estado seguro.
+      CHANNEL_SERVICE_TOKEN: ${CHANNEL_SERVICE_TOKEN:-}
+      CHANNEL_SERVICE_TOKEN_PREVIOUS: ${CHANNEL_SERVICE_TOKEN_PREVIOUS:-}
       # Sem SMTP local, 2FA fica desligado por padrão em dev (evita travar o
       # boot exigindo SMTP_HOST); ligue TWO_FACTOR_ENABLED=true no .env se
       # tiver SMTP configurado.

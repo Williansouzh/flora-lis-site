@@ -53,6 +53,13 @@ export interface AppConfig {
   redisUrl: string;
   fiscalProviderUrl: string;
   fiscalProviderToken: string | undefined;
+  /**
+   * Credencial máquina-a-máquina dos serviços de canal (WhatsApp). Vazio =
+   * nenhuma rota interna aceita chamada de serviço — o canal fica fechado.
+   */
+  channelServiceToken: string | undefined;
+  /** Token anterior, aceito durante a rotação. Vazio = sem rotação em curso. */
+  channelServiceTokenPrevious: string | undefined;
 }
 
 export default (): AppConfig => ({
@@ -103,4 +110,6 @@ export default (): AppConfig => ({
   redisUrl: process.env.REDIS_URL ?? '',
   fiscalProviderUrl: process.env.FISCAL_PROVIDER_URL ?? '',
   fiscalProviderToken: process.env.FISCAL_PROVIDER_TOKEN,
+  channelServiceToken: process.env.CHANNEL_SERVICE_TOKEN,
+  channelServiceTokenPrevious: process.env.CHANNEL_SERVICE_TOKEN_PREVIOUS,
 });
