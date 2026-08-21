@@ -144,6 +144,49 @@ Todos os agentes devem seguir: contrato/invariantes → schema/repository → mi
 | D-025 | 020, 026 |
 | D-027 | limites de 027 e gates de arquitetura |
 
+## Situação da execução
+
+**FACT:** os 28 incrementos estão implementados e documentados no repositório.
+
+**Project:** Floralist
+
+**Path:** `docs/implementation/0*.md`; `api/src/database/migrations/registry.ts`
+
+**Concept:** estado do roadmap
+
+**Evidence:** cada um dos 28 arquivos de incremento tem a seção "Resultado da implementação", com decisões, limites preservados, verificação e rollout. O registro de migrações vai de `0001` a `0034`, todas idempotentes e sem `down`. A suíte da API tem 148 suítes e 1264 testes, o e2e sobe replica set com 167 testes, e o painel/vitrine tem 34 arquivos com 194 testes.
+
+### O que ficou ligado
+
+Nada que mude comportamento sem alguém pedir. Todas as capacidades novas nascem desligadas e são **por loja**:
+
+| Chave | Onde | Estado nas lojas |
+|---|---|---|
+| `checkoutStrictWorkflow` | Settings | desligada |
+| `assemblyQueueEnabled` | Settings | desligada |
+| `inventorySourceOfTruth` | Settings | `product` (legado) |
+| `allowWhatsapp` | plano (`pro`+) | canal sem configuração |
+| `CHANNEL_SERVICE_TOKEN` | ambiente | vazio = rotas internas fechadas |
+
+Concessões de permissão (`PermissionGrant`) e assinaturas de webhook também nascem vazias: o padrão de papel reproduz o acesso anterior, e sem assinatura não há entrega.
+
+### O que depende de operação, não de código
+
+1. **Cutover de estoque (028).** O portão é executável (`GET /inventory-source`), mas trocar uma loja para `balance` é decisão de operação: exige conferência limpa, canário e uma janela de acompanhamento. Só depois disso a remoção de `Product.stock` (passo 7) entra em release própria.
+2. **Rollout do checkout estrito (017) e da fila de montagem (019).** As duas flags existem para serem ligadas loja a loja, junto do treino de quem opera.
+3. **Serviço de conversa (024).** O core publica o contrato; o serviço vive em outro repositório e depende de aprovação de templates na Meta.
+4. **Histórico analítico (026).** `POST /analytics/rebuild` preenche o passado derivável; métricas sem fato datado começam na ativação.
+
+### Dívidas registradas
+
+- **017:** quatro specs com MongoDB em memória rodavam sem `jest.setTimeout` e falhavam sob carga — corrigido.
+- **028:** dois testes e2e dependiam de drenar a fila da outbox inteira e passaram a conferir contra a fonte autoritativa — corrigido.
+- **Infra de teste:** o `mongodb-memory-server` desistia de subir em 10s numa máquina ocupada, produzindo falha que não dizia nada sobre o produto. O teto passou a 60s por `MONGOMS_LAUNCH_TIMEOUT` (`api/src/test-setup.ts`), aplicado às duas suítes.
+
+### Correção de base factual
+
+O incremento **027** partia de "Floralist só tem restock manual". Era falso: o módulo financeiro já tinha fornecedor, pedido de compra com ciclo completo e recebimento parcial. A primeira implementação criou um módulo paralelo e **foi descartada**; o incremento foi reescrito sobre o que existia, entregando o que de fato faltava — recebimento idempotente, o fato da conferência e sugestão determinística. Ler o código antes de acreditar na baseline do documento é o que evitou dois cadastros de fornecedor na mesma loja.
+
 ## Fora de escopo deliberado
 
 GraphQL geral, plugin runtime, marketplace, contabilidade, folha, manufatura genérica, roteirizador próprio, machine learning para forecast e remoção imediata de contratos legados. Qualquer um deles exige nova decisão arquitetural; não é consequência implícita deste roadmap.

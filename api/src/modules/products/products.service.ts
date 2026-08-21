@@ -127,13 +127,6 @@ export class ProductsService {
     );
   }
 
-  /** Documento cru, para os fluxos internos que precisam do modelo. */
-  async findDocumentBySlug(slug: string): Promise<ProductDocument> {
-    const product = await this.repo.findBySlug(slug);
-    if (!product) throw new NotFoundException('Produto não encontrado.');
-    return product;
-  }
-
   async create(dto: CreateProductDto): Promise<ProductDocument> {
     await this.assertPlanAllowsNewProduct();
     this.assertDiscount(dto.price, dto.discountPrice);
