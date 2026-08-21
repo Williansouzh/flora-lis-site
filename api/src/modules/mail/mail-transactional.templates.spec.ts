@@ -37,6 +37,30 @@ describe('transactional mail templates', () => {
     },
   );
 
+  it('usa o assunto e a abertura versionados da loja, ainda escapando o texto', () => {
+    const confirmation = orderConfirmationTemplate('Loja', {
+      customerName: 'Ana', orderId: 'o1', total: 1000,
+      items: [{ name: 'Rosas', quantity: 1, unitPrice: 1000 }],
+      accessToken: 't', frontendUrl: 'https://loja.test',
+      subject: 'Seu pedido chegou até nós',
+      intro: 'Oi, Ana & Bia <3',
+    });
+    const status = orderStatusTemplate('Loja', {
+      customerName: 'Ana', orderId: 'o1', status: 'entregue', statusLabel: 'Entregue',
+      accessToken: 't', frontendUrl: 'https://loja.test',
+      subject: 'Entregamos!',
+      intro: 'Chegou <agora>',
+    });
+
+    expect(confirmation.subject).toBe('Seu pedido chegou até nós');
+    expect(confirmation.html).toContain('Oi, Ana &amp; Bia &lt;3');
+    // Texto da loja não substitui a saudação padrão sem passar pelo escape.
+    expect(confirmation.html).not.toContain('Recebemos seu pedido');
+    expect(status.subject).toBe('Entregamos!');
+    expect(status.html).toContain('Chegou &lt;agora&gt;');
+    expect(status.html).not.toContain('O status do seu pedido');
+  });
+
   it('renders and escapes stock lots', () => {
     const message = stockAlertTemplate('Loja', [{
       productName: '<Rosas>', quantity: 3, expiresAt: new Date('2026-08-05T12:00:00.000Z'),

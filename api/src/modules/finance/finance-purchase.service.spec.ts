@@ -189,6 +189,70 @@ describe('FinancePurchaseService', () => {
       expect.objectContaining({ cost: 640 }));
   });
 
+  describe('conferência simultânea da mesma chave', () => {
+    /** Duas conferências no ar ao mesmo tempo: o índice único decide. */
+    function racing(createError: unknown, racedReceipt: unknown) {
+      const ctx = setup();
+      const item = {
+        productId: 'p1', productName: 'Rosas', orderedQuantity: 2, receivedQuantity: 0,
+        unitCost: 500, expiresAt: null,
+      };
+      const purchase = {
+        _id: PURCHASE_ID, number: 'CP-1', status: 'ordered', supplierId: 's1', total: 1000,
+        items: [item],
+        save: jest.fn().mockImplementation(async () => ({ status: 'partially_received', items: [item] })),
+      };
+      ctx.purchases.findById.mockReturnValue(exec(purchase));
+      ctx.receipts.create.mockRejectedValue(createError);
+      // Primeira leitura (antes do insert) não acha; a do catch acha o vencedor.
+      ctx.receipts.findOne
+        .mockReturnValueOnce(exec(null))
+        .mockReturnValue(exec(racedReceipt));
+      return ctx;
+    }
+
+    const receipt = {
+      _id: 'receipt-1',
+      lines: [{ productId: 'p1', quantity: 2, state: 'applied' }],
+    };
+
+    it('perder a corrida reaproveita a conferência do vencedor', async () => {
+      const { service, receipts, stock } = racing({ code: 11000 }, receipt);
+
+      await service.receive('p1', {
+        items: [{ productId: 'p1', quantity: 2 }], idempotencyKey: 'receipt-race',
+      }, 'Ana');
+
+      expect(receipts.create).toHaveBeenCalledTimes(1);
+      // A conferência do vencedor já entrou no estoque: repetir não duplica.
+      expect(stock.restock).not.toHaveBeenCalled();
+    });
+
+    it('erro que não é de chave duplicada sobe em vez de virar sucesso', async () => {
+      const { service } = racing(new Error('mongo indisponível'), receipt);
+
+      await expect(service.receive('p1', {
+        items: [{ productId: 'p1', quantity: 2 }], idempotencyKey: 'receipt-race',
+      }, 'Ana')).rejects.toThrow('mongo indisponível');
+    });
+
+    it('duplicata sem documento correspondente também falha alto', async () => {
+      const duplicate = { code: 11000 };
+      const { service } = racing(duplicate, null);
+
+      await expect(service.receive('p1', {
+        items: [{ productId: 'p1', quantity: 2 }], idempotencyKey: 'receipt-race',
+      }, 'Ana')).rejects.toBe(duplicate);
+    });
+  });
+
+  it('id inválido não vira consulta: não há conferência para o que não é id', async () => {
+    const { service, receipts } = setup();
+
+    await expect(service.listReceipts('nao-e-um-id')).resolves.toEqual([]);
+    expect(receipts.find).not.toHaveBeenCalled();
+  });
+
   it('sugere o que falta a partir do estoque atual', async () => {
     const { service, products } = setup();
     products.find.mockReturnValue({

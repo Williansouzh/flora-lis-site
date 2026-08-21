@@ -314,6 +314,35 @@ describe('OrderStatusService.updateStatus', () => {
     )).rejects.toThrow(/outro comando/i);
   });
 
+  it('cancelamento com expectedState desatualizado nem chega ao reembolso', async () => {
+    const { service, repo, refunds } = build(
+      { ...ORDER, status: 'em_preparo', paymentStatus: 'approved' } as OrderDocument,
+    );
+
+    await expect(service.updateStatus(ID, 'cancelado', undefined, undefined, {
+      expectedState: 'pendente',
+      idempotencyKey: 'command-cancel',
+    })).rejects.toThrow(/Em preparo.*Cancelado/);
+    // Reembolsar antes de saber se o cancelamento vale seria dinheiro devolvido
+    // sem pedido cancelado.
+    expect(refunds.ensureFullRefund).not.toHaveBeenCalled();
+    expect(repo.transitionStatus).not.toHaveBeenCalled();
+  });
+
+  it('expectedState que não é origem válida do alvo vira conflito, não CAS', async () => {
+    const { service, repo, transitions } = build(
+      { ...ORDER, status: 'em_preparo' } as OrderDocument,
+    );
+
+    // 'em_preparo' vem DEPOIS de 'confirmado': não há transição a tentar.
+    await expect(service.updateStatus(ID, 'confirmado', undefined, undefined, {
+      expectedState: 'em_preparo',
+      idempotencyKey: 'command-invalid-source',
+    })).rejects.toBeInstanceOf(ConflictException);
+    expect(repo.transitionStatus).not.toHaveBeenCalled();
+    expect(transitions.create).not.toHaveBeenCalled();
+  });
+
   it('usa a mesma sessão para CAS, trilha e ambas as outboxes', async () => {
     const { service, repo, transitions, outbox, tx } = build();
     const session = { id: 'session-1' } as never;
@@ -411,6 +440,32 @@ describe('OrderStatusService.updateStatusByGatewayReference', () => {
       ID, issue, undefined,
     );
     expect(outbox.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('webhook reentregue reusa a transição já registrada em vez de repetir o CAS', async () => {
+    const confirmed = { ...ORDER, status: 'confirmado', paymentStatus: 'approved' } as OrderDocument;
+    const { service, repo, transitions, outbox, fiscal } = build();
+    (repo.findById as jest.Mock).mockResolvedValue(confirmed);
+    (transitions.findByIdempotencyKey as jest.Mock).mockResolvedValue({
+      fromState: 'pendente',
+      toState: 'confirmado',
+      expectedState: 'pendente',
+      idempotencyKey: 'gateway:pay-1:confirmado',
+      reason: 'payment_approved',
+      actorType: 'integration',
+      actorId: 'payment-gateway',
+    });
+
+    await service.updateStatusByGatewayReference('access', 'approved', 'pay-1', 15000);
+
+    expect(transitions.findByIdempotencyKey).toHaveBeenCalledWith(
+      'order', ID, 'gateway:pay-1:confirmado', undefined,
+    );
+    // A transição já existe: nada de CAS, trilha nova ou evento duplicado.
+    expect(repo.transitionStatus).not.toHaveBeenCalled();
+    expect(transitions.create).not.toHaveBeenCalled();
+    expect(outbox.enqueue).not.toHaveBeenCalled();
+    expect(fiscal.request).toHaveBeenCalledWith(ID);
   });
 
   it('CAS financeiro perdido não altera pedido', async () => {
@@ -726,6 +781,129 @@ describe('OrderStatusService.confirmPixPaymentManually', () => {
 
     await service.updateStatus(ID, 'em_entrega');
 
+    expect(fulfillments.transition).not.toHaveBeenCalled();
+  });
+});
+
+
+/*
+ * O pedido pode sumir entre uma leitura e a seguinte (exclusão administrativa,
+ * troca de tenant no meio do caminho). Em todas as etapas o serviço falha
+ * fechado com 404 em vez de seguir com um documento nulo.
+ */
+describe('OrderStatusService: pedido some no meio da operação', () => {
+  const RECORDED = {
+    fromState: 'pendente',
+    toState: 'confirmado',
+    expectedState: 'pendente',
+    idempotencyKey: 'command-1',
+    reason: '',
+    actorType: 'system',
+    actorId: '',
+  };
+
+  it('cancelamento não encontra o pedido antes de tocar em reembolso', async () => {
+    const { service, repo, refunds } = build();
+    (repo.findById as jest.Mock).mockResolvedValue(null);
+
+    await expect(service.updateStatus(ID, 'cancelado'))
+      .rejects.toBeInstanceOf(NotFoundException);
+    expect(refunds.ensureFullRefund).not.toHaveBeenCalled();
+  });
+
+  it('replay registrado sem pedido correspondente', async () => {
+    const { service, repo, transitions } = build();
+    (transitions.findByIdempotencyKey as jest.Mock).mockResolvedValue(RECORDED);
+    (repo.findById as jest.Mock).mockResolvedValue(null);
+
+    await expect(service.updateStatus(ID, 'confirmado', undefined, undefined, {
+      expectedState: 'pendente',
+      idempotencyKey: 'command-1',
+    })).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('comando implícito não confere a assinatura do replay', async () => {
+    const { service, repo, transitions } = build();
+    // Sem idempotencyKey o comando é implícito (chave legada): repetir a
+    // transição devolve o pedido em vez de acusar reuso divergente da chave.
+    (transitions.findByIdempotencyKey as jest.Mock).mockResolvedValue({
+      ...RECORDED,
+      idempotencyKey: 'legacy:order-status:confirmado',
+      actorType: 'user',
+      actorId: 'outro-operador',
+    });
+
+    await expect(service.updateStatus(ID, 'confirmado')).resolves.toBeDefined();
+    expect(repo.transitionStatus).not.toHaveBeenCalled();
+  });
+
+  it('webhook replay sem pedido correspondente', async () => {
+    const { service, repo, transitions } = build();
+    (transitions.findByIdempotencyKey as jest.Mock).mockResolvedValue({
+      ...RECORDED,
+      idempotencyKey: 'gateway:pay-1:confirmado',
+      reason: 'payment_approved',
+      actorType: 'integration',
+      actorId: 'payment-gateway',
+    });
+    (repo.findById as jest.Mock).mockResolvedValue(null);
+
+    await expect(
+      service.updateStatusByGatewayReference('access', 'approved', 'pay-1', 15000),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('origem inválida sem pedido correspondente', async () => {
+    const { service, repo } = build();
+    (repo.findById as jest.Mock).mockResolvedValue(null);
+
+    await expect(service.updateStatus(ID, 'confirmado', undefined, undefined, {
+      expectedState: 'em_preparo',
+      idempotencyKey: 'command-invalid-source',
+    })).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('CAS perdido sem pedido correspondente', async () => {
+    const { service, repo } = build();
+    (repo.transitionStatus as jest.Mock).mockResolvedValue(null);
+    (repo.findById as jest.Mock).mockResolvedValue(null);
+
+    await expect(service.updateStatus(ID, 'confirmado'))
+      .rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('CAS aplicado, mas a releitura não encontra o pedido', async () => {
+    const { service, repo, transitions } = build();
+    (repo.findById as jest.Mock).mockResolvedValue(null);
+
+    await expect(service.updateStatus(ID, 'confirmado'))
+      .rejects.toBeInstanceOf(NotFoundException);
+    // A trilha só é gravada com o pedido em mãos.
+    expect(transitions.create).not.toHaveBeenCalled();
+  });
+
+  it('confirmação manual de Pix com id que não é ObjectId', async () => {
+    const { service, repo } = build();
+
+    await expect(service.confirmPixPaymentManually(
+      'nao-e-um-id',
+      {
+        amount: 15000,
+        externalId: null,
+        evidence: { type: 'bank_statement', reference: 'E1', note: '' },
+        receivedAt: new Date('2026-08-19T12:00:00.000Z'),
+        idempotencyKey: 'comando-1',
+      },
+      { sub: 'u1', email: 'op@example.com', name: 'Op', role: 'gerente' } as never,
+    )).rejects.toBeInstanceOf(NotFoundException);
+    expect(repo.findById).not.toHaveBeenCalled();
+  });
+
+  it('pedido sem fulfillment não tenta sincronizar entrega', async () => {
+    const { service, fulfillments } = build();
+    (fulfillments.findByOrder as jest.Mock).mockResolvedValue(null);
+
+    await expect(service.updateStatus(ID, 'em_preparo')).resolves.toBeDefined();
     expect(fulfillments.transition).not.toHaveBeenCalled();
   });
 });

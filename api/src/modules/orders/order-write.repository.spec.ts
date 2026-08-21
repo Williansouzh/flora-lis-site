@@ -250,6 +250,28 @@ describe('OrderWriteRepository', () => {
     );
   });
 
+  it('congela a promessa de entrega com a versão do contrato', async () => {
+    const { repository, model } = setup();
+    const order = { id: 'order-1' };
+    model.findByIdAndUpdate.mockReturnValue(fluent(order));
+    const session = { id: 'session-1' } as never;
+    const snapshot = { window: 'hoje', slot: 'tarde' };
+
+    await expect(
+      repository.attachPromiseSnapshot('order-1', snapshot, session),
+    ).resolves.toBe(order);
+    expect(model.findByIdAndUpdate).toHaveBeenCalledWith(
+      'order-1',
+      {
+        $set: {
+          promiseSnapshot: snapshot,
+          promiseSnapshotVersion: 'delivery-promise/v1',
+        },
+      },
+      { new: true, session },
+    );
+  });
+
   it('confirma pagamento manual sem carimbar referência de gateway', async () => {
     const { repository, model } = setup();
     const previous = { id: 'order-1', paymentStatus: 'pending' };

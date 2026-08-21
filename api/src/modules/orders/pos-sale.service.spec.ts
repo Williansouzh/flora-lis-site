@@ -232,6 +232,38 @@ describe('PosSaleService', () => {
     });
   });
 
+  it('variação sem SKU próprio herda o do produto — e sem nenhum, fica nulo', async () => {
+    const semSku = build(product({
+      cost: undefined,
+      variants: [{ id: 'var_1', label: 'M', price: 6500, isActive: true }],
+    }));
+    await semSku.service.create(dto({
+      items: [{ productId: 'p1', variantLabel: 'M', quantity: 2 }],
+      payments: [{ method: 'dinheiro', amount: 13000 }],
+    }), OPERATOR);
+    expect(semSku.created[0]).toMatchObject({
+      items: [{ sku: null, unitCost: 0 }],
+    });
+
+    const doProduto = build(product({
+      sku: 'ROS',
+      variants: [{ id: 'var_1', label: 'M', price: 6500, isActive: true }],
+    }));
+    await doProduto.service.create(dto({
+      items: [{ productId: 'p1', variantLabel: 'M', quantity: 2 }],
+      payments: [{ method: 'dinheiro', amount: 13000 }],
+    }), OPERATOR);
+    expect(doProduto.created[0]).toMatchObject({ items: [{ sku: 'ROS' }] });
+  });
+
+  it('produto sem saldo cadastrado vale zero, não infinito', async () => {
+    const { service, repo } = build(product({ stock: undefined }));
+
+    await expect(service.create(dto(), OPERATOR))
+      .rejects.toBeInstanceOf(ConflictException);
+    expect(repo.create).not.toHaveBeenCalled();
+  });
+
   it('congela preço promocional e contabiliza a promoção como desconto', async () => {
     const { service, created } = build(product({ price: 5000, discountPrice: 4000 }));
     await service.create(dto({
@@ -281,6 +313,39 @@ describe('PosSaleService', () => {
 
     await expect(service.create(dto(), OPERATOR)).rejects.toThrow('ledger offline');
     expect(products.decrementStock).toHaveBeenNthCalledWith(2, 'p1', -2);
+  });
+
+  it('com a projeção mandando, o balcão reserva antes de gravar o ledger', async () => {
+    const { service, reservations, inventorySource, stock } = build();
+    (inventorySource.guardsWithBalance as jest.Mock).mockResolvedValue(true);
+
+    await service.create(dto(), OPERATOR);
+
+    expect(reservations.reserveForOrder).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderId: 'ord1', index: 0, productId: 'p1', quantity: 2,
+      }),
+      null,
+    );
+    // A reserva é conferida antes de virar saída — sem hold, não há venda.
+    expect(inventorySource.assertReservation).toHaveBeenCalledWith(
+      { _id: 'reservation-1' },
+      'Rosas',
+    );
+    expect(stock.recordSales).toHaveBeenCalled();
+  });
+
+  it('reserva recusada derruba a venda antes do ledger', async () => {
+    const { service, inventorySource, stock } = build();
+    (inventorySource.guardsWithBalance as jest.Mock).mockResolvedValue(true);
+    (inventorySource.assertReservation as jest.Mock).mockRejectedValue(
+      new ConflictException('Estoque insuficiente para Rosas.'),
+    );
+
+    await expect(service.create(dto(), OPERATOR)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(stock.recordSales).not.toHaveBeenCalled();
   });
 
   it('registra recebível e emite NFC-e por solicitação explícita', async () => {

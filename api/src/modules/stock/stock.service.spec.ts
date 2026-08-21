@@ -3,7 +3,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
-import type { ClientSession } from 'mongoose';
+import { Types, type ClientSession } from 'mongoose';
 import type { ProductsRepository } from '../products/products.repository';
 import type { StockLotRepository } from './stock-lot.repository';
 import type { StockRepository } from './stock.repository';
@@ -14,6 +14,9 @@ import { StockService } from './stock.service';
 
 const PRODUCT_ID = '507f1f77bcf86cd799439011';
 const ORDER_ID = '507f1f77bcf86cd799439099';
+const ITEM_ID = new Types.ObjectId('507f1f77bcf86cd799439022');
+const LOCATION_ID = new Types.ObjectId('507f1f77bcf86cd799439033');
+const RESERVATION_ID = new Types.ObjectId('507f1f77bcf86cd799439044');
 const PRODUCT = { id: PRODUCT_ID, name: 'Rosas', stock: 10, cost: 2000 };
 const MOVEMENT = { id: 'movement-1', _id: 'movement-1' };
 
@@ -49,10 +52,12 @@ function build() {
     }),
     applyMovement: jest.fn().mockResolvedValue({ onHand: 10 }),
     ensureOpeningBalance: jest.fn().mockResolvedValue(undefined),
+    defaultLocationId: jest.fn().mockResolvedValue(LOCATION_ID),
   } as unknown as StockBalanceService;
   const reservations = {
     commitForOrder: jest.fn().mockResolvedValue(false),
     releaseForOrder: jest.fn().mockResolvedValue(undefined),
+    commitReservation: jest.fn().mockResolvedValue(true),
   } as unknown as StockReservationService;
   const allocations = {
     allocate: jest.fn().mockResolvedValue({ kind: 'allocated', allocations: [] }),
@@ -370,5 +375,141 @@ describe('StockService consultas', () => {
       0,
       undefined,
     );
+  });
+});
+
+describe('StockService.consumeMaterial', () => {
+  const input = {
+    inventoryItemId: ITEM_ID,
+    quantity: 3,
+    purpose: 'production' as const,
+    ownerId: 'production-1',
+    note: 'Buquê de rosas',
+    by: 'admin@example.com',
+    idempotencyKey: 'production:1:consume',
+  };
+
+  it('aloca FEFO no item, soma o custo dos lotes e baixa o saldo direto', async () => {
+    const { service, allocations, movements, balances, reservations } = build();
+    (allocations.allocate as jest.Mock).mockResolvedValue({
+      kind: 'allocated',
+      allocations: [
+        { quantity: 2, unitCost: 1500 },
+        // Lote sem custo cadastrado entra como zero em vez de quebrar a conta.
+        { quantity: 1, unitCost: null },
+      ],
+    });
+    const session = { id: 'session' } as unknown as ClientSession;
+
+    const result = await service.consumeMaterial(input, session);
+
+    expect(allocations.allocate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        target: { inventoryItemId: ITEM_ID, locationId: LOCATION_ID },
+        quantity: 3,
+        purpose: 'production',
+        ownerId: 'production-1',
+        movementId: null,
+        idempotencyKey: 'production:1:consume',
+      }),
+      session,
+    );
+    expect(movements.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        productId: null,
+        productName: 'Buquê de rosas',
+        type: 'consumo',
+        delta: -3,
+        resultingStock: 0,
+        sourceKey: 'production:1:consume',
+        inventoryItemId: ITEM_ID,
+        locationId: LOCATION_ID,
+      }),
+      session,
+    );
+    expect(balances.applyMovement).toHaveBeenCalledWith(
+      { inventoryItemId: ITEM_ID, locationId: LOCATION_ID },
+      expect.objectContaining({ delta: -3, movementId: 'movement-1' }),
+      session,
+    );
+    expect(reservations.commitReservation).not.toHaveBeenCalled();
+    expect(result).toEqual({ movement: MOVEMENT, quantity: 3, totalCost: 3000 });
+  });
+
+  it('quantidade fracionada arredonda para cima: não se consome meia haste', async () => {
+    const { service, allocations } = build();
+
+    const result = await service.consumeMaterial({ ...input, quantity: 2.1 });
+
+    expect(allocations.allocate).toHaveBeenCalledWith(
+      expect.objectContaining({ quantity: 3 }),
+      undefined,
+    );
+    expect(result.quantity).toBe(3);
+  });
+
+  it('perda de produção vira movimento de perda, não de consumo', async () => {
+    const { service, movements } = build();
+
+    await service.consumeMaterial({ ...input, purpose: 'loss', note: '' });
+
+    expect(movements.create).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'perda', productName: 'Material' }),
+      undefined,
+    );
+  });
+
+  it('com reserva o hold é consumido em vez de baixar o saldo de novo', async () => {
+    const { service, balances, reservations } = build();
+
+    await service.consumeMaterial({ ...input, reservationId: RESERVATION_ID });
+
+    expect(reservations.commitReservation).toHaveBeenCalledWith(
+      RESERVATION_ID,
+      'movement-1',
+      undefined,
+    );
+    expect(balances.applyMovement).not.toHaveBeenCalled();
+  });
+
+  it('sem lote que cubra, recusa antes de gravar movimento ou saldo', async () => {
+    const { service, allocations, movements, balances } = build();
+    (allocations.allocate as jest.Mock).mockResolvedValue({
+      kind: 'insufficient',
+      shortfall: 2,
+    });
+
+    await expect(service.consumeMaterial(input)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(movements.create).not.toHaveBeenCalled();
+    expect(balances.applyMovement).not.toHaveBeenCalled();
+  });
+});
+
+describe('StockService sem alvo de estoque resolvido', () => {
+  it('saída operada não aloca lote quando o item não foi resolvido', async () => {
+    const { service, balances, allocations, movements } = build();
+    (balances.resolveTarget as jest.Mock).mockResolvedValue(null);
+
+    await service.registerLoss(PRODUCT_ID, 2, 'avaria', 'admin');
+
+    // Sem alvo não há lote a debitar; a perda continua registrada no ledger.
+    expect(balances.ensureOpeningBalance).not.toHaveBeenCalled();
+    expect(allocations.allocate).not.toHaveBeenCalled();
+    expect(movements.create).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'perda', delta: -2 }),
+    );
+  });
+
+  it('movimento não gravado não vira projection de saldo', async () => {
+    const { service, movements, balances } = build();
+    (movements.createMany as jest.Mock).mockResolvedValue([]);
+
+    await service.recordSales(ORDER_ID, [
+      { productId: PRODUCT_ID, productName: 'Rosas', quantity: 1, resultingStock: 9 },
+    ]);
+
+    expect(balances.applyMovement).not.toHaveBeenCalled();
   });
 });

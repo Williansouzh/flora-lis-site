@@ -473,6 +473,42 @@ describe('CheckoutService', () => {
     );
   });
 
+  it('data e janela escolhidas consomem uma vaga de entrega', async () => {
+    const session = { id: 'session-1' };
+    const { service, deliveryCapacity } = build(session);
+
+    await service.create({
+      ...DTO,
+      deliveryDate: '2026-09-10',
+      deliveryTimeWindow: 'tarde',
+    });
+
+    expect(deliveryCapacity.reserveForOrder).toHaveBeenCalledWith(
+      {
+        orderId: CREATED.id,
+        date: '2026-09-10',
+        window: 'tarde',
+        zipCode: ADDRESS.zipCode,
+      },
+      session,
+    );
+  });
+
+  it('retirada na loja não consome vaga de entrega', async () => {
+    const { service, deliveryCapacity } = build();
+
+    await service.create({
+      ...DTO,
+      deliveryMethod: 'retirada',
+      address: undefined,
+      pickupPointId: 'pickup-1',
+      deliveryDate: '2026-09-10',
+      deliveryTimeWindow: 'tarde',
+    });
+
+    expect(deliveryCapacity.reserveForOrder).not.toHaveBeenCalled();
+  });
+
   it('sem promessa, a taxa continua vindo da zona de entrega', async () => {
     const { service, repo, deliveryZones, deliveryPromises } = build();
 

@@ -12,7 +12,14 @@ overrides:
   # Puxado via @sentry/nextjs > … > ajv (validação de schema do webpack).
   fast-uri: 3.1.5
   hono: 4.12.27
-  postcss: 8.5.22
+  # GHSA-fxqj-rqcc-2cmp (correção incompleta de GHSA-6g55-p6wh-862q): com
+  # `from` ausente, um sourceMappingURL controlado lê .map arbitrários.
+  # <=8.5.22 vulnerável — o pin antigo em 8.5.22 virou o próprio problema.
+  postcss: 8.5.26
+  # GHSA-2v37-7h3g-55p8 / CVE-2026-67213 (loop infinito quando size=0).
+  # Puxado por postcss (via next e @sentry/webpack-plugin). Escopado ao 3.x
+  # para não arrastar o major 5. Remover quando postcss subir o intervalo.
+  'nanoid@3': 3.3.18
   sharp: 0.35.0
 
 # Desativa o gate de "idade mínima de release" do pnpm 11 (default ~24h), que
