@@ -1,4 +1,5 @@
 import { ImageUploadField } from '@/components/admin/image-upload-field'
+import { ToggleField } from '@/components/ui/toggle-field'
 import type { StoreTheme } from '@/types/settings'
 import { ColorField } from './color-field'
 import { CountedField } from './counted-field'
@@ -8,7 +9,12 @@ import {
   HeaderStylePicker, HeroStylePicker, ProductGridDensityPicker, ProductImageRatioPicker,
   StickyHeaderPicker, StoriesLayoutPicker, paletteOf,
 } from './layout-pickers'
+import {
+  HeroAlignPicker, HeroFontPicker, HeroHeightPicker, HeroOverlayPicker,
+  HeroTitleAccentPicker, HeroVerticalAlignPicker,
+} from './hero-pickers'
 import { DEFAULT_THEME } from './use-appearance'
+import { HERO_CTA_DEFAULTS } from '@/types/settings'
 
 type PatchTheme = (patch: Partial<StoreTheme>) => void
 
@@ -57,6 +63,10 @@ export function AppearanceIdentitySections({ theme, patchTheme }: {
     <section className="space-y-5 rounded-xl border border-border bg-background p-6">
       <h2 className="font-heading text-lg text-foreground">Banner principal (hero)</h2>
       <HeroStylePicker value={theme.heroStyle} palette={palette} onChange={(heroStyle) => patchTheme({ heroStyle })} />
+      <CountedField id="hero-eyebrow" label="Linha de abertura"
+        hint="A frase curta acima do título. Vazio = usa a frase da loja."
+        value={theme.heroEyebrow} onChange={(heroEyebrow) => patchTheme({ heroEyebrow })}
+        maxLength={80} placeholder="Floricultura artesanal · Desde 2019" />
       <CountedField id="hero-title" label="Título" value={theme.heroTitle}
         onChange={(heroTitle) => patchTheme({ heroTitle })} maxLength={120}
         placeholder="Flores que traduzem o que as palavras não alcançam" />
@@ -68,6 +78,45 @@ export function AppearanceIdentitySections({ theme, patchTheme }: {
         Troque o estilo acima para voltar a exibir a imagem.</p> :
         <ImageUploadField label="Imagem do banner" hint="Foto vertical (4:5) com boa iluminação."
           value={theme.heroImage} onChange={(heroImage) => patchTheme({ heroImage })} />}
+      <HeroAlignPicker value={theme.heroAlign} palette={palette}
+        onChange={(heroAlign) => patchTheme({ heroAlign })} />
+      <HeroVerticalAlignPicker value={theme.heroVerticalAlign} palette={palette}
+        onChange={(heroVerticalAlign) => patchTheme({ heroVerticalAlign })} />
+      <HeroHeightPicker value={theme.heroHeight} palette={palette}
+        onChange={(heroHeight) => patchTheme({ heroHeight })} />
+      {theme.heroStyle !== 'minimal' &&
+        <HeroOverlayPicker value={theme.heroOverlay} palette={palette}
+          onChange={(heroOverlay) => patchTheme({ heroOverlay })} />}
+      <HeroFontPicker value={theme.heroFontPreset} siteFont={theme.fontPreset}
+        onChange={(heroFontPreset) => patchTheme({ heroFontPreset })} />
+      <HeroTitleAccentPicker value={theme.heroTitleAccent} palette={palette}
+        onChange={(heroTitleAccent) => patchTheme({ heroTitleAccent })} />
+    </section>
+    <section className="space-y-5 rounded-xl border border-border bg-background p-6">
+      <div><h2 className="font-heading text-lg text-foreground">Botões do banner</h2>
+        <p className="mt-1 text-xs text-texto-suave">
+          Campos vazios usam o texto padrão. Uma campanha ativa sobrepõe o botão principal enquanto durar.
+        </p></div>
+      <CountedField id="hero-cta-label" label="Botão principal" value={theme.heroCtaLabel}
+        onChange={(heroCtaLabel) => patchTheme({ heroCtaLabel })} maxLength={40}
+        placeholder={HERO_CTA_DEFAULTS.ctaLabel} />
+      <CountedField id="hero-cta-href" label="Link do botão principal" value={theme.heroCtaHref}
+        onChange={(heroCtaHref) => patchTheme({ heroCtaHref })} maxLength={200}
+        placeholder={HERO_CTA_DEFAULTS.ctaHref} />
+      <ToggleField id="hero-secondary-cta" label="Exibir o segundo botão"
+        description="Loja que não faz eventos pode simplesmente desligar."
+        checked={theme.heroSecondaryCta === 'on'}
+        onCheckedChange={(checked) => patchTheme({
+          heroSecondaryCta: checked ? 'on' : 'off',
+        })} />
+      {theme.heroSecondaryCta === 'on' && <>
+        <CountedField id="hero-cta2-label" label="Segundo botão" value={theme.heroSecondaryCtaLabel}
+          onChange={(heroSecondaryCtaLabel) => patchTheme({ heroSecondaryCtaLabel })} maxLength={40}
+          placeholder={HERO_CTA_DEFAULTS.secondaryLabel} />
+        <CountedField id="hero-cta2-href" label="Link do segundo botão" value={theme.heroSecondaryCtaHref}
+          onChange={(heroSecondaryCtaHref) => patchTheme({ heroSecondaryCtaHref })} maxLength={200}
+          placeholder={HERO_CTA_DEFAULTS.secondaryHref} />
+      </>}
     </section>
     <section className="space-y-6 rounded-xl border border-border bg-background p-6">
       <div><h2 className="font-heading text-lg text-foreground">Layout da vitrine</h2>

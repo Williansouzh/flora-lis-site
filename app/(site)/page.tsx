@@ -65,13 +65,26 @@ export default async function HomePage() {
           image={campaign?.heroImage || theme?.heroImage}
           style={theme?.heroStyle}
           storeName={storeName}
-          eyebrow={campaign?.name}
-          ctaLabel={campaign?.ctaLabel || undefined}
+          /*
+           * Campanha ativa manda; senão vale o que a loja escreveu; e por
+           * último a frase da loja. Sem nada disso o banner não mostra linha
+           * nenhuma — antes caía num "Floricultura artesanal" fixo, que TODA
+           * loja da plataforma exibia, de qualquer segmento.
+           */
+          eyebrow={campaign?.name || theme?.heroEyebrow || theme?.tagline}
+          ctaLabel={campaign?.ctaLabel || theme?.heroCtaLabel || undefined}
           ctaHref={
             campaign
               ? campaign.ctaHref || `/campanha/${campaign.slug}`
-              : undefined
+              : theme?.heroCtaHref || undefined
           }
+          secondaryCta={theme && layoutValue(theme, 'heroSecondaryCta')}
+          secondaryCtaLabel={theme?.heroSecondaryCtaLabel}
+          secondaryCtaHref={theme?.heroSecondaryCtaHref}
+          align={theme && layoutValue(theme, 'heroAlign')}
+          verticalAlign={theme && layoutValue(theme, 'heroVerticalAlign')}
+          height={theme && layoutValue(theme, 'heroHeight')}
+          titleAccent={theme && layoutValue(theme, 'heroTitleAccent')}
         />
         {campaign && (
           <CampaignCollection

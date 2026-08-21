@@ -31,8 +31,15 @@ import {
   FONT_PRESETS,
   HEADER_LOGO_POSITIONS,
   HEADER_STYLES,
+  HERO_ALIGNS,
+  HERO_FONT_PRESETS,
+  HERO_HEIGHTS,
+  HERO_OVERLAYS,
   HERO_STYLES,
+  HERO_TITLE_ACCENTS,
+  HERO_VERTICAL_ALIGNS,
   HOME_SECTION_KEYS,
+  LAYOUT_DEFAULTS,
   PRODUCT_CARD_STYLES,
   PRODUCT_GRID_COLUMNS,
   PRODUCT_IMAGE_RATIOS,
@@ -93,6 +100,22 @@ function pick<T extends string>(
   return found
 }
 
+/**
+ * Como `pick`, mas para campo OPCIONAL do JSON: ausente cai no default da
+ * plataforma. É o que permite acrescentar uma alavanca nova sem reescrever os
+ * temas por nicho já publicados — um tema que não opina sobre o alinhamento do
+ * banner herda o padrão. Valor PRESENTE e inválido continua explodindo.
+ */
+function pickOr<T extends string>(
+  allowed: readonly T[],
+  value: unknown,
+  path: string,
+  fallback: T,
+): T {
+  if (value === undefined || value === null || value === '') return fallback
+  return pick(allowed, value, path)
+}
+
 function str(value: unknown): string {
   return typeof value === 'string' ? value : ''
 }
@@ -119,6 +142,27 @@ function parseNicheTheme(raw: unknown): NicheThemeDefinition {
       fontPreset: pick(FONT_PRESETS, style.fontPreset, at('style.fontPreset')),
       cornerStyle: pick(CORNER_STYLES, style.cornerStyle, at('style.cornerStyle')),
       heroStyle: pick(HERO_STYLES, style.heroStyle, at('style.heroStyle')),
+      heroAlign: pickOr(
+        HERO_ALIGNS, style.heroAlign, at('style.heroAlign'), LAYOUT_DEFAULTS.heroAlign,
+      ),
+      heroVerticalAlign: pickOr(
+        HERO_VERTICAL_ALIGNS, style.heroVerticalAlign,
+        at('style.heroVerticalAlign'), LAYOUT_DEFAULTS.heroVerticalAlign,
+      ),
+      heroHeight: pickOr(
+        HERO_HEIGHTS, style.heroHeight, at('style.heroHeight'), LAYOUT_DEFAULTS.heroHeight,
+      ),
+      heroOverlay: pickOr(
+        HERO_OVERLAYS, style.heroOverlay, at('style.heroOverlay'), LAYOUT_DEFAULTS.heroOverlay,
+      ),
+      heroFontPreset: pickOr(
+        HERO_FONT_PRESETS, style.heroFontPreset,
+        at('style.heroFontPreset'), LAYOUT_DEFAULTS.heroFontPreset,
+      ),
+      heroTitleAccent: pickOr(
+        HERO_TITLE_ACCENTS, style.heroTitleAccent,
+        at('style.heroTitleAccent'), LAYOUT_DEFAULTS.heroTitleAccent,
+      ),
       productGridColumns: pick(
         PRODUCT_GRID_COLUMNS,
         style.productGridColumns,

@@ -9,7 +9,15 @@ export const PAYMENT_GATEWAYS = ['none', 'mercadopago'] as const;
 export type PaymentGateway = (typeof PAYMENT_GATEWAYS)[number];
 
 /** Pares de fontes curados (título + texto). */
-export const FONT_PRESETS = ['romantico', 'elegante', 'moderno', 'classico'] as const;
+export const FONT_PRESETS = [
+  'romantico',
+  'elegante',
+  'moderno',
+  'classico',
+  'contemporaneo',
+  'editorial',
+  'urbano',
+] as const;
 export type FontPreset = (typeof FONT_PRESETS)[number];
 
 /** Estilo dos cantos dos cards/botões. */
@@ -23,8 +31,44 @@ export const HERO_STYLES = [
   'imersivo',
   'minimal',
   'lateral_duplo',
+  'split_sangrado',
+  'faixa_compacta',
+  'moldura',
 ] as const;
 export type HeroStyle = (typeof HERO_STYLES)[number];
+
+/* Alavancas finas do banner. `auto`/`herdar` = "o padrão do layout", que é o
+ * valor histórico e o único retrocompatível: loja salva antes destes campos
+ * não escolheu nada, e um default concreto reescreveria o banner dela. */
+export const HERO_ALIGNS = ['auto', 'esquerda', 'centro', 'direita'] as const;
+export type HeroAlign = (typeof HERO_ALIGNS)[number];
+
+export const HERO_VERTICAL_ALIGNS = ['auto', 'topo', 'meio', 'base'] as const;
+export type HeroVerticalAlign = (typeof HERO_VERTICAL_ALIGNS)[number];
+
+export const HERO_HEIGHTS = ['auto', 'compacto', 'medio', 'cheio'] as const;
+export type HeroHeight = (typeof HERO_HEIGHTS)[number];
+
+export const HERO_OVERLAYS = ['nenhum', 'leve', 'medio', 'forte'] as const;
+export type HeroOverlay = (typeof HERO_OVERLAYS)[number];
+
+export const HERO_FONT_PRESETS = [
+  'herdar',
+  'romantico',
+  'elegante',
+  'moderno',
+  'classico',
+  'contemporaneo',
+  'editorial',
+  'urbano',
+] as const;
+export type HeroFontPreset = (typeof HERO_FONT_PRESETS)[number];
+
+export const HERO_TITLE_ACCENTS = ['on', 'off'] as const;
+export type HeroTitleAccent = (typeof HERO_TITLE_ACCENTS)[number];
+
+export const HERO_SECONDARY_CTAS = ['on', 'off'] as const;
+export type HeroSecondaryCta = (typeof HERO_SECONDARY_CTAS)[number];
 
 /** Colunas da grade de produtos no desktop (string: todo o tema é string). */
 export const PRODUCT_GRID_COLUMNS = ['2', '3', '4'] as const;
@@ -194,6 +238,30 @@ export class StoreTheme {
   @Prop({ default: '' })
   heroImage: string;
 
+  /** Linha curta acima do título do banner. Vazio = usa a frase da loja. */
+  @Prop({ default: '' })
+  heroEyebrow: string;
+
+  /** Rótulo do botão principal do banner. Vazio = "Explorar coleção". */
+  @Prop({ default: '' })
+  heroCtaLabel: string;
+
+  /** Destino do botão principal do banner. Vazio = "/produtos". */
+  @Prop({ default: '' })
+  heroCtaHref: string;
+
+  /** Exibe o segundo botão do banner. */
+  @Prop({ enum: HERO_SECONDARY_CTAS, default: 'on' })
+  heroSecondaryCta: HeroSecondaryCta;
+
+  /** Rótulo do segundo botão. Vazio = "Eventos & workshops". */
+  @Prop({ default: '' })
+  heroSecondaryCtaLabel: string;
+
+  /** Destino do segundo botão. Vazio = "/eventos". */
+  @Prop({ default: '' })
+  heroSecondaryCtaHref: string;
+
   @Prop({ default: '' })
   instagramUrl: string;
 
@@ -211,6 +279,30 @@ export class StoreTheme {
   /** Layout do banner principal da home. Padrão editorial = imersivo. */
   @Prop({ enum: HERO_STYLES, default: 'imersivo' })
   heroStyle: HeroStyle;
+
+  /** Alinhamento horizontal do texto do banner. */
+  @Prop({ enum: HERO_ALIGNS, default: 'auto' })
+  heroAlign: HeroAlign;
+
+  /** Posição vertical do texto sobre a foto do banner. */
+  @Prop({ enum: HERO_VERTICAL_ALIGNS, default: 'auto' })
+  heroVerticalAlign: HeroVerticalAlign;
+
+  /** Altura do banner. */
+  @Prop({ enum: HERO_HEIGHTS, default: 'auto' })
+  heroHeight: HeroHeight;
+
+  /** Intensidade do véu escuro sobre a foto do banner. */
+  @Prop({ enum: HERO_OVERLAYS, default: 'medio' })
+  heroOverlay: HeroOverlay;
+
+  /** Par de fontes exclusivo do banner (`herdar` = o par do site). */
+  @Prop({ enum: HERO_FONT_PRESETS, default: 'herdar' })
+  heroFontPreset: HeroFontPreset;
+
+  /** Grifo itálico nas duas últimas palavras do título. */
+  @Prop({ enum: HERO_TITLE_ACCENTS, default: 'on' })
+  heroTitleAccent: HeroTitleAccent;
 
   /** Barra de anúncio no topo do site (vazio = oculta). */
   @Prop({ default: '' })
@@ -381,6 +473,18 @@ export class SavedThemeStyle {
   cornerStyle: string;
   @Prop({ default: '' })
   heroStyle: string;
+  @Prop({ default: '' })
+  heroAlign: string;
+  @Prop({ default: '' })
+  heroVerticalAlign: string;
+  @Prop({ default: '' })
+  heroHeight: string;
+  @Prop({ default: '' })
+  heroOverlay: string;
+  @Prop({ default: '' })
+  heroFontPreset: string;
+  @Prop({ default: '' })
+  heroTitleAccent: string;
   @Prop({ default: '' })
   announcementBg: string;
   @Prop({ default: '' })

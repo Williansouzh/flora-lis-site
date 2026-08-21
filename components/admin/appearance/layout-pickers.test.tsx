@@ -6,6 +6,7 @@ import {
   CONTENT_DENSITY_LABELS,
   HEADER_LOGO_POSITION_LABELS,
   HEADER_STYLE_LABELS,
+  HERO_STYLES,
   HERO_STYLE_LABELS,
   PRODUCT_CARD_STYLE_LABELS,
   PRODUCT_GRID_COLUMN_LABELS,
@@ -49,7 +50,12 @@ describe('storefront structural pickers', () => {
   it('renders every hero wireframe and selects a style', () => {
     const onChange = vi.fn()
     render(<HeroStylePicker value="padrao" palette={palette} onChange={onChange} />)
-    expect(screen.getAllByRole('radio')).toHaveLength(5)
+    // Contagem derivada da lista: um layout novo sem wireframe quebra aqui,
+    // em vez de passar despercebido atrás de um número escrito à mão.
+    expect(screen.getAllByRole('radio')).toHaveLength(HERO_STYLES.length)
+    for (const style of HERO_STYLES) {
+      expect(screen.getByText(HERO_STYLE_LABELS[style])).toBeInTheDocument()
+    }
     clickLabel(HERO_STYLE_LABELS.imersivo)
     expect(onChange).toHaveBeenCalledWith('imersivo')
   })

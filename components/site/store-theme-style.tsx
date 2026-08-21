@@ -1,6 +1,8 @@
 import {
   CORNER_STYLE_RADIUS,
   FONT_PRESET_VARS,
+  HERO_OVERLAY_OPACITY,
+  layoutValue,
   type StoreTheme,
 } from '@/types/settings'
 import { darken, isHexColor, isLight, lighten } from '@/lib/utils/color'
@@ -106,6 +108,35 @@ export function StoreThemeStyle({
         `--font-heading-weight:${pair.headingWeight}`,
       )
     }
+  }
+
+  /*
+   * Par de fontes exclusivo do BANNER. `herdar` (o default) não emite nada — o
+   * hero então cai nas variáveis do site, que é o comportamento de sempre.
+   * Emitir aqui, e não no componente, mantém o Hero como server component sem
+   * precisar conhecer o mapa de fontes.
+   */
+  // Anotação explícita: `layoutValue` devolve o tipo LITERAL do default
+  // ('herdar'), o que faria o `!== 'herdar'` abaixo estreitar para `never`.
+  const heroFont: StoreTheme['heroFontPreset'] | undefined = theme
+    ? layoutValue(theme, 'heroFontPreset')
+    : undefined
+  if (heroFont && heroFont !== 'herdar') {
+    const pair = FONT_PRESET_VARS[heroFont]
+    if (pair) {
+      vars.push(
+        `--font-hero-heading:${pair.heading}, Georgia, serif`,
+        `--font-hero-body:${pair.body}, system-ui, sans-serif`,
+        `--font-hero-weight:${pair.headingWeight}`,
+      )
+    }
+  }
+
+  // Véu do banner: a opacidade da FOTO sob o texto (menor = mais escuro).
+  if (theme) {
+    vars.push(
+      `--hero-photo-opacity:${HERO_OVERLAY_OPACITY[layoutValue(theme, 'heroOverlay')]}`,
+    )
   }
 
   // Cantos: um único token controla botões, cards e inputs.

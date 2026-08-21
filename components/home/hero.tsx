@@ -4,7 +4,16 @@ import { cn } from '@/lib/utils'
 import { SmartImage } from '@/components/ui/smart-image'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
 import { Magnetic } from '@/components/ui/magnetic'
-import type { HeroStyle } from '@/types/settings'
+import {
+  HERO_CTA_DEFAULTS,
+  HERO_HEIGHT_CLASS,
+  type HeroAlign,
+  type HeroHeight,
+  type HeroSecondaryCta,
+  type HeroStyle,
+  type HeroTitleAccent,
+  type HeroVerticalAlign,
+} from '@/types/settings'
 
 interface HeroProps {
   title?: string
@@ -13,22 +22,84 @@ interface HeroProps {
   style?: HeroStyle
   /** Nome da loja — usado no alt da foto e no olho-de-seção. */
   storeName?: string
-  /** Frase curta do painel Aparência ("Floricultura artesanal · Desde 2019"). */
+  /** Linha curta acima do título. Vazio = a loja não escreveu nenhuma. */
   eyebrow?: string
   /** Sobrescreve o botão principal (usado pela campanha ativa). */
   ctaLabel?: string
   ctaHref?: string
+  /** Segundo botão — configurável pela loja em Aparência. */
+  secondaryCta?: HeroSecondaryCta
+  secondaryCtaLabel?: string
+  secondaryCtaHref?: string
+  /** Alavancas finas: alinhamento, altura e grifo do título. */
+  align?: HeroAlign
+  verticalAlign?: HeroVerticalAlign
+  height?: HeroHeight
+  titleAccent?: HeroTitleAccent
 }
 
 const DEFAULT_TITLE = 'Flores que traduzem o que as palavras não alcançam'
 const DEFAULT_SUBTITLE =
   'Buquês, arranjos e presentes criados à mão. Entregamos emoção com entrega no mesmo dia em toda a cidade.'
 
+type SolidAlign = Exclude<HeroAlign, 'auto'>
+
+/**
+ * Alinhamento que cada layout já tinha antes de a alavanca existir. É o que
+ * `auto` significa — e é por isso que `auto` é o default: uma loja que nunca
+ * abriu esta tela não pode ver o banner mudar sozinho.
+ */
+const NATURAL_ALIGN: Record<HeroStyle, SolidAlign> = {
+  padrao: 'esquerda',
+  padrao_invertido: 'esquerda',
+  imersivo: 'centro',
+  minimal: 'centro',
+  lateral_duplo: 'centro',
+  split_sangrado: 'esquerda',
+  faixa_compacta: 'esquerda',
+  moldura: 'centro',
+}
+
+/** Altura natural de cada layout (só os de foto cheia reservam tela). */
+const NATURAL_HEIGHT: Record<HeroStyle, string> = {
+  padrao: '',
+  padrao_invertido: '',
+  imersivo: 'min-h-dvh',
+  minimal: '',
+  lateral_duplo: '',
+  split_sangrado: 'md:min-h-[80vh]',
+  faixa_compacta: 'md:min-h-[38vh]',
+  moldura: 'min-h-[85vh]',
+}
+
+const ALIGN_CLASS: Record<SolidAlign, string> = {
+  esquerda: 'items-start text-left',
+  centro: 'items-center text-center',
+  direita: 'items-end text-right',
+}
+
+/** Justificação da linha de botões — acompanha o alinhamento do texto. */
+const CTA_JUSTIFY: Record<SolidAlign, string> = {
+  esquerda: 'justify-start',
+  centro: 'justify-center',
+  direita: 'justify-end',
+}
+
+const VERTICAL_CLASS: Record<Exclude<HeroVerticalAlign, 'auto'>, string> = {
+  topo: 'items-start',
+  meio: 'items-center',
+  base: 'items-end',
+}
+
 /**
  * Divide o título para grifar as últimas palavras em itálico dourado. Fica no
  * servidor de propósito: o destaque é tipográfico, não precisa de JS.
  */
-function splitTitle(title: string): { head: string; tail: string } {
+function splitTitle(
+  title: string,
+  accent: HeroTitleAccent,
+): { head: string; tail: string } {
+  if (accent === 'off') return { head: title, tail: '' }
   const words = title.trim().split(/\s+/)
   if (words.length < 4) return { head: title, tail: '' }
   return {
@@ -46,13 +117,36 @@ export function Hero({
   eyebrow,
   ctaLabel,
   ctaHref,
+  secondaryCta = 'on',
+  secondaryCtaLabel,
+  secondaryCtaHref,
+  align = 'auto',
+  verticalAlign = 'auto',
+  height = 'auto',
+  titleAccent = 'on',
 }: HeroProps) {
   const heading = title?.trim() || DEFAULT_TITLE
   const description = subtitle?.trim() || DEFAULT_SUBTITLE
   const heroImage = image?.trim() || '/images/hero.png'
-  const label = eyebrow?.trim() || 'Floricultura artesanal'
   const alt = storeName ? `Arranjos florais da ${storeName}` : 'Arranjos florais da loja'
-  const { head, tail } = splitTitle(heading)
+  const { head, tail } = splitTitle(heading, titleAccent)
+
+  const solidAlign: SolidAlign = align === 'auto' ? NATURAL_ALIGN[style] : align
+  const heightClass =
+    height === 'auto' ? NATURAL_HEIGHT[style] : HERO_HEIGHT_CLASS[height]
+
+  const text = {
+    label: eyebrow?.trim() || '',
+    head,
+    tail,
+    description,
+    align: solidAlign,
+    ctaLabel,
+    ctaHref,
+    secondaryCta,
+    secondaryCtaLabel,
+    secondaryCtaHref,
+  }
 
   // Variantes claras lado a lado. `padrao_invertido` só troca a ORDEM das
   // colunas no desktop — no mobile as duas empilham texto→foto, porque começar
@@ -60,17 +154,10 @@ export function Hero({
   if (style === 'padrao' || style === 'padrao_invertido') {
     const inverted = style === 'padrao_invertido'
     return (
-      <section className="border-b border-border bg-secondary">
+      <section className={cn('hero-typeset border-b border-border bg-secondary', heightClass)}>
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 py-24 md:grid-cols-2 md:px-12 md:py-32">
-          <div className={cn('flex flex-col gap-8', inverted && 'md:order-2')}>
-            <span className="eyebrow text-vinho">{label}</span>
-            <h1 className="font-heading text-[clamp(2.5rem,6vw,4.5rem)] font-light text-texto text-balance">
-              {head} {tail && <em className="italic text-vinho">{tail}</em>}
-            </h1>
-            <p className="max-w-md text-sm leading-[1.8] text-muted-foreground text-pretty">
-              {description}
-            </p>
-            <HeroCta variant="dark" ctaLabel={ctaLabel} ctaHref={ctaHref} />
+          <div className={cn(inverted && 'md:order-2')}>
+            <HeroText {...text} tone="dark" />
           </div>
 
           <ScrollReveal
@@ -105,27 +192,14 @@ export function Hero({
    */
   if (style === 'minimal') {
     return (
-      <section className="hero-overlap -mt-24 border-b border-vinho-escuro bg-vinho">
-        <div className="mx-auto flex max-w-4xl flex-col items-center gap-8 px-6 pb-28 pt-52 text-center md:px-12 md:pb-40 md:pt-64">
-          <span className="hero-in eyebrow text-dourado-claro">{label}</span>
-          <h1
-            className="hero-in font-heading text-[clamp(2.5rem,6.5vw,5rem)] font-light text-creme text-balance"
-            style={{ '--delay': '200ms' } as React.CSSProperties}
-          >
-            {head} {tail && <em className="italic text-dourado-claro">{tail}</em>}
-          </h1>
-          <p
-            className="hero-in max-w-[32rem] text-sm leading-[1.8] text-creme/75 text-pretty"
-            style={{ '--delay': '400ms' } as React.CSSProperties}
-          >
-            {description}
-          </p>
-          <div
-            className="hero-in"
-            style={{ '--delay': '600ms' } as React.CSSProperties}
-          >
-            <HeroCta variant="light" ctaLabel={ctaLabel} ctaHref={ctaHref} />
-          </div>
+      <section
+        className={cn(
+          'hero-typeset hero-overlap -mt-24 border-b border-vinho-escuro bg-vinho',
+          heightClass,
+        )}
+      >
+        <div className="mx-auto flex max-w-4xl px-6 pb-28 pt-52 md:px-12 md:pb-40 md:pt-64">
+          <HeroText {...text} tone="light" animated />
         </div>
       </section>
     )
@@ -139,7 +213,7 @@ export function Hero({
    */
   if (style === 'lateral_duplo') {
     return (
-      <section className="border-b border-border bg-secondary">
+      <section className={cn('hero-typeset border-b border-border bg-secondary', heightClass)}>
         <div className="mx-auto grid max-w-7xl items-stretch gap-8 px-6 py-20 md:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)_minmax(0,1fr)] md:gap-10 md:px-12 md:py-28">
           <ScrollReveal
             variant="clip"
@@ -155,19 +229,8 @@ export function Hero({
             />
           </ScrollReveal>
 
-          <div className="flex flex-col items-center gap-8 text-center">
-            <span className="eyebrow text-vinho">{label}</span>
-            <h1 className="font-heading text-[clamp(2.25rem,5vw,4rem)] font-light text-texto text-balance">
-              {head} {tail && <em className="italic text-vinho">{tail}</em>}
-            </h1>
-            {/* Filete dourado: a "assinatura" que separa este layout do padrão. */}
-            <span aria-hidden className="block h-px w-16 bg-dourado" />
-            <p className="max-w-md text-sm leading-[1.8] text-muted-foreground text-pretty">
-              {description}
-            </p>
-            <div className="flex justify-center">
-              <HeroCta variant="dark" ctaLabel={ctaLabel} ctaHref={ctaHref} />
-            </div>
+          <div className="flex flex-col justify-center">
+            <HeroText {...text} tone="dark" rule />
           </div>
 
           <ScrollReveal
@@ -198,51 +261,100 @@ export function Hero({
     )
   }
 
+  /*
+   * Variante "split sangrado": meio a meio SEM contenção — a foto encosta na
+   * borda da janela e acompanha a altura do bloco de texto. É o mesmo par
+   * texto/foto do padrão, mas sem `max-w` e sem respiro, o que muda
+   * completamente a leitura da primeira tela.
+   */
+  if (style === 'split_sangrado') {
+    return (
+      <section
+        className={cn('hero-typeset border-b border-border md:grid md:grid-cols-2', heightClass)}
+      >
+        <div
+          className={cn(
+            'flex bg-secondary px-6 py-20 md:px-14 md:py-24',
+            verticalAlign === 'auto' ? 'items-center' : VERTICAL_CLASS[verticalAlign],
+          )}
+        >
+          <HeroText {...text} tone="dark" />
+        </div>
+        <div className="relative aspect-[4/3] md:aspect-auto">
+          <SmartImage
+            src={heroImage}
+            alt={alt}
+            fill
+            priority
+            sizes="(max-width: 768px) 100vw, 50vw"
+            className="object-cover"
+          />
+        </div>
+      </section>
+    )
+  }
+
+  /*
+   * Variante "faixa compacta": banner baixo, com a foto ao fundo, para que a
+   * grade de produtos apareça já na primeira tela. É a única alavanca aqui que
+   * é de conversão, e não de estética.
+   */
+  if (style === 'faixa_compacta') {
+    return (
+      <section
+        className={cn(
+          'hero-typeset relative flex overflow-hidden border-b border-border bg-tinta',
+          heightClass,
+          verticalAlign === 'auto' ? 'items-center' : VERTICAL_CLASS[verticalAlign],
+        )}
+      >
+        <HeroPhoto src={heroImage} alt={alt} />
+        <div className="relative mx-auto w-full max-w-7xl px-6 py-14 md:px-12 md:py-16">
+          <HeroText {...text} tone="light" compact />
+        </div>
+      </section>
+    )
+  }
+
+  /*
+   * Variante "moldura": foto sangrada com o texto dentro de uma moldura
+   * translúcida. Resolve a foto "ocupada" — aquela em que o texto solto por
+   * cima some no meio do arranjo.
+   */
+  if (style === 'moldura') {
+    return (
+      <section
+        className={cn(
+          'hero-typeset hero-overlap relative -mt-24 flex overflow-hidden bg-tinta',
+          heightClass,
+          verticalAlign === 'auto' ? 'items-center' : VERTICAL_CLASS[verticalAlign],
+        )}
+      >
+        <HeroPhoto src={heroImage} alt={alt} zoom />
+        <div className="relative mx-auto w-full max-w-4xl px-6 pb-16 pt-32 md:px-12 md:pb-20 md:pt-40">
+          <div className="border border-creme/25 bg-tinta/45 p-8 backdrop-blur-[2px] md:p-14">
+            <HeroText {...text} tone="light" animated />
+          </div>
+        </div>
+      </section>
+    )
+  }
+
   // Variante "imersivo" (default deste ponto em diante): foto em tela cheia
   // sob a barra transparente.
   return (
-    <section className="vignette hero-overlap relative -mt-24 flex min-h-dvh items-center overflow-hidden bg-tinta">
-      <div className="grain absolute inset-0">
-        <SmartImage
-          src={heroImage}
-          alt={alt}
-          fill
-          priority
-          sizes="100vw"
-          className="animate-slow-zoom object-cover opacity-35 [filter:saturate(0.7)_contrast(1.1)]"
-        />
-      </div>
+    <section
+      className={cn(
+        'vignette hero-typeset hero-overlap relative -mt-24 flex overflow-hidden bg-tinta',
+        heightClass,
+        verticalAlign === 'auto' ? 'items-center' : VERTICAL_CLASS[verticalAlign],
+      )}
+    >
+      <HeroPhoto src={heroImage} alt={alt} grain zoom />
 
-      <div className="relative mx-auto w-full max-w-7xl px-6 pt-24 text-center md:px-12">
-        <div className="mx-auto flex max-w-3xl flex-col items-center gap-8">
-          <span
-            className="hero-in eyebrow text-dourado-claro"
-            style={{ '--delay': '300ms' } as React.CSSProperties}
-          >
-            {label}
-          </span>
-
-          <h1
-            className="hero-in font-heading text-[clamp(2.75rem,7vw,5.5rem)] font-light text-creme text-balance"
-            style={{ '--delay': '600ms' } as React.CSSProperties}
-          >
-            {head}{' '}
-            {tail && <em className="italic text-dourado-claro">{tail}</em>}
-          </h1>
-
-          <p
-            className="hero-in max-w-[30rem] text-sm leading-[1.8] text-creme/75 text-pretty"
-            style={{ '--delay': '900ms' } as React.CSSProperties}
-          >
-            {description}
-          </p>
-
-          <div
-            className="hero-in"
-            style={{ '--delay': '1200ms' } as React.CSSProperties}
-          >
-            <HeroCta variant="light" ctaLabel={ctaLabel} ctaHref={ctaHref} />
-          </div>
+      <div className="relative mx-auto w-full max-w-7xl px-6 pt-24 md:px-12">
+        <div className="mx-auto max-w-3xl">
+          <HeroText {...text} tone="light" animated />
         </div>
       </div>
 
@@ -259,66 +371,226 @@ export function Hero({
 }
 
 /**
+ * Foto de fundo dos layouts escuros. A opacidade vem de `--hero-photo-opacity`
+ * (emitida pelo tema da loja) e NÃO de uma classe fixa: era `opacity-35` para
+ * todo mundo, o que apagava foto já escura e não salvava foto clara demais.
+ * O fallback repete o valor histórico, para loja sem tema salvo.
+ */
+function HeroPhoto({
+  src,
+  alt,
+  grain,
+  zoom,
+}: {
+  src: string
+  alt: string
+  grain?: boolean
+  zoom?: boolean
+}) {
+  return (
+    <div className={cn('absolute inset-0', grain && 'grain')}>
+      {/* A opacidade fica no contêiner: o SmartImage não aceita `style`, e o
+          efeito é o mesmo — a div não envolve mais nada além da foto. */}
+      <div
+        className="absolute inset-0"
+        style={{ opacity: 'var(--hero-photo-opacity, 0.35)' }}
+      >
+        <SmartImage
+          src={src}
+          alt={alt}
+          fill
+          priority
+          sizes="100vw"
+          className={cn(
+            'object-cover [filter:saturate(0.7)_contrast(1.1)]',
+            zoom && 'animate-slow-zoom',
+          )}
+        />
+      </div>
+    </div>
+  )
+}
+
+interface HeroTextProps {
+  label: string
+  head: string
+  tail: string
+  description: string
+  align: SolidAlign
+  tone: 'light' | 'dark'
+  ctaLabel?: string
+  ctaHref?: string
+  secondaryCta: HeroSecondaryCta
+  secondaryCtaLabel?: string
+  secondaryCtaHref?: string
+  /** Entrada escalonada — só nos layouts que ocupam a tela inteira. */
+  animated?: boolean
+  /** Filete dourado entre título e texto (assinatura do "lateral duplo"). */
+  rule?: boolean
+  /** Tipografia menor e sem subtítulo longo, para a faixa baixa. */
+  compact?: boolean
+}
+
+/**
+ * Bloco de texto do banner. Existe como componente porque as oito variantes
+ * repetiam olho-de-seção, título, descrição e botões — cada alavanca nova
+ * (alinhamento, grifo, segundo botão) teria de ser copiada oito vezes.
+ */
+function HeroText({
+  label,
+  head,
+  tail,
+  description,
+  align,
+  tone,
+  ctaLabel,
+  ctaHref,
+  secondaryCta,
+  secondaryCtaLabel,
+  secondaryCtaHref,
+  animated,
+  rule,
+  compact,
+}: HeroTextProps) {
+  const light = tone === 'light'
+  const delay = (ms: number) =>
+    animated ? ({ '--delay': `${ms}ms` } as React.CSSProperties) : undefined
+  const cls = (base: string) => cn(animated && 'hero-in', base)
+
+  return (
+    <div className={cn('flex flex-col gap-8', ALIGN_CLASS[align])}>
+      {label && (
+        <span
+          className={cls(cn('eyebrow', light ? 'text-dourado-claro' : 'text-vinho'))}
+          style={delay(300)}
+        >
+          {label}
+        </span>
+      )}
+
+      <h1
+        className={cls(
+          cn(
+            'font-heading font-light text-balance',
+            compact
+              ? 'text-[clamp(1.75rem,4vw,3rem)]'
+              : 'text-[clamp(2.5rem,6vw,4.5rem)]',
+            light ? 'text-creme' : 'text-texto',
+          ),
+        )}
+        style={delay(600)}
+      >
+        {head}{' '}
+        {tail && (
+          <em className={cn('italic', light ? 'text-dourado-claro' : 'text-vinho')}>
+            {tail}
+          </em>
+        )}
+      </h1>
+
+      {rule && <span aria-hidden className="block h-px w-16 bg-dourado" />}
+
+      <p
+        className={cls(
+          cn(
+            'max-w-md text-sm leading-[1.8] text-pretty',
+            light ? 'text-creme/75' : 'text-muted-foreground',
+          ),
+        )}
+        style={delay(900)}
+      >
+        {description}
+      </p>
+
+      <div className={cls('')} style={delay(1200)}>
+        <HeroCta
+          variant={tone}
+          align={align}
+          ctaLabel={ctaLabel}
+          ctaHref={ctaHref}
+          secondaryCta={secondaryCta}
+          secondaryCtaLabel={secondaryCtaLabel}
+          secondaryCtaHref={secondaryCtaHref}
+        />
+      </div>
+    </div>
+  )
+}
+
+/**
  * Par de chamadas do hero. `light` = sobre foto escura (botão pergaminho),
  * `dark` = sobre fundo claro (botão vinho). Em ambos o preenchimento do hover
  * sobe de baixo via `.btn-fill`.
  */
 function HeroCta({
   variant,
+  align,
   ctaLabel,
   ctaHref,
+  secondaryCta,
+  secondaryCtaLabel,
+  secondaryCtaHref,
 }: {
   variant: 'light' | 'dark'
+  align: SolidAlign
   ctaLabel?: string
   ctaHref?: string
+  secondaryCta: HeroSecondaryCta
+  secondaryCtaLabel?: string
+  secondaryCtaHref?: string
 }) {
   const light = variant === 'light'
-  const primaryHref = ctaHref?.trim() || '/produtos'
-  const primaryLabel = ctaLabel?.trim() || 'Explorar coleção'
+  const primaryHref = ctaHref?.trim() || HERO_CTA_DEFAULTS.ctaHref
+  const primaryLabel = ctaLabel?.trim() || HERO_CTA_DEFAULTS.ctaLabel
+  const secondaryHref = secondaryCtaHref?.trim() || HERO_CTA_DEFAULTS.secondaryHref
+  const secondaryLabel = secondaryCtaLabel?.trim() || HERO_CTA_DEFAULTS.secondaryLabel
+
   return (
     /*
-     * No hero imersivo (`light`) o conteúdo é centralizado. No mobile os dois
-     * botões não cabem lado a lado e quebravam para duas linhas SEM
-     * justify-center — cada um alinhava à esquerda, e como têm larguras
-     * diferentes, ficavam desencontrados. Aqui empilham centralizados no
-     * mobile e voltam a ser linha centralizada no `sm`. O hero padrão (`dark`)
-     * é um bloco à esquerda, então mantém o alinhamento à esquerda.
+     * No mobile os dois botões não cabem lado a lado e quebravam para duas
+     * linhas desencontradas (larguras diferentes, cada um alinhando sozinho).
+     * Aqui empilham seguindo o alinhamento escolhido e voltam a ser uma linha
+     * a partir do `sm`.
      */
     <div
-      className={
-        light
-          ? 'flex flex-col items-center gap-4 sm:flex-row sm:flex-wrap sm:justify-center'
-          : 'flex flex-wrap items-center gap-4'
-      }
+      className={cn(
+        'flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center',
+        align === 'esquerda' && 'items-start',
+        align === 'centro' && 'items-center',
+        align === 'direita' && 'items-end',
+        CTA_JUSTIFY[align],
+      )}
     >
       <Magnetic>
-      <Link
-        href={primaryHref}
-        style={{ '--fill': 'var(--vinho)' } as React.CSSProperties}
-        className={
-          light
-            ? 'btn-fill group inline-flex items-center gap-3 bg-creme px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-tinta transition-colors duration-500 ease-editorial hover:text-creme'
-            : 'btn-fill group inline-flex items-center gap-3 bg-vinho px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-creme transition-colors duration-500 ease-editorial'
-        }
-      >
-        {primaryLabel}
-        <ArrowRight
-          className="size-3.5 transition-transform duration-300 ease-editorial group-hover:translate-x-1"
-          strokeWidth={1.5}
-        />
-      </Link>
+        <Link
+          href={primaryHref}
+          style={{ '--fill': 'var(--vinho)' } as React.CSSProperties}
+          className={
+            light
+              ? 'btn-fill group inline-flex items-center gap-3 bg-creme px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-tinta transition-colors duration-500 ease-editorial hover:text-creme'
+              : 'btn-fill group inline-flex items-center gap-3 bg-vinho px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-creme transition-colors duration-500 ease-editorial'
+          }
+        >
+          {primaryLabel}
+          <ArrowRight
+            className="size-3.5 transition-transform duration-300 ease-editorial group-hover:translate-x-1"
+            strokeWidth={1.5}
+          />
+        </Link>
       </Magnetic>
 
-      <Link
-        href="/eventos"
-        className={
-          light
-            ? 'inline-flex items-center px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-creme/80 ring-1 ring-inset ring-creme/35 transition-colors duration-500 ease-editorial hover:text-dourado-claro hover:ring-dourado-claro'
-            : 'inline-flex items-center px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-texto ring-1 ring-inset ring-border transition-colors duration-500 ease-editorial hover:text-vinho hover:ring-vinho'
-        }
-      >
-        Eventos &amp; workshops
-      </Link>
+      {secondaryCta === 'on' && (
+        <Link
+          href={secondaryHref}
+          className={
+            light
+              ? 'inline-flex items-center px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-creme/80 ring-1 ring-inset ring-creme/35 transition-colors duration-500 ease-editorial hover:text-dourado-claro hover:ring-dourado-claro'
+              : 'inline-flex items-center px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-texto ring-1 ring-inset ring-border transition-colors duration-500 ease-editorial hover:text-vinho hover:ring-vinho'
+          }
+        >
+          {secondaryLabel}
+        </Link>
+      )}
     </div>
   )
 }

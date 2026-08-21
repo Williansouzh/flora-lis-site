@@ -4638,18 +4638,38 @@ export interface components {
             facebookUrl?: string;
             faviconUrl?: string;
             /** @enum {string} */
-            fontPreset?: "romantico" | "elegante" | "moderno" | "classico";
+            fontPreset?: "romantico" | "elegante" | "moderno" | "classico" | "contemporaneo" | "editorial" | "urbano";
             footerAddress?: string;
             footerHours?: string;
             /** @enum {string} */
             headerLogoPosition?: "left" | "center";
             /** @enum {string} */
             headerStyle?: "transparent" | "solid";
+            /** @enum {string} */
+            heroAlign?: "auto" | "esquerda" | "centro" | "direita";
+            heroCtaHref?: string;
+            heroCtaLabel?: string;
+            /** @description Linha curta acima do título do banner. */
+            heroEyebrow?: string;
+            /** @enum {string} */
+            heroFontPreset?: "herdar" | "romantico" | "elegante" | "moderno" | "classico" | "contemporaneo" | "editorial" | "urbano";
+            /** @enum {string} */
+            heroHeight?: "auto" | "compacto" | "medio" | "cheio";
             heroImage?: string;
             /** @enum {string} */
-            heroStyle?: "padrao" | "padrao_invertido" | "imersivo" | "minimal" | "lateral_duplo";
+            heroOverlay?: "nenhum" | "leve" | "medio" | "forte";
+            /** @enum {string} */
+            heroSecondaryCta?: "on" | "off";
+            heroSecondaryCtaHref?: string;
+            heroSecondaryCtaLabel?: string;
+            /** @enum {string} */
+            heroStyle?: "padrao" | "padrao_invertido" | "imersivo" | "minimal" | "lateral_duplo" | "split_sangrado" | "faixa_compacta" | "moldura";
             heroSubtitle?: string;
             heroTitle?: string;
+            /** @enum {string} */
+            heroTitleAccent?: "on" | "off";
+            /** @enum {string} */
+            heroVerticalAlign?: "auto" | "topo" | "meio" | "base";
             instagramUrl?: string;
             /** @enum {string} */
             loaderColor?: "primary" | "accent" | "custom";

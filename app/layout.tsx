@@ -5,9 +5,11 @@ import {
   EB_Garamond,
   Inter,
   Lato,
+  Libre_Baskerville,
   Lora,
   Montserrat,
   Nunito_Sans,
+  Oswald,
   Playfair_Display,
   Source_Sans_3,
 } from 'next/font/google'
@@ -93,6 +95,30 @@ const sourceSans = Source_Sans_3({
   display: 'swap',
 })
 
+/*
+ * Famílias do par "editorial" e do par "urbano" — as duas entraram para o
+ * banner poder usar um par diferente do site (`heroFontPreset`).
+ *
+ * Libre Baskerville não publica 300 nem 500: só 400 e 700. Declarar pesos
+ * inexistentes é exatamente o que faz o navegador sintetizar e deslocar os
+ * acentos, então a lista abaixo é a real, e o par usa 400 nos títulos.
+ */
+const libreBaskerville = Libre_Baskerville({
+  variable: '--font-libre-baskerville',
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  style: ['normal', 'italic'],
+  display: 'swap',
+})
+
+const oswald = Oswald({
+  variable: '--font-oswald',
+  subsets: ['latin'],
+  // Condensada com face 300 REAL — nada de peso sintetizado nos diacríticos.
+  weight: ['300', '400', '500', '600', '700'],
+  display: 'swap',
+})
+
 const FONT_VARIABLES = [
   ebGaramond.variable,
   lato.variable,
@@ -102,6 +128,8 @@ const FONT_VARIABLES = [
   nunitoSans.variable,
   lora.variable,
   sourceSans.variable,
+  libreBaskerville.variable,
+  oswald.variable,
 ].join(' ')
 
 export const metadata: Metadata = {

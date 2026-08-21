@@ -673,6 +673,21 @@
   Entrada escalonada do hero: cada elemento declara seu próprio --delay.
   Só transform/opacity (composited na GPU, sem reflow).
 */
+/*
+ * Par de fontes exclusivo do banner. `--font-hero-*` só existe quando a loja
+ * escolhe um par diferente do site (emitido por `StoreThemeStyle`); sem ele,
+ * cada variável cai no par ativo — que é o comportamento de sempre, e o que
+ * mantém o banner igual para quem nunca abriu essa opção.
+ */
+.hero-typeset {
+  font-family: var(--font-hero-body, var(--font-sans-active));
+}
+
+.hero-typeset h1 {
+  font-family: var(--font-hero-heading, var(--font-heading-active));
+  font-weight: var(--font-hero-weight, var(--font-heading-weight));
+}
+
 .hero-in {
   animation: flora-fade-up 1s var(--easing) both;
   animation-delay: var(--delay, 0ms);

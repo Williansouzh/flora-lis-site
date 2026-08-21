@@ -33,6 +33,13 @@ import {
   MOTION_LEVELS,
   ORDER_FIELD_KEYS,
   FONT_PRESETS,
+  HERO_ALIGNS,
+  HERO_FONT_PRESETS,
+  HERO_HEIGHTS,
+  HERO_OVERLAYS,
+  HERO_SECONDARY_CTAS,
+  HERO_TITLE_ACCENTS,
+  HERO_VERTICAL_ALIGNS,
   HEADER_LOGO_POSITIONS,
   HEADER_STYLES,
   HERO_STYLES,
@@ -60,7 +67,14 @@ import {
   type FontPreset,
   type HeaderLogoPosition,
   type HeaderStyle,
+  type HeroAlign,
+  type HeroFontPreset,
+  type HeroHeight,
+  type HeroOverlay,
+  type HeroSecondaryCta,
   type HeroStyle,
+  type HeroTitleAccent,
+  type HeroVerticalAlign,
   type HomeSectionKey,
   type PaymentGateway,
   type ProductCardStyle,
@@ -145,6 +159,71 @@ export class StoreThemeDto {
   @IsOptional()
   @IsIn(HERO_STYLES)
   heroStyle?: HeroStyle;
+
+  @ApiPropertyOptional({ description: 'Linha curta acima do título do banner.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  heroEyebrow?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  heroCtaLabel?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  heroCtaHref?: string;
+
+  @ApiPropertyOptional({ enum: HERO_SECONDARY_CTAS })
+  @IsOptional()
+  @IsIn(HERO_SECONDARY_CTAS)
+  heroSecondaryCta?: HeroSecondaryCta;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  heroSecondaryCtaLabel?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  heroSecondaryCtaHref?: string;
+
+  @ApiPropertyOptional({ enum: HERO_ALIGNS })
+  @IsOptional()
+  @IsIn(HERO_ALIGNS)
+  heroAlign?: HeroAlign;
+
+  @ApiPropertyOptional({ enum: HERO_VERTICAL_ALIGNS })
+  @IsOptional()
+  @IsIn(HERO_VERTICAL_ALIGNS)
+  heroVerticalAlign?: HeroVerticalAlign;
+
+  @ApiPropertyOptional({ enum: HERO_HEIGHTS })
+  @IsOptional()
+  @IsIn(HERO_HEIGHTS)
+  heroHeight?: HeroHeight;
+
+  @ApiPropertyOptional({ enum: HERO_OVERLAYS })
+  @IsOptional()
+  @IsIn(HERO_OVERLAYS)
+  heroOverlay?: HeroOverlay;
+
+  @ApiPropertyOptional({ enum: HERO_FONT_PRESETS })
+  @IsOptional()
+  @IsIn(HERO_FONT_PRESETS)
+  heroFontPreset?: HeroFontPreset;
+
+  @ApiPropertyOptional({ enum: HERO_TITLE_ACCENTS })
+  @IsOptional()
+  @IsIn(HERO_TITLE_ACCENTS)
+  heroTitleAccent?: HeroTitleAccent;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -348,6 +427,12 @@ export class SavedThemeStyleDto {
   @IsOptional() @IsString() @MaxLength(20) fontPreset?: string;
   @IsOptional() @IsString() @MaxLength(20) cornerStyle?: string;
   @IsOptional() @IsString() @MaxLength(20) heroStyle?: string;
+  @IsOptional() @IsString() @MaxLength(10) heroAlign?: string;
+  @IsOptional() @IsString() @MaxLength(10) heroVerticalAlign?: string;
+  @IsOptional() @IsString() @MaxLength(10) heroHeight?: string;
+  @IsOptional() @IsString() @MaxLength(10) heroOverlay?: string;
+  @IsOptional() @IsString() @MaxLength(16) heroFontPreset?: string;
+  @IsOptional() @IsString() @MaxLength(4) heroTitleAccent?: string;
   @IsOptional() @IsString() @MaxLength(7) announcementBg?: string;
   @IsOptional() @IsString() @MaxLength(2) productGridColumns?: string;
   @IsOptional() @IsString() @MaxLength(10) headerLogoPosition?: string;

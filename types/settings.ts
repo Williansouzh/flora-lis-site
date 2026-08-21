@@ -20,7 +20,15 @@ export type { BrandTone, MotionLevel }
 export type PaymentGateway = 'none' | 'mercadopago'
 
 /** Pares de fontes curados (título + texto). */
-export const FONT_PRESETS = ['romantico', 'elegante', 'moderno', 'classico'] as const
+export const FONT_PRESETS = [
+  'romantico',
+  'elegante',
+  'moderno',
+  'classico',
+  'contemporaneo',
+  'editorial',
+  'urbano',
+] as const
 export type FontPreset = (typeof FONT_PRESETS)[number]
 
 export const FONT_PRESET_LABELS: Record<FontPreset, string> = {
@@ -28,6 +36,9 @@ export const FONT_PRESET_LABELS: Record<FontPreset, string> = {
   elegante: 'Elegante',
   moderno: 'Moderno',
   classico: 'Clássico',
+  contemporaneo: 'Contemporâneo',
+  editorial: 'Editorial',
+  urbano: 'Urbano',
 }
 
 /** Variáveis CSS de cada par (declaradas pelo next/font no layout raiz). */
@@ -65,6 +76,31 @@ export const FONT_PRESET_VARS: Record<
     body: 'var(--font-source-sans)',
     headingWeight: 400, // Lora não tem 300
   },
+  /*
+   * Os três pares abaixo entraram para o banner ter de onde escolher um par
+   * PRÓPRIO (`heroFontPreset`) — com só quatro opções, o contraste entre o
+   * título e o resto do site era sempre o mesmo.
+   *
+   * `contemporaneo` recombina famílias já vetadas aqui (a Lato estava
+   * declarada no layout raiz sem nenhum par usando). Os outros dois trazem
+   * famílias novas escolhidas pelo mesmo critério das atuais: diacríticos
+   * ancorados e a face de peso leve REAL, sem síntese.
+   */
+  contemporaneo: {
+    heading: 'var(--font-montserrat)',
+    body: 'var(--font-lato)',
+    headingWeight: 300,
+  },
+  editorial: {
+    heading: 'var(--font-libre-baskerville)',
+    body: 'var(--font-inter)',
+    headingWeight: 400, // Libre Baskerville só tem 400 e 700
+  },
+  urbano: {
+    heading: 'var(--font-oswald)',
+    body: 'var(--font-inter)',
+    headingWeight: 300, // condensada com face 300 real
+  },
 }
 
 /** Estilo dos cantos dos cards/botões. */
@@ -91,6 +127,9 @@ export const HERO_STYLES = [
   'imersivo',
   'minimal',
   'lateral_duplo',
+  'split_sangrado',
+  'faixa_compacta',
+  'moldura',
 ] as const
 export type HeroStyle = (typeof HERO_STYLES)[number]
 
@@ -100,6 +139,9 @@ export const HERO_STYLE_LABELS: Record<HeroStyle, string> = {
   imersivo: 'Imersivo',
   minimal: 'Minimal',
   lateral_duplo: 'Lateral duplo',
+  split_sangrado: 'Split sangrado',
+  faixa_compacta: 'Faixa compacta',
+  moldura: 'Moldura sobre foto',
 }
 
 export const HERO_STYLE_HINTS: Record<HeroStyle, string> = {
@@ -108,6 +150,9 @@ export const HERO_STYLE_HINTS: Record<HeroStyle, string> = {
   imersivo: 'Foto em tela cheia com texto centralizado por cima.',
   minimal: 'Só texto sobre a cor principal — sem foto.',
   lateral_duplo: 'Texto centralizado entre duas faixas laterais.',
+  split_sangrado: 'Meio a meio, foto colada na borda e altura cheia.',
+  faixa_compacta: 'Banner baixo — os produtos sobem para a primeira tela.',
+  moldura: 'Foto sangrada com o texto dentro de uma moldura.',
 }
 
 /**
@@ -121,7 +166,148 @@ export const HERO_STYLE_UNDER_HEADER: Record<HeroStyle, boolean> = {
   imersivo: true,
   minimal: true,
   lateral_duplo: false,
+  // Split sangrado tem metade clara: a barra transparente sumiria nela.
+  split_sangrado: false,
+  faixa_compacta: false,
+  moldura: true,
 }
+
+/*
+ * ─────────────── Alavancas finas do banner ───────────────
+ *
+ * Todas começam em `auto`/`herdar` de propósito. Cada layout do hero já tem um
+ * alinhamento e uma altura naturais (o imersivo é centralizado e ocupa a tela;
+ * o padrão é um bloco à esquerda), e uma loja salva antes destes campos não
+ * escolheu nada. Um default concreto — `esquerda`, digamos — reescreveria o
+ * banner de todas as lojas existentes na primeira vez que elas abrissem a tela.
+ */
+
+/** Alinhamento horizontal do texto do banner. */
+export const HERO_ALIGNS = ['auto', 'esquerda', 'centro', 'direita'] as const
+export type HeroAlign = (typeof HERO_ALIGNS)[number]
+
+export const HERO_ALIGN_LABELS: Record<HeroAlign, string> = {
+  auto: 'Padrão do layout',
+  esquerda: 'À esquerda',
+  centro: 'Centralizado',
+  direita: 'À direita',
+}
+
+/**
+ * Posição vertical do texto sobre a foto. Só muda alguma coisa nos layouts de
+ * foto cheia (`imersivo`, `moldura`, `split_sangrado`) — nos demais o texto já
+ * é um bloco em fluxo, e não há espaço sobrando para deslocá-lo.
+ */
+export const HERO_VERTICAL_ALIGNS = ['auto', 'topo', 'meio', 'base'] as const
+export type HeroVerticalAlign = (typeof HERO_VERTICAL_ALIGNS)[number]
+
+export const HERO_VERTICAL_ALIGN_LABELS: Record<HeroVerticalAlign, string> = {
+  auto: 'Padrão do layout',
+  topo: 'No topo',
+  meio: 'No meio',
+  base: 'Na base',
+}
+
+/** Altura do banner. `cheio` = ocupa a janela inteira. */
+export const HERO_HEIGHTS = ['auto', 'compacto', 'medio', 'cheio'] as const
+export type HeroHeight = (typeof HERO_HEIGHTS)[number]
+
+export const HERO_HEIGHT_LABELS: Record<HeroHeight, string> = {
+  auto: 'Padrão do layout',
+  compacto: 'Compacta',
+  medio: 'Média',
+  cheio: 'Tela cheia',
+}
+
+/** Classe utilitária de altura mínima por opção (`auto` não emite nada). */
+export const HERO_HEIGHT_CLASS: Record<HeroHeight, string> = {
+  auto: '',
+  compacto: 'min-h-[60vh]',
+  medio: 'min-h-[80vh]',
+  cheio: 'min-h-dvh',
+}
+
+/**
+ * Véu escuro sobre a foto do banner. Era fixo em 35% de opacidade da imagem —
+ * o que resolvia a legibilidade numa foto clara e apagava uma foto já escura,
+ * sem a loja ter como corrigir.
+ */
+export const HERO_OVERLAYS = ['nenhum', 'leve', 'medio', 'forte'] as const
+export type HeroOverlay = (typeof HERO_OVERLAYS)[number]
+
+export const HERO_OVERLAY_LABELS: Record<HeroOverlay, string> = {
+  nenhum: 'Sem véu',
+  leve: 'Leve',
+  medio: 'Médio',
+  forte: 'Forte',
+}
+
+/** Opacidade da FOTO sob o véu. Quanto menor, mais escuro fica o banner. */
+export const HERO_OVERLAY_OPACITY: Record<HeroOverlay, string> = {
+  nenhum: '0.85',
+  leve: '0.6',
+  medio: '0.35',
+  forte: '0.18',
+}
+
+/**
+ * Par de fontes exclusivo do banner. `herdar` = usa o par do site — é o
+ * comportamento histórico e continua sendo o default.
+ */
+export const HERO_FONT_PRESETS = [
+  'herdar',
+  'romantico',
+  'elegante',
+  'moderno',
+  'classico',
+  'contemporaneo',
+  'editorial',
+  'urbano',
+] as const
+export type HeroFontPreset = (typeof HERO_FONT_PRESETS)[number]
+
+/*
+ * Escrita por extenso, e não como `['herdar', ...FONT_PRESETS]`: sob `as
+ * const`, o spread faz o TypeScript perder os literais dos itens espalhados —
+ * `Exclude<HeroFontPreset, 'herdar'>` virava `never` e o mapa de fontes deixava
+ * de ser indexável. O `satisfies` abaixo garante que as duas listas não se
+ * separem em silêncio.
+ */
+const _heroFontPresetsCoverFontPresets = FONT_PRESETS satisfies readonly Exclude<
+  HeroFontPreset,
+  'herdar'
+>[]
+void _heroFontPresetsCoverFontPresets
+
+export const HERO_FONT_PRESET_LABELS: Record<HeroFontPreset, string> = {
+  herdar: 'Mesma do site',
+  ...FONT_PRESET_LABELS,
+}
+
+/** Liga/desliga do grifo itálico nas últimas palavras do título. */
+export const HERO_TITLE_ACCENTS = ['on', 'off'] as const
+export type HeroTitleAccent = (typeof HERO_TITLE_ACCENTS)[number]
+
+export const HERO_TITLE_ACCENT_LABELS: Record<HeroTitleAccent, string> = {
+  on: 'Grifar o final',
+  off: 'Título inteiro igual',
+}
+
+/** Exibe ou oculta o segundo botão do banner. */
+export const HERO_SECONDARY_CTAS = ['on', 'off'] as const
+export type HeroSecondaryCta = (typeof HERO_SECONDARY_CTAS)[number]
+
+/*
+ * Textos e destinos de fábrica dos botões do banner. Ficam aqui, e não
+ * embutidos no componente, porque o painel precisa mostrá-los como placeholder
+ * — o lojista tem de conseguir ver o que está no ar antes de trocar.
+ */
+export const HERO_CTA_DEFAULTS = {
+  ctaLabel: 'Explorar coleção',
+  ctaHref: '/produtos',
+  secondaryLabel: 'Eventos & workshops',
+  secondaryHref: '/eventos',
+} as const
 
 /**
  * Densidade da grade de produtos. String, e não número, porque TODO o
@@ -302,11 +488,40 @@ export interface StoreTheme {
   heroTitle: string
   heroSubtitle: string
   heroImage: string
+  /**
+   * Olho-de-seção do banner (a linha curta acima do título). Vazio = usa a
+   * frase da loja; sem ela, o banner simplesmente não mostra a linha. Antes
+   * era fixo em "Floricultura artesanal" no componente — o que fazia TODA
+   * loja da plataforma, de qualquer segmento, escrever a mesma coisa.
+   */
+  heroEyebrow: string
+  /** Texto do botão principal do banner. Vazio = "Explorar coleção". */
+  heroCtaLabel: string
+  /** Destino do botão principal. Vazio = "/produtos". */
+  heroCtaHref: string
+  /** Exibe o segundo botão do banner. */
+  heroSecondaryCta: HeroSecondaryCta
+  /** Texto do segundo botão. Vazio = "Eventos & workshops". */
+  heroSecondaryCtaLabel: string
+  /** Destino do segundo botão. Vazio = "/eventos". */
+  heroSecondaryCtaHref: string
   instagramUrl: string
   facebookUrl: string
   fontPreset: FontPreset
   cornerStyle: CornerStyle
   heroStyle: HeroStyle
+  /** Alinhamento horizontal do texto do banner. */
+  heroAlign: HeroAlign
+  /** Posição vertical do texto sobre a foto do banner. */
+  heroVerticalAlign: HeroVerticalAlign
+  /** Altura do banner. */
+  heroHeight: HeroHeight
+  /** Intensidade do véu escuro sobre a foto do banner. */
+  heroOverlay: HeroOverlay
+  /** Par de fontes exclusivo do banner (`herdar` = o par do site). */
+  heroFontPreset: HeroFontPreset
+  /** Grifo itálico nas duas últimas palavras do título. */
+  heroTitleAccent: HeroTitleAccent
   announcementText: string
   faviconUrl: string
   footerHours: string
@@ -385,6 +600,15 @@ export interface StoreTheme {
  * `mergeHomeSections`, aplicada a campos escalares).
  */
 export const LAYOUT_DEFAULTS = {
+  // Banner: tudo em `auto`/`herdar`/`on` — ver o comentário sobre por que
+  // nenhuma destas nasce com um valor concreto, junto dos enums.
+  heroAlign: 'auto',
+  heroVerticalAlign: 'auto',
+  heroHeight: 'auto',
+  heroOverlay: 'medio',
+  heroFontPreset: 'herdar',
+  heroTitleAccent: 'on',
+  heroSecondaryCta: 'on',
   productGridColumns: '3',
   headerLogoPosition: 'left',
   headerStyle: 'transparent',
@@ -401,6 +625,13 @@ export const LAYOUT_DEFAULTS = {
   motion: 'full',
 } as const satisfies Pick<
   StoreTheme,
+  | 'heroAlign'
+  | 'heroVerticalAlign'
+  | 'heroHeight'
+  | 'heroOverlay'
+  | 'heroFontPreset'
+  | 'heroTitleAccent'
+  | 'heroSecondaryCta'
   | 'productGridColumns'
   | 'headerLogoPosition'
   | 'headerStyle'
@@ -414,13 +645,20 @@ export const LAYOUT_DEFAULTS = {
   | 'motion'
 >
 
-/** Lê uma alavanca de layout do tema salvo, caindo no default histórico. */
+/**
+ * Lê uma alavanca de layout do tema salvo, caindo no default histórico.
+ *
+ * O retorno é `StoreTheme[K]` — a união inteira —, e não o tipo LITERAL do
+ * default. Com o literal, `const x: HeroFontPreset = layoutValue(t, 'heroFontPreset')`
+ * era estreitado na atribuição para `'herdar'`, e o `x !== 'herdar'` seguinte
+ * virava `never` sem nenhum erro no ponto onde o engano acontece.
+ */
 export function layoutValue<K extends keyof typeof LAYOUT_DEFAULTS>(
   theme: Partial<StoreTheme> | undefined,
   key: K,
-): (typeof LAYOUT_DEFAULTS)[K] {
+): StoreTheme[K] {
   const value = theme?.[key]
-  return (value || LAYOUT_DEFAULTS[key]) as (typeof LAYOUT_DEFAULTS)[K]
+  return (value || LAYOUT_DEFAULTS[key]) as StoreTheme[K]
 }
 
 /**
@@ -430,9 +668,16 @@ export function layoutValue<K extends keyof typeof LAYOUT_DEFAULTS>(
  */
 export function withLayoutDefaults<T extends Partial<StoreTheme>>(
   theme: T,
-): T & typeof LAYOUT_DEFAULTS {
+): T & Pick<StoreTheme, keyof typeof LAYOUT_DEFAULTS> {
   return {
     ...theme,
+    heroAlign: layoutValue(theme, 'heroAlign'),
+    heroVerticalAlign: layoutValue(theme, 'heroVerticalAlign'),
+    heroHeight: layoutValue(theme, 'heroHeight'),
+    heroOverlay: layoutValue(theme, 'heroOverlay'),
+    heroFontPreset: layoutValue(theme, 'heroFontPreset'),
+    heroTitleAccent: layoutValue(theme, 'heroTitleAccent'),
+    heroSecondaryCta: layoutValue(theme, 'heroSecondaryCta'),
     productGridColumns: layoutValue(theme, 'productGridColumns'),
     headerLogoPosition: layoutValue(theme, 'headerLogoPosition'),
     headerStyle: layoutValue(theme, 'headerStyle'),
@@ -717,6 +962,15 @@ export const THEME_STYLE_KEYS = [
   'fontPreset',
   'cornerStyle',
   'heroStyle',
+  // As seis abaixo são LOOK do banner, então viajam no tema salvo. Os textos
+  // (olho-de-seção, rótulos dos botões) NÃO entram: reaplicar um tema não pode
+  // reescrever o que a loja escreveu — mesma regra que já vale para brandTone.
+  'heroAlign',
+  'heroVerticalAlign',
+  'heroHeight',
+  'heroOverlay',
+  'heroFontPreset',
+  'heroTitleAccent',
   'announcementBg',
   'productGridColumns',
   'headerLogoPosition',
@@ -746,6 +1000,12 @@ export function themeStyleOf(theme: Partial<StoreTheme>): ThemeStyle {
     cornerStyle: theme.cornerStyle ?? 'reto',
     heroStyle: theme.heroStyle ?? 'imersivo',
     announcementBg: theme.announcementBg ?? '',
+    heroAlign: layoutValue(theme, 'heroAlign'),
+    heroVerticalAlign: layoutValue(theme, 'heroVerticalAlign'),
+    heroHeight: layoutValue(theme, 'heroHeight'),
+    heroOverlay: layoutValue(theme, 'heroOverlay'),
+    heroFontPreset: layoutValue(theme, 'heroFontPreset'),
+    heroTitleAccent: layoutValue(theme, 'heroTitleAccent'),
     productGridColumns: layoutValue(theme, 'productGridColumns'),
     headerLogoPosition: layoutValue(theme, 'headerLogoPosition'),
     headerStyle: layoutValue(theme, 'headerStyle'),
@@ -767,26 +1027,19 @@ export interface SavedTheme {
   style: ThemeStyle
 }
 
-/**
+/*
  * Perfil da loja coletado na fase de descoberta do onboarding. As respostas
  * NÃO ficam só guardadas: acionam preset, seções da home e contato.
+ *
+ * A definição vive em `types/store-personality.ts` — ver lá o porquê (bundle
+ * da vitrine). Reexportado aqui para quem já importava deste módulo.
  */
-export const STORE_PERSONALITIES = [
-  'romantica',
-  'sofisticada',
-  'natural',
-  'moderna',
-  'vibrante',
-] as const
-export type StorePersonality = (typeof STORE_PERSONALITIES)[number]
-
-export const STORE_PERSONALITY_LABELS: Record<StorePersonality, string> = {
-  romantica: 'Romântica',
-  sofisticada: 'Sofisticada',
-  natural: 'Natural',
-  moderna: 'Moderna',
-  vibrante: 'Vibrante',
-}
+export {
+  STORE_PERSONALITIES,
+  STORE_PERSONALITY_LABELS,
+  type StorePersonality,
+} from './store-personality'
+import type { StorePersonality } from './store-personality'
 
 /** Cada personalidade pré-seleciona um preset (a loja pode trocar depois). */
 export const PERSONALITY_TO_PRESET: Record<StorePersonality, ThemePreset> = {

@@ -98,16 +98,74 @@ function HeroPreview({
     )
   }
 
-  // lateral_duplo
-  return (
-    <span className="flex aspect-[16/10] items-stretch gap-1.5 p-2" style={surface}>
-      <span className="w-[18%] rounded-[2px]" style={photo} />
-      <span className="flex flex-1 flex-col items-center justify-center gap-1">
-        <Bar w="80%" color={text} h={5} />
-        <Bar w="30%" color={palette.accent} h={2} />
-        <Bar w="60%" color={text} h={2} />
+  if (style === 'lateral_duplo') {
+    return (
+      <span className="flex aspect-[16/10] items-stretch gap-1.5 p-2" style={surface}>
+        <span className="w-[18%] rounded-[2px]" style={photo} />
+        <span className="flex flex-1 flex-col items-center justify-center gap-1">
+          <Bar w="80%" color={text} h={5} />
+          <Bar w="30%" color={palette.accent} h={2} />
+          <Bar w="60%" color={text} h={2} />
+        </span>
+        <span className="w-[18%] rounded-[2px]" style={photo} />
       </span>
-      <span className="w-[18%] rounded-[2px]" style={photo} />
+    )
+  }
+
+  // Split sangrado: como o padrão, mas SEM respiro — a foto encosta na borda.
+  // O wireframe precisa mostrar isso, senão não se distingue do `padrao`.
+  if (style === 'split_sangrado') {
+    return (
+      <span className="flex aspect-[16/10] items-stretch" style={surface}>
+        <span className="flex flex-1 flex-col justify-center gap-1 p-2">
+          <Bar w="50%" color={palette.accent} h={2} />
+          <Bar w="95%" color={text} h={5} />
+          <Bar w="75%" color={text} h={2} />
+          <Bar w="45%" color={palette.accent} h={4} />
+        </span>
+        <span className="flex-1" style={{ background: palette.primary, opacity: 0.5 }} />
+      </span>
+    )
+  }
+
+  // Faixa compacta: o ponto é o que aparece ABAIXO dela — por isso o wireframe
+  // desenha a fileira de produtos que sobe para a primeira tela.
+  if (style === 'faixa_compacta') {
+    return (
+      <span className="flex aspect-[16/10] flex-col" style={surface}>
+        <span
+          className="flex items-center justify-between gap-2 px-2 py-2"
+          style={{ background: palette.primary }}
+        >
+          <span className="flex flex-1 flex-col gap-1">
+            <Bar w="70%" color={onDark} h={4} />
+            <Bar w="45%" color={palette.accent} h={2} />
+          </span>
+          <Bar w="22%" color={onDark} h={6} />
+        </span>
+        <span className="flex flex-1 items-center gap-1.5 p-2">
+          {[0, 1, 2, 3].map((index) => (
+            <span key={index} className="h-full flex-1 rounded-[2px]" style={photo} />
+          ))}
+        </span>
+      </span>
+    )
+  }
+
+  // moldura
+  return (
+    <span
+      className="flex aspect-[16/10] items-center justify-center p-2"
+      style={{ background: palette.primary }}
+    >
+      <span
+        className="flex w-[70%] flex-col items-center gap-1 border p-2"
+        style={{ borderColor: palette.accent }}
+      >
+        <Bar w="40%" color={palette.accent} h={2} />
+        <Bar w="80%" color={onDark} h={4} />
+        <Bar w="55%" color={onDark} h={2} />
+      </span>
     </span>
   )
 }
@@ -124,7 +182,7 @@ export function HeroStylePicker({
   return (
     <PickerGroup
       label="Estilo do banner"
-      className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5"
+      className="grid-cols-2 md:grid-cols-4"
     >
       {HERO_STYLES.map((style) => (
         <PickerOption

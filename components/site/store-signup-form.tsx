@@ -7,11 +7,16 @@ import { formatCurrency } from '@/lib/utils/format'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+/*
+ * Importado do módulo estreito, e NÃO de `@/types/settings`: este formulário é
+ * client component numa rota pública, e puxar o módulo de settings inteiro
+ * levava junto todos os rótulos do painel para o bundle da vitrine.
+ */
 import {
   STORE_PERSONALITIES,
   STORE_PERSONALITY_LABELS,
   type StorePersonality,
-} from '@/types/settings'
+} from '@/types/store-personality'
 import type { TenantPlan } from '@/lib/repositories/tenant.repository.api'
 
 /** "Jardim da Maria" → "jardim-da-maria". */

@@ -152,7 +152,16 @@ function PreviewHome({
         image={theme.heroImage}
         style={theme.heroStyle}
         storeName={storeName}
-        eyebrow={theme.tagline}
+        eyebrow={theme.heroEyebrow || theme.tagline}
+        ctaLabel={theme.heroCtaLabel || undefined}
+        ctaHref={theme.heroCtaHref || undefined}
+        secondaryCta={layoutValue(theme, 'heroSecondaryCta')}
+        secondaryCtaLabel={theme.heroSecondaryCtaLabel}
+        secondaryCtaHref={theme.heroSecondaryCtaHref}
+        align={layoutValue(theme, 'heroAlign')}
+        verticalAlign={layoutValue(theme, 'heroVerticalAlign')}
+        height={layoutValue(theme, 'heroHeight')}
+        titleAccent={layoutValue(theme, 'heroTitleAccent')}
       />
     ),
     dailyPick: () => <Placeholder label="Arranjo do dia" note="usa o produto que você destacar" />,

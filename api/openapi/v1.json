@@ -13799,7 +13799,10 @@
               "romantico",
               "elegante",
               "moderno",
-              "classico"
+              "classico",
+              "contemporaneo",
+              "editorial",
+              "urbano"
             ]
           },
           "cornerStyle": {
@@ -13817,7 +13820,89 @@
               "padrao_invertido",
               "imersivo",
               "minimal",
-              "lateral_duplo"
+              "lateral_duplo",
+              "split_sangrado",
+              "faixa_compacta",
+              "moldura"
+            ]
+          },
+          "heroEyebrow": {
+            "type": "string",
+            "description": "Linha curta acima do título do banner."
+          },
+          "heroCtaLabel": {
+            "type": "string"
+          },
+          "heroCtaHref": {
+            "type": "string"
+          },
+          "heroSecondaryCta": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
+          },
+          "heroSecondaryCtaLabel": {
+            "type": "string"
+          },
+          "heroSecondaryCtaHref": {
+            "type": "string"
+          },
+          "heroAlign": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "esquerda",
+              "centro",
+              "direita"
+            ]
+          },
+          "heroVerticalAlign": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "topo",
+              "meio",
+              "base"
+            ]
+          },
+          "heroHeight": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "compacto",
+              "medio",
+              "cheio"
+            ]
+          },
+          "heroOverlay": {
+            "type": "string",
+            "enum": [
+              "nenhum",
+              "leve",
+              "medio",
+              "forte"
+            ]
+          },
+          "heroFontPreset": {
+            "type": "string",
+            "enum": [
+              "herdar",
+              "romantico",
+              "elegante",
+              "moderno",
+              "classico",
+              "contemporaneo",
+              "editorial",
+              "urbano"
+            ]
+          },
+          "heroTitleAccent": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
             ]
           },
           "announcementText": {
