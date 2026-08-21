@@ -13,7 +13,12 @@
 #   # Com domínio próprio (registro A já apontando para o EC2):
 #   DOMAIN=floraelis.com.br bash nginx/init-letsencrypt.sh
 #
-#   # SaaS multi-tenant (cobre o domínio raiz E *.dominio — as lojas):
+#   # SaaS multi-tenant em <ip>.sslip.io: NÃO existe wildcard aqui — o desafio
+#   #   DNS-01 exige controlar os TXT do domínio, e o sslip.io não permite.
+#   #   Emita normal (sem WILDCARD) e mantenha os subdomínios das lojas com
+#   #   scripts/sync-tenant-subdomains.sh no cron.
+#   #
+#   # SaaS multi-tenant com domínio PRÓPRIO (cobre a raiz E *.dominio — as lojas):
 #   #  1. Crie os registros DNS: A @ -> IP  e  A * -> IP (wildcard).
 #   #  2. Wildcard exige desafio DNS-01:
 #   #     - Route 53:  WILDCARD=1 DNS_PLUGIN=route53 DOMAIN=... bash nginx/init-letsencrypt.sh
@@ -107,7 +112,13 @@ if [ "$wildcard" != "0" ]; then
 else
   echo "### Solicitando certificado para $DOMAIN (sem wildcard)..."
   echo "### AVISO: subdomínios de lojas (*.$DOMAIN) NÃO serão cobertos."
-  echo "###        Para o SaaS multi-tenant use WILDCARD=1 (ver cabeçalho)."
+  echo "###        Cada loja nova vai abrir com ERR_CERT_COMMON_NAME_INVALID, e"
+  echo "###        como o HSTS da plataforma usa includeSubDomains, o navegador"
+  echo "###        nem oferece a opção de prosseguir."
+  echo "###        • Com domínio próprio: WILDCARD=1 (ver cabeçalho)."
+  echo "###        • Com <ip>.sslip.io, onde não há DNS-01 possível: rode"
+  echo "###          scripts/sync-tenant-subdomains.sh no cron — ele expande"
+  echo "###          ESTE certificado com o subdomínio de cada loja."
   compose run --rm --entrypoint "\
     certbot certonly --webroot -w /var/www/certbot \
       $staging_arg $email_arg -d $DOMAIN \
