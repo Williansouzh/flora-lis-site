@@ -7,12 +7,11 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { SmartImage } from '@/components/ui/smart-image'
-import { formatCurrency, formatDateTime, plural } from '@/lib/utils/format'
+import { formatCurrency, formatDateTime } from '@/lib/utils/format'
 import type { PaginatedOrders } from '@/lib/repositories/order.repository.api'
 import type { OrderStatus } from '@/types/order'
 import {
   formatDeliveryDate,
-  NEXT_LABEL,
   NEXT_STATUS,
   STATUS_VARIANT,
   waLink,
@@ -45,6 +44,8 @@ export function OrderItem({
   productImages: Record<string, string | undefined>
 }) {
   const t = useTranslations('orders')
+  const ta = useTranslations('admin.orders')
+  const deliveryDate = formatDeliveryDate(order.deliveryDate)
   const next = NEXT_STATUS[order.status]
   const aberto = expanded
   const capa = productImages[order.items[0]?.productId]
@@ -63,14 +64,14 @@ export function OrderItem({
       </a>
       {next && (
         <Button size="sm" onClick={() => onUpdateStatus(order.id, next)}>
-          {NEXT_LABEL[order.status]}
+          {ta(`actions.${order.status}`)}
         </Button>
       )}
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={aberto}
-        aria-label={aberto ? 'Fechar detalhes' : 'Ver detalhes'}
+        aria-label={aberto ? ta('item.hideDetails') : ta('item.showDetails')}
         className="inline-flex size-9 items-center justify-center border border-border text-texto-suave transition-colors hover:border-vinho hover:text-vinho"
       >
         <ChevronDown
@@ -99,9 +100,9 @@ export function OrderItem({
             <p className="truncate font-medium text-foreground">{order.customerName}</p>
             <p className="text-xs text-texto-suave">
               {formatDateTime(order.createdAt)} ·{' '}
-              {plural(order.items.length, 'item', 'itens')}
-              {order.deliveryDate
-                ? ` · entrega ${formatDeliveryDate(order.deliveryDate)}`
+              {ta('item.itemCount', { count: order.items.length })}
+              {deliveryDate
+                ? ta('item.deliveryOn', { date: deliveryDate })
                 : ''}
             </p>
           </div>
@@ -131,7 +132,7 @@ export function OrderItem({
             </p>
             <p className="text-xs text-texto-suave">
               {formatDateTime(order.createdAt)} ·{' '}
-              {plural(order.items.length, 'item', 'itens')}
+              {ta('item.itemCount', { count: order.items.length })}
             </p>
           </div>
           <Badge variant={STATUS_VARIANT[order.status]}>
@@ -173,9 +174,11 @@ export function OrderItem({
         {(order.deliveryDate || order.deliveryTimeWindow) && (
           <p className="flex items-center gap-2 text-xs text-texto-suave">
             <CalendarClock className="size-3.5 shrink-0" strokeWidth={1.5} />
-            {formatDeliveryDate(order.deliveryDate)}
-            {order.deliveryTimeWindow ? ` · ${order.deliveryTimeWindow}` : ''}
-            {order.deliveryMethod === 'retirada' ? ' · retirada' : ''}
+            {deliveryDate ?? ta('item.noDate')}
+            {order.deliveryTimeWindow
+              ? ` · ${t(`deliveryWindow.${order.deliveryTimeWindow}`)}`
+              : ''}
+            {order.deliveryMethod === 'retirada' ? ta('item.pickupSuffix') : ''}
           </p>
         )}
 

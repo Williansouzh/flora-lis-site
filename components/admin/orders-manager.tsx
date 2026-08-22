@@ -11,12 +11,14 @@ import { OrderFilters } from './orders/order-filters'
 import { OrderItem } from './orders/order-item'
 import { PAGE_SIZE, useOrdersList } from './orders/use-orders-list'
 import { readView, subscribeView, type ViewMode } from './orders/view-mode'
+import { useTranslations } from 'next-intl'
 
 /**
  * Container da tela de pedidos. Estado/regras vivem em `orders/use-orders-list`;
  * a apresentação fica em `orders/` (toolbar, item, detalhe, alertas).
  */
 export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
+  const t = useTranslations('admin.orders')
   const list = useOrdersList(initial)
   const [expanded, setExpanded] = useState<string | null>(null)
 
@@ -36,10 +38,10 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
         <a href="/api/admin/exports/orders" className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold hover:bg-creme"><Download className="size-4" /> Exportar pedidos CSV</a>
       </div>
       <header>
-        <h1 className="font-heading text-3xl text-bordo">Pedidos</h1>
+        <h1 className="font-heading text-3xl text-bordo">{t('title')}</h1>
         <p className="text-texto-suave">
           {list.total === 0
-            ? 'Nenhum pedido.'
+            ? t('empty.short')
             : `Mostrando ${rangeStart}–${rangeEnd} de ${plural(list.total, 'pedido')}.`}
         </p>
       </header>
@@ -71,14 +73,14 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
         list.total === 0 ? (
           <EmptyState
             icon={ShoppingBag}
-            title="Nenhum pedido ainda"
-            description="Quando alguém comprar na sua loja, o pedido aparece aqui com os itens, o endereço e o status da entrega."
+            title={t('empty.none')}
+            description={t('empty.noneDescription')}
           />
         ) : (
           <EmptyState
             icon={SearchX}
-            title="Nenhum pedido com esse filtro"
-            description="Tente outro status ou limpe a busca para ver todos os pedidos."
+            title={t('empty.filtered')}
+            description={t('empty.filteredDescription')}
           />
         )
       ) : (

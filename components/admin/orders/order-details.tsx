@@ -4,7 +4,7 @@ import { formatCurrency } from '@/lib/utils/format'
 import type { Order, OrderStatus } from '@/types/order'
 import {
   allowedManualStatuses,
-  cancelConfirmation,
+  cancelConfirmationKey,
 } from './order-status-meta'
 import { PaymentReconciliationAlert } from './payment-reconciliation-alert'
 import { OrderResolutions } from './order-resolutions'
@@ -26,11 +26,13 @@ export function OrderDetails({
   onChanged: () => void
 }) {
   const t = useTranslations('orders')
+  const ta = useTranslations('admin.orders')
+  const td = useTranslations('admin.orders.details')
   return (
     <div className="border-t border-border px-5 py-4 text-sm">
       <div className="grid gap-4">
         <div>
-          <p className="mb-1 font-medium text-foreground">Itens</p>
+          <p className="mb-1 font-medium text-foreground">{td('items')}</p>
           <ul className="space-y-1 text-texto-suave">
             {order.items.map((item) => (
               <li key={`${item.productId}:${item.variantLabel ?? ''}`}>
@@ -43,7 +45,7 @@ export function OrderDetails({
         </div>
         <div>
           <p className="mb-1 font-medium text-foreground">
-            {order.deliveryMethod === 'retirada' ? 'Retirada' : 'Entrega'}
+            {order.deliveryMethod === 'retirada' ? td('pickup') : td('delivery')}
           </p>
           {order.deliveryMethod === 'retirada' && order.pickupPoint ? (
             <address className="not-italic text-texto-suave">
@@ -51,7 +53,7 @@ export function OrderDetails({
               <br />
               {order.pickupPoint.address}
               <br />
-              Tel: {order.customerPhone}
+              {td('phone')} {order.customerPhone}
             </address>
           ) : order.address ? (
             <address className="not-italic text-texto-suave">
@@ -65,9 +67,9 @@ export function OrderDetails({
               {order.address.neighborhood} · {order.address.city}/
               {order.address.state}
               <br />
-              CEP {order.address.zipCode}
+              {td('zipCode')} {order.address.zipCode}
               <br />
-              Tel: {order.customerPhone}
+              {td('phone')} {order.customerPhone}
             </address>
           ) : null}
           {/*
@@ -87,9 +89,13 @@ export function OrderDetails({
           )}
           {order.giftCard?.message && (
             <p className="mt-2 rounded-md bg-creme/60 px-2 py-1.5 text-xs text-texto-suave">
-              🎁 Cartão: “{order.giftCard.message}”
-              {order.giftCard.to ? ` — para ${order.giftCard.to}` : ''}
-              {order.giftCard.from ? `, de ${order.giftCard.from}` : ''}
+              {td('giftCard', { message: order.giftCard.message })}
+              {order.giftCard.to
+                ? td('giftCardTo', { name: order.giftCard.to })
+                : ''}
+              {order.giftCard.from
+                ? td('giftCardFrom', { name: order.giftCard.from })
+                : ''}
             </p>
           )}
         </div>
@@ -107,7 +113,7 @@ export function OrderDetails({
           htmlFor={`status-${order.id}`}
           className="mb-1 block text-xs text-texto-suave"
         >
-          Alterar status manualmente
+          {td('changeStatus')}
         </label>
         <NativeSelect
           id={`status-${order.id}`}
@@ -116,7 +122,11 @@ export function OrderDetails({
             const novo = e.target.value as OrderStatus
             if (
               novo === 'cancelado' &&
-              !window.confirm(cancelConfirmation(order))
+              !window.confirm(
+                ta(`cancel.${cancelConfirmationKey(order)}`, {
+                  customer: order.customerName,
+                }),
+              )
             ) {
               return
             }
@@ -136,7 +146,7 @@ export function OrderDetails({
           rel="noopener noreferrer"
           className="mt-3 inline-flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs text-texto-suave transition-colors hover:border-vinho hover:text-vinho"
         >
-          <Printer className="size-3.5" /> Imprimir recibo
+          <Printer className="size-3.5" /> {td('printReceipt')}
         </a>
       </div>
 

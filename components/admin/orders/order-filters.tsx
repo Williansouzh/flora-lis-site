@@ -29,13 +29,14 @@ export function OrderFilters({
   view: ViewMode
 }) {
   const t = useTranslations('orders')
+  const tf = useTranslations('admin.orders.filters')
   return (
     <div className="flex flex-wrap items-center gap-3">
       <div className="relative flex-1 min-w-48">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-texto-suave" />
         <Input
-          aria-label="Buscar por cliente"
-          placeholder="Buscar por cliente ou telefone…"
+          aria-label={tf('searchLabel')}
+          placeholder={tf('searchPlaceholder')}
           value={search}
           onChange={(e) => onSearch(e.target.value)}
           className="pl-9"
@@ -43,12 +44,12 @@ export function OrderFilters({
       </div>
 
       <NativeSelect
-        aria-label="Filtrar por status"
+        aria-label={tf('statusLabel')}
         value={statusFilter}
         onChange={(e) => onStatusFilter(e.target.value as OrderStatus | 'todos')}
         className="w-44"
       >
-        <option value="todos">Todos os status</option>
+        <option value="todos">{tf('allStatuses')}</option>
         {ORDER_STATUSES.map((s) => (
           <option key={s} value={s}>
             {t(`status.${s}`)}
@@ -59,18 +60,18 @@ export function OrderFilters({
       {/* Faixa de valor total do pedido (reais). */}
       <div className="flex items-center gap-2">
         <Input
-          aria-label="Valor mínimo"
+          aria-label={tf('minLabel')}
           inputMode="numeric"
-          placeholder="R$ mín"
+          placeholder={tf('minPlaceholder')}
           value={minReais}
           onChange={(e) => onMinReais(e.target.value)}
           className="w-24"
         />
         <span className="text-texto-suave">–</span>
         <Input
-          aria-label="Valor máximo"
+          aria-label={tf('maxLabel')}
           inputMode="numeric"
-          placeholder="R$ máx"
+          placeholder={tf('maxPlaceholder')}
           value={maxReais}
           onChange={(e) => onMaxReais(e.target.value)}
           className="w-24"
@@ -81,13 +82,13 @@ export function OrderFilters({
       <div
         className="ml-auto inline-flex overflow-hidden rounded-lg border border-border"
         role="group"
-        aria-label="Modo de exibição"
+        aria-label={tf('viewLabel')}
       >
         <button
           type="button"
           onClick={() => changeView('card')}
           aria-pressed={view === 'card'}
-          title="Ver como cards"
+          title={tf('viewCards')}
           className={cn(
             'flex size-9 items-center justify-center transition-colors',
             view === 'card'
@@ -101,7 +102,7 @@ export function OrderFilters({
           type="button"
           onClick={() => changeView('lista')}
           aria-pressed={view === 'lista'}
-          title="Ver como lista"
+          title={tf('viewList')}
           className={cn(
             'flex size-9 items-center justify-center border-l border-border transition-colors',
             view === 'lista'

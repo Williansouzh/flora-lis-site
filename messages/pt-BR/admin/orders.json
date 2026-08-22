@@ -1,0 +1,54 @@
+{
+  "title": "Pedidos",
+  "exportCsv": "Exportar pedidos CSV",
+  "empty": {
+    "none": "Nenhum pedido ainda",
+    "noneDescription": "Quando alguém comprar na sua loja, o pedido aparece aqui com os itens, o endereço e o status da entrega.",
+    "filtered": "Nenhum pedido com esse filtro",
+    "filteredDescription": "Tente outro status ou limpe a busca para ver todos os pedidos.",
+    "short": "Nenhum pedido."
+  },
+  "filters": {
+    "searchLabel": "Buscar por cliente",
+    "searchPlaceholder": "Buscar por cliente ou telefone…",
+    "statusLabel": "Filtrar por status",
+    "allStatuses": "Todos os status",
+    "minLabel": "Valor mínimo",
+    "minPlaceholder": "R$ mín",
+    "maxLabel": "Valor máximo",
+    "maxPlaceholder": "R$ máx",
+    "viewLabel": "Modo de exibição",
+    "viewCards": "Ver como cards",
+    "viewList": "Ver como lista"
+  },
+  "item": {
+    "showDetails": "Ver detalhes",
+    "hideDetails": "Fechar detalhes",
+    "itemCount": "{count, plural, one {# item} other {# itens}}",
+    "deliveryOn": " · entrega {date}",
+    "noDate": "sem data",
+    "pickupSuffix": " · retirada"
+  },
+  "details": {
+    "items": "Itens",
+    "delivery": "Entrega",
+    "pickup": "Retirada",
+    "phone": "Tel:",
+    "zipCode": "CEP",
+    "giftCard": "🎁 Cartão: “{message}”",
+    "giftCardTo": " — para {name}",
+    "giftCardFrom": ", de {name}",
+    "printReceipt": "Imprimir recibo",
+    "changeStatus": "Alterar status manualmente"
+  },
+  "actions": {
+    "pendente": "Confirmar",
+    "confirmado": "Marcar em preparo",
+    "em_preparo": "Saiu para entrega",
+    "em_entrega": "Marcar entregue"
+  },
+  "cancel": {
+    "withRefund": "Cancelar o pedido de {customer}? O reembolso integral será solicitado ao Mercado Pago. O estoque só voltará depois da confirmação do gateway.",
+    "plain": "Cancelar o pedido de {customer}? O estoque dos itens volta para o catálogo."
+  }
+}
