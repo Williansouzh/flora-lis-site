@@ -1,0 +1,53 @@
+{
+  "pix": {
+    "title": "Sua chave Pix",
+    "description": "O pagamento dos seus pedidos cai direto na sua conta. O código “copia e cola” do checkout é gerado com esta chave.",
+    "missingWarning": "Sem a chave Pix, seus pedidos <b>não geram código de pagamento</b> — você precisará combinar o pagamento com o cliente pelo WhatsApp.",
+    "key": "Chave Pix",
+    "keyHelper": "CPF/CNPJ, e-mail, telefone ou chave aleatória.",
+    "keyPlaceholder": "seu@email.com.br ou 12.345.678/0001-90",
+    "receiver": "Nome do favorecido",
+    "receiverHelper": "Como aparece no app do banco do cliente (máx. 25 caracteres).",
+    "receiverPlaceholder": "Floricultura Jardim Secreto",
+    "city": "Cidade",
+    "cityHelper": "Máx. 15 caracteres.",
+    "cityPlaceholder": "SAO PAULO"
+  },
+  "gateway": {
+    "title": "Confirmação automática (opcional)",
+    "label": "Gateway de pagamento",
+    "helper": "Nenhum: fluxo pelo WhatsApp (confirmação manual). Mercado Pago: Pix e cartão com confirmação automática via webhook.",
+    "none": "Nenhum (WhatsApp)",
+    "mercadopago": "Mercado Pago",
+    "accessToken": "Access Token do Mercado Pago",
+    "tokenStored": "Token armazenado com criptografia. Digite outro apenas para substituí-lo.",
+    "tokenWillBeRemoved": "O token será removido ao salvar.",
+    "allowOfflinePix": "Permitir Pix direto como contingência",
+    "allowOfflinePixHelper": "Se o Mercado Pago falhar, o pedido usará a chave Pix da loja e exigirá confirmação manual. O cliente e o painel serão avisados.",
+    "needsPixKey": "Configure a chave Pix da loja para habilitar esta contingência."
+  },
+  "giftCard": {
+    "title": "Cartão com mensagem",
+    "description": "Preço adicional cobrado quando o cliente solicita um cartão personalizado. Atual: <b>{price}</b>.",
+    "price": "Preço (R$)"
+  },
+  "delivery": {
+    "title": "Entrega",
+    "fee": "Taxa de entrega",
+    "feeHelper": "R$ 0,00 = frete grátis.",
+    "cutoff": "Hora de corte (0–23h)",
+    "cutoffHelper": "Após este horário, o cliente não pode escolher entrega no mesmo dia."
+  },
+  "dailyPick": {
+    "label": "Arranjo do dia",
+    "helper": "Destacado no topo do site com contagem regressiva até a hora de corte. Escolha manual — sem produto escolhido, a seção não aparece.",
+    "none": "Nenhum (ocultar a seção)",
+    "inactive": "O produto selecionado não está mais ativo — a seção está oculta no site."
+  },
+  "whatsapp": {
+    "title": "WhatsApp",
+    "number": "Número da loja",
+    "numberHelper": "Formato internacional, somente dígitos. Exibido no botão flutuante do site e nos links de confirmação. Ex: 5511999999999",
+    "numberPlaceholder": "5511999999999"
+  }
+}

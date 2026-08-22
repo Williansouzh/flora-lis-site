@@ -8,6 +8,7 @@ import { formatCurrency } from '@/lib/utils/format'
 import type { AdminAppSettings } from '@/types/settings'
 import type { SettingsFormState } from './settings-form-model'
 import { isSoldOut } from '@/lib/product-availability'
+import { useTranslations } from 'next-intl'
 
 interface ProductOption { id: string; name: string; stock: number }
 
@@ -30,10 +31,15 @@ function fromCents(cents: number | undefined): string {
 }
 
 export function StoreOperationsSettings({ settings, form, products, patch }: Props) {
+  const t = useTranslations('admin.settings')
   return <>
-    <FormSection title="Cartão com mensagem" description={<>Preço adicional cobrado quando o cliente solicita um cartão personalizado. Atual: <strong>{formatCurrency(settings.giftCardPrice)}</strong>.</>}>
+    <FormSection title={t('giftCard.title')}
+      description={t.rich('giftCard.description', {
+        price: formatCurrency(settings.giftCardPrice),
+        b: (chunks) => <strong>{chunks}</strong>,
+      })}>
       <div className="w-48">
-        <FormField id="gift-card-price" label="Preço (R$)">
+        <FormField id="gift-card-price" label={t('giftCard.price')}>
           <InputCurrency
             value={toCents(form.priceInput)}
             onChange={(cents) => patch({ priceInput: fromCents(cents) })}
@@ -42,10 +48,10 @@ export function StoreOperationsSettings({ settings, form, products, patch }: Pro
       </div>
     </FormSection>
 
-    <FormSection title="Entrega">
+    <FormSection title={t('delivery.title')}>
       <FormGrid>
         <FormGridItem span={4}>
-          <FormField id="delivery-fee" label="Taxa de entrega" helper="R$ 0,00 = frete grátis.">
+          <FormField id="delivery-fee" label={t('delivery.fee')} helper={t('delivery.feeHelper')}>
             <InputCurrency
               value={toCents(form.deliveryFeeInput)}
               onChange={(cents) => patch({ deliveryFeeInput: fromCents(cents) })}
@@ -53,16 +59,16 @@ export function StoreOperationsSettings({ settings, form, products, patch }: Pro
           </FormField>
         </FormGridItem>
         <FormGridItem span={4}>
-          <FormField id="delivery-cutoff" label="Hora de corte (0–23h)" helper="Após este horário, o cliente não pode escolher entrega no mesmo dia.">
+          <FormField id="delivery-cutoff" label={t('delivery.cutoff')} helper={t('delivery.cutoffHelper')}>
             <Input type="number" min={0} max={23} value={form.deliveryCutoff}
               onChange={(event) => patch({ deliveryCutoff: event.target.value })} />
           </FormField>
         </FormGridItem>
         <FormGridItem span={12}>
-          <FormField id="daily-pick" label="Arranjo do dia" helper="Destacado no topo do site com contagem regressiva até a hora de corte. Escolha manual — sem produto escolhido, a seção não aparece.">
+          <FormField id="daily-pick" label={t('dailyPick.label')} helper={t('dailyPick.helper')}>
             <NativeSelect value={form.dailyPick}
               onChange={(event) => patch({ dailyPick: event.target.value })}>
-              <option value="">Nenhum (ocultar a seção)</option>
+              <option value="">{t('dailyPick.none')}</option>
               {(products ?? []).map((product) => (
                 <option key={product.id} value={product.id}>
                   {product.name}{isSoldOut(product) ? ' — esgotado' : ''}
@@ -71,15 +77,15 @@ export function StoreOperationsSettings({ settings, form, products, patch }: Pro
             </NativeSelect>
           </FormField>
           {form.dailyPick && !products?.some((product) => product.id === form.dailyPick) &&
-            <p className="mt-2 text-xs text-destructive">O produto selecionado não está mais ativo — a seção está oculta no site.</p>}
+            <p className="mt-2 text-xs text-destructive">{t('dailyPick.inactive')}</p>}
         </FormGridItem>
       </FormGrid>
     </FormSection>
 
-    <FormSection title="WhatsApp">
+    <FormSection title={t('whatsapp.title')}>
       <div className="mb-4 flex items-center gap-2 text-green-600"><MessageCircle className="size-5" /></div>
-      <FormField id="whatsapp-number" label="Número da loja" helper="Formato internacional, somente dígitos. Exibido no botão flutuante do site e nos links de confirmação. Ex: 5511999999999" className="max-w-xs">
-        <Input placeholder="5511999999999" value={form.whatsappNumber}
+      <FormField id="whatsapp-number" label={t('whatsapp.number')} helper={t('whatsapp.numberHelper')} className="max-w-xs">
+        <Input placeholder={t('whatsapp.numberPlaceholder')} value={form.whatsappNumber}
           onChange={(event) => patch({ whatsappNumber: event.target.value.replace(/\D/g, '') })}
           inputMode="numeric" />
       </FormField>

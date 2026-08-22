@@ -50,8 +50,7 @@ export default async function ProdutosPage({
     max?: string
   }>
 }) {
-  const [tc, ts, categoryLabels] = await Promise.all([
-    getTranslations('products'),
+  const [ts, categoryLabels] = await Promise.all([
     getTranslations('storefront.products'),
     serverLabels('products.categories', PRODUCT_CATEGORIES),
   ])
@@ -83,7 +82,7 @@ export default async function ProdutosPage({
         eyebrow={ts('eyebrow')}
         title={
           isCategory(categoria)
-            ? tc(`categories.${categoria}`)
+            ? categoryLabels[categoria]
             : ts('allTitle')
         }
         description={ts('description')}

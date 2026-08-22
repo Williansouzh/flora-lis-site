@@ -5,9 +5,11 @@ import { Input } from '@/components/ui/input'
 import { FormField } from '@/components/ui/form-field'
 import { FormSection, FormGrid, FormGridItem } from '@/components/ui/form-section'
 import { adminFetch } from '@/lib/api/admin-fetch'
+import { useTranslations } from 'next-intl'
 
 /** Troca da própria senha — disponível para qualquer papel do painel. */
 export function MyPasswordSection() {
+  const t = useTranslations('admin.team')
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -37,11 +39,11 @@ export function MyPasswordSection() {
   }
 
   return (
-    <FormSection title="Minha senha" action={<KeyRound className="size-5 text-bordo" />}>
+    <FormSection title={t('myPassword.title')} action={<KeyRound className="size-5 text-bordo" />}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <FormGrid>
           <FormGridItem span={4}>
-            <FormField id="current-password" label="Senha atual" required>
+            <FormField id="current-password" label={t('myPassword.current')} required>
               <Input
                 name="current-password"
                 type="password"
@@ -53,7 +55,7 @@ export function MyPasswordSection() {
             </FormField>
           </FormGridItem>
           <FormGridItem span={4}>
-            <FormField id="new-my-password" label="Nova senha" required helper="Mínimo de 8 caracteres.">
+            <FormField id="new-my-password" label={t('myPassword.new')} required helper={t('myPassword.helper')}>
               <Input
                 name="new-password"
                 type="password"

@@ -1,0 +1,25 @@
+{
+  "roles": {
+    "master": "Proprietário",
+    "gerente": "Gerente",
+    "caixa": "Caixa (balcão)"
+  },
+  "add": {
+    "title": "Adicionar à equipe",
+    "name": "Nome",
+    "email": "Email",
+    "password": "Senha inicial",
+    "role": "Papel"
+  },
+  "myPassword": {
+    "title": "Minha senha",
+    "current": "Senha atual",
+    "new": "Nova senha",
+    "helper": "Mínimo de 8 caracteres."
+  },
+  "row": {
+    "newPassword": "Nova senha (mín. 8)",
+    "save": "Salvar",
+    "cancel": "Cancelar"
+  }
+}

@@ -14,11 +14,12 @@ import { RadioCardGroup } from '@/components/ui/radio-card-group'
 import { InputCurrency } from '@/components/ui/input-currency'
 import { InputPercent } from '@/components/ui/input-percent'
 import { AdminPagination } from '@/components/admin/admin-pagination'
-import { formatCurrency, plural } from '@/lib/utils/format'
+import { formatCurrency, formatDateShort, plural } from '@/lib/utils/format'
 import { EmptyState } from '@/components/admin/empty-state'
 import { couponSchema, type CouponFormValues } from '@/lib/validations/coupon'
 import type { Coupon, PaginatedCoupons } from '@/lib/repositories/coupon.repository.api'
 import { adminFetch } from '@/lib/api/admin-fetch'
+import { useTranslations } from 'next-intl'
 
 const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
 const PAGE_SIZE = 20
@@ -37,23 +38,38 @@ const TYPE_OPTIONS = [
   { value: 'fixed', label: 'Valor fixo', description: 'Desconto em reais.', icon: Banknote },
 ]
 
+/*
+ * As três frases são ICU inteiras, e não concatenação com condicional. A
+ * posição do trecho em ênfase e a ordem "economiza X em compras acima de Y"
+ * mudam com o idioma; montar isso em pedaços prende a frase ao português.
+ */
 function CouponRulePreview({ type, value, minOrder, maxUses, expiresAt }: CouponFormValues) {
-  const discount = type === 'percent' ? `${value || 0}%` : formatCurrency(value || 0)
-  const condition = minOrder && minOrder > 0 ? `em compras acima de ${formatCurrency(minOrder)}` : 'em qualquer compra'
+  const t = useTranslations('admin.coupons.preview')
+  const hasMinOrder = Boolean(minOrder && minOrder > 0)
   return (
     <div className="rounded-lg border border-dashed border-border bg-creme/40 p-4 text-sm">
       <p className="text-foreground">
-        O cliente economiza <strong className="text-vinho">{discount}</strong> {condition}.
+        {t.rich('savings', {
+          discount:
+            type === 'percent' ? `${value || 0}%` : formatCurrency(value || 0),
+          condition: hasMinOrder ? 'min' : 'any',
+          minOrder: formatCurrency(minOrder ?? 0),
+          b: (chunks) => <strong className="text-vinho">{chunks}</strong>,
+        })}
       </p>
       <p className="mt-1 text-xs text-muted-foreground">
-        {maxUses ? `Válido para até ${maxUses} usos` : 'Sem limite de usos'}
-        {expiresAt ? ` · expira em ${new Date(expiresAt).toLocaleDateString('pt-BR')}` : ' · sem data de expiração'}
+        {t('uses', { maxUses: maxUses ?? 0 })}
+        {t('expiry', {
+          hasExpiry: expiresAt ? 'yes' : 'no',
+          date: expiresAt ? formatDateShort(expiresAt) : '',
+        })}
       </p>
     </div>
   )
 }
 
 export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
+  const t = useTranslations('admin.coupons')
   const [page, setPage] = useState(1)
   const { data, mutate } = useSWR<PaginatedCoupons>(
     `/api/admin/coupons?page=${page}&limit=${PAGE_SIZE}`,
@@ -115,7 +131,7 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
   }
 
   async function remove(c: Coupon) {
-    if (!confirm(`Excluir cupom "${c.code}"?`)) return
+    if (!confirm(t('delete_', { code: c.code }))) return
     await adminFetch(`/api/admin/coupons/${c.id}`, { method: 'DELETE' })
     await mutate()
   }
@@ -124,21 +140,21 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-heading text-3xl text-bordo">Cupons de desconto</h1>
+          <h1 className="font-heading text-3xl text-bordo">{t('title')}</h1>
           <p className="text-texto-suave">
             {plural(total, 'cupom cadastrado', 'cupons cadastrados')}
           </p>
         </div>
         <Button onClick={() => setShowForm((v) => !v)} size="sm">
           <Plus className="size-4" />
-          Novo cupom
+          {t('new')}
         </Button>
       </div>
 
       {showForm && (
-        <FormSection title="Criar cupom">
+        <FormSection title={t('create')}>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-            <FormField id="type" label="Tipo de desconto" required>
+            <FormField id="type" label={t('form.type')} required>
               <Controller
                 control={control}
                 name="type"
@@ -150,9 +166,9 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
 
             <FormGrid>
               <FormGridItem span={4}>
-                <FormField id="code" label="Código" required helper="O cliente digita isso no checkout." error={errors.code?.message}>
+                <FormField id="code" label={t('form.code')} required helper={t('form.codeHelper')} error={errors.code?.message}>
                   <Input
-                    placeholder="FLORES10"
+                    placeholder={t('form.codePlaceholder')}
                     {...register('code', {
                       onChange: (event) => {
                         event.target.value = event.target.value.toUpperCase()
@@ -177,7 +193,7 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
                 </FormField>
               </FormGridItem>
               <FormGridItem span={4}>
-                <FormField id="minOrder" label="Pedido mínimo" helper="Em branco = sem mínimo." error={errors.minOrder?.message}>
+                <FormField id="minOrder" label={t('form.minOrder')} helper={t('form.minOrderHelper')} error={errors.minOrder?.message}>
                   <Controller
                     control={control}
                     name="minOrder"
@@ -188,11 +204,11 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
                 </FormField>
               </FormGridItem>
               <FormGridItem span={6}>
-                <FormField id="maxUses" label="Máx. de usos" helper="Em branco = ilimitado." error={errors.maxUses?.message}>
+                <FormField id="maxUses" label={t('form.maxUses')} helper={t('form.maxUsesHelper')} error={errors.maxUses?.message}>
                   <Input
                     type="number"
                     min={1}
-                    placeholder="Ilimitado"
+                    placeholder={t('card.unlimited')}
                     {...register('maxUses', {
                       setValueAs: (v) => (v === '' || v == null ? null : Number(v)),
                     })}
@@ -200,7 +216,7 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
                 </FormField>
               </FormGridItem>
               <FormGridItem span={6}>
-                <FormField id="expiresAt" label="Expira em" helper="Opcional." error={errors.expiresAt?.message}>
+                <FormField id="expiresAt" label={t('form.expiresAt')} helper={t('form.expiresHelper')} error={errors.expiresAt?.message}>
                   <Input
                     type="datetime-local"
                     {...register('expiresAt', {
@@ -219,10 +235,10 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
             <div className="flex gap-2">
               <Button type="submit" disabled={creating}>
                 {creating && <LoaderCircle className="size-4 animate-spin" />}
-                Criar cupom
+                {t('create')}
               </Button>
               <Button type="button" variant="outline" onClick={() => { setShowForm(false); reset(EMPTY_FORM) }}>
-                Cancelar
+                {t('cancel')}
               </Button>
             </div>
           </form>
@@ -235,11 +251,11 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
         !showForm && (
           <EmptyState
             icon={Tag}
-            title="Nenhum cupom por enquanto"
-            description="Cupons dão desconto por código no checkout — úteis para datas comemorativas ou para reativar quem comprou uma vez."
+            title={t('empty.title')}
+            description={t('empty.description')}
             action={
               <Button size="sm" onClick={() => setShowForm(true)}>
-                Criar primeiro cupom
+                {t('empty.action')}
               </Button>
             }
           />
@@ -260,7 +276,7 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
                   {c.type === 'percent'
                     ? `${c.value}% off`
                     : c.type === 'free_shipping'
-                      ? 'Frete grátis'
+                      ? t('card.freeShipping')
                       : `${formatCurrency(c.value)} off`}
                   {c.minOrder > 0 ? ` · mín. ${formatCurrency(c.minOrder)}` : ''}
                   {c.maxUses !== null ? ` · ${c.usedCount}/${c.maxUses} usos` : ` · ${c.usedCount} usos`}
@@ -278,7 +294,7 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
                 <button
                   onClick={() => remove(c)}
                   className="text-texto-suave hover:text-destructive"
-                  title="Excluir"
+                  title={t('delete')}
                 >
                   <Trash2 className="size-4" />
                 </button>

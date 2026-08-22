@@ -6,6 +6,7 @@ import { NativeSelect } from '@/components/ui/select'
 import { FormField } from '@/components/ui/form-field'
 import { FormSection, FormGrid, FormGridItem } from '@/components/ui/form-section'
 import type { TeamRole } from '@/lib/repositories/team.repository.api'
+import { useTranslations } from 'next-intl'
 
 export interface NewUserForm {
   name: string
@@ -27,6 +28,7 @@ export function AddUserSection({
 }: {
   onCreate: (form: NewUserForm) => Promise<boolean>
 }) {
+  const t = useTranslations('admin.team')
   const [form, setForm] = useState<NewUserForm>(EMPTY_NEW_USER)
   const [busy, setBusy] = useState(false)
 
@@ -47,13 +49,13 @@ export function AddUserSection({
 
   return (
     <FormSection
-      title="Adicionar à equipe"
+      title={t('add.title')}
       action={<UserPlus className="size-5 text-bordo" />}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <FormGrid>
           <FormGridItem span={4}>
-            <FormField id="new-name" label="Nome" required>
+            <FormField id="new-name" label={t('add.name')} required>
               <Input
                 name="name"
                 autoComplete="name"
@@ -66,7 +68,7 @@ export function AddUserSection({
             </FormField>
           </FormGridItem>
           <FormGridItem span={4}>
-            <FormField id="new-email" label="Email" required>
+            <FormField id="new-email" label={t('add.email')} required>
               <Input
                 name="email"
                 type="email"
@@ -78,7 +80,7 @@ export function AddUserSection({
             </FormField>
           </FormGridItem>
           <FormGridItem span={4}>
-            <FormField id="new-password" label="Senha inicial" required>
+            <FormField id="new-password" label={t('add.password')} required>
               <Input
                 name="password"
                 type="password"
@@ -92,14 +94,14 @@ export function AddUserSection({
             </FormField>
           </FormGridItem>
           <FormGridItem span={4}>
-            <FormField id="new-role" label="Papel" required>
+            <FormField id="new-role" label={t('add.role')} required>
               <NativeSelect
                 value={form.role}
                 onChange={(e) => patch({ role: e.target.value as TeamRole })}
               >
-                <option value="gerente">Gerente</option>
-                <option value="master">Proprietário</option>
-                <option value="caixa">Caixa (balcão)</option>
+                <option value="gerente">{t('roles.gerente')}</option>
+                <option value="master">{t('roles.master')}</option>
+                <option value="caixa">{t('roles.caixa')}</option>
               </NativeSelect>
             </FormField>
           </FormGridItem>

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import type { TeamRole, TeamUser } from '@/lib/repositories/team.repository.api'
+import { useTranslations } from 'next-intl'
 
 const ROLE_LABELS: Record<TeamRole, string> = {
   master: 'Proprietário',
@@ -26,6 +27,7 @@ export function TeamRow({
   onPatch: (patch: { role?: TeamRole; password?: string }) => Promise<boolean>
   onRemove: () => Promise<boolean>
 }) {
+  const t = useTranslations('admin.team')
   const [resetting, setResetting] = useState(false)
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -55,9 +57,9 @@ export function TeamRow({
             onChange={(e) => void run(() => onPatch({ role: e.target.value as TeamRole }))}
             className="h-8 w-36 text-sm"
           >
-            <option value="master">Proprietário</option>
-            <option value="gerente">Gerente</option>
-            <option value="caixa">Caixa (balcão)</option>
+            <option value="master">{t('roles.master')}</option>
+            <option value="gerente">{t('roles.gerente')}</option>
+            <option value="caixa">{t('roles.caixa')}</option>
           </NativeSelect>
         ) : (
           <Badge variant={user.role === 'master' ? 'dourado' : 'neutral'}>
@@ -77,7 +79,7 @@ export function TeamRow({
                       name="new-password"
                       type="password"
                       autoComplete="new-password"
-                      placeholder="Nova senha (mín. 8)"
+                      placeholder={t('row.newPassword')}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className="h-8 w-44 text-sm"
@@ -97,7 +99,7 @@ export function TeamRow({
                         })
                       }
                     >
-                      Salvar
+                      {t('row.save')}
                     </Button>
                     <Button
                       size="sm"
@@ -107,7 +109,7 @@ export function TeamRow({
                         setPassword('')
                       }}
                     >
-                      Cancelar
+                      {t('row.cancel')}
                     </Button>
                   </span>
                 ) : (

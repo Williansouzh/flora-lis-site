@@ -1,0 +1,36 @@
+{
+  "title": "Cupons de desconto",
+  "new": "Novo cupom",
+  "create": "Criar cupom",
+  "cancel": "Cancelar",
+  "delete": "Excluir",
+  "empty": {
+    "title": "Nenhum cupom por enquanto",
+    "description": "Cupons dão desconto por código no checkout — úteis para datas comemorativas ou para reativar quem comprou uma vez.",
+    "action": "Criar primeiro cupom"
+  },
+  "form": {
+    "type": "Tipo de desconto",
+    "code": "Código",
+    "codeHelper": "O cliente digita isso no checkout.",
+    "codePlaceholder": "FLORES10",
+    "minOrder": "Pedido mínimo",
+    "minOrderHelper": "Em branco = sem mínimo.",
+    "maxUses": "Máx. de usos",
+    "maxUsesHelper": "Em branco = ilimitado.",
+    "expiresAt": "Expira em",
+    "expiresHelper": "Opcional."
+  },
+  "card": {
+    "unlimited": "Ilimitado",
+    "savings": "O cliente economiza",
+    "noExpiry": " · sem data de expiração",
+    "freeShipping": "Frete grátis"
+  },
+  "preview": {
+    "savings": "O cliente economiza <b>{discount}</b> {condition, select, min {em compras acima de {minOrder}} other {em qualquer compra}}.",
+    "uses": "{maxUses, plural, =0 {Sem limite de usos} other {Válido para até # usos}}",
+    "expiry": "{hasExpiry, select, yes { · expira em {date}} other { · sem data de expiração}}"
+  },
+  "delete_": "Excluir cupom “{code}”?"
+}
