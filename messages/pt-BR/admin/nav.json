@@ -1,0 +1,42 @@
+{
+  "label": "Navegação do painel",
+  "subtitle": "Painel administrativo",
+  "signedIn": "Conectada",
+  "signOut": "Sair",
+  "groups": {
+    "daily": "Dia a dia",
+    "store": "Sua loja",
+    "account": "Conta",
+    "platform": "Plataforma",
+    "counter": "Balcão"
+  },
+  "links": {
+    "dashboard": "Visão geral",
+    "pdv": "PDV (Balcão)",
+    "caixa": "Caixa",
+    "metricas": "Métricas",
+    "financeiro": "Financeiro",
+    "pedidos": "Pedidos",
+    "pedidosPersonalizados": "Pedidos personalizados",
+    "produtos": "Produtos",
+    "avaliacoes": "Avaliações",
+    "crm": "CRM e lembretes",
+    "aparencia": "Aparência",
+    "campanhas": "Campanhas",
+    "eventos": "Eventos",
+    "comercial": "Assinaturas e propostas",
+    "cupons": "Cupons",
+    "entregas": "Zonas de entrega",
+    "retirada": "Pontos de retirada",
+    "fiscal": "Fiscal",
+    "integracoes": "Integrações",
+    "configuracoes": "Configurações",
+    "equipe": "Equipe",
+    "auditoria": "Auditoria",
+    "plano": "Plano",
+    "indicacoes": "Indicações",
+    "ajuda": "Central de ajuda",
+    "privacidade": "Privacidade (LGPD)",
+    "plataforma": "Lojas"
+  }
+}

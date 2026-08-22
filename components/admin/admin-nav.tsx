@@ -32,6 +32,7 @@ import {
   Truck,
   Users,
 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { logoutAction } from '@/app/admin/actions'
 import type { PlanLimits } from '@/lib/repositories/tenant.repository.api'
@@ -46,57 +47,57 @@ import type { PlanLimits } from '@/lib/repositories/tenant.repository.api'
  */
 const GROUPS = [
   {
-    title: 'Dia a dia',
+    title: 'daily',
     links: [
-      { href: '/admin/dashboard', label: 'Visão geral', icon: LayoutDashboard },
-      { href: '/admin/pdv', label: 'PDV (Balcão)', icon: Store },
-      { href: '/admin/caixa', label: 'Caixa', icon: Wallet },
-      { href: '/admin/metricas', label: 'Métricas', icon: LineChart },
-      { href: '/admin/financeiro', label: 'Financeiro', icon: BadgeDollarSign },
-      { href: '/admin/pedidos', label: 'Pedidos', icon: ShoppingBag },
-      { href: '/admin/pedidos-personalizados', label: 'Pedidos personalizados', icon: Sparkles },
-      { href: '/admin/produtos', label: 'Produtos', icon: Package },
-      { href: '/admin/avaliacoes', label: 'Avaliações', icon: Star },
-      { href: '/admin/crm', label: 'CRM e lembretes', icon: ContactRound },
+      { href: '/admin/dashboard', key: 'dashboard', icon: LayoutDashboard },
+      { href: '/admin/pdv', key: 'pdv', icon: Store },
+      { href: '/admin/caixa', key: 'caixa', icon: Wallet },
+      { href: '/admin/metricas', key: 'metricas', icon: LineChart },
+      { href: '/admin/financeiro', key: 'financeiro', icon: BadgeDollarSign },
+      { href: '/admin/pedidos', key: 'pedidos', icon: ShoppingBag },
+      { href: '/admin/pedidos-personalizados', key: 'pedidosPersonalizados', icon: Sparkles },
+      { href: '/admin/produtos', key: 'produtos', icon: Package },
+      { href: '/admin/avaliacoes', key: 'avaliacoes', icon: Star },
+      { href: '/admin/crm', key: 'crm', icon: ContactRound },
     ],
   },
   {
-    title: 'Sua loja',
+    title: 'store',
     links: [
-      { href: '/admin/aparencia', label: 'Aparência', icon: Palette },
-      { href: '/admin/campanhas', label: 'Campanhas', icon: Megaphone },
-      { href: '/admin/eventos', label: 'Eventos', icon: CalendarDays },
-      { href: '/admin/comercial', label: 'Assinaturas e propostas', icon: CalendarHeart },
-      { href: '/admin/cupons', label: 'Cupons', icon: Tag },
-      { href: '/admin/entregas', label: 'Zonas de entrega', icon: Truck },
-      { href: '/admin/retirada', label: 'Pontos de retirada', icon: MapPin },
-      { href: '/admin/fiscal', label: 'Fiscal', icon: Landmark },
-      { href: '/admin/integracoes', label: 'Integrações', icon: PlugZap },
+      { href: '/admin/aparencia', key: 'aparencia', icon: Palette },
+      { href: '/admin/campanhas', key: 'campanhas', icon: Megaphone },
+      { href: '/admin/eventos', key: 'eventos', icon: CalendarDays },
+      { href: '/admin/comercial', key: 'comercial', icon: CalendarHeart },
+      { href: '/admin/cupons', key: 'cupons', icon: Tag },
+      { href: '/admin/entregas', key: 'entregas', icon: Truck },
+      { href: '/admin/retirada', key: 'retirada', icon: MapPin },
+      { href: '/admin/fiscal', key: 'fiscal', icon: Landmark },
+      { href: '/admin/integracoes', key: 'integracoes', icon: PlugZap },
     ],
   },
   {
-    title: 'Conta',
+    title: 'account',
     links: [
-      { href: '/admin/configuracoes', label: 'Configurações', icon: Settings },
-      { href: '/admin/equipe', label: 'Equipe', icon: Users },
-      { href: '/admin/auditoria', label: 'Auditoria', icon: ScrollText },
-      { href: '/admin/plano', label: 'Plano', icon: Gem },
-      { href: '/admin/indicacoes', label: 'Indicações', icon: Gift },
-      { href: '/admin/ajuda', label: 'Central de ajuda', icon: CircleHelp },
+      { href: '/admin/configuracoes', key: 'configuracoes', icon: Settings },
+      { href: '/admin/equipe', key: 'equipe', icon: Users },
+      { href: '/admin/auditoria', key: 'auditoria', icon: ScrollText },
+      { href: '/admin/plano', key: 'plano', icon: Gem },
+      { href: '/admin/indicacoes', key: 'indicacoes', icon: Gift },
+      { href: '/admin/ajuda', key: 'ajuda', icon: CircleHelp },
     ],
   },
 ] as const
 
 /** Ferramentas restritas ao proprietário (master) da loja. */
 const MASTER_LINKS = [
-  { href: '/admin/privacidade', label: 'Privacidade (LGPD)', icon: ShieldCheck },
+  { href: '/admin/privacidade', key: 'privacidade', icon: ShieldCheck },
 ] as const
 
 /** Gestão do SaaS — visível apenas para o superadmin da plataforma. */
 const PLATFORM_GROUP = {
-  title: 'Plataforma',
+  title: 'platform',
   links: [
-    { href: '/admin/plataforma', label: 'Lojas', icon: Building2 },
+    { href: '/admin/plataforma', key: 'plataforma', icon: Building2 },
   ],
 } as const
 
@@ -112,10 +113,10 @@ function initials(name: string): string {
 
 /** Menu enxuto do operador de balcão: só PDV + Caixa. */
 const CAIXA_GROUP = {
-  title: 'Balcão',
+  title: 'counter',
   links: [
-    { href: '/admin/pdv', label: 'PDV (Balcão)', icon: Store },
-    { href: '/admin/caixa', label: 'Caixa', icon: Wallet },
+    { href: '/admin/pdv', key: 'pdv', icon: Store },
+    { href: '/admin/caixa', key: 'caixa', icon: Wallet },
   ],
 } as const
 
@@ -134,13 +135,14 @@ export function AdminNav({
   collapsed?: boolean
   planLimits?: PlanLimits
 }) {
+  const t = useTranslations('admin.nav')
   const pathname = usePathname()
 
   // "Privacidade (LGPD)" fica no grupo "Conta" e só para o proprietário
   // (master/superadmin) — a API restringe as ações a esse papel.
   const baseGroups = isMaster
     ? GROUPS.map((group) =>
-        group.title === 'Conta'
+        group.title === 'account'
           ? { ...group, links: [...group.links, ...MASTER_LINKS] }
           : group,
       )
@@ -168,21 +170,23 @@ export function AdminNav({
   return (
     <nav
       className="flex h-full flex-col overflow-y-auto"
-      aria-label="Navegação do painel"
+      aria-label={t('label')}
     >
       <div className={`mb-8 ${collapsed ? 'px-0 text-center' : 'px-3'}`}>
         <p className="font-heading text-xl text-bordo">{collapsed ? 'F&L' : 'Flora & Lis'}</p>
-        {!collapsed && <p className="text-xs text-texto-suave">Painel administrativo</p>}
+        {!collapsed && (
+          <p className="text-xs text-texto-suave">{t('subtitle')}</p>
+        )}
       </div>
 
       <div className="flex flex-col gap-7">
         {groups.map((group) => (
           <div key={group.title}>
             <h2 className={`mb-2 px-3 text-[0.5625rem] font-medium uppercase tracking-[0.25em] text-texto-suave ${collapsed ? 'sr-only' : ''}`}>
-              {group.title}
+              {t(`groups.${group.title}`)}
             </h2>
             <ul className="flex flex-col gap-0.5">
-              {group.links.map(({ href, label, icon: Icon }) => {
+              {group.links.map(({ href, key, icon: Icon }) => {
                 const active = pathname === href || pathname.startsWith(`${href}/`)
                 return (
                   <li key={href}>
@@ -206,8 +210,10 @@ export function AdminNav({
                         className={cn('size-4', active ? 'text-vinho' : 'text-texto-suave')}
                         strokeWidth={1.5}
                       />
-                      {!collapsed && label}
-                      {collapsed && <span className="sr-only">{label}</span>}
+                      {!collapsed && t(`links.${key}`)}
+                      {collapsed && (
+                        <span className="sr-only">{t(`links.${key}`)}</span>
+                      )}
                     </Link>
                   </li>
                 )
@@ -230,7 +236,7 @@ export function AdminNav({
               {userName}
             </span>
             <span className="block text-[0.625rem] text-texto-suave">
-              Conectada
+              {t('signedIn')}
             </span>
           </span>}
         </div>
@@ -238,10 +244,10 @@ export function AdminNav({
           <button
             type="submit"
             className={`flex w-full items-center gap-3 border-l-2 border-transparent py-2 text-sm text-texto-suave transition-colors hover:bg-creme hover:text-foreground ${collapsed ? 'justify-center px-2' : 'pl-3 pr-3'}`}
-            aria-label="Sair"
+            aria-label={t('signOut')}
           >
             <LogOut className="size-4" strokeWidth={1.5} />
-            {!collapsed && 'Sair'}
+            {!collapsed && t('signOut')}
           </button>
         </form>
       </div>

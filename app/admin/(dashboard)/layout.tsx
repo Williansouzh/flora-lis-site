@@ -4,6 +4,9 @@ import { getCurrentSession } from '@/lib/services/auth.service'
 import { tenantRepository } from '@/lib/repositories'
 import { AdminShell } from '@/components/admin/admin-shell'
 import { ApiError } from '@/lib/api/client'
+import { getMessages } from 'next-intl/server'
+import { NextIntlClientProvider } from 'next-intl'
+import { pickMessages } from '@/lib/i18n/pick-messages'
 
 export default async function AdminLayout({
   children,
@@ -38,16 +41,25 @@ export default async function AdminLayout({
     }
   }
 
+  /*
+   * Só os namespaces que os client components DESTA subárvore usam. Mandar o
+   * catálogo inteiro seria invisível no código e visível no bundle — ver
+   * `pickMessages`.
+   */
+  const messages = pickMessages(await getMessages(), ['admin.nav', 'common'])
+
   return (
-    <AdminShell
-      userName={session.name}
-      isSuperAdmin={session.role === 'superadmin'}
-      isMaster={session.role === 'master' || session.role === 'superadmin'}
-      isCaixa={session.role === 'caixa'}
-      impersonating={Boolean(session.impersonatedBy)}
-      planLimits={tenant?.limits}
-    >
-      {children}
-    </AdminShell>
+    <NextIntlClientProvider messages={messages}>
+      <AdminShell
+        userName={session.name}
+        isSuperAdmin={session.role === 'superadmin'}
+        isMaster={session.role === 'master' || session.role === 'superadmin'}
+        isCaixa={session.role === 'caixa'}
+        impersonating={Boolean(session.impersonatedBy)}
+        planLimits={tenant?.limits}
+      >
+        {children}
+      </AdminShell>
+    </NextIntlClientProvider>
   )
 }

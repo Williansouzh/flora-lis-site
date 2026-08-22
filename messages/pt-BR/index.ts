@@ -1,3 +1,4 @@
+import adminNav from './admin/nav.json'
 import common from './common.json'
 import errors from './errors.json'
 import validation from './validation.json'
@@ -10,6 +11,11 @@ import validation from './validation.json'
  * cria chaves. Também é a rede de segurança: se o banco de overrides estiver
  * vazio ou fora do ar, é isto que a tela renderiza.
  */
-const messages = { common, errors, validation }
+const messages = {
+  admin: { nav: adminNav },
+  common,
+  errors,
+  validation,
+}
 
 export default messages
