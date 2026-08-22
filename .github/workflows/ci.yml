@@ -110,6 +110,12 @@ jobs:
       - name: Verifica ciclos e fronteiras arquiteturais
         run: pnpm architecture:check
 
+      # Catálogos de tradução: JSON e ICU válidos, placeholders coerentes entre
+      # locales e nenhuma chave órfã. NÃO verifica os overrides do painel do
+      # superadmin — esses vivem no banco e são validados na escrita.
+      - name: Verifica catálogos de tradução
+        run: pnpm i18n:check
+
       - name: Testes unitários e gate de cobertura
         run: pnpm test:coverage
 

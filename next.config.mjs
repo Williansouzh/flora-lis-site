@@ -1,4 +1,11 @@
 import { withSentryConfig } from '@sentry/nextjs'
+import createNextIntlPlugin from 'next-intl/plugin'
+
+/*
+ * O plugin só aponta o next-intl para `i18n/request.ts`. Não usamos a camada
+ * de routing dele (createMiddleware/defineRouting): quem roteia é o proxy.ts.
+ */
+const withNextIntl = createNextIntlPlugin('./i18n/request.ts')
 
 const sentrySourceMapsEnabled = Boolean(
   process.env.SENTRY_AUTH_TOKEN &&
@@ -29,7 +36,7 @@ const nextConfig = {
   },
 }
 
-export default withSentryConfig(nextConfig, {
+export default withSentryConfig(withNextIntl(nextConfig), {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
   authToken: process.env.SENTRY_AUTH_TOKEN,

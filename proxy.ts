@@ -23,6 +23,10 @@ import {
   configuredCspMode,
   createCspNonce,
 } from '@/lib/security/content-security-policy'
+import {
+  LOCALE_HEADER,
+  resolveLocaleFromRequest,
+} from '@/lib/i18n/resolve-locale'
 
 /**
  * Proxy (middleware) do Next.js 16. Duas responsabilidades:
@@ -35,6 +39,11 @@ import {
  *
  * 2. PROTEÇÃO DO /admin. Verificação do JWT no edge com `jose`, antes de a
  *    página renderizar.
+ *
+ * 3. RESOLUÇÃO DE LOCALE. Só os níveis baratos da cadeia (cookie,
+ *    Accept-Language); o resultado viaja em `x-fl-locale`. A preferência da
+ *    conta e o idioma padrão da loja são refinados no servidor, onde sessão e
+ *    tenant já estão carregados — aqui não se toca no banco.
  */
 
 const DEFAULT_STORE_SLUG = process.env.DEFAULT_TENANT_SLUG ?? 'flora-lis'
@@ -67,6 +76,15 @@ export async function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers)
   requestHeaders.delete('x-nonce')
   requestHeaders.delete('content-security-policy')
+  /*
+   * Locale resolvido no edge (cookie → Accept-Language → default). O `delete`
+   * antes do `set` é obrigatório e não é zelo excessivo: sem ele, um cliente
+   * mandaria o próprio `x-fl-locale` e escolheria o catálogo servido,
+   * contornando os locales que a loja realmente oferece. Mesmo cuidado que já
+   * se aplica a `x-nonce` e `content-security-policy` acima.
+   */
+  requestHeaders.delete(LOCALE_HEADER)
+  requestHeaders.set(LOCALE_HEADER, resolveLocaleFromRequest(request))
   if (cspMode !== 'off') {
     requestHeaders.set('x-nonce', nonce)
     // O Next extrai este nonce e o aplica aos scripts/styles que ele próprio

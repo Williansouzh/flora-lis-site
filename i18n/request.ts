@@ -1,0 +1,52 @@
+import { getRequestConfig } from 'next-intl/server'
+import { headers } from 'next/headers'
+import { IntlErrorCode } from 'next-intl'
+import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from '@/types/i18n'
+import { LOCALE_HEADER } from '@/lib/i18n/resolve-locale'
+import { loadMessages } from '@/lib/i18n/load-messages'
+import { recordI18nError } from '@/lib/i18n/telemetry'
+
+/**
+ * Configuração do next-intl por request.
+ *
+ * Deliberadamente NÃO usamos `createMiddleware`, `defineRouting` nem os
+ * wrappers de navegação da biblioteca: o `proxy.ts` já é o middleware do
+ * sistema e carrega roteamento por host, CSP com nonce e a guarda do /admin.
+ * Aqui só consumimos o locale que ele resolveu.
+ */
+export default getRequestConfig(async () => {
+  const requestHeaders = await headers()
+  const fromEdge = requestHeaders.get(LOCALE_HEADER)
+  const locale: Locale = isSupportedLocale(fromEdge) ? fromEdge : DEFAULT_LOCALE
+
+  return {
+    locale,
+    messages: await loadMessages(locale),
+
+    /**
+     * Falha de tradução é TELEMETRIA, nunca exceção.
+     *
+     * A vitrine é a receita do lojista: uma chave faltando no checkout não
+     * pode virar tela branca. Em desenvolvimento e no CI, ao contrário,
+     * lançamos alto — lá é bug para corrigir agora.
+     */
+    onError(error) {
+      if (process.env.NODE_ENV !== 'production') throw error
+      recordI18nError(error.code, error.message)
+    },
+
+    /**
+     * O que aparece na tela quando falta a chave: A CHAVE COMPLETA.
+     *
+     * Feio de propósito. O último segmento seria mais bonito e inútil —
+     * dezenas de namespaces têm `title`, `save`, `cancel`. Com a chave inteira,
+     * quem vê o buraco copia da tela e cola na busca do painel de tradução, e
+     * traduz sem depender de um desenvolvedor.
+     */
+    getMessageFallback({ key, namespace }) {
+      return namespace ? `${namespace}.${key}` : key
+    },
+  }
+})
+
+export { IntlErrorCode }

@@ -1,0 +1,215 @@
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { dirname, extname, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+/**
+ * Gate dos catálogos de tradução.
+ *
+ * IMPORTANTE — o que este gate NÃO cobre: os overrides do painel do superadmin,
+ * que vivem no banco. O CI não enxerga o banco, e não deveria: bloquear um
+ * merge por causa de uma tradução que ainda não foi escrita confundiria dois
+ * ciclos de trabalho distintos. Por isso a validação de override acontece na
+ * ESCRITA (mesmas regras de ICU e de placeholders, aplicadas por request).
+ *
+ * Consequência: chave faltando em locale SECUNDÁRIO é aviso, nunca erro — o
+ * arquivo secundário deixou de ser a fonte da verdade. Falha só no idioma
+ * padrão, que é o piso de emergência e não tem fallback abaixo de si.
+ */
+
+const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const messagesRoot = join(projectRoot, 'messages')
+const reportOnly = process.argv.includes('--report')
+
+const DEFAULT_LOCALE = 'pt-BR'
+const BCP47 = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/
+
+const errors = []
+const warnings = []
+const fail = (m) => errors.push(m)
+const warn = (m) => warnings.push(m)
+
+/* ── 7. locales válidos ──────────────────────────────────────────────── */
+function localeDirs() {
+  if (!existsSync(messagesRoot)) {
+    fail('Diretório messages/ não existe.')
+    return []
+  }
+  return readdirSync(messagesRoot).filter((entry) =>
+    statSync(join(messagesRoot, entry)).isDirectory(),
+  )
+}
+
+const locales = localeDirs()
+for (const locale of locales) {
+  if (!BCP47.test(locale)) fail(`Locale "${locale}" não é um tag BCP-47 válido.`)
+}
+if (locales.length && !locales.includes(DEFAULT_LOCALE)) {
+  fail(`Locale padrão "${DEFAULT_LOCALE}" ausente em messages/.`)
+}
+
+/* Espelho da lista do código — divergência aqui é bug silencioso. */
+const declared = readFileSync(join(projectRoot, 'types/i18n.ts'), 'utf8')
+const declaredLocales = [
+  ...declared.matchAll(/'([a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*)'/g),
+].map((m) => m[1])
+for (const locale of locales) {
+  if (!declaredLocales.includes(locale)) {
+    fail(`messages/${locale}/ existe mas não está em SUPPORTED_LOCALES.`)
+  }
+}
+
+/* ── 1. JSON válido + 5. chaves duplicadas ───────────────────────────── */
+function jsonFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) return jsonFiles(full)
+    return extname(entry.name) === '.json' ? [full] : []
+  })
+}
+
+function flatten(value, prefix, out, file) {
+  for (const [key, entry] of Object.entries(value)) {
+    const path = prefix ? `${prefix}.${key}` : key
+    if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+      flatten(entry, path, out, file)
+    } else if (typeof entry === 'string') {
+      if (out.has(path)) {
+        fail(`Chave duplicada "${path}" (${file} e ${out.get(path).file}).`)
+      }
+      out.set(path, { value: entry, file })
+    } else {
+      fail(`Chave "${path}" em ${file} não é string nem objeto.`)
+    }
+  }
+}
+
+const catalogs = new Map()
+for (const locale of locales) {
+  const entries = new Map()
+  for (const file of jsonFiles(join(messagesRoot, locale))) {
+    const shown = relative(projectRoot, file)
+    let parsed
+    try {
+      parsed = JSON.parse(readFileSync(file, 'utf8'))
+    } catch (error) {
+      fail(`JSON inválido em ${shown}: ${error.message}`)
+      continue
+    }
+    // O namespace é o caminho do arquivo: admin/orders.json → admin.orders.*
+    const namespace = relative(join(messagesRoot, locale), file)
+      .replace(/\.json$/, '')
+      .split(/[\\/]/)
+      .filter((part) => part !== 'index')
+      .join('.')
+    flatten(parsed, namespace, entries, shown)
+  }
+  catalogs.set(locale, entries)
+}
+
+/* ── 3. ICU válido + 8. sem HTML ─────────────────────────────────────── */
+function icuPlaceholders(message, key, file) {
+  const names = new Set()
+  let depth = 0
+  let current = ''
+  for (let i = 0; i < message.length; i += 1) {
+    const char = message[i]
+    if (char === '{') {
+      depth += 1
+      if (depth === 1) { current = ''; continue }
+    } else if (char === '}') {
+      depth -= 1
+      if (depth < 0) {
+        fail(`ICU inválido em ${file} → "${key}": chave "}" sem abertura.`)
+        return names
+      }
+      if (depth === 0 && current) {
+        names.add(current.split(',')[0].trim())
+        current = ''
+      }
+      continue
+    }
+    if (depth === 1) current += char
+  }
+  if (depth !== 0) fail(`ICU inválido em ${file} → "${key}": chave "{" não fechada.`)
+  return names
+}
+
+for (const [locale, entries] of catalogs) {
+  for (const [key, { value, file }] of entries) {
+    icuPlaceholders(value, key, file)
+    if (/<[a-z][^>]*>/i.test(value)) {
+      const message = `HTML em ${file} → "${key}". Use t.rich() em vez de markup no catálogo.`
+      locale === DEFAULT_LOCALE ? warn(message) : warn(message)
+    }
+  }
+}
+
+/* ── 2. paridade + 4. placeholders ───────────────────────────────────── */
+const base = catalogs.get(DEFAULT_LOCALE) ?? new Map()
+const coverage = []
+
+for (const [locale, entries] of catalogs) {
+  if (locale === DEFAULT_LOCALE) continue
+
+  const missing = [...base.keys()].filter((key) => !entries.has(key))
+  const extra = [...entries.keys()].filter((key) => !base.has(key))
+
+  // Chave a mais NO ARQUIVO é erro em qualquer locale: ou o baseline perdeu a
+  // chave, ou alguém escreveu uma que o código não referencia.
+  for (const key of extra) {
+    fail(`messages/${locale}: chave "${key}" não existe no baseline ${DEFAULT_LOCALE}.`)
+  }
+
+  for (const key of entries.keys()) {
+    if (!base.has(key)) continue
+    const a = icuPlaceholders(base.get(key).value, key, DEFAULT_LOCALE)
+    const b = icuPlaceholders(entries.get(key).value, key, locale)
+    const diff = [...a].filter((n) => !b.has(n)).concat([...b].filter((n) => !a.has(n)))
+    if (diff.length) {
+      // Renderizaria "{name}" literal na tela do usuário.
+      fail(
+        `messages/${locale} → "${key}": placeholders divergem do baseline ` +
+          `(${diff.join(', ')}).`,
+      )
+    }
+  }
+
+  const translated = base.size - missing.length
+  coverage.push({ locale, translated, total: base.size, missing })
+}
+
+/* ── relatório ───────────────────────────────────────────────────────── */
+if (reportOnly) {
+  console.log(`Baseline ${DEFAULT_LOCALE}: ${base.size} chaves\n`)
+  for (const { locale, translated, total, missing } of coverage) {
+    const pct = total ? Math.round((translated / total) * 100) : 100
+    console.log(`${locale.padEnd(8)} ${String(pct).padStart(3)}%  ${translated}/${total} em arquivo`)
+    if (missing.length && missing.length <= 15) {
+      for (const key of missing) console.log(`           faltando: ${key}`)
+    }
+  }
+  console.log(
+    '\nNota: cobertura EM ARQUIVO. A tradução publicada pelo painel do\n' +
+      'superadmin vive no banco e não é contabilizada aqui.',
+  )
+} else {
+  for (const { locale, missing } of coverage) {
+    if (missing.length) {
+      warn(`messages/${locale}: ${missing.length} chave(s) sem tradução em arquivo.`)
+    }
+  }
+}
+
+for (const message of warnings) console.warn(`aviso: ${message}`)
+for (const message of errors) console.error(`erro:  ${message}`)
+
+if (errors.length) {
+  console.error(`\n${errors.length} problema(s) bloqueante(s) nos catálogos.`)
+  process.exit(1)
+}
+if (!reportOnly) {
+  console.log(
+    `Catálogos válidos: ${locales.length} locale(s), ${base.size} chaves no baseline` +
+      (warnings.length ? `, ${warnings.length} aviso(s).` : '.'),
+  )
+}

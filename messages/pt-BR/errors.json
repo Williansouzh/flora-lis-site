@@ -1,0 +1,22 @@
+{
+  "VALIDATION_ERROR": "Confira os dados informados.",
+  "VALIDATION_FAILED": "Confira os dados informados.",
+  "AUTHENTICATION_REQUIRED": "Faça login para continuar.",
+  "FORBIDDEN": "Você não tem acesso a esta ação.",
+  "NOT_FOUND": "Não encontramos o que você procura.",
+  "CONFLICT": "Esta operação conflita com o estado atual.",
+  "PAYLOAD_TOO_LARGE": "O arquivo é grande demais.",
+  "RATE_LIMITED": "Muitas tentativas. Aguarde um momento.",
+  "INTERNAL_ERROR": "Algo deu errado do nosso lado. Tente de novo.",
+  "HTTP_ERROR": "Não foi possível concluir a operação.",
+  "COUPON_NOT_FOUND": "Cupom não encontrado.",
+  "COUPON_INVALID": "Cupom inválido ou inativo.",
+  "COUPON_EXPIRED": "Este cupom expirou em {expiresAt, date, long}.",
+  "COUPON_EXHAUSTED": "Este cupom já atingiu o limite de usos.",
+  "COUPON_ALREADY_USED": "{limit, plural, one {Você já usou este cupom.} other {Você já usou este cupom o máximo de # vezes.}}",
+  "COUPON_EMAIL_REQUIRED": "Informe o e-mail para usar este cupom.",
+  "COUPON_PERCENT_OUT_OF_RANGE": "O desconto percentual não pode passar de 100%.",
+  "COUPON_SUBTOTAL_INVALID": "Não foi possível calcular o desconto.",
+  "COUPON_MIN_ORDER_NOT_MET": "Este cupom vale a partir de {minOrder}.",
+  "COUPON_CODE_TAKEN": "Já existe um cupom com o código {code}."
+}

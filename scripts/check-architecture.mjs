@@ -70,8 +70,13 @@ const webFiles = [
   ...walk(join(projectRoot, 'app')),
   ...walk(join(projectRoot, 'components')),
   ...walk(join(projectRoot, 'hooks')),
+  ...walk(join(projectRoot, 'i18n')),
   ...walk(join(projectRoot, 'lib')),
+  ...walk(join(projectRoot, 'messages')),
   ...walk(join(projectRoot, 'stores')),
+  // `types/` fica de fora POR ORA: incluí-lo revela ciclos pré-existentes
+  // (types/brand-tone ↔ types/settings, types/loading ↔ types/settings) que
+  // são dívida legítima, mas merecem PR próprio em vez de entrar de carona.
 ]
 const apiFiles = walk(apiRoot)
 const files = [...new Set([...webFiles, ...apiFiles])]

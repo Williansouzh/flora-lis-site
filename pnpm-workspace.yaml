@@ -30,7 +30,12 @@ minimumReleaseAge: 0
 # pré-compilados nas plataformas suportadas; msw é transitiva e não necessária
 # em runtime; unrs-resolver é o resolver nativo do ESLint.
 allowBuilds:
+  # Transitivas do ferramental do next-intl, não do runtime da aplicação: o
+  # Next traz o próprio SWC e não observa arquivos em produção. Compilar os
+  # binários nativos delas só alongaria o `pnpm install` do CI e do Docker.
+  '@parcel/watcher': false
   '@sentry/cli': true
+  '@swc/core': false
   # O binário do Mongo é baixado sob demanda pelo runner E2E com versão fixa;
   # não execute downloads durante todo `pnpm install`.
   mongodb-memory-server: false
