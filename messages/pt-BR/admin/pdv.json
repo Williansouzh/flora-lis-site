@@ -1,0 +1,75 @@
+{
+  "title": "PDV",
+  "subtitle": "Venda rápida e baixa de estoque em tempo real.",
+  "search": {
+    "label": "Buscar produto",
+    "placeholder": "Buscar produto ou código #123",
+    "clear": "Limpar busca"
+  },
+  "catalog": {
+    "categories": "Categorias",
+    "all": "Todos",
+    "pagination": "Paginação de produtos",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "empty": "Nenhum produto encontrado. Tente outra busca.",
+    "add": "Adicionar",
+    "soldOutBadge": "ESGOTADO",
+    "soldOut": "Esgotado",
+    "lastUnits": "Últimas unidades",
+    "available": "Disponível",
+    "stockDetail": "{state, select, out {Esgotado} last {Últimas unidades · {stock} em estoque} other {Disponível · {stock} em estoque}}"
+  },
+  "order": {
+    "title": "Comanda",
+    "empty": "Nenhum item na comanda",
+    "emptyHint": "Busque um produto ou pressione 1–9 para adicionar",
+    "viewMode": "Modo de visualização da comanda",
+    "viewList": "Visualização em lista",
+    "viewListShort": "Lista",
+    "viewBasket": "Visualização em cesta",
+    "viewBasketShort": "Cesta",
+    "notePlaceholder": "Ex.: trocar fita por cetim rosê, entregar após 14h…",
+    "subtotal": "Subtotal",
+    "discount": "Desconto",
+    "total": "Total",
+    "applyDiscount": "Aplicar desconto",
+    "closeDiscount": "Fechar desconto",
+    "customValue": "Valor personalizado",
+    "amountReceived": "Valor recebido",
+    "settled": "Quitado",
+    "payment": "Pagamento",
+    "close": "Fechar",
+    "processing": "Processando...",
+    "completed": "Venda finalizada!",
+    "itemCount": "{count, plural, one {# item} other {# itens}}",
+    "finalize": "Finalizar venda · {total}",
+    "missingFields": "Preencha para finalizar: {fields}."
+  },
+  "terminal": {
+    "shortcuts": "Atalhos de teclado",
+    "showShortcuts": "Ver atalhos de teclado",
+    "closeShortcuts": "Fechar atalhos",
+    "close": "Fechar",
+    "editLastItem": "Alterar último item",
+    "registerClosed": "Caixa fechado",
+    "registerClosedHint": "Abra o caixa antes de iniciar uma venda. Assim, dinheiro, troco e conferência do turno ficam corretos.",
+    "openRegister": "Abrir caixa para vender",
+    "issueInvoice": "Emitir nota fiscal nesta venda",
+    "buyerTaxId": "CNPJ do comprador (opcional)",
+    "buyerTaxIdHelper": "14 dígitos · gera NF-e",
+    "saleFailed": "Não foi possível concluir a venda.",
+    "shortcutList": {
+      "focusSearch": "Focar busca",
+      "addProduct": "Adicionar produto",
+      "editLastItem": "Alterar último item",
+      "applyDiscount": "Aplicar desconto",
+      "finalize": "Finalizar venda",
+      "clearOrClose": "Limpar ou fechar"
+    }
+  },
+  "upsell": {
+    "title": "Combina com o pedido",
+    "dismiss": "Dispensar sugestões"
+  }
+}

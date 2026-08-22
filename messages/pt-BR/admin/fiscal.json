@@ -1,0 +1,60 @@
+{
+  "data": {
+    "title": "Dados fiscais",
+    "description": "Ambiente de emissão e identificação da loja perante a Receita.",
+    "environment": "Ambiente",
+    "homologation": "Homologação",
+    "production": "Produção",
+    "regime": "Regime",
+    "simples": "Simples Nacional",
+    "mei": "MEI",
+    "normal": "Regime normal",
+    "taxId": "CNPJ (somente números)",
+    "legalName": "Razão social",
+    "stateRegistration": "Inscrição estadual",
+    "cscId": "ID do CSC"
+  },
+  "address": {
+    "title": "Endereço fiscal",
+    "description": "O CEP preenche rua, bairro, cidade e UF automaticamente.",
+    "zipCode": "CEP",
+    "street": "Logradouro",
+    "number": "Número",
+    "complement": "Complemento",
+    "complementHelper": "Opcional.",
+    "district": "Bairro",
+    "city": "Cidade",
+    "state": "UF"
+  },
+  "credentials": {
+    "title": "Credenciais protegidas",
+    "description": "Valores existentes nunca são exibidos. Envie novamente apenas para substituir.",
+    "certificate": "Certificado A1 (.pfx em base64)",
+    "certificateStored": "Certificado já cadastrado",
+    "password": "Senha do certificado",
+    "passwordStored": "Senha já cadastrada",
+    "csc": "CSC / Token",
+    "cscStored": "CSC já cadastrado"
+  },
+  "mode": {
+    "title": "Modo de operação",
+    "draft": "Modo rascunho",
+    "draftHelper": "Não transmite à Receita.",
+    "defaultInPos": "Fiscal por padrão no PDV",
+    "defaultInPosHelper": "Toda venda de balcão já nasce marcada para nota.",
+    "enable": "Ativar emissão fiscal",
+    "enableHelper": "Liga a emissão de verdade.",
+    "ready": "Configuração pronta para o modo selecionado."
+  },
+  "upsell": {
+    "title": "Fiscal é exclusivo do plano Profissional",
+    "description": "Faça upgrade para configurar NFC-e, NF-e e documentos para a contabilidade.",
+    "action": "Ver plano Profissional"
+  },
+  "notice": {
+    "accountant": "Valide com seu contador.",
+    "noAutoRules": "O sistema não define NCM, CFOP ou alíquotas automaticamente."
+  },
+  "saved": "Configuração fiscal salva.",
+  "saveFailed": "Não foi possível salvar."
+}

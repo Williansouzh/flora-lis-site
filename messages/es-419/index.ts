@@ -1,7 +1,10 @@
 import adminCoupons from './admin/coupons.json'
 import adminExports from './admin/exports.json'
+import adminFinance from './admin/finance.json'
+import adminFiscal from './admin/fiscal.json'
 import adminNav from './admin/nav.json'
 import adminOrders from './admin/orders.json'
+import adminPdv from './admin/pdv.json'
 import adminProducts from './admin/products.json'
 import adminSettings from './admin/settings.json'
 import adminTeam from './admin/team.json'
@@ -25,7 +28,10 @@ const messages = {
   admin: {
     coupons: adminCoupons,
     exports: adminExports,
+    finance: adminFinance,
+    fiscal: adminFiscal,
     nav: adminNav, orders: adminOrders,
+    pdv: adminPdv,
     products: adminProducts,
     settings: adminSettings,
     team: adminTeam,

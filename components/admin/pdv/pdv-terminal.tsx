@@ -14,19 +14,30 @@ import type { Product } from '@/types/product'
 import { freezeOrderFields, type OrderFieldConfig } from '@/types/order-fields'
 import { CategoryPills, ProductGrid, SearchBar } from './catalog'
 import { ComandaPanel, DiscountModal } from './comanda'
+import { useTranslations } from 'next-intl'
 
 const fetcher = (url: string) => adminFetch(url).then((response) => response.json())
 
 export function CashierStatus({ cashSession }: { cashSession: CashSession | null }) {
+  const t = useTranslations('admin.pdv')
   if (!cashSession) return <span className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800"><span className="size-2 rounded-full bg-amber-500" /> Caixa fechado</span>
   const time = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(cashSession.openedAt))
   return <Link href="/admin/caixa" className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"><span className="size-2 rounded-full bg-emerald-500" /> Caixa aberto · {formatCurrency(cashSession.openingFloat)} · Desde {time}</Link>
 }
 
 function KeyboardShortcuts({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useTranslations('admin.pdv')
   if (!open) return null
-  const shortcuts = [['/', 'Focar busca'], ['1–9', 'Adicionar produto'], ['+ / −', 'Alterar último item'], ['Ctrl+D', 'Aplicar desconto'], ['Enter', 'Finalizar venda'], ['Esc', 'Limpar ou fechar']]
-  return <div className="fixed inset-0 z-[80] grid place-items-center bg-black/35 p-4" role="dialog" aria-modal="true"><button className="absolute inset-0" onClick={onClose} aria-label="Fechar atalhos" /><div className="relative w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl"><div className="flex items-center justify-between"><h2 className="font-sans text-lg font-bold">Atalhos de teclado</h2><button onClick={onClose} className="grid size-10 place-items-center rounded-full hover:bg-neutral-100" aria-label="Fechar"><X className="size-5" /></button></div><dl className="mt-4 space-y-2">{shortcuts.map(([key, label]) => <div key={key} className="flex items-center justify-between"><dt className="text-sm text-neutral-600">{label}</dt><dd><kbd className="rounded border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs font-bold">{key}</kbd></dd></div>)}</dl></div></div>
+  /* Tecla → chave do rótulo; o texto é resolvido no render. */
+  const shortcuts = [
+    ['/', 'focusSearch'],
+    ['1–9', 'addProduct'],
+    ['+ / −', 'editLastItem'],
+    ['Ctrl+D', 'applyDiscount'],
+    ['Enter', 'finalize'],
+    ['Esc', 'clearOrClose'],
+  ] as const
+  return <div className="fixed inset-0 z-[80] grid place-items-center bg-black/35 p-4" role="dialog" aria-modal="true"><button className="absolute inset-0" onClick={onClose} aria-label={t('terminal.closeShortcuts')} /><div className="relative w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl"><div className="flex items-center justify-between"><h2 className="font-sans text-lg font-bold">{t('terminal.shortcuts')}</h2><button onClick={onClose} className="grid size-10 place-items-center rounded-full hover:bg-neutral-100" aria-label={t('terminal.close')}><X className="size-5" /></button></div><dl className="mt-4 space-y-2">{shortcuts.map(([key, labelKey]) => <div key={key} className="flex items-center justify-between"><dt className="text-sm text-neutral-600">{t(`terminal.shortcutList.${labelKey}`)}</dt><dd><kbd className="rounded border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs font-bold">{key}</kbd></dd></div>)}</dl></div></div>
 }
 
 interface ProductPage {
@@ -37,6 +48,7 @@ interface ProductPage {
 }
 
 export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefault = false, logoUrl = '', storeName = 'Flora & Lis', orderFields }: { cashSession: CashSession | null; fiscalAvailable?: boolean; fiscalDefault?: boolean; logoUrl?: string; storeName?: string; orderFields?: OrderFieldConfig[] }) {
+  const t = useTranslations('admin.pdv')
   const terminalRef = useRef<HTMLDivElement>(null)
   const searchQuery = usePdvStore((state) => state.searchQuery)
   const selectedCategory = usePdvStore((state) => state.selectedCategory)
@@ -103,7 +115,7 @@ export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefaul
         }),
       })
       const body = await response.json().catch(() => null) as { order?: { id: string }; error?: string } | null
-      if (!response.ok || !body?.order) throw new Error(body?.error ?? 'Não foi possível concluir a venda.')
+      if (!response.ok || !body?.order) throw new Error(body?.error ?? t('terminal.saleFailed'))
       setSuccess(true)
       setToast(`Venda finalizada! #${body.order.id.slice(-4).toUpperCase()}`)
       window.setTimeout(() => {
@@ -116,7 +128,7 @@ export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefaul
       setError(caught instanceof Error ? caught.message : 'Erro inesperado.')
       store.setProcessing(false)
     }
-  }, [buyerCnpj, discount, fiscalAvailable, fiscalSale, orderFields, store, total])
+  }, [buyerCnpj, discount, fiscalAvailable, fiscalSale, orderFields, store, t, total])
 
   const shortcutOptions = useMemo(() => ({
     productsCount: products.length,
@@ -148,11 +160,11 @@ export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefaul
           <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               {logoUrl && <span className="relative block size-12 shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-white"><Image src={logoUrl} alt={`Logo ${storeName}`} fill sizes="48px" className="object-contain p-1" /></span>}
-              <div><h1 className="font-heading text-2xl text-[var(--color-primary)] md:text-3xl">{storeName} · PDV</h1><p className="mt-1 text-sm text-neutral-500">Venda rápida e baixa de estoque em tempo real.</p></div>
+              <div><h1 className="font-heading text-2xl text-[var(--color-primary)] md:text-3xl">{storeName} · PDV</h1><p className="mt-1 text-sm text-neutral-500">{t('subtitle')}</p></div>
             </div>
-            <div className="flex items-center gap-2"><CashierStatus cashSession={cashSession} /><button type="button" onClick={toggleFullscreen} className="grid size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50" aria-label={fullscreen ? 'Sair da tela cheia' : 'Abrir PDV em tela cheia'} title={fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}>{fullscreen ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}</button><button type="button" onClick={() => setHelpOpen(true)} className="grid size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50" aria-label="Ver atalhos de teclado"><CircleHelp className="size-5" /></button></div>
+            <div className="flex items-center gap-2"><CashierStatus cashSession={cashSession} /><button type="button" onClick={toggleFullscreen} className="grid size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50" aria-label={fullscreen ? 'Sair da tela cheia' : 'Abrir PDV em tela cheia'} title={fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}>{fullscreen ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}</button><button type="button" onClick={() => setHelpOpen(true)} className="grid size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50" aria-label={t('terminal.showShortcuts')}><CircleHelp className="size-5" /></button></div>
           </header>
-          {fiscalAvailable && <div className="mb-4 flex flex-wrap items-center gap-4 rounded-xl border border-neutral-200 bg-white p-3 text-sm"><label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={fiscalSale} onChange={(e) => setFiscalSale(e.target.checked)} className="size-5" />Emitir nota fiscal nesta venda</label>{fiscalSale && <label className="flex items-center gap-2 text-neutral-600">CNPJ do comprador (opcional)<input value={buyerCnpj} onChange={(e) => setBuyerCnpj(e.target.value.replace(/\D/g, '').slice(0, 14))} placeholder="14 dígitos · gera NF-e" className="h-10 rounded-lg border border-neutral-200 px-3" /></label>}</div>}
+          {fiscalAvailable && <div className="mb-4 flex flex-wrap items-center gap-4 rounded-xl border border-neutral-200 bg-white p-3 text-sm"><label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={fiscalSale} onChange={(e) => setFiscalSale(e.target.checked)} className="size-5" />{t('terminal.issueInvoice')}</label>{fiscalSale && <label className="flex items-center gap-2 text-neutral-600">{t('terminal.buyerTaxId')}<input value={buyerCnpj} onChange={(e) => setBuyerCnpj(e.target.value.replace(/\D/g, '').slice(0, 14))} placeholder="{t('terminal.buyerTaxIdHelper')}" className="h-10 rounded-lg border border-neutral-200 px-3" /></label>}</div>}
           <div className="sticky top-0 z-30 -mx-2 space-y-3 bg-[#FAFAF8]/95 px-2 pb-4 pt-1 backdrop-blur md:top-2">
             <SearchBar inputRef={searchRef} />
             <CategoryPills onChange={() => setPage(1)} />
@@ -161,7 +173,7 @@ export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefaul
         </section>
         <div className="border-t border-neutral-200 lg:sticky lg:top-0 lg:h-screen lg:border-t-0"><ComandaPanel onFinalize={finalize} onDiscount={() => setDiscountOpen(true)} success={success} orderFields={orderFields} /></div>
       </div>
-      {!cashSession && <div className="fixed inset-0 z-[60] grid place-items-center bg-neutral-950/55 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-2xl bg-white p-7 text-center shadow-2xl"><div className="mx-auto grid size-16 place-items-center rounded-full bg-amber-50 text-amber-700"><LockKeyhole className="size-8" /></div><h2 className="mt-5 font-sans text-2xl font-bold">Caixa fechado</h2><p className="mt-2 text-sm leading-6 text-neutral-600">Abra o caixa antes de iniciar uma venda. Assim, dinheiro, troco e conferência do turno ficam corretos.</p><Link href="/admin/caixa" className="mt-6 flex min-h-14 w-full items-center justify-center gap-2 rounded-lg bg-[var(--color-primary)] font-bold text-white hover:brightness-110"><Wallet className="size-5" /> Abrir caixa para vender</Link></div></div>}
+      {!cashSession && <div className="fixed inset-0 z-[60] grid place-items-center bg-neutral-950/55 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-2xl bg-white p-7 text-center shadow-2xl"><div className="mx-auto grid size-16 place-items-center rounded-full bg-amber-50 text-amber-700"><LockKeyhole className="size-8" /></div><h2 className="mt-5 font-sans text-2xl font-bold">{t('terminal.registerClosed')}</h2><p className="mt-2 text-sm leading-6 text-neutral-600">{t('terminal.registerClosedHint')}</p><Link href="/admin/caixa" className="mt-6 flex min-h-14 w-full items-center justify-center gap-2 rounded-lg bg-[var(--color-primary)] font-bold text-white hover:brightness-110"><Wallet className="size-5" /> {t('terminal.openRegister')}</Link></div></div>}
       <DiscountModal open={discountOpen} onClose={() => setDiscountOpen(false)} />
       <KeyboardShortcuts open={helpOpen} onClose={() => setHelpOpen(false)} />
       {error && <div role="alert" className="fixed bottom-5 left-1/2 z-[90] -translate-x-1/2 rounded-xl bg-red-700 px-4 py-3 text-sm font-semibold text-white shadow-xl">{error}</div>}

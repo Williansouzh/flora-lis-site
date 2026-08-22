@@ -1,0 +1,73 @@
+{
+  "title": "Financeiro",
+  "operational": "Financeiro operacional",
+  "description": "Contas, compras e projeção de caixa sem substituir a contabilidade.",
+  "exportCsv": "Exportar CSV",
+  "summary": {
+    "receivable": "A receber",
+    "payable": "A pagar",
+    "overdue": "Vencido"
+  },
+  "entry": {
+    "new": "Novo lançamento",
+    "type": "Tipo",
+    "payable": "Conta a pagar",
+    "receivable": "Conta a receber",
+    "description": "Descrição",
+    "counterparty": "Fornecedor/cliente",
+    "amount": "Valor R$",
+    "dueDate": "Vencimento",
+    "value": "Valor",
+    "open": "Em aberto",
+    "status": "Situação",
+    "settle": "Dar baixa",
+    "confirmSettle": "Confirmar baixa",
+    "uncategorized": "Sem categoria",
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "payShort": "Pagar",
+    "receiveShort": "Receber"
+  },
+  "supplier": {
+    "new": "Novo fornecedor",
+    "label": "Fornecedor",
+    "inactive": "Inativo",
+    "name": "Nome",
+    "document": "CPF/CNPJ",
+    "email": "E-mail",
+    "phone": "Telefone",
+    "contact": "Contato",
+    "noDocument": "Sem documento",
+    "noPhone": "Sem telefone"
+  },
+  "purchase": {
+    "new": "Nova compra",
+    "product": "Produto",
+    "cost": "Custo R$",
+    "addItem": "Adicionar item",
+    "create": "Criar compra",
+    "confirm": "Confirmar compra",
+    "receiveAll": "Receber tudo",
+    "paymentTerms": "Condição de pagamento",
+    "itemCount": "{count, plural, one {# item} other {# itens}}"
+  },
+  "account": {
+    "label": "Conta",
+    "pix": "Pix",
+    "cash": "Dinheiro",
+    "transfer": "Transferência",
+    "card": "Cartão",
+    "other": "Outro"
+  },
+  "status": {
+    "scheduled": "Previsto",
+    "partial": "Parcial",
+    "settled": "Liquidado",
+    "overdue": "Vencido",
+    "canceled": "Cancelado",
+    "draft": "Rascunho",
+    "ordered": "Pedido",
+    "partially_received": "Recebido parcialmente",
+    "received": "Recebido"
+  }
+}

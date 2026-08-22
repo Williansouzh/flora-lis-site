@@ -12,6 +12,7 @@ import { InputCEP } from '@/components/ui/input-cep'
 import { ToggleField } from '@/components/ui/toggle-field'
 import { adminFetch } from '@/lib/api/admin-fetch'
 import type { FiscalProfileResponse, FiscalProfileView } from '@/lib/repositories/fiscal.repository.api'
+import { useTranslations } from 'next-intl'
 
 const EMPTY: FiscalProfileView = {
   enabled: false, draftMode: true, environment: 'homologacao', cnpj: '',
@@ -22,6 +23,7 @@ const EMPTY: FiscalProfileView = {
 }
 
 export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
+  const t = useTranslations('admin.fiscal')
   const [form, setForm] = useState({ ...(initial.profile ?? EMPTY), certificateA1: '', certificatePassword: '', csc: '' })
   const [readiness, setReadiness] = useState(initial.readiness)
   const [saving, setSaving] = useState(false)
@@ -44,15 +46,13 @@ export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
     setMessage(null)
     const response = await adminFetch('/api/admin/fiscal', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) })
     const body = await response.json().catch(() => null) as (FiscalProfileResponse & { error?: string }) | null
-    if (!response.ok) setMessage(body?.error ?? 'Não foi possível salvar.')
-    else { setReadiness(body?.readiness ?? []); setMessage('Configuração fiscal salva.') }
+    if (!response.ok) setMessage(body?.error ?? t('saveFailed'))
+    else { setReadiness(body?.readiness ?? []); setMessage(t('saved')) }
     setSaving(false)
   }
 
-  const textFields = [
-    ['cnpj', 'CNPJ (somente números)'], ['razaoSocial', 'Razão social'],
-    ['inscricaoEstadual', 'Inscrição estadual'], ['cscId', 'ID do CSC'],
-  ] as const
+  /* Só os nomes; os rótulos vêm de `data.<campo>`. */
+  const textFields = ['cnpj', 'razaoSocial', 'inscricaoEstadual', 'cscId'] as const
 
   return (
     <div className="space-y-6">
@@ -61,28 +61,28 @@ export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
         <strong>Valide com seu contador.</strong> O sistema não define NCM, CFOP ou alíquotas automaticamente.
       </div>
 
-      <FormSection title="Dados fiscais" description="Ambiente de emissão e identificação da loja perante a Receita.">
+      <FormSection title={t('data.title')} description={t('data.description')}>
         <FormGrid>
           <FormGridItem span={6}>
-            <FormField id="environment" label="Ambiente" required>
+            <FormField id="environment" label={t('data.environment')} required>
               <NativeSelect value={form.environment} onChange={(e) => set('environment', e.target.value)}>
-                <option value="homologacao">Homologação</option>
-                <option value="producao">Produção</option>
+                <option value="homologacao">{t('data.homologation')}</option>
+                <option value="producao">{t('data.production')}</option>
               </NativeSelect>
             </FormField>
           </FormGridItem>
           <FormGridItem span={6}>
-            <FormField id="regime" label="Regime" required>
+            <FormField id="regime" label={t('data.regime')} required>
               <NativeSelect value={form.regime} onChange={(e) => set('regime', e.target.value)}>
-                <option value="simples">Simples Nacional</option>
-                <option value="mei">MEI</option>
-                <option value="normal">Regime normal</option>
+                <option value="simples">{t('data.simples')}</option>
+                <option value="mei">{t('data.mei')}</option>
+                <option value="normal">{t('data.normal')}</option>
               </NativeSelect>
             </FormField>
           </FormGridItem>
-          {textFields.map(([key, label]) => (
+          {textFields.map((key) => (
             <FormGridItem key={key} span={6}>
-              <FormField id={key} label={label}>
+              <FormField id={key} label={t(`data.${key}`)}>
                 <Input value={form[key]} onChange={(e) => set(key, e.target.value)} />
               </FormField>
             </FormGridItem>
@@ -90,10 +90,10 @@ export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
         </FormGrid>
       </FormSection>
 
-      <FormSection title="Endereço fiscal" description="O CEP preenche rua, bairro, cidade e UF automaticamente.">
+      <FormSection title={t('address.title')} description={t('address.description')}>
         <FormGrid>
           <FormGridItem span={4}>
-            <FormField id="zipCode" label="CEP">
+            <FormField id="zipCode" label={t('address.zipCode')}>
               <InputCEP
                 value={form.zipCode}
                 onChange={(value) => set('zipCode', value)}
@@ -107,93 +107,93 @@ export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
             </FormField>
           </FormGridItem>
           <FormGridItem span={6}>
-            <FormField id="street" label="Logradouro">
+            <FormField id="street" label={t('address.street')}>
               <Input value={form.street} onChange={(e) => set('street', e.target.value)} />
             </FormField>
           </FormGridItem>
           <FormGridItem span={2}>
-            <FormField id="number" label="Número">
+            <FormField id="number" label={t('address.number')}>
               <Input value={form.number} onChange={(e) => set('number', e.target.value)} />
             </FormField>
           </FormGridItem>
           <FormGridItem span={4}>
-            <FormField id="complement" label="Complemento" helper="Opcional.">
+            <FormField id="complement" label={t('address.complement')} helper={t('address.complementHelper')}>
               <Input value={form.complement ?? ''} onChange={(e) => set('complement', e.target.value)} />
             </FormField>
           </FormGridItem>
           <FormGridItem span={4}>
-            <FormField id="neighborhood" label="Bairro">
+            <FormField id="neighborhood" label={t('address.district')}>
               <Input value={form.neighborhood} onChange={(e) => set('neighborhood', e.target.value)} />
             </FormField>
           </FormGridItem>
           <FormGridItem span={4}>
-            <FormField id="city" label="Cidade">
+            <FormField id="city" label={t('address.city')}>
               <Input value={form.city} onChange={(e) => set('city', e.target.value)} />
             </FormField>
           </FormGridItem>
           <FormGridItem span={4}>
-            <FormField id="state" label="UF">
+            <FormField id="state" label={t('address.state')}>
               <Input value={form.state} onChange={(e) => set('state', e.target.value.toUpperCase())} maxLength={2} />
             </FormField>
           </FormGridItem>
         </FormGrid>
       </FormSection>
 
-      <FormSection title="Credenciais protegidas" description="Valores existentes nunca são exibidos. Envie novamente apenas para substituir.">
+      <FormSection title={t('credentials.title')} description={t('credentials.description')}>
         <FormGrid>
           <FormGridItem span={12}>
-            <FormField id="certificateA1" label="Certificado A1 (.pfx em base64)">
+            <FormField id="certificateA1" label={t('credentials.certificate')}>
               <Textarea
                 value={form.certificateA1}
                 onChange={(e) => set('certificateA1', e.target.value)}
-                placeholder={form.hasCertificate ? 'Certificado já cadastrado' : ''}
+                placeholder={form.hasCertificate ? t('credentials.certificateStored') : ''}
                 className="min-h-24"
               />
             </FormField>
           </FormGridItem>
           <FormGridItem span={6}>
-            <FormField id="certificatePassword" label="Senha do certificado">
+            <FormField id="certificatePassword" label={t('credentials.password')}>
               <Input
                 type="password"
                 value={form.certificatePassword}
                 onChange={(e) => set('certificatePassword', e.target.value)}
-                placeholder={form.hasCertificatePassword ? 'Senha já cadastrada' : ''}
+                placeholder={form.hasCertificatePassword ? t('credentials.passwordStored') : ''}
               />
             </FormField>
           </FormGridItem>
           <FormGridItem span={6}>
-            <FormField id="csc" label="CSC / Token">
+            <FormField id="csc" label={t('credentials.csc')}>
               <Input
                 type="password"
                 value={form.csc}
                 onChange={(e) => set('csc', e.target.value)}
-                placeholder={form.hasCsc ? 'CSC já cadastrado' : ''}
+                placeholder={form.hasCsc ? t('credentials.cscStored') : ''}
               />
             </FormField>
           </FormGridItem>
         </FormGrid>
       </FormSection>
 
-      <FormSection title="Modo de operação">
+      <FormSection title={t('mode.title')}>
         <div className="grid gap-3 sm:grid-cols-3">
           <ToggleField
             id="draftMode"
-            label="Modo rascunho"
-            description="Não transmite à Receita."
+            label={t('mode.draft')}
+            description={t('mode.draftHelper')}
             checked={form.draftMode}
             onCheckedChange={(checked) => set('draftMode', checked)}
           />
           <ToggleField
             id="pdvFiscalDefault"
-            label="Fiscal por padrão no PDV"
-            description="Toda venda de balcão já nasce marcada para nota."
+            label={t('mode.defaultInPos')}
+            description={t('mode.defaultInPosHelper')}
             checked={form.pdvFiscalDefault}
             onCheckedChange={(checked) => set('pdvFiscalDefault', checked)}
           />
           <ToggleField
             id="enabled"
-            label="Ativar emissão fiscal"
-            description="Liga a emissão de verdade."
+            label={t('mode.enable')}
+            description={t('mode.enableHelper')}
             checked={form.enabled}
             onCheckedChange={(checked) => set('enabled', checked)}
           />

@@ -9,6 +9,7 @@ import { formatCurrency } from '@/lib/utils/format'
 import { usePdvStore } from '@/stores/pdv-store'
 import type { Product, ProductCategory } from '@/types/product'
 import { isSoldOut } from '@/lib/product-availability'
+import { useTranslations } from 'next-intl'
 
 /**
  * Regras de associação simples por categoria: o que sugerir logo após o
@@ -38,6 +39,7 @@ async function fetchUpsellCandidates(categories: ProductCategory[]): Promise<Pro
 }
 
 export function UpsellStrip() {
+  const t = useTranslations('admin.pdv')
   const lastAddedCategory = usePdvStore((s) => s.lastAddedCategory)
   const cart = usePdvStore((s) => s.cart)
   const addProduct = usePdvStore((s) => s.addProduct)
@@ -69,12 +71,12 @@ export function UpsellStrip() {
     <div className="mb-3 animate-[pdv-slide-up_.4s_ease-out] rounded-[var(--radius-md)] border border-[color-mix(in_srgb,var(--color-primary)_18%,transparent)] bg-[color-mix(in_srgb,var(--color-primary)_4%,white)] p-3">
       <div className="mb-2 flex items-center justify-between">
         <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[var(--color-primary)]">
-          <Sparkles className="size-3.5" /> Combina com o pedido
+          <Sparkles className="size-3.5" /> {t('upsell.title')}
         </p>
         <button
           type="button"
           onClick={() => setDismissedFor(lastAddedCategory)}
-          aria-label="Dispensar sugestões"
+          aria-label={t('upsell.dismiss')}
           className="grid size-6 place-items-center rounded-full text-neutral-400 hover:bg-white hover:text-neutral-600"
         >
           <X className="size-3.5" />
