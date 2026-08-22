@@ -10,6 +10,7 @@ import { CAMPAIGN_TEMPLATES, type Campaign } from '@/types/campaign'
 import type { Product } from '@/types/product'
 import { ProductPicker, ToggleRow } from './campaign-controls'
 import { useCampaignForm } from './use-campaign-form'
+import { useTranslations } from 'next-intl'
 
 export function CampaignForm({
   campaign,
@@ -24,6 +25,7 @@ export function CampaignForm({
   onCancel: () => void
   onSaved: (c: Campaign) => void
 }) {
+  const t = useTranslations('admin.campaigns')
   const { form, patch, saving, generating, error, applyTemplate, generateCopy, save } =
     useCampaignForm(campaign, onSaved)
 
@@ -40,7 +42,7 @@ export function CampaignForm({
       {!campaign && (
         <section className="rounded-xl border border-dourado/40 bg-dourado/5 p-5">
           <p className="mb-3 flex items-center gap-2 text-sm font-medium text-bordo">
-            <Sparkles className="size-4 text-dourado" /> Começar a partir de uma data comemorativa
+            <Sparkles className="size-4 text-dourado" /> {t('form.presetHint')}
           </p>
           <div className="flex flex-wrap gap-2">
             {CAMPAIGN_TEMPLATES.map((t) => (
@@ -80,19 +82,19 @@ export function CampaignForm({
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Coluna 1 — básico + hero */}
-        <FormSection title="Identidade">
+        <FormSection title={t('form.identity')}>
           <div className="space-y-4">
-            <FormField id="c-name" label="Nome da campanha">
+            <FormField id="c-name" label={t('form.name')}>
               <Input
                 value={form.name}
                 onChange={(e) => patch({ name: e.target.value })}
-                placeholder="Dia das Mães 2026"
+                placeholder={t('form.namePlaceholder')}
                 maxLength={120}
               />
             </FormField>
             <FormGrid>
               <FormGridItem span={6}>
-                <FormField id="c-start" label="Início">
+                <FormField id="c-start" label={t('form.start')}>
                   <Input
                     type="datetime-local"
                     value={form.startsAt}
@@ -101,7 +103,7 @@ export function CampaignForm({
                 </FormField>
               </FormGridItem>
               <FormGridItem span={6}>
-                <FormField id="c-end" label="Término">
+                <FormField id="c-end" label={t('form.end')}>
                   <Input
                     type="datetime-local"
                     value={form.endsAt}
@@ -112,19 +114,19 @@ export function CampaignForm({
             </FormGrid>
             <ColorField
               id="c-accent"
-              label="Cor de destaque"
+              label={t('form.accentColor')}
               hint="Sobrepõe o accent do tema enquanto a campanha está no ar."
               value={form.accentColor || '#c67b6a'}
               onChange={(v) => patch({ accentColor: v })}
             />
-            <FormField id="c-hero-title" label="Título do hero">
+            <FormField id="c-hero-title" label={t('form.heroTitle')}>
               <Input
                 value={form.heroTitle}
                 onChange={(e) => patch({ heroTitle: e.target.value })}
                 maxLength={120}
               />
             </FormField>
-            <FormField id="c-hero-sub" label="Subtítulo do hero">
+            <FormField id="c-hero-sub" label={t('form.heroSubtitle')}>
               <Textarea
                 value={form.heroSubtitle}
                 onChange={(e) => patch({ heroSubtitle: e.target.value })}
@@ -133,14 +135,14 @@ export function CampaignForm({
               />
             </FormField>
             <ImageUploadField
-              label="Imagem do hero"
+              label={t('form.heroImage')}
               hint="Foto de fundo do banner da campanha."
               value={form.heroImage}
               onChange={(url) => patch({ heroImage: url })}
             />
             <FormGrid>
               <FormGridItem span={6}>
-                <FormField id="c-cta" label="Texto do botão">
+                <FormField id="c-cta" label={t('form.ctaLabel')}>
                   <Input
                     value={form.ctaLabel}
                     onChange={(e) => patch({ ctaLabel: e.target.value })}
@@ -149,11 +151,11 @@ export function CampaignForm({
                 </FormField>
               </FormGridItem>
               <FormGridItem span={6}>
-                <FormField id="c-cta-href" label="Link do botão" helper="Opcional.">
+                <FormField id="c-cta-href" label={t('form.ctaHref')} helper={t('form.ctaHrefHelper')}>
                   <Input
                     value={form.ctaHref}
                     onChange={(e) => patch({ ctaHref: e.target.value })}
-                    placeholder="/produtos"
+                    placeholder={t('form.ctaHrefPlaceholder')}
                   />
                 </FormField>
               </FormGridItem>
@@ -162,26 +164,26 @@ export function CampaignForm({
         </FormSection>
 
         {/* Coluna 2 — faixa + coleção + publicação */}
-        <FormSection title="Faixa e coleção">
+        <FormSection title={t('form.bannerAndCollection')}>
           <div className="space-y-4">
-            <FormField id="c-announce" label="Faixa de anúncio">
+            <FormField id="c-announce" label={t('form.announcement')}>
               <Input
                 value={form.announcementText}
                 onChange={(e) => patch({ announcementText: e.target.value })}
-                placeholder="Dia das Mães chegando 🌷 encomende com antecedência."
+                placeholder={t('form.announcementPlaceholder')}
                 maxLength={160}
               />
             </FormField>
             <ToggleRow
-              label="Mostrar contagem regressiva até o término"
+              label={t('form.showCountdown')}
               checked={form.showCountdown}
               onChange={(v) => patch({ showCountdown: v })}
             />
-            <FormField id="c-coll" label="Título da coleção na home">
+            <FormField id="c-coll" label={t('form.collectionTitle')}>
               <Input
                 value={form.collectionTitle}
                 onChange={(e) => patch({ collectionTitle: e.target.value })}
-                placeholder="Presentes para o Dia das Mães"
+                placeholder={t('form.collectionTitlePlaceholder')}
                 maxLength={120}
               />
             </FormField>
@@ -194,7 +196,7 @@ export function CampaignForm({
 
             <div className="border-t border-border pt-4">
               <ToggleRow
-                label="Publicar (fica no ar durante a janela de datas)"
+                label={t('form.publish')}
                 checked={form.published}
                 onChange={(v) => patch({ published: v })}
               />

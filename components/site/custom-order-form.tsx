@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import type { CustomOrderLabels } from '@/lib/i18n/server-labels'
 import { useController, useForm, type Control } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Check, LoaderCircle, MessageCircle } from 'lucide-react'
@@ -10,17 +11,11 @@ import {
 } from '@/lib/validations/custom-order'
 import {
   CUSTOM_ORDER_BUDGET_RANGES,
-  CUSTOM_ORDER_BUDGET_LABELS,
   CUSTOM_ORDER_COLOR_PALETTES,
-  CUSTOM_ORDER_COLOR_PALETTE_LABELS,
   CUSTOM_ORDER_CONTAINERS,
-  CUSTOM_ORDER_CONTAINER_LABELS,
   CUSTOM_ORDER_FLOWER_PREFERENCES,
-  CUSTOM_ORDER_FLOWER_PREFERENCE_LABELS,
   CUSTOM_ORDER_OCCASIONS,
-  CUSTOM_ORDER_OCCASION_LABELS,
   CUSTOM_ORDER_SIZES,
-  CUSTOM_ORDER_SIZE_LABELS,
   type CustomOrderColorPalette,
   type CustomOrderFlowerPreference,
 } from '@/types/custom-order'
@@ -75,7 +70,18 @@ function ChipToggleGroup<T extends string>({
   )
 }
 
-export function CustomOrderForm({ whatsappNumber }: { whatsappNumber?: string }) {
+export function CustomOrderForm({
+  whatsappNumber,
+  labels,
+}: {
+  whatsappNumber?: string
+  /*
+   * Rótulos resolvidos no SERVIDOR. Este formulário é client (react-hook-form),
+   * e um hook de i18n aqui traria o runtime ICU de volta ao bundle da vitrine
+   * — ver `lib/i18n/server-labels`.
+   */
+  labels: CustomOrderLabels
+}) {
   const [done, setDone] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const whatsapp = (whatsappNumber ?? '').replace(/\D/g, '')
@@ -188,7 +194,7 @@ export function CustomOrderForm({ whatsappNumber }: { whatsappNumber?: string })
           <Select id="co-occasion" {...register('occasion')} defaultValue="">
             <option value="">Não informar</option>
             {CUSTOM_ORDER_OCCASIONS.map((o) => (
-              <option key={o} value={o}>{CUSTOM_ORDER_OCCASION_LABELS[o]}</option>
+              <option key={o} value={o}>{labels.occasion[o]}</option>
             ))}
           </Select>
         </div>
@@ -197,7 +203,7 @@ export function CustomOrderForm({ whatsappNumber }: { whatsappNumber?: string })
           <Select id="co-container" {...register('containerType')} defaultValue="" aria-invalid={!!errors.containerType}>
             <option value="" disabled>Escolha</option>
             {CUSTOM_ORDER_CONTAINERS.map((c) => (
-              <option key={c} value={c}>{CUSTOM_ORDER_CONTAINER_LABELS[c]}</option>
+              <option key={c} value={c}>{labels.container[c]}</option>
             ))}
           </Select>
           <FieldError message={errors.containerType?.message} />
@@ -207,7 +213,7 @@ export function CustomOrderForm({ whatsappNumber }: { whatsappNumber?: string })
           <Select id="co-size" {...register('size')} defaultValue="" aria-invalid={!!errors.size}>
             <option value="" disabled>Escolha</option>
             {CUSTOM_ORDER_SIZES.map((s) => (
-              <option key={s} value={s}>{CUSTOM_ORDER_SIZE_LABELS[s]}</option>
+              <option key={s} value={s}>{labels.size[s]}</option>
             ))}
           </Select>
           <FieldError message={errors.size?.message} />
@@ -220,7 +226,7 @@ export function CustomOrderForm({ whatsappNumber }: { whatsappNumber?: string })
           control={control}
           name="colorPalette"
           options={CUSTOM_ORDER_COLOR_PALETTES}
-          labels={CUSTOM_ORDER_COLOR_PALETTE_LABELS}
+          labels={labels.colorPalette}
         />
       </div>
 
@@ -230,7 +236,7 @@ export function CustomOrderForm({ whatsappNumber }: { whatsappNumber?: string })
           control={control}
           name="flowerPreferences"
           options={CUSTOM_ORDER_FLOWER_PREFERENCES}
-          labels={CUSTOM_ORDER_FLOWER_PREFERENCE_LABELS}
+          labels={labels.flowerPreference}
         />
       </div>
 
@@ -244,7 +250,7 @@ export function CustomOrderForm({ whatsappNumber }: { whatsappNumber?: string })
           <Select id="co-budget" {...register('budgetRange')} defaultValue="">
             <option value="">Não sei ainda</option>
             {CUSTOM_ORDER_BUDGET_RANGES.map((b) => (
-              <option key={b} value={b}>{CUSTOM_ORDER_BUDGET_LABELS[b]}</option>
+              <option key={b} value={b}>{labels.budget[b]}</option>
             ))}
           </Select>
         </div>

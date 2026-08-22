@@ -1,0 +1,31 @@
+{
+  "open": {
+    "title": "Abrir caixa",
+    "hint": "Informe o fundo de troco com que a gaveta começa o turno.",
+    "float": "Fundo de troco (R$)"
+  },
+  "opened": {
+    "title": "Caixa aberto",
+    "expectedInDrawer": "Esperado na gaveta",
+    "withdrawal": "Sangria",
+    "supply": "Suprimento",
+    "reinforce": "Reforçar (R$)",
+    "reason": "Motivo (opcional)",
+    "reasonPlaceholder": "Ex.: troco, pagamento de fornecedor…",
+    "register": "Registrar",
+    "cancel": "Cancelar",
+    "close": "Fechar caixa",
+    "countedCash": "Dinheiro contado (R$)",
+    "withdraw": "Retirar (R$)",
+    "movementLabel": "{type, select, sangria {Sangria} other {Suprimento}}{reason}"
+  },
+  "closed": {
+    "title": "Caixa fechado",
+    "expected": "Esperado",
+    "counted": "Contado",
+    "recent": "Fechamentos recentes",
+    "operator": "Operador",
+    "closedAt": "Fechado em",
+    "difference": "Diferença"
+  }
+}

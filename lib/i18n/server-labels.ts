@@ -1,5 +1,14 @@
 import 'server-only'
 import { getTranslations } from 'next-intl/server'
+import type {
+  CustomOrderBudgetRange,
+  CustomOrderColorPalette,
+  CustomOrderContainer,
+  CustomOrderFlowerPreference,
+  CustomOrderOccasion,
+  CustomOrderSize,
+  CustomOrderStatus,
+} from '@/types/custom-order'
 
 /**
  * Rótulos resolvidos no SERVIDOR e entregues como props a um Client Component.
@@ -38,4 +47,43 @@ export async function serverLabels<K extends string>(
     key: string,
   ) => string
   return Object.fromEntries(keys.map((key) => [key, t(key)])) as Labels<K>
+}
+
+/**
+ * Rótulos do configurador de pedido personalizado.
+ *
+ * Vão juntos num objeto só porque o formulário da vitrine é client e precisa
+ * dos sete de uma vez: sete props separadas seriam ruído no call site sem
+ * ganho nenhum.
+ */
+export interface CustomOrderLabels {
+  occasion: Labels<CustomOrderOccasion>
+  container: Labels<CustomOrderContainer>
+  size: Labels<CustomOrderSize>
+  colorPalette: Labels<CustomOrderColorPalette>
+  flowerPreference: Labels<CustomOrderFlowerPreference>
+  budget: Labels<CustomOrderBudgetRange>
+  status: Labels<CustomOrderStatus>
+}
+
+export async function customOrderLabels(keys: {
+  occasion: readonly CustomOrderOccasion[]
+  container: readonly CustomOrderContainer[]
+  size: readonly CustomOrderSize[]
+  colorPalette: readonly CustomOrderColorPalette[]
+  flowerPreference: readonly CustomOrderFlowerPreference[]
+  budget: readonly CustomOrderBudgetRange[]
+  status: readonly CustomOrderStatus[]
+}): Promise<CustomOrderLabels> {
+  const [occasion, container, size, colorPalette, flowerPreference, budget, status] =
+    await Promise.all([
+      serverLabels('customOrder.occasion', keys.occasion),
+      serverLabels('customOrder.container', keys.container),
+      serverLabels('customOrder.size', keys.size),
+      serverLabels('customOrder.colorPalette', keys.colorPalette),
+      serverLabels('customOrder.flowerPreference', keys.flowerPreference),
+      serverLabels('customOrder.budget', keys.budget),
+      serverLabels('customOrder.status', keys.status),
+    ])
+  return { occasion, container, size, colorPalette, flowerPreference, budget, status }
 }

@@ -1,0 +1,49 @@
+{
+  "occasion": {
+    "aniversario": "Aniversário",
+    "romance": "Romance",
+    "luto": "Luto",
+    "agradecimento": "Agradecimento",
+    "nascimento": "Nascimento",
+    "casamento": "Casamento",
+    "outro": "Outra ocasião"
+  },
+  "container": {
+    "cesta_vime": "Cesta de vime",
+    "caixa": "Caixa",
+    "vaso": "Vaso",
+    "buque_papel": "Buquê em papel",
+    "outro": "Outro"
+  },
+  "size": {
+    "pequeno": "Pequena",
+    "medio": "Média",
+    "grande": "Grande"
+  },
+  "colorPalette": {
+    "brancas": "Brancas",
+    "rosa_pastel": "Rosa/pastel",
+    "vermelhas_vibrantes": "Vermelhas/vibrantes",
+    "tons_outono": "Tons de outono",
+    "mix_colorido": "Mix colorido"
+  },
+  "flowerPreference": {
+    "rosas": "Rosas",
+    "girassois": "Girassóis",
+    "lirios": "Lírios",
+    "orquideas": "Orquídeas",
+    "hortensias": "Hortênsias",
+    "sem_preferencia": "Sem preferência — surpreenda"
+  },
+  "budget": {
+    "ate_100": "Até R$ 100",
+    "acima_350": "Acima de R$ 350",
+    "sem_preferencia": "Não sei, me sugiram"
+  },
+  "status": {
+    "pending": "Aguardando orçamento",
+    "quoted": "Orçado",
+    "approved": "Aprovado",
+    "rejected": "Recusado"
+  }
+}

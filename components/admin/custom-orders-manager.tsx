@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import useSWR from 'swr'
 import { Check, Gift, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -10,13 +11,6 @@ import { InputCurrency } from '@/components/ui/input-currency'
 import { adminFetch } from '@/lib/api/admin-fetch'
 import { formatCurrency, formatDate } from '@/lib/utils/format'
 import {
-  CUSTOM_ORDER_BUDGET_LABELS,
-  CUSTOM_ORDER_COLOR_PALETTE_LABELS,
-  CUSTOM_ORDER_CONTAINER_LABELS,
-  CUSTOM_ORDER_FLOWER_PREFERENCE_LABELS,
-  CUSTOM_ORDER_OCCASION_LABELS,
-  CUSTOM_ORDER_SIZE_LABELS,
-  CUSTOM_ORDER_STATUS_LABELS,
   type CustomOrderRequest,
   type CustomOrderStatus,
 } from '@/types/custom-order'
@@ -34,6 +28,8 @@ const STATUS_BADGE: Record<CustomOrderStatus, 'esgotado' | 'dourado' | 'sucesso'
 interface PaginatedRequests { requests: CustomOrderRequest[]; total: number; pages: number }
 
 function DetailRow({ label, value }: { label: string; value: string }) {
+  const t = useTranslations('admin.customOrders')
+  const tl = useTranslations('customOrder')
   return (
     <div className="flex justify-between gap-3 text-sm">
       <span className="text-texto-suave">{label}</span>
@@ -43,12 +39,14 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 }
 
 function QuoteForm({ onQuote }: { onQuote: (cents: number) => Promise<void> }) {
+  const t = useTranslations('admin.customOrders')
+  const tl = useTranslations('customOrder')
   const [cents, setCents] = useState<number | undefined>(undefined)
   const [saving, setSaving] = useState(false)
 
   return (
     <div className="flex items-center gap-2">
-      <label htmlFor="quote-value" className="sr-only">Valor do orçamento</label>
+      <label htmlFor="quote-value" className="sr-only">{t('quote.amount')}</label>
       <InputCurrency
         id="quote-value"
         value={cents}
@@ -65,13 +63,15 @@ function QuoteForm({ onQuote }: { onQuote: (cents: number) => Promise<void> }) {
         }}
         className="rounded-md bg-vinho px-3 py-2 text-xs font-semibold text-creme disabled:opacity-40"
       >
-        Enviar orçamento
+        {t('quote.send')}
       </button>
     </div>
   )
 }
 
 function CustomOrderRow({ request, onUpdated }: { request: CustomOrderRequest; onUpdated: () => Promise<unknown> }) {
+  const t = useTranslations('admin.customOrders')
+  const tl = useTranslations('customOrder')
   async function patch(body: Record<string, unknown>) {
     await adminFetch(`/api/custom-orders/${request.id}`, {
       method: 'PATCH',
@@ -89,35 +89,35 @@ function CustomOrderRow({ request, onUpdated }: { request: CustomOrderRequest; o
           <p className="text-xs text-texto-suave">{request.customerPhone}{request.customerEmail ? ` · ${request.customerEmail}` : ''}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant={STATUS_BADGE[request.status]}>{CUSTOM_ORDER_STATUS_LABELS[request.status]}</Badge>
+          <Badge variant={STATUS_BADGE[request.status]}>{tl(`status.${request.status}`)}</Badge>
           <span className="text-xs text-texto-suave">{formatDate(request.createdAt)}</span>
         </div>
       </div>
 
       <div className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
-        <DetailRow label="Recipiente" value={CUSTOM_ORDER_CONTAINER_LABELS[request.containerType]} />
-        <DetailRow label="Tamanho" value={CUSTOM_ORDER_SIZE_LABELS[request.size]} />
-        {request.occasion && <DetailRow label="Ocasião" value={CUSTOM_ORDER_OCCASION_LABELS[request.occasion]} />}
-        {request.budgetRange && <DetailRow label="Orçamento do cliente" value={CUSTOM_ORDER_BUDGET_LABELS[request.budgetRange]} />}
-        {request.desiredDate && <DetailRow label="Data desejada" value={formatDate(request.desiredDate)} />}
-        {request.ribbon && <DetailRow label="Fita/laço" value={request.ribbon} />}
+        <DetailRow label={t('fields.container')} value={tl(`container.${request.containerType}`)} />
+        <DetailRow label={t('fields.size')} value={tl(`size.${request.size}`)} />
+        {request.occasion && <DetailRow label={t('fields.occasion')} value={tl(`occasion.${request.occasion}`)} />}
+        {request.budgetRange && <DetailRow label={t('fields.budget')} value={tl(`budget.${request.budgetRange}`)} />}
+        {request.desiredDate && <DetailRow label={t('fields.desiredDate')} value={formatDate(request.desiredDate)} />}
+        {request.ribbon && <DetailRow label={t('fields.ribbon')} value={request.ribbon} />}
       </div>
 
       {request.colorPalette.length > 0 && (
-        <p className="mt-2 text-sm"><span className="text-texto-suave">Cores: </span>
-          {request.colorPalette.map((c) => CUSTOM_ORDER_COLOR_PALETTE_LABELS[c]).join(', ')}
+        <p className="mt-2 text-sm"><span className="text-texto-suave">{t('fields.colors')} </span>
+          {request.colorPalette.map((c) => tl(`colorPalette.${c}`)).join(', ')}
         </p>
       )}
       {request.flowerPreferences.length > 0 && (
-        <p className="mt-1 text-sm"><span className="text-texto-suave">Flores: </span>
-          {request.flowerPreferences.map((f) => CUSTOM_ORDER_FLOWER_PREFERENCE_LABELS[f]).join(', ')}
+        <p className="mt-1 text-sm"><span className="text-texto-suave">{t('fields.flowers')} </span>
+          {request.flowerPreferences.map((f) => tl(`flowerPreference.${f}`)).join(', ')}
         </p>
       )}
       {request.cardMessage && (
-        <p className="mt-1 text-sm"><span className="text-texto-suave">Cartão: </span>&ldquo;{request.cardMessage}&rdquo;</p>
+        <p className="mt-1 text-sm"><span className="text-texto-suave">{t('fields.card')} </span>&ldquo;{request.cardMessage}&rdquo;</p>
       )}
       {request.notes && (
-        <p className="mt-1 text-sm"><span className="text-texto-suave">Observações: </span>{request.notes}</p>
+        <p className="mt-1 text-sm"><span className="text-texto-suave">{t('fields.notes')} </span>{request.notes}</p>
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
@@ -133,17 +133,17 @@ function CustomOrderRow({ request, onUpdated }: { request: CustomOrderRequest; o
               type="button"
               onClick={() => patch({ status: 'approved' })}
               className="inline-flex items-center gap-1 rounded-md p-1.5 text-green-600 hover:bg-green-50"
-              aria-label="Aprovar solicitação"
+              aria-label={t('actions.approveConfirm')}
             >
-              <Check className="size-4" /> Aprovar
+              <Check className="size-4" /> {t('actions.approve')}
             </button>
             <button
               type="button"
               onClick={() => patch({ status: 'rejected' })}
               className="inline-flex items-center gap-1 rounded-md p-1.5 text-texto-suave hover:bg-destructive/10 hover:text-destructive"
-              aria-label="Recusar solicitação"
+              aria-label={t('actions.rejectConfirm')}
             >
-              <X className="size-4" /> Recusar
+              <X className="size-4" /> {t('actions.reject')}
             </button>
           </>
         )}
@@ -158,6 +158,8 @@ function CustomOrderRow({ request, onUpdated }: { request: CustomOrderRequest; o
 }
 
 function CustomOrdersTab({ status }: { status?: CustomOrderStatus }) {
+  const t = useTranslations('admin.customOrders')
+  const tl = useTranslations('customOrder')
   const [page, setPage] = useState(1)
   const endpoint = status ? `/api/custom-orders?status=${status}` : '/api/custom-orders'
   const { data, mutate } = useSWR<PaginatedRequests>(
@@ -176,8 +178,8 @@ function CustomOrdersTab({ status }: { status?: CustomOrderStatus }) {
       {requests.length === 0 ? (
         <EmptyState
           icon={Gift}
-          title="Nada por aqui"
-          description="Solicitações de pedido personalizado enviadas pelo site aparecem nesta lista."
+          title={t('empty.title')}
+          description={t('empty.description')}
         />
       ) : (
         <ul className="space-y-3">
@@ -201,14 +203,16 @@ const TABS: { value: CustomOrderStatus | 'all'; label: string }[] = [
 ]
 
 export function CustomOrdersManager() {
+  const t = useTranslations('admin.customOrders')
+  const tl = useTranslations('customOrder')
   const [tab, setTab] = useState<CustomOrderStatus | 'all'>('pending')
 
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="font-heading text-3xl text-bordo">Pedidos personalizados</h1>
+        <h1 className="font-heading text-3xl text-bordo">{t('title')}</h1>
         <p className="text-texto-suave">
-          Cestas e arranjos que o cliente montou no configurador do site. Envie o orçamento e confirme.
+          {t('description')}
         </p>
       </header>
 

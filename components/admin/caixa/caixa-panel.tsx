@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { ArrowDownCircle, ArrowUpCircle, LoaderCircle, Lock, Unlock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,7 @@ export function CaixaPanel({
   initial: CashSession | null
   closed: CashSession[]
 }) {
+  const t = useTranslations('admin.register')
   const router = useRouter()
   const [session, setSession] = useState<CashSession | null>(initial)
   const [busy, setBusy] = useState(false)
@@ -99,17 +101,18 @@ function OpenForm({
   error: string | null
   onOpen: (openingFloat: number) => void
 }) {
+  const t = useTranslations('admin.register')
   const [float, setFloat] = useState('')
   return (
     <section className="max-w-md rounded-xl border border-border bg-background p-6">
       <div className="mb-2 flex items-center gap-2">
         <Unlock className="size-5 text-dourado" />
-        <h2 className="font-heading text-xl text-bordo">Abrir caixa</h2>
+        <h2 className="font-heading text-xl text-bordo">{t('open.title')}</h2>
       </div>
       <p className="mb-4 text-sm text-texto-suave">
-        Informe o fundo de troco com que a gaveta começa o turno.
+        {t('open.hint')}
       </p>
-      <Label htmlFor="opening-float">Fundo de troco (R$)</Label>
+      <Label htmlFor="opening-float">{t('open.float')}</Label>
       <Input
         id="opening-float"
         type="number"
@@ -144,6 +147,7 @@ function OpenSession({
   onMovement: (b: { type: 'sangria' | 'suprimento'; amount: number; reason?: string }) => void
   onClose: (counted: number) => void
 }) {
+  const t = useTranslations('admin.register')
   const [mvType, setMvType] = useState<'sangria' | 'suprimento' | null>(null)
   const [mvAmount, setMvAmount] = useState('')
   const [mvReason, setMvReason] = useState('')
@@ -154,7 +158,10 @@ function OpenSession({
     { label: 'Fundo de troco', value: session.openingFloat },
     { label: 'Vendas em dinheiro', value: session.cashSales ?? 0 },
     ...session.movements.map((m) => ({
-      label: `${m.type === 'sangria' ? 'Sangria' : 'Suprimento'}${m.reason ? ` · ${m.reason}` : ''}`,
+      label: t('opened.movementLabel', {
+        type: m.type,
+        reason: m.reason ? ` · ${m.reason}` : '',
+      }),
       value: m.type === 'sangria' ? -m.amount : m.amount,
     })),
   ]
@@ -167,7 +174,7 @@ function OpenSession({
             <Unlock className="size-4" />
           </span>
           <div>
-            <h2 className="font-heading text-xl text-bordo">Caixa aberto</h2>
+            <h2 className="font-heading text-xl text-bordo">{t('opened.title')}</h2>
             <p className="text-xs text-texto-suave">
               {session.operatorName} · desde {formatDateTime(session.openedAt)}
             </p>
@@ -185,7 +192,7 @@ function OpenSession({
           </li>
         ))}
         <li className="flex justify-between border-t border-border py-2 text-base font-semibold text-bordo">
-          <span>Esperado na gaveta</span>
+          <span>{t('opened.expectedInDrawer')}</span>
           <span className="tabular-nums">{formatCurrency(session.expectedCash ?? 0)}</span>
         </li>
       </ul>
@@ -196,13 +203,13 @@ function OpenSession({
       {mvType === null && !closing && (
         <div className="mt-4 flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => setMvType('sangria')}>
-            <ArrowDownCircle className="size-4" /> Sangria
+            <ArrowDownCircle className="size-4" /> {t('opened.withdrawal')}
           </Button>
           <Button variant="outline" size="sm" onClick={() => setMvType('suprimento')}>
-            <ArrowUpCircle className="size-4" /> Suprimento
+            <ArrowUpCircle className="size-4" /> {t('opened.supply')}
           </Button>
           <Button variant="outline" size="sm" onClick={() => setClosing(true)} className="ml-auto">
-            <Lock className="size-4" /> Fechar caixa
+            <Lock className="size-4" /> {t('opened.close')}
           </Button>
         </div>
       )}
@@ -210,30 +217,30 @@ function OpenSession({
       {mvType && (
         <div className="mt-4 flex flex-wrap items-end gap-2 rounded-lg border border-border p-3">
           <div>
-            <Label htmlFor="mv-amount">{mvType === 'sangria' ? 'Retirar (R$)' : 'Reforçar (R$)'}</Label>
+            <Label htmlFor="mv-amount">{mvType === 'sangria' ? t('opened.withdraw') : t('opened.reinforce')}</Label>
             <Input id="mv-amount" type="number" min="0" step="0.01" value={mvAmount}
               onChange={(e) => setMvAmount(e.target.value)} className="w-32" placeholder="0,00" />
           </div>
           <div className="flex-1">
-            <Label htmlFor="mv-reason">Motivo (opcional)</Label>
+            <Label htmlFor="mv-reason">{t('opened.reason')}</Label>
             <Input id="mv-reason" value={mvReason} onChange={(e) => setMvReason(e.target.value)}
-              placeholder="Ex.: troco, pagamento de fornecedor…" />
+              placeholder={t('opened.reasonPlaceholder')} />
           </div>
           <Button size="sm" disabled={busy || toCents(mvAmount) <= 0}
             onClick={() => {
               onMovement({ type: mvType, amount: toCents(mvAmount), reason: mvReason.trim() || undefined })
               setMvType(null); setMvAmount(''); setMvReason('')
             }}>
-            Registrar
+            {t('opened.register')}
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => setMvType(null)} disabled={busy}>Cancelar</Button>
+          <Button size="sm" variant="ghost" onClick={() => setMvType(null)} disabled={busy}>{t('opened.cancel')}</Button>
         </div>
       )}
 
       {closing && (
         <div className="mt-4 flex flex-wrap items-end gap-2 rounded-lg border border-dourado/40 bg-dourado/5 p-3">
           <div>
-            <Label htmlFor="counted">Dinheiro contado (R$)</Label>
+            <Label htmlFor="counted">{t('opened.countedCash')}</Label>
             <Input id="counted" type="number" min="0" step="0.01" value={counted}
               onChange={(e) => setCounted(e.target.value)} className="w-36" placeholder="0,00" />
           </div>
@@ -249,17 +256,18 @@ function OpenSession({
 }
 
 function ClosingSummary({ session }: { session: CashSession }) {
+  const t = useTranslations('admin.register')
   const diff = session.difference ?? 0
   const tone = diff === 0 ? 'text-green-700' : diff > 0 ? 'text-foreground' : 'text-destructive'
   return (
     <section className="rounded-xl border border-border bg-background p-6">
       <div className="mb-3 flex items-center gap-2">
         <Lock className="size-5 text-texto-suave" />
-        <h2 className="font-heading text-xl text-bordo">Caixa fechado</h2>
+        <h2 className="font-heading text-xl text-bordo">{t('closed.title')}</h2>
       </div>
       <ul className="space-y-1.5 text-sm">
-        <li className="flex justify-between"><span className="text-texto-suave">Esperado</span><span className="tabular-nums">{formatCurrency(session.expectedCash ?? 0)}</span></li>
-        <li className="flex justify-between"><span className="text-texto-suave">Contado</span><span className="tabular-nums">{formatCurrency(session.countedCash ?? 0)}</span></li>
+        <li className="flex justify-between"><span className="text-texto-suave">{t('closed.expected')}</span><span className="tabular-nums">{formatCurrency(session.expectedCash ?? 0)}</span></li>
+        <li className="flex justify-between"><span className="text-texto-suave">{t('closed.counted')}</span><span className="tabular-nums">{formatCurrency(session.countedCash ?? 0)}</span></li>
         <li className={`flex justify-between border-t border-border pt-2 font-semibold ${tone}`}>
           <span>Diferença {diff > 0 ? '(sobra)' : diff < 0 ? '(falta)' : ''}</span>
           <span className="tabular-nums">{formatCurrency(diff)}</span>
@@ -270,18 +278,19 @@ function ClosingSummary({ session }: { session: CashSession }) {
 }
 
 function ClosedReport({ sessions }: { sessions: CashSession[] }) {
+  const t = useTranslations('admin.register')
   return (
     <section className="rounded-xl border border-border bg-background p-5">
-      <h2 className="mb-3 font-heading text-lg text-bordo">Fechamentos recentes</h2>
+      <h2 className="mb-3 font-heading text-lg text-bordo">{t('closed.recent')}</h2>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-texto-suave">
-              <th className="py-1.5 pr-3">Operador</th>
-              <th className="py-1.5 pr-3">Fechado em</th>
+              <th className="py-1.5 pr-3">{t('closed.operator')}</th>
+              <th className="py-1.5 pr-3">{t('closed.closedAt')}</th>
               <th className="py-1.5 pr-3 text-right">Esperado</th>
               <th className="py-1.5 pr-3 text-right">Contado</th>
-              <th className="py-1.5 text-right">Diferença</th>
+              <th className="py-1.5 text-right">{t('closed.difference')}</th>
             </tr>
           </thead>
           <tbody>

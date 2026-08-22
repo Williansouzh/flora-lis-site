@@ -1,14 +1,19 @@
+import adminCampaigns from './admin/campaigns.json'
 import adminCoupons from './admin/coupons.json'
+import adminCustomOrders from './admin/custom-orders.json'
 import adminExports from './admin/exports.json'
 import adminFinance from './admin/finance.json'
 import adminFiscal from './admin/fiscal.json'
+import adminIntegrations from './admin/integrations.json'
 import adminNav from './admin/nav.json'
 import adminOrders from './admin/orders.json'
 import adminPdv from './admin/pdv.json'
 import adminProducts from './admin/products.json'
+import adminRegister from './admin/register.json'
 import adminSettings from './admin/settings.json'
 import adminTeam from './admin/team.json'
 import common from './common.json'
+import customOrder from './custom-order.json'
 import errors from './errors.json'
 import orders from './orders.json'
 import products from './products.json'
@@ -25,17 +30,22 @@ import validation from './validation.json'
  */
 const messages = {
   admin: {
+    campaigns: adminCampaigns,
     coupons: adminCoupons,
+    customOrders: adminCustomOrders,
     exports: adminExports,
     finance: adminFinance,
     fiscal: adminFiscal,
+    integrations: adminIntegrations,
     nav: adminNav, orders: adminOrders,
     pdv: adminPdv,
     products: adminProducts,
+    register: adminRegister,
     settings: adminSettings,
     team: adminTeam,
   },
   common,
+  customOrder,
   errors,
   orders,
   products,

@@ -1,0 +1,32 @@
+{
+  "search": {
+    "label": "Buscar produto",
+    "placeholder": "Buscar produto…",
+    "empty": "Nenhum produto encontrado."
+  },
+  "form": {
+    "identity": "Identidade",
+    "name": "Nome da campanha",
+    "namePlaceholder": "Dia das Mães 2026",
+    "start": "Início",
+    "end": "Término",
+    "accentColor": "Cor de destaque",
+    "heroTitle": "Título do hero",
+    "heroSubtitle": "Subtítulo do hero",
+    "heroImage": "Imagem do hero",
+    "ctaLabel": "Texto do botão",
+    "ctaHref": "Link do botão",
+    "ctaHrefHelper": "Opcional.",
+    "ctaHrefPlaceholder": "/produtos",
+    "bannerAndCollection": "Faixa e coleção",
+    "announcement": "Faixa de anúncio",
+    "announcementPlaceholder": "Dia das Mães chegando 🌷 encomende com antecedência.",
+    "showCountdown": "Mostrar contagem regressiva até o término",
+    "collectionTitle": "Título da coleção na home",
+    "collectionTitlePlaceholder": "Presentes para o Dia das Mães",
+    "publish": "Publicar (fica no ar durante a janela de datas)",
+    "publishHelper": "Rascunho nunca aparece na vitrine, mesmo dentro das datas.",
+    "presetHint": "Começar a partir de uma data comemorativa",
+    "cancel": "Cancelar"
+  }
+}

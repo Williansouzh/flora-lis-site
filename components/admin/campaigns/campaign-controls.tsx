@@ -4,10 +4,12 @@ import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { Product } from '@/types/product'
+import { useTranslations } from 'next-intl'
 
 export function ToggleRow({ label, checked, onChange }: {
   label: string; checked: boolean; onChange: (value: boolean) => void
 }) {
+  const t = useTranslations('admin.campaigns')
   return <label className="flex cursor-pointer items-center justify-between gap-4 text-sm text-foreground">
     <span>{label}</span>
     <button type="button" role="switch" aria-checked={checked} aria-label={label}
@@ -22,6 +24,7 @@ export function ToggleRow({ label, checked, onChange }: {
 export function ProductPicker({ products, selected, onChange }: {
   products: Product[]; selected: string[]; onChange: (ids: string[]) => void
 }) {
+  const t = useTranslations('admin.campaigns')
   const [query, setQuery] = useState('')
   const selectedSet = useMemo(() => new Set(selected), [selected])
   const filtered = useMemo(() => {
@@ -36,10 +39,10 @@ export function ProductPicker({ products, selected, onChange }: {
     <div className="relative mt-1">
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-texto-suave" />
       <Input value={query} onChange={(event) => setQuery(event.target.value)}
-        placeholder="Buscar produto…" aria-label="Buscar produto" className="pl-9" />
+        placeholder={t('search.placeholder')} aria-label={t('search.label')} className="pl-9" />
     </div>
     <div className="mt-2 max-h-64 space-y-1 overflow-y-auto rounded-lg border border-border p-2">
-      {filtered.length === 0 ? <p className="p-2 text-sm text-texto-suave">Nenhum produto encontrado.</p> :
+      {filtered.length === 0 ? <p className="p-2 text-sm text-texto-suave">{t('search.empty')}</p> :
         filtered.map((product) => {
           const selectedProduct = selectedSet.has(product.id)
           return <button key={product.id} type="button" onClick={() => toggle(product.id)}

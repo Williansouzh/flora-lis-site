@@ -8,6 +8,8 @@ import { FormField } from '@/components/ui/form-field'
 import { FormSection } from '@/components/ui/form-section'
 import { ToggleField } from '@/components/ui/toggle-field'
 import { adminFetch } from '@/lib/api/admin-fetch'
+import { useTranslations } from 'next-intl'
+import { formatDateTime } from '@/lib/utils/format'
 
 interface WebhookConfig {
   webhookUrl: string
@@ -19,74 +21,80 @@ interface WebhookConfig {
   secret?: string
 }
 
-const EVENT_OPTIONS: [string, string][] = [
-  ['order.created', 'Pedido criado'],
-  ['order.placed', 'Pedido realizado (snapshot v1)'],
-  ['order.status_changed', 'Status alterado'],
-  ['order.state-transitioned', 'Transição de estado (v1)'],
-  ['catalog.variant.created', 'Variação criada'],
-  ['catalog.variant.updated', 'Variação atualizada'],
-  ['catalog.variant.disabled', 'Variação desativada'],
-  ['catalog.variant.inventory-linked', 'Variação vinculada ao inventário'],
-  ['inventory.item.created', 'Item de inventário criado'],
-  ['inventory.item.updated', 'Item de inventário atualizado'],
-  ['inventory.item.disabled', 'Item de inventário desativado'],
-  ['payment.intent.created', 'Cobrança aberta'],
-  ['payment.pending', 'Cobrança aguardando pagamento'],
-  ['payment.paid', 'Pagamento confirmado'],
-  ['payment.failed', 'Pagamento recusado'],
-  ['refund.requested', 'Devolução solicitada'],
-  ['refund.completed', 'Devolução concluída'],
-  ['refund.failed', 'Devolução recusada'],
-  ['payment.confirmed-manually', 'Pix confirmado manualmente'],
-  ['payment.reconciliation-required', 'Pagamento exige conciliação'],
-  ['inventory.balance.changed', 'Saldo de estoque alterado'],
-  ['inventory.reconciliation.completed', 'Conferência de estoque concluída'],
-  ['inventory.discrepancy.detected', 'Divergência de estoque detectada'],
-  ['inventory.reservation.created', 'Reserva de estoque criada'],
-  ['inventory.reservation.committed', 'Reserva de estoque consumida'],
-  ['inventory.reservation.released', 'Reserva de estoque liberada'],
-  ['inventory.reservation.expired', 'Reserva de estoque expirada'],
-  ['inventory.lot.consumed', 'Lote consumido (FEFO)'],
-  ['inventory.allocation.failed', 'Alocação de lote sem cobertura'],
-  ['delivery.slot.reserved', 'Vaga de entrega reservada'],
-  ['delivery.slot.released', 'Vaga de entrega liberada'],
-  ['delivery.slot.capacity-changed', 'Capacidade de entrega alterada'],
-  ['delivery.blackout.created', 'Data de entrega bloqueada'],
-  ['delivery.promise.quoted', 'Entrega cotada'],
-  ['delivery.promise.accepted', 'Entrega prometida ao cliente'],
-  ['delivery.promise.expired', 'Cotação de entrega expirada'],
-  ['availability.quote.failed', 'Cotação sem material disponível'],
-  ['checkout.started', 'Checkout iniciado'],
-  ['checkout.completed', 'Checkout concluído'],
-  ['checkout.failed', 'Checkout interrompido'],
-  ['fulfillment.created', 'Execução criada'],
-  ['fulfillment.scheduled', 'Execução agendada'],
-  ['fulfillment.dispatched', 'Saiu para entrega'],
-  ['fulfillment.delivered', 'Entrega concluída'],
-  ['fulfillment.failed', 'Entrega falhou'],
-  ['fulfillment.cancelled', 'Execução cancelada'],
-  ['assembly.planned', 'Montagem planejada'],
-  ['assembly.allocated', 'Material separado'],
-  ['assembly.started', 'Montagem iniciada'],
-  ['assembly.ready', 'Montagem pronta'],
-  ['assembly.blocked', 'Montagem bloqueada'],
-  ['assembly.cancelled', 'Montagem cancelada'],
-  ['material.consumed', 'Material consumido'],
-  ['waste.recorded', 'Perda registrada'],
-  ['assembly.yield-calculated', 'Rendimento da montagem calculado'],
-  ['substitution.proposed', 'Substituição proposta'],
-  ['substitution.approved', 'Substituição aprovada'],
-  ['substitution.rejected', 'Substituição recusada'],
-  ['substitution.applied', 'Substituição aplicada'],
-  ['custom-quote.published', 'Orçamento enviado'],
-  ['custom-quote.accepted', 'Orçamento aceito'],
-  ['custom-quote.rejected', 'Orçamento recusado'],
-  ['custom-quote.expired', 'Orçamento vencido'],
-  ['custom-quote.converted', 'Orçamento virou pedido'],
-]
+/*
+ * Só os nomes dos eventos. Os rótulos vivem em
+ * `admin.integrations.webhooks.event.<evento>` — o nome é contrato com
+ * quem consome o webhook, o rótulo é texto de tela.
+ */
+const EVENT_NAMES = [
+  'order.created',
+  'order.placed',
+  'order.status_changed',
+  'order.state-transitioned',
+  'catalog.variant.created',
+  'catalog.variant.updated',
+  'catalog.variant.disabled',
+  'catalog.variant.inventory-linked',
+  'inventory.item.created',
+  'inventory.item.updated',
+  'inventory.item.disabled',
+  'payment.intent.created',
+  'payment.pending',
+  'payment.paid',
+  'payment.failed',
+  'refund.requested',
+  'refund.completed',
+  'refund.failed',
+  'payment.confirmed-manually',
+  'payment.reconciliation-required',
+  'inventory.balance.changed',
+  'inventory.reconciliation.completed',
+  'inventory.discrepancy.detected',
+  'inventory.reservation.created',
+  'inventory.reservation.committed',
+  'inventory.reservation.released',
+  'inventory.reservation.expired',
+  'inventory.lot.consumed',
+  'inventory.allocation.failed',
+  'delivery.slot.reserved',
+  'delivery.slot.released',
+  'delivery.slot.capacity-changed',
+  'delivery.blackout.created',
+  'delivery.promise.quoted',
+  'delivery.promise.accepted',
+  'delivery.promise.expired',
+  'availability.quote.failed',
+  'checkout.started',
+  'checkout.completed',
+  'checkout.failed',
+  'fulfillment.created',
+  'fulfillment.scheduled',
+  'fulfillment.dispatched',
+  'fulfillment.delivered',
+  'fulfillment.failed',
+  'fulfillment.cancelled',
+  'assembly.planned',
+  'assembly.allocated',
+  'assembly.started',
+  'assembly.ready',
+  'assembly.blocked',
+  'assembly.cancelled',
+  'material.consumed',
+  'waste.recorded',
+  'assembly.yield-calculated',
+  'substitution.proposed',
+  'substitution.approved',
+  'substitution.rejected',
+  'substitution.applied',
+  'custom-quote.published',
+  'custom-quote.accepted',
+  'custom-quote.rejected',
+  'custom-quote.expired',
+  'custom-quote.converted',
+] as const
 
 export function IntegrationWebhookForm() {
+  const t = useTranslations('admin.integrations')
   const [config, setConfig] = useState<WebhookConfig | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -110,7 +118,7 @@ export function IntegrationWebhookForm() {
     })
     const body = await response.json() as WebhookConfig & { error?: string }
     setBusy(false)
-    if (!response.ok) return setMessage(body.error ?? 'Não foi possível salvar.')
+    if (!response.ok) return setMessage(body.error ?? t('webhooks.saveFailed'))
     setConfig(body)
     setMessage(body.secret
       ? `Novo segredo (copie agora): ${body.secret}`
@@ -131,11 +139,15 @@ export function IntegrationWebhookForm() {
 
   return (
     <FormSection
-      title="Webhooks"
-      description={<>POST JSON assinado em <code className="rounded bg-creme px-1">x-flora-signature</code>, com retentativa exponencial.</>}
+      title={t('webhooks.title')}
+      description={t.rich('webhooks.description', {
+        code: (chunks) => (
+          <code className="rounded bg-creme px-1">{chunks}</code>
+        ),
+      })}
     >
       <div className="space-y-4">
-        <FormField id="webhook-url" label="Endpoint HTTPS">
+        <FormField id="webhook-url" label={t('webhooks.endpoint')}>
           <Input
             value={config.webhookUrl}
             onChange={(event) => setConfig({ ...config, webhookUrl: event.target.value })}
@@ -152,13 +164,13 @@ export function IntegrationWebhookForm() {
         />
 
         <div>
-          <p className="mb-2 text-sm font-medium text-foreground">Eventos enviados</p>
+          <p className="mb-2 text-sm font-medium text-foreground">{t('webhooks.events')}</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            {EVENT_OPTIONS.map(([event, label]) => (
+            {EVENT_NAMES.map((event) => (
               <ToggleField
                 key={event}
                 id={`webhook-event-${event}`}
-                label={label}
+                label={t(`webhooks.event.${event}`)}
                 checked={config.webhookEvents.includes(event)}
                 onCheckedChange={(checked) => toggleEvent(event, checked)}
               />
@@ -166,8 +178,8 @@ export function IntegrationWebhookForm() {
           </div>
         </div>
 
-        {config.lastDeliveryAt && <p className="text-xs text-texto-suave">Última entrega: {new Date(config.lastDeliveryAt).toLocaleString('pt-BR')}</p>}
-        {config.lastDeliveryError && <p className="text-xs text-destructive">Último erro: {config.lastDeliveryError}</p>}
+        {config.lastDeliveryAt && <p className="text-xs text-texto-suave">{t('webhooks.lastDelivery', { date: formatDateTime(config.lastDeliveryAt) })}</p>}
+        {config.lastDeliveryError && <p className="text-xs text-destructive">{t('webhooks.lastError', { error: config.lastDeliveryError })}</p>}
         {message && <p className="break-all rounded-lg bg-creme p-3 text-xs font-semibold">{message}</p>}
 
         <div className="flex flex-wrap gap-2">

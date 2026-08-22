@@ -1,0 +1,31 @@
+{
+  "title": "Pedidos personalizados",
+  "description": "Cestas e arranjos que o cliente montou no configurador do site. Envie o orçamento e confirme.",
+  "empty": {
+    "title": "Nada por aqui",
+    "description": "Solicitações de pedido personalizado enviadas pelo site aparecem nesta lista."
+  },
+  "fields": {
+    "container": "Recipiente",
+    "size": "Tamanho",
+    "occasion": "Ocasião",
+    "budget": "Orçamento do cliente",
+    "desiredDate": "Data desejada",
+    "ribbon": "Fita/laço",
+    "colors": "Cores:",
+    "flowers": "Flores:",
+    "card": "Cartão:",
+    "notes": "Observações:"
+  },
+  "quote": {
+    "amount": "Valor do orçamento",
+    "send": "Enviar orçamento",
+    "quoted": "Orçados"
+  },
+  "actions": {
+    "approve": "Aprovar",
+    "reject": "Recusar",
+    "approveConfirm": "Aprovar solicitação",
+    "rejectConfirm": "Recusar solicitação"
+  }
+}

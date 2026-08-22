@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import {fireEvent, screen} from '@testing-library/react'
+import { renderWithIntl } from '@/lib/i18n/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import type { Product } from '@/types/product'
 import { ProductPicker, ToggleRow } from './campaign-controls'
@@ -11,7 +12,7 @@ const product = (id: string, name: string, isActive = true) => ({
 describe('campaign controls', () => {
   it('toggles accessible boolean state', () => {
     const onChange = vi.fn()
-    render(<ToggleRow label="Publicar" checked={false} onChange={onChange} />)
+    renderWithIntl(<ToggleRow label="Publicar" checked={false} onChange={onChange} />)
     fireEvent.click(screen.getByRole('switch', { name: 'Publicar' }))
     expect(onChange).toHaveBeenCalledWith(true)
   })
@@ -19,7 +20,7 @@ describe('campaign controls', () => {
   it('filters, adds and removes products while exposing empty state', () => {
     const onChange = vi.fn()
     const products = [product('p1', 'Rosas'), product('p2', 'Lírios', false)]
-    const { rerender } = render(<ProductPicker products={products} selected={['p1']} onChange={onChange} />)
+    const { rerender } = renderWithIntl(<ProductPicker products={products} selected={['p1']} onChange={onChange} />)
     fireEvent.click(screen.getByRole('button', { name: /Rosas/ }))
     expect(onChange).toHaveBeenCalledWith([])
     fireEvent.click(screen.getByRole('button', { name: /Lírios/ }))
