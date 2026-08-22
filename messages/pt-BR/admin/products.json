@@ -1,0 +1,104 @@
+{
+  "title": "Produtos",
+  "new": "Novo produto",
+  "search": "Buscar produto",
+  "searchPlaceholder": "Buscar por nome…",
+  "alerts": {
+    "lowStock": "{count, plural, one {# produto com <b>estoque baixo</b>} other {# produtos com <b>estoque baixo</b>}} — revise a reposição.",
+    "expiring": "{units, plural, one {# unidade} other {# unidades}} em {lots, plural, one {# lote} other {# lotes}} <b>vencem nos próximos 7 dias</b> — {names}"
+  },
+  "table": {
+    "price": "Preço",
+    "actions": "Ações",
+    "noCost": "Sem custo cadastrado — informe o custo em Estoque para acompanhar a margem.",
+    "product": "Produto",
+    "category": "Categoria",
+    "margin": "Margem",
+    "stock": "Estoque",
+    "status": "Status"
+  },
+  "form": {
+    "basics": {
+      "title": "Informações básicas",
+      "description": "Nome, descrição e categoria do produto.",
+      "name": "Nome",
+      "namePlaceholder": "Ex.: Buquê Jardim de Lis",
+      "description_": "Descrição completa",
+      "descriptionPlaceholder": "Ex.: Rosas vermelhas com folhagem nobre",
+      "barcode": "Código de barras (EAN/GTIN)",
+      "barcodeHelper": "Para o leitor no PDV, opcional.",
+      "category": "Categoria"
+    },
+    "pricing": {
+      "title": "Preços e estoque",
+      "description": "Digite só os números — a formatação em reais é automática.",
+      "price": "Preço",
+      "discountPrice": "Preço promocional",
+      "discountHelper": "Em branco quando não há promoção.",
+      "cost": "Custo unitário",
+      "costHelper": "Para calcular margem — o cliente não vê.",
+      "stock": "Estoque",
+      "sku": "SKU interno",
+      "skuHelper": "Código próprio de controle, opcional.",
+      "skuPlaceholder": "BUQ-001",
+      "lowStockThreshold": "Alerta de estoque baixo (≤)",
+      "lowStockHelper": "Avisa quando o estoque cair a este nível."
+    },
+    "variants": {
+      "title": "Variações",
+      "description": "Tamanhos ou cores, cada um com preço próprio. O estoque é compartilhado entre elas.",
+      "add": "Adicionar",
+      "empty": "Sem variações — o produto usa preço único.",
+      "label": "Nome da variação {index}",
+      "labelPlaceholder": "Nome (ex.: M)",
+      "sku": "SKU da variação {index}",
+      "skuPlaceholder": "Opcional (ex.: BUQ-001-M)",
+      "price": "Preço da variação {index}",
+      "remove": "Remover variação {index}"
+    },
+    "images": {
+      "title": "Imagens",
+      "description": "A primeira foto é a capa — aparece no catálogo e no carrinho."
+    },
+    "visibility": {
+      "title": "Visibilidade",
+      "active": "Ativo",
+      "activeDescription": "Produto visível e comprável na loja.",
+      "featured": "Destaque",
+      "featuredDescription": "Aparece na vitrine de destaques da home."
+    },
+    "fiscal": {
+      "title": "Tributação fiscal",
+      "description": "Preencha com orientação do contador. Campos incompletos impedem a transmissão, mas não o cadastro.",
+      "ncm": "NCM (8 dígitos)",
+      "cest": "CEST",
+      "origem": "Origem (0–8)",
+      "cfop": "CFOP",
+      "csosn": "CSOSN",
+      "cst": "CST",
+      "unidade": "Unidade"
+    },
+    "preview": "Como aparece na loja",
+    "draftSaved": "Rascunho salvo às {time}",
+    "previewNamePlaceholder": "Nome do produto"
+  },
+  "stock": {
+    "history": "Histórico",
+    "loading": "Carregando…",
+    "activeLots": "Lotes ativos (FEFO)",
+    "noLots": "Nenhum lote ativo. Registre uma entrada com validade para rastrear a perecibilidade.",
+    "noMovements": "Nenhuma movimentação ainda.",
+    "noExpiry": "Sem validade",
+    "expired": "Vencido",
+    "operation": "Operação",
+    "entry": "Entrada (reposição)",
+    "loss": "Perda / descarte",
+    "adjust": "Ajuste (±)",
+    "count": "Contagem de inventário",
+    "variation": "Variação (±)",
+    "unitCost": "Custo unit. (centavos)",
+    "unitCostPlaceholder": "ex: 1500",
+    "lotExpiry": "Validade do lote",
+    "note": "Observação (opcional)"
+  }
+}

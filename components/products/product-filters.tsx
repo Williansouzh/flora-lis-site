@@ -4,7 +4,8 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { CATEGORY_LABELS, PRODUCT_CATEGORIES } from '@/lib/constants'
+import { PRODUCT_CATEGORIES } from '@/lib/constants'
+import { useTranslations } from 'next-intl'
 
 /**
  * Filtros do catálogo controlados pela URL (?categoria=&busca=).
@@ -12,6 +13,7 @@ import { CATEGORY_LABELS, PRODUCT_CATEGORIES } from '@/lib/constants'
  * o histórico de navegação — preferível a estado local aqui.
  */
 export function ProductFilters() {
+  const tc = useTranslations('products')
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -73,7 +75,7 @@ export function ProductFilters() {
         {PRODUCT_CATEGORIES.map((cat) => (
           <CategoryChip
             key={cat}
-            label={CATEGORY_LABELS[cat]}
+            label={tc(`categories.${cat}`)}
             active={activeCategory === cat}
             onClick={() => setParam('categoria', cat)}
           />

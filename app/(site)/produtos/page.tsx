@@ -8,10 +8,11 @@ import { ProductGridSkeleton } from '@/components/products/product-grid-skeleton
 import { Loader } from '@/components/ui/loader'
 import { ProductPagination } from '@/components/products/product-pagination'
 import { SectionHeading } from '@/components/shared/section-heading'
-import { CATEGORY_LABELS, PRODUCT_CATEGORIES } from '@/lib/constants'
+import { PRODUCT_CATEGORIES } from '@/lib/constants'
 import type { ProductCategory } from '@/types/product'
 import type { StoreTheme } from '@/types/settings'
 import { loaderText, loadingValue } from '@/types/loading'
+import { getTranslations } from 'next-intl/server'
 
 export const metadata: Metadata = {
   title: 'Produtos',
@@ -48,6 +49,10 @@ export default async function ProdutosPage({
     max?: string
   }>
 }) {
+  const [tc, ts] = await Promise.all([
+    getTranslations('products'),
+    getTranslations('storefront.products'),
+  ])
   const params = await searchParams
   const { categoria, colecao, busca, pagina, min, max } = params
   const page = Math.max(1, Number(pagina) || 1)
@@ -73,9 +78,13 @@ export default async function ProdutosPage({
     <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-16">
       <SectionHeading
         align="left"
-        eyebrow="Nossa loja"
-        title={isCategory(categoria) ? CATEGORY_LABELS[categoria] : 'Todos os produtos'}
-        description="Cada peça é montada à mão no dia da entrega, com flores fresquíssimas selecionadas pela nossa equipe."
+        eyebrow={ts('eyebrow')}
+        title={
+          isCategory(categoria)
+            ? tc(`categories.${categoria}`)
+            : ts('allTitle')
+        }
+        description={ts('description')}
       />
 
       <div className="mt-8">

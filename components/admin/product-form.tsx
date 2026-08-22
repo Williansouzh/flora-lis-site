@@ -15,8 +15,10 @@ import { ToggleField } from '@/components/ui/toggle-field'
 import { useFormAutosave, readDraft } from '@/hooks/use-form-autosave'
 import { productSchema, type ProductFormValues } from '@/lib/validations/product'
 import { formatCurrency } from '@/lib/utils/format'
-import { CATEGORY_LABELS, PRODUCT_CATEGORIES, type Product } from '@/types/product'
+import { PRODUCT_CATEGORIES, type Product } from '@/types/product'
 import { ProductImagesField } from './product-images-field'
+import { useTranslations } from 'next-intl'
+import { FALLBACK_FORMAT_CONTEXT } from '@/lib/i18n/format-context'
 
 interface ProductFormProps {
   product?: Product | null
@@ -26,9 +28,9 @@ interface ProductFormProps {
   maxImages: number
 }
 
+/* Campos fiscais: só os nomes. Os rótulos vivem em `form.fiscal.<campo>`. */
 const FISCAL_FIELDS = [
-  ['ncm', 'NCM (8 dígitos)'], ['cest', 'CEST'], ['origem', 'Origem (0–8)'],
-  ['cfop', 'CFOP'], ['csosn', 'CSOSN'], ['cst', 'CST'], ['unidade', 'Unidade'],
+  'ncm', 'cest', 'origem', 'cfop', 'csosn', 'cst', 'unidade',
 ] as const
 
 function ProductPreviewStrip({
@@ -42,6 +44,7 @@ function ProductPreviewStrip({
   discountPrice: number | null | undefined
   image: string | undefined
 }) {
+  const t = useTranslations('admin.products.form')
   const effectivePrice = discountPrice ?? price
   return (
     <div className="flex items-center gap-4 rounded-xl border border-dashed border-border bg-creme/40 p-4">
@@ -56,10 +59,10 @@ function ProductPreviewStrip({
       </div>
       <div className="min-w-0">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Como aparece na loja
+          {t('preview')}
         </p>
         <p className="truncate font-heading text-lg text-foreground">
-          {name || 'Nome do produto'}
+          {name || t('previewNamePlaceholder')}
         </p>
         <p className="text-sm">
           {discountPrice != null && price ? (
@@ -84,6 +87,9 @@ export function ProductForm({
   submitting,
   maxImages,
 }: ProductFormProps) {
+  const t = useTranslations('admin.products.form')
+  const tc = useTranslations('products')
+  const fmt = FALLBACK_FORMAT_CONTEXT
   const draftKey = `product-draft:${product?.id ?? 'new'}`
   const {
     register,
@@ -178,49 +184,49 @@ export function ProductForm({
       ))}
       <ProductPreviewStrip name={name} price={price} discountPrice={discountPrice} image={images?.[0]} />
 
-      <FormSection title="Informações básicas" description="Nome, descrição e categoria do produto.">
+      <FormSection title={t('basics.title')} description={t('basics.description')}>
         <FormGrid>
           <FormGridItem span={8}>
-            <FormField id="name" label="Nome" required error={errors.name?.message}>
-              <Input placeholder="Ex.: Buquê Jardim de Lis" {...register('name')} />
+            <FormField id="name" label={t('basics.name')} required error={errors.name?.message}>
+              <Input placeholder={t('basics.namePlaceholder')} {...register('name')} />
             </FormField>
           </FormGridItem>
           <FormGridItem span={4}>
-            <FormField id="category" label="Categoria" required error={errors.category?.message}>
+            <FormField id="category" label={t('basics.category')} required error={errors.category?.message}>
               <NativeSelect {...register('category')}>
                 {PRODUCT_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
+                  <option key={c} value={c}>{tc(`categories.${c}`)}</option>
                 ))}
               </NativeSelect>
             </FormField>
           </FormGridItem>
           <FormGridItem span={6}>
-            <FormField id="sku" label="SKU interno" helper="Código próprio de controle, opcional." error={errors.sku?.message}>
-              <Input placeholder="BUQ-001" {...register('sku')} />
+            <FormField id="sku" label={t('pricing.sku')} helper={t('pricing.skuHelper')} error={errors.sku?.message}>
+              <Input placeholder={t('pricing.skuPlaceholder')} {...register('sku')} />
             </FormField>
           </FormGridItem>
           <FormGridItem span={6}>
-            <FormField id="barcode" label="Código de barras (EAN/GTIN)" helper="Para o leitor no PDV, opcional." error={errors.barcode?.message}>
+            <FormField id="barcode" label={t('basics.barcode')} helper={t('basics.barcodeHelper')} error={errors.barcode?.message}>
               <Input inputMode="numeric" placeholder="7891234567895" {...register('barcode')} />
             </FormField>
           </FormGridItem>
           <FormGridItem span={12}>
             <FormField id="shortDescription" label="Resumo" required helper="Aparece nos cards de produto da loja." error={errors.shortDescription?.message}>
-              <Input placeholder="Ex.: Rosas vermelhas com folhagem nobre" {...register('shortDescription')} />
+              <Input placeholder={t('basics.descriptionPlaceholder')} {...register('shortDescription')} />
             </FormField>
           </FormGridItem>
           <FormGridItem span={12}>
-            <FormField id="description" label="Descrição completa" required error={errors.description?.message}>
+            <FormField id="description" label={t('basics.description_')} required error={errors.description?.message}>
               <Textarea rows={4} {...register('description')} />
             </FormField>
           </FormGridItem>
         </FormGrid>
       </FormSection>
 
-      <FormSection title="Preços e estoque" description="Digite só os números — a formatação em reais é automática.">
+      <FormSection title={t('pricing.title')} description={t('pricing.description')}>
         <FormGrid>
           <FormGridItem span={4}>
-            <FormField id="price" label="Preço" required error={errors.price?.message}>
+            <FormField id="price" label={t('pricing.price')} required error={errors.price?.message}>
               <Controller
                 control={control}
                 name="price"
@@ -231,7 +237,7 @@ export function ProductForm({
             </FormField>
           </FormGridItem>
           <FormGridItem span={4}>
-            <FormField id="discountPrice" label="Preço promocional" helper="Em branco quando não há promoção." error={errors.discountPrice?.message}>
+            <FormField id="discountPrice" label={t('pricing.discountPrice')} helper={t('pricing.discountHelper')} error={errors.discountPrice?.message}>
               <Controller
                 control={control}
                 name="discountPrice"
@@ -242,7 +248,7 @@ export function ProductForm({
             </FormField>
           </FormGridItem>
           <FormGridItem span={4}>
-            <FormField id="cost" label="Custo unitário" helper="Para calcular margem — o cliente não vê." error={errors.cost?.message}>
+            <FormField id="cost" label={t('pricing.cost')} helper={t('pricing.costHelper')} error={errors.cost?.message}>
               <Controller
                 control={control}
                 name="cost"
@@ -253,12 +259,12 @@ export function ProductForm({
             </FormField>
           </FormGridItem>
           <FormGridItem span={6}>
-            <FormField id="stock" label="Estoque" required error={errors.stock?.message}>
+            <FormField id="stock" label={t('pricing.stock')} required error={errors.stock?.message}>
               <Input type="number" {...register('stock', { valueAsNumber: true })} />
             </FormField>
           </FormGridItem>
           <FormGridItem span={6}>
-            <FormField id="lowStockThreshold" label="Alerta de estoque baixo (≤)" helper="Avisa quando o estoque cair a este nível." error={errors.lowStockThreshold?.message}>
+            <FormField id="lowStockThreshold" label={t('pricing.lowStockThreshold')} helper={t('pricing.lowStockHelper')} error={errors.lowStockThreshold?.message}>
               <Input type="number" {...register('lowStockThreshold', { valueAsNumber: true })} />
             </FormField>
           </FormGridItem>
@@ -266,8 +272,8 @@ export function ProductForm({
       </FormSection>
 
       <FormSection
-        title="Variações"
-        description="Tamanhos ou cores, cada um com preço próprio. O estoque é compartilhado entre elas."
+        title={t('variants.title')}
+        description={t('variants.description')}
         action={
           <Button
             type="button"
@@ -283,12 +289,12 @@ export function ProductForm({
             disabled={variantsField.fields.length >= 12}
           >
             <Plus className="size-3.5" />
-            Adicionar
+            {t('variants.add')}
           </Button>
         }
       >
         {variantsField.fields.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Sem variações — o produto usa preço único.</p>
+          <p className="text-sm text-muted-foreground">{t('variants.empty')}</p>
         ) : (
           <div className="space-y-3">
             {variantsField.fields.map((field, index) => (
@@ -307,20 +313,20 @@ export function ProductForm({
                 <div className="flex-1">
                   <FormField
                     id={`variant-label-${index}`}
-                    label={`Nome da variação ${index + 1}`}
+                    label={t('variants.label', { index: index + 1 })}
                     error={errors.variants?.[index]?.label?.message}
                   >
-                    <Input placeholder="Nome (ex.: M)" {...register(`variants.${index}.label`)} />
+                    <Input placeholder={t('variants.labelPlaceholder')} {...register(`variants.${index}.label`)} />
                   </FormField>
                 </div>
                 <div className="flex-1">
                   <FormField
                     id={`variant-sku-${index}`}
-                    label={`SKU da variação ${index + 1}`}
+                    label={t('variants.sku', { index: index + 1 })}
                     error={errors.variants?.[index]?.sku?.message}
                   >
                     <Input
-                      placeholder="Opcional (ex.: BUQ-001-M)"
+                      placeholder={t('variants.skuPlaceholder')}
                       {...register(`variants.${index}.sku`)}
                     />
                   </FormField>
@@ -328,7 +334,7 @@ export function ProductForm({
                 <div className="flex-1">
                   <FormField
                     id={`variant-price-${index}`}
-                    label={`Preço da variação ${index + 1}`}
+                    label={t('variants.price', { index: index + 1 })}
                     error={errors.variants?.[index]?.price?.message}
                   >
                     <Controller
@@ -350,7 +356,7 @@ export function ProductForm({
                   size="icon"
                   className="mt-1"
                   onClick={() => variantsField.remove(index)}
-                  aria-label={`Remover variação ${index + 1}`}
+                  aria-label={t('variants.remove', { index: index + 1 })}
                 >
                   <Trash2 className="size-4 text-destructive" />
                 </Button>
@@ -365,7 +371,7 @@ export function ProductForm({
         )}
       </FormSection>
 
-      <FormSection title="Imagens" description="A primeira foto é a capa — aparece no catálogo e no carrinho.">
+      <FormSection title={t('images.title')} description={t('images.description')}>
         <ProductImagesField
           value={images ?? []}
           onChange={(urls) => setValue('images', urls, { shouldValidate: true })}
@@ -374,19 +380,19 @@ export function ProductForm({
         />
       </FormSection>
 
-      <FormSection title="Visibilidade">
+      <FormSection title={t('visibility.title')}>
         <div className="grid gap-3 sm:grid-cols-2">
           <ToggleField
             id="isActive"
-            label="Ativo"
-            description="Produto visível e comprável na loja."
+            label={t('visibility.active')}
+            description={t('visibility.activeDescription')}
             checked={isActive}
             onCheckedChange={(checked) => setValue('isActive', checked)}
           />
           <ToggleField
             id="isFeatured"
-            label="Destaque"
-            description="Aparece na vitrine de destaques da home."
+            label={t('visibility.featured')}
+            description={t('visibility.featuredDescription')}
             checked={isFeatured}
             onCheckedChange={(checked) => setValue('isFeatured', checked)}
           />
@@ -394,13 +400,17 @@ export function ProductForm({
       </FormSection>
 
       <FormSection
-        title="Tributação fiscal"
-        description="Preencha com orientação do contador. Campos incompletos impedem a transmissão, mas não o cadastro."
+        title={t('fiscal.title')}
+        description={t('fiscal.description')}
       >
         <FormGrid>
-          {FISCAL_FIELDS.map(([field, label]) => (
+          {FISCAL_FIELDS.map((field) => (
             <FormGridItem key={field} span={3}>
-              <FormField id={field} label={label} error={errors[field]?.message}>
+              <FormField
+                id={field}
+                label={t(`fiscal.${field}`)}
+                error={errors[field]?.message}
+              >
                 <Input {...register(field)} />
               </FormField>
             </FormGridItem>
@@ -408,7 +418,19 @@ export function ProductForm({
         </FormGrid>
       </FormSection>
 
-      <FormActions status={savedAt ? `Rascunho salvo às ${savedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : undefined}>
+      <FormActions
+        status={
+          savedAt
+            ? t('draftSaved', {
+                time: new Intl.DateTimeFormat(fmt.locale, {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  timeZone: fmt.timeZone,
+                }).format(savedAt),
+              })
+            : undefined
+        }
+      >
         <Button type="submit" disabled={submitting}>
           {submitting && <LoaderCircle className="size-4 animate-spin" />}
           {product ? 'Salvar alterações' : 'Criar produto'}

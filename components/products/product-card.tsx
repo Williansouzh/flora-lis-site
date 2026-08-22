@@ -5,7 +5,7 @@ import { formatCurrency } from '@/lib/utils/format'
 import { SmartImage } from '@/components/ui/smart-image'
 import { AddToCartButton } from './add-to-cart-button'
 import { QuickView } from './quick-view'
-import { CATEGORY_LABELS } from '@/lib/constants'
+import { useTranslations } from 'next-intl'
 
 export function ProductCard({
   product,
@@ -21,6 +21,7 @@ export function ProductCard({
    */
   showFeaturedBadge?: boolean
 }) {
+  const tc = useTranslations('products')
   const soldOut = product.stock === 0
   const price = product.discountPrice ?? product.price
   // Segunda foto do catálogo — habilita o cross-fade do modo "swap". Sem ela, o
@@ -92,7 +93,7 @@ export function ProductCard({
 
       <div className="product-card__body flex flex-1 flex-col gap-2 py-6">
         <span className="text-[0.625rem] uppercase tracking-[0.2em] text-texto-suave">
-          {CATEGORY_LABELS[product.category]}
+          {tc(`categories.${product.category}`)}
         </span>
         <h3 className="font-heading text-lg font-light leading-snug text-texto text-balance">
           <Link

@@ -1,6 +1,5 @@
-import { CATEGORY_LABELS, PRODUCT_CATEGORIES } from '@/types/product'
 
-export { CATEGORY_LABELS, PRODUCT_CATEGORIES } from '@/types/product'
+export { PRODUCT_CATEGORIES } from '@/types/product'
 
 /**
  * Nome exibido apenas como FALLBACK, quando a loja do tenant ainda não foi
@@ -19,11 +18,6 @@ export const STORE_NAME = 'Flora & Lis'
 export const GIFT_CARD_PRICE = Number(
   process.env.NEXT_PUBLIC_GIFT_CARD_PRICE ?? '590',
 )
-
-export const CATEGORY_OPTIONS = PRODUCT_CATEGORIES.map((value) => ({
-  value,
-  label: CATEGORY_LABELS[value],
-}))
 
 export const BRAZILIAN_STATES = [
   'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA',

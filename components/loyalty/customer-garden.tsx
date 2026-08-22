@@ -1,4 +1,4 @@
-import { CATEGORY_LABELS, type ProductCategory } from '@/types/product'
+import { type ProductCategory } from '@/types/product'
 import {
   FLOWER_LABELS,
   flowerFor,
@@ -6,6 +6,7 @@ import {
 } from '@/types/loyalty'
 import { cn } from '@/lib/utils'
 import { EmptyPlot, FlowerSvg } from './flower-svg'
+import { useTranslations } from 'next-intl'
 
 /** Cor de cada flor. Puxa as variáveis do tema — o jardim veste a loja. */
 const FLOWER_COLORS: Record<string, string> = {
@@ -37,6 +38,7 @@ const PLOTS: ProductCategory[] = [
  * vazio, que é o estado que mais convida.
  */
 export function CustomerGarden({ wallet }: { wallet: LoyaltyWallet }) {
+  const tc = useTranslations('products')
   const planted = new Set(wallet.account.flowerKinds)
 
   return (
@@ -69,7 +71,7 @@ export function CustomerGarden({ wallet }: { wallet: LoyaltyWallet }) {
                 <EmptyPlot size={40} />
               )}
               <span className="text-xs font-medium">
-                {CATEGORY_LABELS[category]}
+                {tc(`categories.${category}`)}
               </span>
               <span className="sr-only">
                 {isPlanted

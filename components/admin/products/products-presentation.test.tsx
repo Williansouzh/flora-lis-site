@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import {fireEvent, screen} from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Product } from '@/types/product'
 import { ProductAlerts } from './product-alerts'
 import { ProductsTable } from './products-table'
+import { renderWithIntl } from '@/lib/i18n/test-utils'
 
 const product = (patch: Partial<Product> = {}): Product => ({
   id: 'p1', slug: 'rosas', name: 'Rosas', shortDescription: '', description: '', category: 'buques',
@@ -12,7 +13,7 @@ const product = (patch: Partial<Product> = {}): Product => ({
 
 describe('ProductAlerts', () => {
   it('summarizes global low stock and expiring lots', () => {
-    render(<ProductAlerts lowStockCount={2} expiringLots={[
+    renderWithIntl(<ProductAlerts lowStockCount={2} expiringLots={[
       { id: '1', productName: 'Rosas', quantity: 2, expiresAt: null },
       { id: '2', productName: 'Lírios', quantity: 3, expiresAt: null },
     ]} />)
@@ -21,7 +22,7 @@ describe('ProductAlerts', () => {
   })
 
   it('hides empty alerts and truncates long product lists', () => {
-    const { rerender } = render(<ProductAlerts lowStockCount={0} expiringLots={[]} />)
+    const { rerender } = renderWithIntl(<ProductAlerts lowStockCount={0} expiringLots={[]} />)
     expect(screen.queryByText(/estoque baixo/)).not.toBeInTheDocument()
     rerender(<ProductAlerts lowStockCount={0} expiringLots={['A', 'B', 'C', 'D'].map((name, index) => ({
       id: String(index), productName: name, quantity: 1, expiresAt: null,
@@ -32,7 +33,7 @@ describe('ProductAlerts', () => {
 
 describe('ProductsTable', () => {
   it('renders financial, inventory and activation signals', () => {
-    render(<ProductsTable products={[product()]} onStock={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />)
+    renderWithIntl(<ProductsTable products={[product()]} onStock={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />)
     expect(screen.getByText('Buquês')).toBeInTheDocument()
     expect(screen.getByText('R$ 100,00')).toBeInTheDocument()
     expect(screen.getByText('50%')).toHaveAttribute('title', expect.stringContaining('saudável'))
@@ -41,7 +42,7 @@ describe('ProductsTable', () => {
   })
 
   it('uses discount price, custom threshold and missing-cost explanation', () => {
-    render(<ProductsTable products={[product({ stock: 2, lowStockThreshold: 1, discountPrice: 9000, cost: null, isActive: false })]}
+    renderWithIntl(<ProductsTable products={[product({ stock: 2, lowStockThreshold: 1, discountPrice: 9000, cost: null, isActive: false })]}
       onStock={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />)
     expect(screen.getByText('R$ 90,00')).toBeInTheDocument()
     expect(screen.getByTitle(/Sem custo cadastrado/)).toHaveTextContent('—')
@@ -51,7 +52,7 @@ describe('ProductsTable', () => {
 
   it('delegates all row actions with the selected product', () => {
     const onStock = vi.fn(), onEdit = vi.fn(), onDelete = vi.fn(), item = product()
-    render(<ProductsTable products={[item]} onStock={onStock} onEdit={onEdit} onDelete={onDelete} />)
+    renderWithIntl(<ProductsTable products={[item]} onStock={onStock} onEdit={onEdit} onDelete={onDelete} />)
     fireEvent.click(screen.getByRole('button', { name: 'Gerenciar estoque de Rosas' }))
     fireEvent.click(screen.getByRole('button', { name: 'Editar Rosas' }))
     fireEvent.click(screen.getByRole('button', { name: 'Excluir Rosas' }))

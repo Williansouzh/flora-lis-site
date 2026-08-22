@@ -6,7 +6,6 @@ import { notFound } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
 import { productRepository } from '@/lib/repositories'
 import { formatCurrency } from '@/lib/utils/format'
-import { CATEGORY_LABELS } from '@/lib/constants'
 import { ProductGallery } from '@/components/products/product-gallery'
 import { getBaseUrl } from '@/lib/utils/base-url'
 import { Badge } from '@/components/ui/badge'
@@ -16,6 +15,7 @@ import { SectionHeading } from '@/components/shared/section-heading'
 import { ProductReviews } from '@/components/site/product-reviews'
 import { FunnelTracker } from '@/components/site/funnel-tracker'
 import { isSoldOut } from '@/lib/product-availability'
+import { getTranslations } from 'next-intl/server'
 
 interface Params {
   params: Promise<{ slug: string }>
@@ -32,6 +32,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function ProdutoPage({ params }: Params) {
+  const tc = await getTranslations('products')
   const { slug } = await params
   const product = await productRepository.findBySlug(slug)
   if (!product || !product.isActive) notFound()
@@ -95,7 +96,7 @@ export default async function ProdutoPage({ params }: Params) {
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <span className="text-xs uppercase tracking-[0.2em] text-primary">
-              {CATEGORY_LABELS[product.category]}
+              {tc(`categories.${product.category}`)}
             </span>
             <h1 className="font-serif text-3xl text-foreground text-balance md:text-4xl">
               {product.name}

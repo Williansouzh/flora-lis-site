@@ -137,9 +137,17 @@ function icuPlaceholders(message, key, file) {
 for (const [locale, entries] of catalogs) {
   for (const [key, { value, file }] of entries) {
     icuPlaceholders(value, key, file)
-    if (/<[a-z][^>]*>/i.test(value)) {
-      const message = `HTML em ${file} → "${key}". Use t.rich() em vez de markup no catálogo.`
-      locale === DEFAULT_LOCALE ? warn(message) : warn(message)
+    /*
+     * Tag NUA (`<b>`, `<link>`) é marcação de `t.rich`: o nome é mapeado para
+     * um componente pelo chamador, nunca interpretado como HTML. O que não
+     * pode entrar é HTML de verdade — tag com atributo, que só faria sentido
+     * via dangerouslySetInnerHTML e traria o risco que ele carrega.
+     */
+    if (/<[a-zA-Z][a-zA-Z0-9-]*\s+[^>]*>/.test(value)) {
+      fail(
+        `HTML com atributos em ${file} → "${key}". Use t.rich() e passe o ` +
+          `componente pelo chamador.`,
+      )
     }
   }
 }

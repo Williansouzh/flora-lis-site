@@ -6,10 +6,10 @@ import Link from 'next/link'
 import { ArrowRight, Eye, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/utils/format'
-import { CATEGORY_LABELS } from '@/lib/constants'
 import type { Product } from '@/types/product'
 import { SmartImage } from '@/components/ui/smart-image'
 import { ProductPurchase } from './product-purchase'
+import { useTranslations } from 'next-intl'
 
 type DialogState = 'closed' | 'open' | 'closing'
 
@@ -31,6 +31,7 @@ const FOCUSABLE =
  * requisição de rede acontece aqui.
  */
 export function QuickView({ product }: { product: Product }) {
+  const tc = useTranslations('products')
   const [state, setState] = useState<DialogState>('closed')
   const [activeImage, setActiveImage] = useState(0)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -224,7 +225,7 @@ export function QuickView({ product }: { product: Product }) {
               <div className="flex flex-col gap-5 p-8 md:p-10">
                 <div className="flex flex-col gap-2">
                   <span className="text-[0.625rem] uppercase tracking-[0.2em] text-pedra">
-                    {CATEGORY_LABELS[product.category]}
+                    {tc(`categories.${product.category}`)}
                   </span>
                   <h2
                     id={`qv-title-${product.id}`}

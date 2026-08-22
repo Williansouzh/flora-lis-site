@@ -13,20 +13,22 @@ import { plural } from '@/lib/utils/format'
 import { ProductAlerts } from './products/product-alerts'
 import { ProductsTable } from './products/products-table'
 import { useProductsManager } from './products/use-products-manager'
+import { useTranslations } from 'next-intl'
 
 export function ProductsManager({ initial, maxImages }: { initial: PaginatedProductsResult; maxImages: number }) {
+  const t = useTranslations('admin.products')
   const manager = useProductsManager(initial)
   return <div className="space-y-6">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h1 className="font-heading text-3xl text-bordo">Produtos</h1>
+      <div><h1 className="font-heading text-3xl text-bordo">{t('title')}</h1>
         <p className="text-texto-suave">{plural(manager.total, 'produto cadastrado', 'produtos cadastrados')}</p></div>
       <div className="flex flex-wrap items-center gap-2">
         <ProductTransfer onImported={() => void manager.refresh()} />
-        <Button onClick={manager.openCreate}><Plus className="size-4" />Novo produto</Button>
+        <Button onClick={manager.openCreate}><Plus className="size-4" />{t('new')}</Button>
       </div>
     </header>
     <div className="relative max-w-sm"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-texto-suave" />
-      <Input aria-label="Buscar produto" placeholder="Buscar por nome…" value={manager.search}
+      <Input aria-label={t('search')} placeholder={t('searchPlaceholder')} value={manager.search}
         onChange={(event) => manager.setSearch(event.target.value)} className="pl-9" />
     </div>
     {manager.error && !manager.formOpen && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{manager.error}</p>}

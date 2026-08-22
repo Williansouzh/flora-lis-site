@@ -5,8 +5,9 @@ import Image from 'next/image'
 import { ChevronLeft, ChevronRight, Plus, Search, X } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils/format'
 import { usePdvStore } from '@/stores/pdv-store'
-import { CATEGORY_LABELS, type Product } from '@/types/product'
+import { type Product } from '@/types/product'
 import { availableOf, isSoldOut } from '@/lib/product-availability'
+import { useTranslations } from 'next-intl'
 
 const CATEGORIES = [
   ['todos', 'Todos'],
@@ -89,6 +90,7 @@ export function ProductCard({
   product: Product
   shortcut?: number
 }) {
+  const tc = useTranslations('products')
   const addProduct = usePdvStore((s) => s.addProduct)
   const [pulse, setPulse] = useState(false)
   const [flying, setFlying] = useState(false)
@@ -116,7 +118,7 @@ export function ProductCard({
           </span>
         )}
         <span className="absolute right-2.5 top-2.5 z-20 rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-700 backdrop-blur-sm">
-          {CATEGORY_LABELS[product.category]}
+          {tc(`categories.${product.category}`)}
         </span>
         {out && <div className="absolute inset-0 grid place-items-center bg-black/55 text-sm font-extrabold tracking-widest text-white">ESGOTADO</div>}
         {flying && <div className="pointer-events-none absolute inset-4 z-30 rounded-full bg-[var(--color-primary)]/70 animate-[pdv-fly_.4s_ease-in_forwards]" />}

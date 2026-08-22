@@ -46,7 +46,13 @@ export default async function AdminLayout({
    * catálogo inteiro seria invisível no código e visível no bundle — ver
    * `pickMessages`.
    */
-  const messages = pickMessages(await getMessages(), ['admin.nav', 'common', 'orders'])
+  const messages = pickMessages(await getMessages(), [
+    'admin.nav',
+    'admin.products',
+    'common',
+    'orders',
+    'products',
+  ])
 
   return (
     <NextIntlClientProvider messages={messages}>

@@ -8,13 +8,11 @@ export const PRODUCT_CATEGORIES = [
 
 export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number]
 
-export const CATEGORY_LABELS: Record<ProductCategory, string> = {
-  romance: 'Romance',
-  buques: 'Buquês',
-  eventos: 'Eventos',
-  presentes: 'Presentes',
-  cartoes: 'Cartões',
-}
+/*
+ * Os RÓTULOS das categorias vivem no catálogo (`products.categories.*`). Os
+ * valores continuam sendo os identificadores persistidos — chave opaca, não
+ * texto. Vocabulário compartilhado entre vitrine, painel e PDV.
+ */
 
 /**
  * Variação de produto (tamanho/cor). `price` é o preço FINAL da variação em
