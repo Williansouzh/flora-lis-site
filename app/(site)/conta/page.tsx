@@ -8,11 +8,12 @@ import { PrivacyControls } from '@/components/account/privacy-controls'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatCurrency, formatDateTime } from '@/lib/utils/format'
-import { ORDER_STATUS_LABELS, type Order, type OrderStatus } from '@/types/order'
+import type { Order, OrderStatus } from '@/types/order'
 import { LoyaltyPanel } from '@/components/loyalty/loyalty-panel'
 import { loyaltyRepository, settingsRepository } from '@/lib/repositories'
 import type { LoyaltyWallet } from '@/types/loyalty'
 import { customerLogoutAction, loyaltyOptInAction } from './actions'
+import { getTranslations } from 'next-intl/server'
 
 export const metadata: Metadata = {
   title: 'Minha conta',
@@ -53,6 +54,7 @@ export default async function ContaPage({
   searchParams: Promise<{ excluida?: string }>
 }) {
   const session = await getCustomerSession()
+  const t = await getTranslations('orders')
   const { excluida } = await searchParams
 
   if (!session) {
@@ -127,7 +129,7 @@ export default async function ContaPage({
                 </div>
                 <div className="flex items-center gap-3">
                   <Badge variant={STATUS_VARIANT[order.status]}>
-                    {ORDER_STATUS_LABELS[order.status]}
+                    {t(`status.${order.status}`)}
                   </Badge>
                   <span className="font-medium text-bordo">
                     {formatCurrency(order.total)}

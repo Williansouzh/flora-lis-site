@@ -1,0 +1,20 @@
+{
+  "orders": {
+    "filename": "pedidos",
+    "columns": {
+      "id": "ID",
+      "date": "Data",
+      "customer": "Cliente",
+      "phone": "Telefone",
+      "origin": "Origem",
+      "delivery": "Entrega",
+      "payment": "Pagamento",
+      "status": "Status",
+      "subtotal": "Subtotal",
+      "discount": "Desconto",
+      "refund": "Reembolso",
+      "netTotal": "Total líquido",
+      "products": "Produtos"
+    }
+  }
+}

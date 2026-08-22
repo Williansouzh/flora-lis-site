@@ -1,0 +1,23 @@
+{
+  "status": {
+    "pendente": "Pendente",
+    "confirmado": "Confirmado",
+    "em_preparo": "Em preparo",
+    "em_entrega": "Em entrega",
+    "entregue": "Entregue",
+    "cancelado": "Cancelado"
+  },
+  "deliveryWindow": {
+    "manha": "Manhã (8h–12h)",
+    "tarde": "Tarde (12h–18h)",
+    "noite": "Noite (18h–22h)"
+  },
+  "payment": {
+    "dinheiro": "Dinheiro",
+    "pix": "Pix",
+    "cartao_debito": "Cartão débito",
+    "cartao_credito": "Cartão crédito",
+    "outro": "Outro"
+  },
+  "noDate": "sem data"
+}

@@ -11,12 +11,13 @@ import {
 } from 'lucide-react'
 import { metricsRepository, orderRepository, tenantRepository } from '@/lib/repositories'
 import { formatCurrency, plural } from '@/lib/utils/format'
-import { ORDER_STATUS_LABELS, type OrderStatus } from '@/types/order'
+import { ORDER_STATUSES, type OrderStatus } from '@/types/order'
 import type { StockMetrics } from '@/types/metrics'
 import { RevenueChartLazy } from '@/components/admin/revenue-chart-lazy'
 import { NextStepsCard } from '@/components/admin/next-steps-card'
 import { PlanUsageCard } from '@/components/admin/plan-usage-card'
 import { GoLiveCard } from '@/components/admin/go-live-card'
+import { getTranslations } from 'next-intl/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,6 +29,7 @@ const MOVEMENT_META: { key: keyof StockMetrics['movements']; label: string; colo
 ]
 
 export default async function DashboardPage() {
+  const t = await getTranslations('orders')
   const [metrics, orders, chartData, tenant, goLive] = await Promise.all([
     metricsRepository.getOverview(30),
     orderRepository.findAll(),
@@ -150,13 +152,13 @@ export default async function DashboardPage() {
         <section className="rounded-xl border border-border bg-background p-5">
           <h2 className="font-heading text-xl text-foreground">Pedidos por status</h2>
           <ul className="mt-4 space-y-2">
-            {(Object.keys(ORDER_STATUS_LABELS) as OrderStatus[]).map((status) => (
+            {(ORDER_STATUSES as readonly OrderStatus[]).map((status) => (
               <li
                 key={status}
                 className="flex items-center justify-between text-sm"
               >
                 <span className="text-texto-suave">
-                  {ORDER_STATUS_LABELS[status]}
+                  {t(`status.${status}`)}
                 </span>
                 <span className="font-medium text-foreground">
                   {ordersByStatus[status] ?? 0}
@@ -188,7 +190,7 @@ export default async function DashboardPage() {
                   </p>
                   <p className="text-sm text-texto-suave">
                     {order.items.length} item(ns) ·{' '}
-                    {ORDER_STATUS_LABELS[order.status]}
+                    {t(`status.${order.status}`)}
                   </p>
                 </div>
                 <span className="font-medium text-bordo">

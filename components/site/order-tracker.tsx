@@ -3,9 +3,10 @@
 import Link from 'next/link'
 import { Check, Circle, Clock, MessageCircle, Package, Truck } from 'lucide-react'
 import type { Order, OrderStatus } from '@/types/order'
-import { ORDER_STATUS_LABELS, DELIVERY_TIME_WINDOW_LABELS } from '@/types/order'
+
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/utils/format'
 import { Button } from '@/components/ui/button'
+import { useTranslations } from 'next-intl'
 
 const STATUS_ORDER: OrderStatus[] = [
   'pendente',
@@ -40,6 +41,7 @@ export function OrderTracker({
   order: Order
   whatsappNumber?: string
 }) {
+  const t = useTranslations('orders')
   const isCancelled = order.status === 'cancelado'
   const currentIndex = isCancelled ? -1 : STATUS_ORDER.indexOf(order.status)
 
@@ -112,7 +114,7 @@ export function OrderTracker({
                       done || active ? 'text-foreground' : 'text-texto-suave'
                     }`}
                   >
-                    {ORDER_STATUS_LABELS[status]}
+                    {t(`status.${status}`)}
                   </p>
                   {active && (
                     <p className="mt-0.5 text-sm text-texto-suave">
@@ -185,7 +187,7 @@ export function OrderTracker({
             <p className="font-medium text-foreground">
               {formatDate(order.deliveryDate)}
               {order.deliveryTimeWindow && (
-                <> — {DELIVERY_TIME_WINDOW_LABELS[order.deliveryTimeWindow]}</>
+                <> — {t(`deliveryWindow.${order.deliveryTimeWindow}`)}</>
               )}
             </p>
           </div>

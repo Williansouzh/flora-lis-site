@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { SmartImage } from '@/components/ui/smart-image'
 import { formatCurrency, formatDateTime, plural } from '@/lib/utils/format'
 import type { PaginatedOrders } from '@/lib/repositories/order.repository.api'
-import { ORDER_STATUS_LABELS, type OrderStatus } from '@/types/order'
+import type { OrderStatus } from '@/types/order'
 import {
   formatDeliveryDate,
   NEXT_LABEL,
@@ -19,6 +19,7 @@ import {
 } from './order-status-meta'
 import { OrderDetails } from './order-details'
 import type { ViewMode } from './view-mode'
+import { useTranslations } from 'next-intl'
 
 /**
  * Um pedido, em card ou linha. O RESUMO muda entre os dois modos; o grupo de
@@ -43,6 +44,7 @@ export function OrderItem({
   onChanged: () => void
   productImages: Record<string, string | undefined>
 }) {
+  const t = useTranslations('orders')
   const next = NEXT_STATUS[order.status]
   const aberto = expanded
   const capa = productImages[order.items[0]?.productId]
@@ -105,7 +107,7 @@ export function OrderItem({
           </div>
 
           <Badge variant={STATUS_VARIANT[order.status]}>
-            {ORDER_STATUS_LABELS[order.status]}
+            {t(`status.${order.status}`)}
           </Badge>
           <span className="w-24 text-right font-medium text-bordo">
             {formatCurrency(order.total)}
@@ -133,7 +135,7 @@ export function OrderItem({
             </p>
           </div>
           <Badge variant={STATUS_VARIANT[order.status]}>
-            {ORDER_STATUS_LABELS[order.status]}
+            {t(`status.${order.status}`)}
           </Badge>
         </div>
 

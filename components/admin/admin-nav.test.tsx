@@ -1,9 +1,7 @@
-import { render, screen } from '@testing-library/react'
-import { NextIntlClientProvider } from 'next-intl'
+import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { AdminNav } from './admin-nav'
-import { pickMessages } from '@/lib/i18n/pick-messages'
-import ptBR from '@/messages/pt-BR'
+import { renderWithIntl } from '@/lib/i18n/test-utils'
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/admin/pedidos',
@@ -23,12 +21,7 @@ vi.mock('@/app/admin/actions', () => ({
  * tela de um lojista, em produção.
  */
 function renderNav(props: Partial<Parameters<typeof AdminNav>[0]> = {}) {
-  const messages = pickMessages(ptBR, ['admin.nav', 'common'])
-  return render(
-    <NextIntlClientProvider locale="pt-BR" messages={messages}>
-      <AdminNav userName="Ana Souza" {...props} />
-    </NextIntlClientProvider>,
-  )
+  return renderWithIntl(<AdminNav userName="Ana Souza" {...props} />)
 }
 
 describe('AdminNav', () => {

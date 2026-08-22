@@ -3,8 +3,8 @@ import { HelpCircle, MapPin, Search, Store } from 'lucide-react'
 import type { CheckoutFormValues } from '@/lib/validations/checkout'
 import { BRAZILIAN_STATES } from '@/lib/constants'
 import { formatCurrency } from '@/lib/utils/format'
-import type { DeliveryTimeWindow } from '@/types/order'
-import { DELIVERY_TIME_WINDOW_LABELS } from '@/types/order'
+import { useTranslations } from 'next-intl'
+import { DELIVERY_TIME_WINDOWS } from '@/types/order'
 import type { PickupPoint } from '@/types/pickup-point'
 import { FieldError } from '@/components/ui/field-error'
 import { Input } from '@/components/ui/input'
@@ -13,11 +13,6 @@ import { NativeSelect } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import type { ZoneQuote } from './hooks/use-cep-lookup'
 import { PickupDetails } from './checkout-extras'
-
-const TIME_WINDOWS = Object.entries(DELIVERY_TIME_WINDOW_LABELS) as [
-  DeliveryTimeWindow,
-  string,
-][]
 
 interface FormSectionProps {
   register: UseFormRegister<CheckoutFormValues>
@@ -29,6 +24,7 @@ export function CheckoutCustomerSection({
   errors,
   minDeliveryDate,
 }: FormSectionProps & { minDeliveryDate: string }) {
+  const t = useTranslations('orders')
   return (
     <fieldset className="flex flex-col gap-4">
       <legend className="font-serif text-xl text-vinho">Seus dados</legend>
@@ -81,8 +77,10 @@ export function CheckoutCustomerSection({
             })}
           >
             <option value="">Qualquer horário</option>
-            {TIME_WINDOWS.map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
+            {DELIVERY_TIME_WINDOWS.map((value) => (
+              <option key={value} value={value}>
+                {t(`deliveryWindow.${value}`)}
+              </option>
             ))}
           </NativeSelect>
           <FieldError message={errors.deliveryTimeWindow?.message} />

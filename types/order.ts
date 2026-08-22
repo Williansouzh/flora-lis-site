@@ -47,11 +47,15 @@ export type DeliveryMethod = (typeof DELIVERY_METHODS)[number]
 
 export const DELIVERY_TIME_WINDOWS = ['manha', 'tarde', 'noite'] as const
 export type DeliveryTimeWindow = (typeof DELIVERY_TIME_WINDOWS)[number]
-export const DELIVERY_TIME_WINDOW_LABELS: Record<DeliveryTimeWindow, string> = {
-  manha: 'Manhã (8h–12h)',
-  tarde: 'Tarde (12h–18h)',
-  noite: 'Noite (18h–22h)',
-}
+/*
+ * Os rótulos destes enums vivem no catálogo (`orders.deliveryWindow.*`,
+ * `orders.status.*`, `orders.payment.*`) e NÃO aqui. Os valores continuam
+ * sendo os identificadores persistidos — são chaves opacas, não texto, e
+ * renomeá-los exigiria migrar os pedidos de todas as lojas para ganho zero.
+ *
+ * Vocabulário compartilhado entre painel, vitrine e recibo: "Em preparo"
+ * significa o mesmo para o lojista e para quem comprou.
+ */
 
 export interface PickupSnapshot {
   pointId: string
@@ -103,15 +107,6 @@ export type PaymentReconciliationIssue =
   | 'refund_completed_order_not_cancelled'
   | 'payment_initialization_failed'
 
-export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
-  pendente: 'Pendente',
-  confirmado: 'Confirmado',
-  em_preparo: 'Em preparo',
-  em_entrega: 'Em entrega',
-  entregue: 'Entregue',
-  cancelado: 'Cancelado',
-}
-
 export const ORDER_ORIGINS = ['online', 'pdv'] as const
 export type OrderOrigin = (typeof ORDER_ORIGINS)[number]
 
@@ -123,14 +118,6 @@ export const POS_PAYMENT_METHODS = [
   'outro',
 ] as const
 export type PosPaymentMethod = (typeof POS_PAYMENT_METHODS)[number]
-
-export const POS_PAYMENT_LABELS: Record<PosPaymentMethod, string> = {
-  dinheiro: 'Dinheiro',
-  pix: 'Pix',
-  cartao_debito: 'Cartão débito',
-  cartao_credito: 'Cartão crédito',
-  outro: 'Outro',
-}
 
 export interface OrderPayment {
   method: PosPaymentMethod

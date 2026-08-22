@@ -1,7 +1,7 @@
 import { Printer } from 'lucide-react'
 import { NativeSelect } from '@/components/ui/select'
 import { formatCurrency } from '@/lib/utils/format'
-import { ORDER_STATUS_LABELS, type Order, type OrderStatus } from '@/types/order'
+import type { Order, OrderStatus } from '@/types/order'
 import {
   allowedManualStatuses,
   cancelConfirmation,
@@ -9,6 +9,7 @@ import {
 import { PaymentReconciliationAlert } from './payment-reconciliation-alert'
 import { OrderResolutions } from './order-resolutions'
 import { FiscalOrderStatus } from './fiscal-order-status'
+import { useTranslations } from 'next-intl'
 
 /**
  * Detalhe expandido de um pedido: itens, entrega/retirada, cartão, alertas
@@ -24,6 +25,7 @@ export function OrderDetails({
   onUpdateStatus: (id: string, status: OrderStatus) => void
   onChanged: () => void
 }) {
+  const t = useTranslations('orders')
   return (
     <div className="border-t border-border px-5 py-4 text-sm">
       <div className="grid gap-4">
@@ -124,7 +126,7 @@ export function OrderDetails({
         >
           {allowedManualStatuses(order.status).map((s) => (
             <option key={s} value={s}>
-              {ORDER_STATUS_LABELS[s]}
+              {t(`status.${s}`)}
             </option>
           ))}
         </NativeSelect>

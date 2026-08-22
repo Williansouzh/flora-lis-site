@@ -7,13 +7,12 @@ import {
 } from '@/lib/repositories'
 import { formatCurrency, formatDateTime } from '@/lib/utils/format'
 import {
-  DELIVERY_TIME_WINDOW_LABELS,
-  POS_PAYMENT_LABELS,
   type DeliveryTimeWindow,
   type PosPaymentMethod,
 } from '@/types/order'
 import { ReceiptToolbar } from '@/components/admin/orders/receipt-toolbar'
 import Image from 'next/image'
+import { getTranslations } from 'next-intl/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,6 +33,7 @@ export default async function OrderReceiptPage({
   params: Promise<{ id: string }>
 }) {
   const session = await getCurrentSession()
+  const t = await getTranslations('orders')
   if (!session) redirect('/admin/login')
 
   const { id } = await params
@@ -62,7 +62,7 @@ export default async function OrderReceiptPage({
 
   const timeWindow =
     order.deliveryTimeWindow &&
-    DELIVERY_TIME_WINDOW_LABELS[order.deliveryTimeWindow as DeliveryTimeWindow]
+    t(`deliveryWindow.${order.deliveryTimeWindow as DeliveryTimeWindow}`)
 
   const isPos = order.origin === 'pdv'
 
@@ -157,7 +157,7 @@ export default async function OrderReceiptPage({
             <p className="font-medium">Pagamento</p>
             {order.payments.map((pay, i) => (
               <p key={i} className="flex justify-between">
-                <span>{POS_PAYMENT_LABELS[pay.method as PosPaymentMethod] ?? pay.method}</span>
+                <span>{t(`payment.${pay.method as PosPaymentMethod}`)}</span>
                 <span>{formatCurrency(pay.amount)}</span>
               </p>
             ))}

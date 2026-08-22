@@ -1,6 +1,8 @@
+import adminExports from './admin/exports.json'
 import adminNav from './admin/nav.json'
 import common from './common.json'
 import errors from './errors.json'
+import orders from './orders.json'
 import validation from './validation.json'
 
 /**
@@ -13,9 +15,10 @@ import validation from './validation.json'
  * vazio ou fora do ar, é isto que a tela renderiza.
  */
 const messages = {
-  admin: { nav: adminNav },
+  admin: { exports: adminExports, nav: adminNav },
   common,
   errors,
+  orders,
   validation,
 }
 

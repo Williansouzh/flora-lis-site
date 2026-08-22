@@ -2,8 +2,9 @@ import { LayoutGrid, List as ListIcon, Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
-import { ORDER_STATUS_LABELS, ORDER_STATUSES, type OrderStatus } from '@/types/order'
+import { ORDER_STATUSES, type OrderStatus } from '@/types/order'
 import { changeView, type ViewMode } from './view-mode'
+import { useTranslations } from 'next-intl'
 
 /** Toolbar da listagem: busca, status, faixa de valor e o toggle card/lista. */
 export function OrderFilters({
@@ -27,6 +28,7 @@ export function OrderFilters({
   onMaxReais: (value: string) => void
   view: ViewMode
 }) {
+  const t = useTranslations('orders')
   return (
     <div className="flex flex-wrap items-center gap-3">
       <div className="relative flex-1 min-w-48">
@@ -49,7 +51,7 @@ export function OrderFilters({
         <option value="todos">Todos os status</option>
         {ORDER_STATUSES.map((s) => (
           <option key={s} value={s}>
-            {ORDER_STATUS_LABELS[s]}
+            {t(`status.${s}`)}
           </option>
         ))}
       </NativeSelect>
