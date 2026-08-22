@@ -17,6 +17,10 @@ __v0_jsx-dev-runtime.ts
 # Common ignores
 node_modules
 .next/
+
+# Cache incremental do tsc. É artefato de build: 769 KB que mudavam a cada
+# `pnpm typecheck`, sujando o diff de commits que não têm nada a ver com ele.
+*.tsbuildinfo
 playwright-report/
 test-results/
 coverage/
