@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { orderRepository, settingsRepository } from '@/lib/repositories'
 import { OrderTracker } from '@/components/site/order-tracker'
+import { serverLabels } from '@/lib/i18n/server-labels'
+import { DELIVERY_TIME_WINDOWS, ORDER_STATUSES } from '@/types/order'
 
 export const metadata: Metadata = {
   title: 'Acompanhar pedido',
@@ -27,7 +29,18 @@ export default async function OrderTrackingPage({
   }
 
   // Número da loja atual (multi-tenant) para o botão de WhatsApp.
-  const settings = await settingsRepository.get().catch(() => null)
+  const [settings, statusLabels, deliveryWindowLabels] = await Promise.all([
+    settingsRepository.get().catch(() => null),
+    serverLabels('orders.status', ORDER_STATUSES),
+    serverLabels('orders.deliveryWindow', DELIVERY_TIME_WINDOWS),
+  ])
 
-  return <OrderTracker order={order} whatsappNumber={settings?.whatsappNumber} />
+  return (
+    <OrderTracker
+      order={order}
+      whatsappNumber={settings?.whatsappNumber}
+      statusLabels={statusLabels}
+      deliveryWindowLabels={deliveryWindowLabels}
+    />
+  )
 }

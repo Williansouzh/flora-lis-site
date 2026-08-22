@@ -3,8 +3,10 @@ import { ArrowRight } from 'lucide-react'
 import type { Product } from '@/types/product'
 import { ProductCard } from '@/components/products/product-card'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
+import { useTranslations } from 'next-intl'
 
 export function FeaturedProducts({ products }: { products: Product[] }) {
+  const tc = useTranslations('products')
   if (products.length === 0) return null
 
   return (
@@ -35,6 +37,7 @@ export function FeaturedProducts({ products }: { products: Product[] }) {
           {products.map((product, index) => (
             <ScrollReveal as="li" key={product.id} delay={index * 100}>
               <ProductCard
+          categoryLabel={tc(`categories.${product.category}`)}
                 product={product}
                 priority={index < 2}
                 showFeaturedBadge={false}

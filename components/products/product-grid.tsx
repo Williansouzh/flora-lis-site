@@ -1,7 +1,9 @@
 import type { Product } from "@/types/product"
 import { ProductCard } from "./product-card"
+import { useTranslations } from 'next-intl'
 
 export function ProductGrid({ products }: { products: Product[] }) {
+  const tc = useTranslations('products')
   if (products.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border py-16 text-center">
@@ -20,7 +22,8 @@ export function ProductGrid({ products }: { products: Product[] }) {
           className="animate-fade-up"
           style={{ animationDelay: `${Math.min(index, 7) * 60}ms` }}
         >
-          <ProductCard product={product} priority={index < 4} />
+          <ProductCard
+          categoryLabel={tc(`categories.${product.category}`)} product={product} priority={index < 4} />
         </div>
       ))}
     </div>

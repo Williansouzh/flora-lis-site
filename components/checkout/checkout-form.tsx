@@ -24,6 +24,7 @@ import {
 import {
   CheckoutCustomerSection,
   CheckoutFulfillmentSection,
+  type DeliveryWindowLabels,
 } from './checkout-core-sections'
 
 export function CheckoutForm({
@@ -33,6 +34,7 @@ export function CheckoutForm({
   deliveryTimeCutoffHour = 16,
   orderFields,
   buttonLoaderStyle,
+  deliveryWindowLabels,
 }: {
   pickupPoints: PickupPoint[]
   giftCardPrice: number
@@ -40,6 +42,8 @@ export function CheckoutForm({
   deliveryTimeCutoffHour?: number
   /** Campos extras ligados pela loja (Aparência → Campos do pedido). */
   orderFields?: OrderFieldConfig[]
+  /** Rótulos das janelas de entrega, resolvidos no servidor. */
+  deliveryWindowLabels: DeliveryWindowLabels
   /** Estilo de espera dos botões (Aparência → Carregamento). */
   buttonLoaderStyle?: ButtonLoaderStyle
 }) {
@@ -152,6 +156,7 @@ export function CheckoutForm({
       noValidate
     >
       <CheckoutCustomerSection
+          deliveryWindowLabels={deliveryWindowLabels}
         register={register}
         errors={errors}
         minDeliveryDate={minDeliveryDate}

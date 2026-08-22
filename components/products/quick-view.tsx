@@ -9,7 +9,6 @@ import { formatCurrency } from '@/lib/utils/format'
 import type { Product } from '@/types/product'
 import { SmartImage } from '@/components/ui/smart-image'
 import { ProductPurchase } from './product-purchase'
-import { useTranslations } from 'next-intl'
 
 type DialogState = 'closed' | 'open' | 'closing'
 
@@ -30,8 +29,14 @@ const FOCUSABLE =
  * Todos os dados já vieram na listagem, então abrir é instantâneo: nenhuma
  * requisição de rede acontece aqui.
  */
-export function QuickView({ product }: { product: Product }) {
-  const tc = useTranslations('products')
+export function QuickView({
+  product,
+  categoryLabel,
+}: {
+  product: Product
+  /** Resolvido no servidor pelo card — ver `lib/i18n/server-labels`. */
+  categoryLabel: string
+}) {
   const [state, setState] = useState<DialogState>('closed')
   const [activeImage, setActiveImage] = useState(0)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -225,7 +230,7 @@ export function QuickView({ product }: { product: Product }) {
               <div className="flex flex-col gap-5 p-8 md:p-10">
                 <div className="flex flex-col gap-2">
                   <span className="text-[0.625rem] uppercase tracking-[0.2em] text-pedra">
-                    {tc(`categories.${product.category}`)}
+                    {categoryLabel}
                   </span>
                   <h2
                     id={`qv-title-${product.id}`}

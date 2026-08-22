@@ -2,11 +2,11 @@
 
 import Link from 'next/link'
 import { Check, Circle, Clock, MessageCircle, Package, Truck } from 'lucide-react'
-import type { Order, OrderStatus } from '@/types/order'
 
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/utils/format'
 import { Button } from '@/components/ui/button'
-import { useTranslations } from 'next-intl'
+import type { Labels } from '@/lib/i18n/server-labels'
+import type { DeliveryTimeWindow, Order, OrderStatus } from '@/types/order'
 
 const STATUS_ORDER: OrderStatus[] = [
   'pendente',
@@ -37,11 +37,15 @@ const STATUS_DESCRIPTIONS: Record<OrderStatus, string> = {
 export function OrderTracker({
   order,
   whatsappNumber,
+  statusLabels,
+  deliveryWindowLabels,
 }: {
   order: Order
   whatsappNumber?: string
+  /* Resolvidos no servidor — ver `lib/i18n/server-labels`. */
+  statusLabels: Labels<OrderStatus>
+  deliveryWindowLabels: Labels<DeliveryTimeWindow>
 }) {
-  const t = useTranslations('orders')
   const isCancelled = order.status === 'cancelado'
   const currentIndex = isCancelled ? -1 : STATUS_ORDER.indexOf(order.status)
 
@@ -114,7 +118,7 @@ export function OrderTracker({
                       done || active ? 'text-foreground' : 'text-texto-suave'
                     }`}
                   >
-                    {t(`status.${status}`)}
+                    {statusLabels[status]}
                   </p>
                   {active && (
                     <p className="mt-0.5 text-sm text-texto-suave">
@@ -187,7 +191,7 @@ export function OrderTracker({
             <p className="font-medium text-foreground">
               {formatDate(order.deliveryDate)}
               {order.deliveryTimeWindow && (
-                <> — {t(`deliveryWindow.${order.deliveryTimeWindow}`)}</>
+                <> — {deliveryWindowLabels[order.deliveryTimeWindow]}</>
               )}
             </p>
           </div>

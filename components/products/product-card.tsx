@@ -5,12 +5,12 @@ import { formatCurrency } from '@/lib/utils/format'
 import { SmartImage } from '@/components/ui/smart-image'
 import { AddToCartButton } from './add-to-cart-button'
 import { QuickView } from './quick-view'
-import { useTranslations } from 'next-intl'
 
 export function ProductCard({
   product,
   priority = false,
   showFeaturedBadge = true,
+  categoryLabel,
 }: {
   product: Product
   /** Above-the-fold (primeiros cards do grid): carrega com prioridade. */
@@ -20,8 +20,13 @@ export function ProductCard({
    * seção de destaques da home) — selo em tudo não destaca nada.
    */
   showFeaturedBadge?: boolean
+  /**
+   * Rótulo da categoria já resolvido. Vem por prop, e não de um hook, para
+   * que o card NÃO arraste o runtime de i18n ao bundle da vitrine — ver
+   * `lib/i18n/server-labels`.
+   */
+  categoryLabel: string
 }) {
-  const tc = useTranslations('products')
   const soldOut = product.stock === 0
   const price = product.discountPrice ?? product.price
   // Segunda foto do catálogo — habilita o cross-fade do modo "swap". Sem ela, o
@@ -88,12 +93,14 @@ export function ProductCard({
 
         {/* Atalho para o carrinho sem sair da grade. O link acima continua
             existindo: é dele que vêm URL compartilhável e indexação. */}
-        {!soldOut && <QuickView product={product} />}
+        {!soldOut && (
+          <QuickView product={product} categoryLabel={categoryLabel} />
+        )}
       </div>
 
       <div className="product-card__body flex flex-1 flex-col gap-2 py-6">
         <span className="text-[0.625rem] uppercase tracking-[0.2em] text-texto-suave">
-          {tc(`categories.${product.category}`)}
+          {categoryLabel}
         </span>
         <h3 className="font-heading text-lg font-light leading-snug text-texto text-balance">
           <Link

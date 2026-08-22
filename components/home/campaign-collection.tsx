@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react'
 import type { Product } from '@/types/product'
 import { ProductCard } from '@/components/products/product-card'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
+import { useTranslations } from 'next-intl'
 
 /**
  * Coleção curada da campanha ativa. Usa o accent (dourado) já sobreposto pela
@@ -17,6 +18,7 @@ export function CampaignCollection({
   products: Product[]
   href?: string
 }) {
+  const tc = useTranslations('products')
   if (products.length === 0) return null
   const heading = title.trim() || 'Coleção da campanha'
 
@@ -51,7 +53,8 @@ export function CampaignCollection({
         <ul className="product-grid mt-16 gap-x-8 gap-y-14">
           {products.map((product, index) => (
             <ScrollReveal as="li" key={product.id} delay={index * 100}>
-              <ProductCard product={product} priority={index < 2} showFeaturedBadge={false} />
+              <ProductCard
+          categoryLabel={tc(`categories.${product.category}`)} product={product} priority={index < 2} showFeaturedBadge={false} />
             </ScrollReveal>
           ))}
         </ul>

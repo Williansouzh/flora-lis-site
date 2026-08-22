@@ -4,6 +4,8 @@ import { CheckoutSummary } from '@/components/checkout/checkout-summary'
 import { CheckoutUpsell } from '@/components/checkout/checkout-upsell'
 import { pickupPointRepository, productRepository, settingsRepository } from '@/lib/repositories'
 import { FunnelTracker } from '@/components/site/funnel-tracker'
+import { serverLabels } from '@/lib/i18n/server-labels'
+import { DELIVERY_TIME_WINDOWS } from '@/types/order'
 
 export const metadata: Metadata = {
   title: 'Finalizar pedido',
@@ -13,13 +15,15 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic'
 
 export default async function CheckoutPage() {
-  const [pickupPoints, suggestions, settings] = await Promise.all([
-    pickupPointRepository.findAllActive().catch(() => []),
-    productRepository.findAll({ onlyActive: true, onlyFeatured: true }).catch(() => []),
-    settingsRepository
-      .get()
-      .catch(() => ({ giftCardPrice: 0, deliveryFee: 0, deliveryTimeCutoffHour: 16, orderFields: undefined, theme: undefined })),
-  ])
+  const [pickupPoints, suggestions, settings, deliveryWindowLabels] =
+    await Promise.all([
+      pickupPointRepository.findAllActive().catch(() => []),
+      productRepository.findAll({ onlyActive: true, onlyFeatured: true }).catch(() => []),
+      settingsRepository
+        .get()
+        .catch(() => ({ giftCardPrice: 0, deliveryFee: 0, deliveryTimeCutoffHour: 16, orderFields: undefined, theme: undefined })),
+      serverLabels('orders.deliveryWindow', DELIVERY_TIME_WINDOWS),
+    ])
 
   return (
     // `checkout-page`: escopo do refinamento premium (globals.css). O padding
@@ -49,6 +53,7 @@ export default async function CheckoutPage() {
               deliveryTimeCutoffHour={settings.deliveryTimeCutoffHour ?? 16}
               orderFields={settings.orderFields}
               buttonLoaderStyle={settings.theme?.buttonLoaderStyle}
+              deliveryWindowLabels={deliveryWindowLabels}
             />
           </div>
 

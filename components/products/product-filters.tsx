@@ -5,15 +5,20 @@ import { useCallback, useEffect, useState } from 'react'
 import { Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { PRODUCT_CATEGORIES } from '@/lib/constants'
-import { useTranslations } from 'next-intl'
+import type { Labels } from '@/lib/i18n/server-labels'
+import type { ProductCategory } from '@/types/product'
 
 /**
  * Filtros do catálogo controlados pela URL (?categoria=&busca=).
  * Manter o estado na URL torna os filtros compartilháveis e preserva
  * o histórico de navegação — preferível a estado local aqui.
  */
-export function ProductFilters() {
-  const tc = useTranslations('products')
+export function ProductFilters({
+  categoryLabels,
+}: {
+  /* Resolvidos no servidor — ver `lib/i18n/server-labels`. */
+  categoryLabels: Labels<ProductCategory>
+}) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -75,7 +80,7 @@ export function ProductFilters() {
         {PRODUCT_CATEGORIES.map((cat) => (
           <CategoryChip
             key={cat}
-            label={tc(`categories.${cat}`)}
+            label={categoryLabels[cat]}
             active={activeCategory === cat}
             onClick={() => setParam('categoria', cat)}
           />

@@ -13,6 +13,7 @@ import type { ProductCategory } from '@/types/product'
 import type { StoreTheme } from '@/types/settings'
 import { loaderText, loadingValue } from '@/types/loading'
 import { getTranslations } from 'next-intl/server'
+import { serverLabels } from '@/lib/i18n/server-labels'
 
 export const metadata: Metadata = {
   title: 'Produtos',
@@ -49,9 +50,10 @@ export default async function ProdutosPage({
     max?: string
   }>
 }) {
-  const [tc, ts] = await Promise.all([
+  const [tc, ts, categoryLabels] = await Promise.all([
     getTranslations('products'),
     getTranslations('storefront.products'),
+    serverLabels('products.categories', PRODUCT_CATEGORIES),
   ])
   const params = await searchParams
   const { categoria, colecao, busca, pagina, min, max } = params
@@ -89,7 +91,7 @@ export default async function ProdutosPage({
 
       <div className="mt-8">
         <Suspense fallback={null}>
-          <ProductFilters />
+          <ProductFilters categoryLabels={categoryLabels} />
         </Suspense>
       </div>
 

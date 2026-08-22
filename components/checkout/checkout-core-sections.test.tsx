@@ -8,6 +8,10 @@ import {
   CheckoutCustomerSection,
   CheckoutFulfillmentSection,
 } from "./checkout-core-sections";
+import ptBR from "@/messages/pt-BR";
+
+/* Os rótulos vêm do servidor em produção; no teste, direto do catálogo. */
+const DELIVERY_WINDOW_LABELS = ptBR.orders.deliveryWindow;
 
 function createRegister() {
   return vi.fn((name: string) => ({
@@ -38,6 +42,7 @@ describe("CheckoutCustomerSection", () => {
   it("renders customer fields, delivery constraints and all time windows", () => {
     renderWithIntl(
       <CheckoutCustomerSection
+        deliveryWindowLabels={DELIVERY_WINDOW_LABELS}
         register={createRegister()}
         errors={{}}
         minDeliveryDate="2026-08-04"
