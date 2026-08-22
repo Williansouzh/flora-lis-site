@@ -1,16 +1,17 @@
 import { runWithTenant } from 'src/common/tenant-context';
 import { parseTrustedProxies } from '../trusted-proxy';
 import { normalizeClientIp, rateLimitTracker } from './client-tracker';
+import { tenantStoreFixture } from 'src/common/tenant-context.fixture';
 
 describe('rate limit client tracker', () => {
   it('combina tenant e IP já resolvido pelo Express', () => {
     const tracker = runWithTenant(
-      {
+      tenantStoreFixture({
         tenantId: '507f1f77bcf86cd799439011',
         slug: 'tenant-a',
         name: 'Tenant A',
         plan: 'pro',
-      },
+      }),
       () =>
         rateLimitTracker({
           ip: '::ffff:203.0.113.8',

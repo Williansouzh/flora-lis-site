@@ -12,15 +12,16 @@ import {
   CompositionVersionDocument,
   CompositionVersionSchema,
 } from './schemas/composition-version.schema';
+import { tenantStoreFixture } from 'src/common/tenant-context.fixture';
 /* Subir o Mongo em memória passa dos 5s padrão quando a máquina está ocupada. */
 jest.setTimeout(60_000);
 
-const TENANT = {
+const TENANT = tenantStoreFixture({
   tenantId: '507f1f77bcf86cd799439011',
   slug: 'a',
   name: 'Loja A',
   plan: 'pro',
-};
+});
 
 describe('CompositionsRepository', () => {
   let mongod: MongoMemoryServer;

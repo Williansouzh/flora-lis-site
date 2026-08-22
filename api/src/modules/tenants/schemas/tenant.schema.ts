@@ -1,6 +1,11 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
+import {
+  DEFAULT_LOCALE,
+  SUPPORTED_LOCALES,
+  type Locale,
+} from 'src/common/i18n/locales';
 
 /**
  * Identificadores persistidos dos planos.
@@ -158,6 +163,57 @@ export class Tenant {
   /** Quando enviamos o lembrete de onboarding (null = ainda não enviado). */
   @Prop({ type: Date, default: null })
   onboardingNudgedAt: Date | null;
+
+  /**
+   * MERCADO da loja (ISO 3166-1 alpha-2). Eixo SEPARADO do idioma: dirige os
+   * defaults de moeda e fuso, o formato de endereço, a máscara de telefone e
+   * as regras fiscais. Nunca derivado de `defaultLocale` — um comprador lendo
+   * a vitrine em inglês continua comprando de uma loja brasileira.
+   */
+  @Prop({ required: true, default: 'BR', uppercase: true, trim: true, index: true })
+  region: string;
+
+  /**
+   * ISO-4217. Governa a EXIBIÇÃO do preço, nunca o valor — os documentos
+   * seguem guardando inteiros em centavos e nenhuma conversão de câmbio
+   * acontece em lugar nenhum.
+   *
+   * Campo PRÓPRIO, e não um getter sobre `region`: a relação não é 1:1 (a zona
+   * do euro tem dezenove regiões e uma moeda). `region` só preenche o default
+   * no cadastro; depois os dois são independentes.
+   */
+  @Prop({ required: true, default: 'BRL', uppercase: true, trim: true })
+  currency: string;
+
+  /**
+   * Fuso IANA. Define QUANDO O DIA DA LOJA VIRA: buckets diários de métrica,
+   * janelas de entrega e flor do dia. Não é apresentação — é regra de negócio,
+   * e não segue o fuso de quem está lendo. Um lojista de São Paulo viajando
+   * precisa ver o dia da loja dele, não o do lugar onde está.
+   *
+   * Também é campo próprio: um país pode ter vários fusos (o Brasil tem
+   * quatro), então derivar de `region` só acertaria o caso comum.
+   */
+  @Prop({ required: true, default: 'America/Sao_Paulo', trim: true })
+  timeZone: string;
+
+  /** Idioma padrão da VITRINE — serve o visitante que não expressou preferência. */
+  @Prop({ required: true, enum: SUPPORTED_LOCALES, default: DEFAULT_LOCALE })
+  defaultLocale: Locale;
+
+  /**
+   * Idiomas que a vitrine oferece. Comprimento 1 (o caso de toda loja hoje) =
+   * monolíngue: sem prefixo de URL, sem hreflang, sem catálogo extra e sem
+   * `Vary: Accept-Language`. A loja monolíngue não paga nada pelo recurso.
+   *
+   * INVARIANTE: `defaultLocale` sempre pertence a esta lista.
+   */
+  @Prop({
+    type: [String],
+    enum: SUPPORTED_LOCALES,
+    default: (): Locale[] => [DEFAULT_LOCALE],
+  })
+  supportedLocales: Locale[];
 
   /** Respostas da descoberta do onboarding (personalidade, ocasiões, meta). */
   @Prop({ type: StoreProfileSchema, default: () => ({}) })

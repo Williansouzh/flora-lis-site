@@ -14,6 +14,7 @@ import type { SettingsService } from '../settings/settings.service';
 import type { OrdersRepository } from './orders.repository';
 import { PaymentInitializationService } from './payment-initialization.service';
 import type { OrderDocument } from './schemas/order.schema';
+import { tenantStoreFixture } from 'src/common/tenant-context.fixture';
 
 const ORDER = {
   id: 'order-1',
@@ -71,9 +72,9 @@ function build() {
   return { service, repo, pix, mp, settings, audit, config, metrics, ledger };
 }
 
-const tenant = {
+const tenant = tenantStoreFixture({
   tenantId: 'tenant-1', slug: 'flora', name: 'Flora & Lis', plan: 'pro',
-};
+});
 
 describe('PaymentInitializationService', () => {
   beforeEach(() => {

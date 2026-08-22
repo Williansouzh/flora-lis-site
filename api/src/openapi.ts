@@ -12,6 +12,7 @@ import type {
   SchemaObject,
 } from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
 import { API_CURRENT_VERSION } from './common/api-contract';
+import { ERROR_CODES } from './common/errors/error-codes';
 
 const HTTP_METHODS = [
   'get',
@@ -43,11 +44,43 @@ const ERROR_SCHEMA: SchemaObject = {
   properties: {
     code: {
       type: 'string',
-      description: 'Código estável e legível por máquina.',
+      enum: [...ERROR_CODES],
+      description:
+        'CONTRATO. Código estável e legível por máquina — ramifique sobre ' +
+        'este campo. Novos códigos podem ser acrescentados dentro da mesma ' +
+        'versão da API; trate um código desconhecido como erro genérico do ' +
+        'status HTTP correspondente.',
     },
-    message: { type: 'string' },
+    message: {
+      type: 'string',
+      description:
+        'NÃO É CONTRATO. Mensagem em pt-BR para diagnóstico e log, e para ' +
+        'servir de fallback quando o cliente ainda não traduz o código. ' +
+        'Pode mudar a qualquer momento SEM versionamento da API — não ' +
+        'compare, não ramifique e não faça parsing deste texto.',
+    },
+    params: {
+      type: 'object',
+      additionalProperties: true,
+      description:
+        'Valores para o cliente interpolar na tradução do código ' +
+        '(ex.: { expiresAt } em COUPON_EXPIRED).',
+    },
     issues: {
-      description: 'Detalhes opcionais, como erros de validação por campo.',
+      type: 'array',
+      description:
+        'Detalhes de validação, presentes em VALIDATION_FAILED. Cada item ' +
+        'traz o campo e a constraint violada — sem prosa, para o cliente ' +
+        'traduzir.',
+      items: {
+        type: 'object',
+        required: ['field', 'constraint'],
+        properties: {
+          field: { type: 'string' },
+          constraint: { type: 'string' },
+          params: { type: 'object', additionalProperties: true },
+        },
+      },
     },
   },
 };

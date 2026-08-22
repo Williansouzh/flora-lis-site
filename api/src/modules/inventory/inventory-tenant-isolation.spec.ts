@@ -5,21 +5,22 @@ import {
   InventoryItem,
   InventoryItemSchema,
 } from './schemas/inventory-item.schema';
+import { tenantStoreFixture } from 'src/common/tenant-context.fixture';
 /* Subir o Mongo em memória passa dos 5s padrão quando a máquina está ocupada. */
 jest.setTimeout(60_000);
 
-const TENANT_A = {
+const TENANT_A = tenantStoreFixture({
   tenantId: '507f1f77bcf86cd799439011',
   slug: 'a',
   name: 'Loja A',
   plan: 'pro',
-};
-const TENANT_B = {
+});
+const TENANT_B = tenantStoreFixture({
   tenantId: '507f1f77bcf86cd799439012',
   slug: 'b',
   name: 'Loja B',
   plan: 'pro',
-};
+});
 
 describe('InventoryItem — isolamento tenant', () => {
   let mongod: MongoMemoryServer;

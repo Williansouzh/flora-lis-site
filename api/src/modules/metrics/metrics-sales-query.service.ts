@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Order, OrderDocument } from '../orders/schemas/order.schema';
 import { emptySalesAggregate, type DailyRevenue, type SalesAggregate } from './metrics-model';
+import { storeTimeZone } from 'src/common/store-time';
 
 @Injectable()
 export class MetricsSalesQueryService {
@@ -74,7 +75,7 @@ export class MetricsSalesQueryService {
     return this.orders.aggregate<DailyRevenue>([
       { $match: { createdAt: { $gte: since }, status: { $ne: 'cancelado' }, paymentStatus: 'approved' } },
       { $group: {
-        _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'America/Sao_Paulo' } },
+        _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: storeTimeZone() } },
         revenue: { $sum: { $subtract: ['$total', { $ifNull: ['$refundedAmount', 0] }] } }, orders: { $sum: 1 },
       } },
       { $project: { _id: 0, date: '$_id', revenue: 1, orders: 1 } }, { $sort: { date: 1 } },

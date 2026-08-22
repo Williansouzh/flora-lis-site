@@ -1,5 +1,6 @@
-import { BadRequestException } from '@nestjs/common';
 import type { Model } from 'mongoose';
+import type { DomainException } from 'src/common/errors/domain.exception';
+import type { ErrorCode } from 'src/common/errors/error-codes';
 import { PricingService } from '../pricing/pricing.service';
 import { CouponsService } from './coupons.service';
 import type {
@@ -78,21 +79,72 @@ describe('CouponsService pricing contract', () => {
       });
   });
 
-  it('recusa subtotal inválido, cupom expirado, esgotado e mínimo não atingido', async () => {
-    await expect(build().service.validate('FLORES10', Number.NaN))
-      .rejects.toThrow('Subtotal inválido');
-    await expect(build({
+  /** Captura o código semântico — o campo que É contrato. */
+  async function codeOf(promise: Promise<unknown>): Promise<ErrorCode> {
+    try {
+      await promise;
+    } catch (error) {
+      return (error as DomainException).code;
+    }
+    throw new Error('Esperava uma DomainException, mas nada foi lançado.');
+  }
+
+  /*
+   * Antes da migração, os quatro casos abaixo chegavam ao frontend como o
+   * mesmo VALIDATION_ERROR, e só a prosa em português os distinguia. Agora
+   * cada um tem código próprio — que é o que permite ao cliente reagir
+   * (oferecer outro cupom, pedir e-mail, mostrar o mínimo que falta).
+   */
+  it('distingue por CÓDIGO subtotal, expirado, esgotado e mínimo não atingido', async () => {
+    expect(await codeOf(build().service.validate('FLORES10', Number.NaN)))
+      .toBe('COUPON_SUBTOTAL_INVALID');
+
+    expect(await codeOf(build({
       ...BASE_COUPON, expiresAt: new Date('2020-01-01'),
-    } as CouponDocument).service.validate('FLORES10', 1_000))
-      .rejects.toThrow('Cupom expirado');
-    await expect(build({
+    } as CouponDocument).service.validate('FLORES10', 1_000)))
+      .toBe('COUPON_EXPIRED');
+
+    expect(await codeOf(build({
       ...BASE_COUPON, maxUses: 1, usedCount: 1,
-    } as CouponDocument).service.validate('FLORES10', 1_000))
-      .rejects.toThrow('Cupom esgotado');
-    await expect(build({
+    } as CouponDocument).service.validate('FLORES10', 1_000)))
+      .toBe('COUPON_EXHAUSTED');
+
+    expect(await codeOf(build({
       ...BASE_COUPON, minOrder: 1_001,
-    } as CouponDocument).service.validate('FLORES10', 1_000))
-      .rejects.toBeInstanceOf(BadRequestException);
+    } as CouponDocument).service.validate('FLORES10', 1_000)))
+      .toBe('COUPON_MIN_ORDER_NOT_MET');
+  });
+
+  it('manda o mínimo em centavos CRUS, para o cliente formatar na moeda da loja', async () => {
+    try {
+      await build({
+        ...BASE_COUPON, minOrder: 5_000,
+      } as CouponDocument).service.validate('FLORES10', 1_000);
+      throw new Error('deveria ter lançado');
+    } catch (error) {
+      expect((error as DomainException).params).toEqual({ minOrderCents: 5_000 });
+    }
+  });
+
+  /*
+   * Propriedade de SEGURANÇA, não de estilo: a mensagem de "cupom de outra
+   * pessoa" já era propositalmente idêntica à de cupom inexistente, para não
+   * confirmar que o código existe. O código semântico não pode ser mais
+   * indiscreto que a prosa — se um dia alguém criar COUPON_NOT_YOURS, este
+   * teste quebra, e é para quebrar mesmo.
+   */
+  it('não distingue por código um cupom de outra pessoa de um inexistente', async () => {
+    const inexistente = await codeOf(
+      build(null).service.validate('FLORES10', 1_000),
+    );
+    const deOutraPessoa = await codeOf(
+      build({
+        ...BASE_COUPON, targetEmail: 'outra@pessoa.com',
+      } as CouponDocument).service.validate('FLORES10', 1_000, 'eu@exemplo.com'),
+    );
+
+    expect(deOutraPessoa).toBe(inexistente);
+    expect(deOutraPessoa).toBe('COUPON_INVALID');
   });
 
   it('preserva limite por cliente antes de calcular adjustments', async () => {

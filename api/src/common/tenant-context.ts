@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { DEFAULT_LOCALE, type Locale } from './i18n/locales';
 
 /**
  * Contexto de tenant propagado via AsyncLocalStorage: o middleware HTTP (e os
@@ -13,6 +14,20 @@ export interface TenantStore {
   /** Nome de exibição da loja (emails, descrição de cobrança no gateway). */
   name: string;
   plan: string;
+  /**
+   * Eixo de MERCADO da loja. Viaja junto do tenant porque quem consome o
+   * contexto — preço, relatório, janela de entrega, e-mail — precisa dos três
+   * para formatar corretamente, e buscar o tenant de novo em cada ponto seria
+   * uma query por formatação.
+   *
+   * NÃO confundir com o idioma de quem está lendo: este é o mercado onde a
+   * loja opera e não muda conforme o visitante.
+   */
+  region: string;
+  currency: string;
+  timeZone: string;
+  /** Idioma padrão da vitrine desta loja. */
+  defaultLocale: Locale;
 }
 
 /** Lançado quando uma query tenant-escopada roda sem tenant no contexto. */
@@ -38,6 +53,10 @@ interface TenantLike {
   slug: string;
   name: string;
   plan: string;
+  region?: string;
+  currency?: string;
+  timeZone?: string;
+  defaultLocale?: string;
   /**
    * Plano já resolvido pelo schema (trial e período de graça aplicados). É um
    * virtual do Mongoose, então só existe em documentos hidratados.
@@ -61,6 +80,13 @@ export function tenantStoreOf(tenant: TenantLike): TenantStore {
     slug: tenant.slug,
     name: tenant.name,
     plan: tenant.effectivePlan ?? tenant.plan,
+    // Os fallbacks cobrem a janela entre o deploy do código e a migração 0035,
+    // e documentos antigos carregados de um backup. São os MESMOS valores que
+    // estavam cravados no código antes — nenhuma loja muda de comportamento.
+    region: tenant.region ?? 'BR',
+    currency: tenant.currency ?? 'BRL',
+    timeZone: tenant.timeZone ?? 'America/Sao_Paulo',
+    defaultLocale: (tenant.defaultLocale as Locale) ?? DEFAULT_LOCALE,
   };
 }
 

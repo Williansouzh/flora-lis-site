@@ -5,6 +5,7 @@ import type { AuthenticatedUser } from 'src/common/roles';
 import type { CustomDomainService } from './custom-domain.service';
 import { TenantsController } from './tenant-domains.controller';
 import type { TenantsService } from './tenants.service';
+import { tenantStoreFixture } from 'src/common/tenant-context.fixture';
 
 const user = {
   sub: 'user-1',
@@ -50,7 +51,7 @@ function setup() {
 
 function inTenant<T>(callback: () => T): T {
   return runWithTenant(
-    { tenantId: 'tenant-1', slug: 'flora', name: 'Flora', plan: 'pro' },
+    tenantStoreFixture({ tenantId: 'tenant-1', slug: 'flora', name: 'Flora', plan: 'pro' }),
     callback,
   );
 }

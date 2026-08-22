@@ -31,6 +31,7 @@ import {
   StateTransitionDocument,
 } from '../state-transitions/schemas/state-transition.schema';
 import { AnalyticsRepository } from './analytics.repository';
+import { recentStoreDates, storeDayRange } from 'src/common/store-time';
 import {
   type Counters,
   type OperationalMetric,
@@ -509,16 +510,17 @@ function toDate(value: unknown): Date | null {
 /** Os últimos `days` dias locais da loja, do mais antigo para o mais novo. */
 function lastDates(days: number): string[] {
   const safe = Math.min(Math.max(days, 1), 90);
-  const dates: string[] = [];
-  for (let offset = safe - 1; offset >= 0; offset -= 1) {
-    dates.push(storeDate(new Date(Date.now() - offset * 24 * 60 * 60 * 1000)));
-  }
-  return dates;
+  return recentStoreDates(safe);
 }
 
-/** Intervalo UTC que corresponde ao dia local da loja. */
-function dayRange(date: string): { start: Date; end: Date } {
-  // America/Sao_Paulo é UTC-3 o ano todo desde 2019 (sem horário de verão).
-  const start = new Date(`${date}T00:00:00.000-03:00`);
-  return { start, end: new Date(start.getTime() + 24 * 60 * 60 * 1000) };
-}
+/**
+ * Intervalo UTC que corresponde ao dia local da loja.
+ *
+ * Antes assumia `-03:00` fixo, apoiado em "o Brasil não tem mais horário de
+ * verão". A premissa é verdadeira para o Brasil e falsa para quase todo o
+ * resto: numa loja em fuso com DST, o dia começava uma hora fora do lugar e os
+ * pedidos da virada caíam no bucket errado. `storeDayRange` consulta o offset
+ * real do dia em questão.
+ */
+const dayRange = (date: string): { start: Date; end: Date } =>
+  storeDayRange(date);

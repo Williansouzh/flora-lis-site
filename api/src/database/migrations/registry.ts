@@ -33,6 +33,7 @@ import capabilityPermissions from './0031-capability-permissions';
 import operationalAnalytics from './0032-operational-analytics';
 import lightProcurement from './0033-light-procurement';
 import inventorySourceCutover from './0034-inventory-source-cutover';
+import tenantLocaleRegion from './0035-tenant-locale-region';
 
 /**
  * Registro ordenado de TODAS as migrações. Novas migrações entram sempre no
@@ -75,4 +76,5 @@ export const migrations: Migration[] = [
   operationalAnalytics,
   lightProcurement,
   inventorySourceCutover,
+  tenantLocaleRegion,
 ];

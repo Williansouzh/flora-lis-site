@@ -13,21 +13,22 @@ import {
   PaymentTransactionSchema,
 } from './schemas/payment-transaction.schema';
 import { Refund, RefundSchema } from './schemas/refund.schema';
+import { tenantStoreFixture } from 'src/common/tenant-context.fixture';
 
 jest.setTimeout(60_000);
 
-const TENANT_A = {
+const TENANT_A = tenantStoreFixture({
   tenantId: '507f1f77bcf86cd799439011',
   slug: 'a',
   name: 'Loja A',
   plan: 'pro',
-};
-const TENANT_B = {
+});
+const TENANT_B = tenantStoreFixture({
   tenantId: '507f1f77bcf86cd799439012',
   slug: 'b',
   name: 'Loja B',
   plan: 'pro',
-};
+});
 
 describe('Ledger financeiro — repositories', () => {
   let mongod: MongoMemoryServer;

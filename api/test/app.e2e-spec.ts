@@ -7,6 +7,8 @@ import request from 'supertest';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { createTransactionalMongo } from './support/transactional-mongo';
 import { createTestDataFactory } from './support/test-data.factory';
+import { tenantStoreFixture } from 'src/common/tenant-context.fixture';
+import type { TenantStore } from 'src/common/tenant-context';
 
 // Configura o ambiente ANTES de importar o AppModule (ConfigModule valida no boot).
 let mongod: MongoMemoryReplSet;
@@ -18,12 +20,7 @@ describe('Flora & Lis API (e2e)', () => {
   // Token de admin compartilhado: o login tem rate limit (5/min); logar uma vez.
   let adminToken: string;
   let superAdminToken: string;
-  let defaultTenantStore: {
-    tenantId: string;
-    slug: string;
-    name: string;
-    plan: string;
-  };
+  let defaultTenantStore: TenantStore;
 
   beforeAll(async () => {
     // Checkout, estoque, pagamento e outbox dependem de transações reais.
@@ -68,12 +65,12 @@ describe('Flora & Lis API (e2e)', () => {
     // HTTP não precisam — o middleware resolve o tenant pelo host.
     const tenantModel = app.get<Model<any>>(getModelToken(Tenant.name));
     const tenant = await tenantModel.findOne({}).exec();
-    defaultTenantStore = {
+    defaultTenantStore = tenantStoreFixture({
       tenantId: String(tenant._id),
       slug: tenant.slug as string,
       name: tenant.name as string,
       plan: tenant.plan as string,
-    };
+    });
 
     // Seed mínimo: admin + um produto com estoque controlado.
     const adminModel = app.get<Model<any>>(getModelToken(AdminUser.name));
@@ -3396,12 +3393,12 @@ describe('Flora & Lis API (e2e)', () => {
       const tenantModel = app.get<Model<any>>(getModelToken('Tenant'));
       const { runWithTenant } = await import('../src/common/tenant-context');
       const tenant = await tenantModel.findOne({ slug: 'flora-lis' }).exec();
-      const store = {
+      const store = tenantStoreFixture({
         tenantId: String(tenant._id),
         slug: tenant.slug as string,
         name: tenant.name as string,
         plan: tenant.plan as string,
-      };
+      });
       comTenant = (fn) => runWithTenant(store, fn);
 
       const res = await http.get('/api/products').expect(200);
@@ -3686,6 +3683,45 @@ describe('Flora & Lis API (e2e)', () => {
         (candidate: { code: string }) => candidate.code === code,
       );
       expect(coupon.usedCount).toBe(1);
+    });
+
+    /*
+     * O contrato de erro visto de FORA, no envelope HTTP real — que é onde
+     * ele importa. As duas metades juntas: código semântico onde já migramos,
+     * e código derivado preservado onde ainda não.
+     */
+    it('devolve código semântico distinto para cada recusa de cupom', async () => {
+      const code = `E2E${Date.now()}`;
+      await http
+        .post('/api/coupons')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ code, type: 'fixed', value: 500, minOrder: 10_000 })
+        .expect(201);
+
+      const belowMin = await http
+        .get(`/api/v1/coupons/validate?code=${code}&subtotal=1000`)
+        .expect(400);
+      expect(belowMin.body.error.code).toBe('COUPON_MIN_ORDER_NOT_MET');
+      // Centavos crus: o cliente formata na moeda da loja.
+      expect(belowMin.body.error.params).toEqual({ minOrderCents: 10_000 });
+
+      const unknown = await http
+        .get('/api/v1/coupons/validate?code=NAO-EXISTE&subtotal=50000')
+        .expect(400);
+      expect(unknown.body.error.code).toBe('COUPON_INVALID');
+
+      // A mensagem continua presente — como diagnóstico, não como contrato.
+      expect(typeof belowMin.body.error.message).toBe('string');
+    });
+
+    it('preserva o código derivado do status onde ainda não migramos', async () => {
+      const missing = await http
+        .get('/api/v1/coupons/507f1f77bcf86cd799439011/performance')
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(missing.body.error.code).toBe(
+        missing.status === 404 ? 'COUPON_NOT_FOUND' : 'NOT_FOUND',
+      );
     });
 
     it('retry concorrente com a mesma chave cria um único pedido', async () => {

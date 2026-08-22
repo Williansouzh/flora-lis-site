@@ -2,11 +2,17 @@
  * Janelas de entrega e o relógio da loja.
  *
  * O horário de início existe para responder "já passou do prazo?" — e essa
- * pergunta só faz sentido no fuso da loja. A plataforma é brasileira (PIX,
- * CEP, pt-BR), então o fuso é fixo aqui em vez de virar mais um campo de
- * configuração que ninguém preenche certo.
+ * pergunta só faz sentido no fuso DA LOJA. Não é apresentação: é regra de
+ * negócio, e por isso não segue nem o fuso do servidor (UTC no container) nem
+ * o de quem está lendo. Um lojista viajando precisa ver o prazo da loja dele.
+ *
+ * O fuso vem de `tenant.timeZone` via contexto. O default abaixo é só a rede
+ * de segurança para caminhos sem tenant aberto (script, teste) e vale o mesmo
+ * valor que era constante aqui antes — nenhuma loja muda de comportamento.
  */
-export const STORE_TIME_ZONE = 'America/Sao_Paulo';
+import { instantAt, storeTimeZone } from 'src/common/store-time';
+
+export { storeTimeZone };
 
 export const DELIVERY_WINDOWS = ['manha', 'tarde', 'noite'] as const;
 export type DeliveryWindow = (typeof DELIVERY_WINDOWS)[number];
@@ -44,12 +50,12 @@ export function weekdayOf(date: string): number {
  * próprio dia — é o que faz o horário de verão (se voltar) ser respeitado em
  * vez de assumido.
  */
-export function windowStartAt(date: string, window: DeliveryWindow): Date {
-  const [year, month, day] = date.split('-').map(Number);
-  const hour = WINDOW_START_HOUR[window];
-  const naive = Date.UTC(year, month - 1, day, hour, 0, 0);
-  const offsetMinutes = timeZoneOffsetMinutes(new Date(naive));
-  return new Date(naive + offsetMinutes * 60_000);
+export function windowStartAt(
+  date: string,
+  window: DeliveryWindow,
+  timeZone: string = storeTimeZone(),
+): Date {
+  return instantAt(date, WINDOW_START_HOUR[window], 0, timeZone);
 }
 
 /** Prazo final de pedido para a janela, dado o corte em minutos. */
@@ -57,40 +63,10 @@ export function cutoffAt(
   date: string,
   window: DeliveryWindow,
   cutoffMinutes: number,
+  timeZone: string = storeTimeZone(),
 ): Date {
   return new Date(
-    windowStartAt(date, window).getTime() - cutoffMinutes * 60_000,
+    windowStartAt(date, window, timeZone).getTime() - cutoffMinutes * 60_000,
   );
 }
 
-/**
- * Quanto o fuso da loja está atrás de UTC, em minutos positivos (São Paulo,
- * UTC-3, devolve 180).
- */
-function timeZoneOffsetMinutes(reference: Date): number {
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: STORE_TIME_ZONE,
-    hour12: false,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-  const parts = Object.fromEntries(
-    formatter
-      .formatToParts(reference)
-      .filter((part) => part.type !== 'literal')
-      .map((part) => [part.type, Number(part.value)]),
-  ) as Record<string, number>;
-  const asUtc = Date.UTC(
-    parts.year,
-    parts.month - 1,
-    parts.day,
-    parts.hour === 24 ? 0 : parts.hour,
-    parts.minute,
-    parts.second,
-  );
-  return (reference.getTime() - asUtc) / 60_000;
-}

@@ -17,7 +17,7 @@ export const POST = withAdminSession(async ({ request }) => {
     typeof zipEnd !== 'string' ||
     typeof fee !== 'number'
   ) {
-    throw new ApiError(422, 'Campos obrigatórios ausentes.')
+    throw new ApiError(422, 'VALIDATION_FAILED', 'Campos obrigatórios ausentes.')
   }
   const zone = await deliveryZoneRepository.create({
     name,

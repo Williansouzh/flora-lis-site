@@ -3764,11 +3764,25 @@ export interface components {
             reason: string;
         };
         ApiError: {
-            /** @description Código estável e legível por máquina. */
-            code: string;
-            /** @description Detalhes opcionais, como erros de validação por campo. */
-            issues?: unknown;
+            /**
+             * @description CONTRATO. Código estável e legível por máquina — ramifique sobre este campo. Novos códigos podem ser acrescentados dentro da mesma versão da API; trate um código desconhecido como erro genérico do status HTTP correspondente.
+             * @enum {string}
+             */
+            code: "VALIDATION_ERROR" | "AUTHENTICATION_REQUIRED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "INTERNAL_ERROR" | "HTTP_ERROR" | "VALIDATION_FAILED" | "COUPON_NOT_FOUND" | "COUPON_INVALID" | "COUPON_EXPIRED" | "COUPON_EXHAUSTED" | "COUPON_ALREADY_USED" | "COUPON_EMAIL_REQUIRED" | "COUPON_PERCENT_OUT_OF_RANGE" | "COUPON_SUBTOTAL_INVALID" | "COUPON_MIN_ORDER_NOT_MET" | "COUPON_CODE_TAKEN";
+            /** @description Detalhes de validação, presentes em VALIDATION_FAILED. Cada item traz o campo e a constraint violada — sem prosa, para o cliente traduzir. */
+            issues?: {
+                constraint: string;
+                field: string;
+                params?: {
+                    [key: string]: unknown;
+                };
+            }[];
+            /** @description NÃO É CONTRATO. Mensagem em pt-BR para diagnóstico e log, e para servir de fallback quando o cliente ainda não traduz o código. Pode mudar a qualquer momento SEM versionamento da API — não compare, não ramifique e não faça parsing deste texto. */
             message: string;
+            /** @description Valores para o cliente interpolar na tradução do código (ex.: { expiresAt } em COUPON_EXPIRED). */
+            params?: {
+                [key: string]: unknown;
+            };
         };
         ApiErrorEnvelope: {
             error: components["schemas"]["ApiError"];

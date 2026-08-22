@@ -5,6 +5,7 @@ import { JwtAuthGuard } from './jwt-auth.guard';
 import { OptionalJwtAuthGuard } from './optional-jwt-auth.guard';
 import { PlanFeatureGuard } from './plan-feature.guard';
 import { RolesGuard } from './roles.guard';
+import { tenantStoreFixture } from 'src/common/tenant-context.fixture';
 
 const mockPassportCanActivate = jest.fn();
 
@@ -105,7 +106,7 @@ describe('authorization guards', () => {
       } as unknown as Reflector;
 
       const result = runWithTenant(
-        { tenantId: 'tenant-1', slug: 'store', name: 'Store', plan: 'complete' },
+        tenantStoreFixture(tenantStoreFixture({ tenantId: 'tenant-1', slug: 'store', name: 'Store', plan: 'complete' })),
         () =>
           new PlanFeatureGuard(reflector).canActivate(
             executionContext({ role: 'admin' }),
@@ -131,7 +132,7 @@ describe('authorization guards', () => {
       const call = plan
         ? () =>
             runWithTenant(
-              { tenantId: 'tenant-1', slug: 'store', name: 'Store', plan },
+              tenantStoreFixture({ tenantId: 'tenant-1', slug: 'store', name: 'Store', plan }),
               activate,
             )
         : activate;

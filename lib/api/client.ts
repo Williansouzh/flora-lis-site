@@ -1,5 +1,8 @@
 import 'server-only'
-import type { paths as ApiV1Paths } from '@/types/generated/api-v1'
+import type {
+  components as ApiV1Components,
+  paths as ApiV1Paths,
+} from '@/types/generated/api-v1'
 import { cookies, headers } from 'next/headers'
 import { SESSION_COOKIE } from '@/lib/services/session'
 import { CUSTOMER_COOKIE } from '@/lib/services/customer-session'
@@ -12,15 +15,46 @@ import { CUSTOMER_COOKIE } from '@/lib/services/customer-session'
  */
 const API_URL = process.env.API_URL ?? 'http://localhost:4000/api/v1'
 
+/**
+ * Código de erro da API. Vem do enum declarado no OpenAPI, então adicionar um
+ * código no backend sem regenerar os tipos quebra o build — que é o ponto.
+ */
+export type ErrorCode =
+  ApiV1Components['schemas']['ApiError']['code']
+
+export type ValidationIssue = NonNullable<
+  ApiV1Components['schemas']['ApiError']['issues']
+>[number]
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
+    /**
+     * CONTRATO — ramifique sobre isto. `message` é diagnóstico em pt-BR e
+     * pode mudar sem versionamento da API.
+     */
+    public readonly code: ErrorCode,
     message: string,
+    /** Valores para interpolar na tradução de `code`. */
+    public readonly params?: Record<string, unknown>,
     public readonly issues?: unknown,
   ) {
     super(message)
     this.name = 'ApiError'
   }
+}
+
+/** Espelha `errorCodeForStatus` do backend, para respostas sem `code`. */
+function errorCodeForStatus(status: number): ErrorCode {
+  if (status === 400) return 'VALIDATION_ERROR'
+  if (status === 401) return 'AUTHENTICATION_REQUIRED'
+  if (status === 403) return 'FORBIDDEN'
+  if (status === 404) return 'NOT_FOUND'
+  if (status === 409) return 'CONFLICT'
+  if (status === 413) return 'PAYLOAD_TOO_LARGE'
+  if (status === 429) return 'RATE_LIMITED'
+  if (status >= 500) return 'INTERNAL_ERROR'
+  return 'HTTP_ERROR'
 }
 
 interface ApiEnvelope<T> {
@@ -152,9 +186,20 @@ export async function apiFetch<T>(
       structuredError?.message ??
       (typeof payload?.error === 'string' ? payload.error : payload?.message) ??
       'Erro ao comunicar com a API.'
+    /*
+     * Sem `code` no corpo (rota legada, proxy no caminho, resposta malformada)
+     * derivamos do status. O consumidor sempre tem um código para ramificar —
+     * nunca precisa recorrer ao texto da mensagem.
+     */
+    const code: ErrorCode =
+      typeof structuredError?.code === 'string'
+        ? (structuredError.code as ErrorCode)
+        : errorCodeForStatus(res.status)
     throw new ApiError(
       res.status,
+      code,
       message,
+      structuredError?.params,
       structuredError?.issues ?? payload?.issues,
     )
   }

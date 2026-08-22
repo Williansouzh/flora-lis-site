@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Model, Types } from 'mongoose';
 import { SAFETY_LIST_LIMIT } from 'src/common/collection-limits';
@@ -17,6 +12,11 @@ import {
   CouponRedemptionDocument,
 } from './schemas/coupon-redemption.schema';
 import { CreateCouponDto, UpdateCouponDto } from './dto/create-coupon.dto';
+import {
+  conflict,
+  invalid,
+  notFound,
+} from 'src/common/errors/domain.exception';
 
 export interface CouponValidation {
   coupon: CouponDocument;
@@ -81,16 +81,23 @@ export class CouponsService {
 
   async findById(id: string): Promise<CouponDocument> {
     const coupon = await this.model.findById(id).exec();
-    if (!coupon) throw new NotFoundException('Cupom não encontrado.');
+    if (!coupon) throw notFound('COUPON_NOT_FOUND', 'Cupom não encontrado.');
     return coupon;
   }
 
   async create(dto: CreateCouponDto): Promise<CouponDocument> {
     const existing = await this.model.findOne({ code: dto.code.toUpperCase() });
-    if (existing) throw new ConflictException(`Cupom "${dto.code}" já existe.`);
+    if (existing) {
+      throw conflict('COUPON_CODE_TAKEN', `Cupom "${dto.code}" já existe.`, {
+        code: dto.code,
+      });
+    }
 
     if (dto.type === 'percent' && dto.value > 100) {
-      throw new BadRequestException('O desconto percentual não pode exceder 100%.');
+      throw invalid(
+        'COUPON_PERCENT_OUT_OF_RANGE',
+        'O desconto percentual não pode exceder 100%.',
+      );
     }
 
     return this.model.create({
@@ -115,13 +122,13 @@ export class CouponsService {
       },
       { new: true, runValidators: true },
     ).exec();
-    if (!coupon) throw new NotFoundException('Cupom não encontrado.');
+    if (!coupon) throw notFound('COUPON_NOT_FOUND', 'Cupom não encontrado.');
     return coupon;
   }
 
   async remove(id: string): Promise<void> {
     const result = await this.model.findByIdAndDelete(id).exec();
-    if (!result) throw new NotFoundException('Cupom não encontrado.');
+    if (!result) throw notFound('COUPON_NOT_FOUND', 'Cupom não encontrado.');
   }
 
   /**
@@ -138,40 +145,60 @@ export class CouponsService {
     email?: string | null,
   ): Promise<CouponValidation> {
     if (!Number.isSafeInteger(subtotal) || subtotal < 0) {
-      throw new BadRequestException('Subtotal inválido.');
+      throw invalid('COUPON_SUBTOTAL_INVALID', 'Subtotal inválido.');
     }
     const coupon = await this.model
       .findOne({ code: code.toUpperCase(), isActive: true })
       .exec();
-    if (!coupon) throw new BadRequestException('Cupom inválido ou inativo.');
+    if (!coupon) throw invalid('COUPON_INVALID', 'Cupom inválido ou inativo.');
     if (coupon.expiresAt && coupon.expiresAt < new Date()) {
-      throw new BadRequestException('Cupom expirado.');
+      throw invalid('COUPON_EXPIRED', 'Cupom expirado.', {
+        expiresAt: coupon.expiresAt.toISOString(),
+      });
     }
     if (coupon.maxUses !== null && coupon.usedCount >= coupon.maxUses) {
-      throw new BadRequestException('Cupom esgotado.');
+      throw invalid('COUPON_EXHAUSTED', 'Cupom esgotado.');
     }
     if (subtotal < coupon.minOrder) {
-      throw new BadRequestException(
+      /*
+       * `minOrderCents` vai CRU nos params. Formatar aqui prenderia o valor à
+       * moeda e ao locale do servidor; o frontend, que conhece os dois eixos,
+       * o exibe na moeda da loja com o agrupamento do leitor. A mensagem
+       * abaixo segue formatada só para diagnóstico e log.
+       */
+      throw invalid(
+        'COUPON_MIN_ORDER_NOT_MET',
         `Pedido mínimo para este cupom: ${(coupon.minOrder / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}.`,
+        { minOrderCents: coupon.minOrder },
       );
     }
 
     const buyer = normalizeEmail(email);
     if (coupon.targetEmail && coupon.targetEmail !== buyer) {
-      // Mensagem propositalmente idêntica à de código inexistente: dizer "este
-      // cupom é de outra pessoa" confirmaria que o código existe.
-      throw new BadRequestException('Cupom inválido ou inativo.');
+      /*
+       * Mensagem E CÓDIGO propositalmente idênticos aos de cupom inexistente.
+       * Dizer "este cupom é de outra pessoa" confirmaria que o código existe —
+       * e um código semântico distinto (COUPON_NOT_YOURS) vazaria exatamente
+       * o que a mensagem genérica esconde. O contrato não pode ser mais
+       * indiscreto que a prosa.
+       */
+      throw invalid('COUPON_INVALID', 'Cupom inválido ou inativo.');
     }
     if (coupon.perCustomerLimit !== null) {
       if (!buyer) {
-        throw new BadRequestException('Informe o e-mail para usar este cupom.');
+        throw invalid(
+          'COUPON_EMAIL_REQUIRED',
+          'Informe o e-mail para usar este cupom.',
+        );
       }
       const used = await this.redemptions.countDocuments({
         couponId: coupon._id,
         email: buyer,
       });
       if (used >= coupon.perCustomerLimit) {
-        throw new BadRequestException('Você já usou este cupom.');
+        throw invalid('COUPON_ALREADY_USED', 'Você já usou este cupom.', {
+          limit: coupon.perCustomerLimit,
+        });
       }
     }
 

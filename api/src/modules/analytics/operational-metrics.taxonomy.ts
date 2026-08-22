@@ -5,7 +5,7 @@
  *  - **contadores são fatos aditivos**; taxa nenhuma é guardada. Percentual e
  *    razão são calculados na leitura, para que um contador recalculado nunca
  *    contradiga uma taxa gravada em outro dia;
- *  - o bucket é o **dia local da loja** (America/Sao_Paulo), porque é o dia em
+ *  - o bucket é o **dia local da loja** (`tenant.timeZone`), porque é o dia em
  *    que a florista trabalhou — não o dia UTC;
  *  - **sem PII**: nenhuma projection guarda cliente, endereço ou contato. A
  *    dimensão é sempre categórica (motivo da perda, método de entrega).
@@ -121,9 +121,8 @@ export function ratesOf(
   };
 }
 
-/** Dia local da loja em YYYY-MM-DD — o dia em que a bancada trabalhou. */
-export function storeDate(at: Date): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
-  }).format(at);
-}
+/**
+ * Dia local da loja em YYYY-MM-DD — o dia em que a bancada trabalhou.
+ * Reexportado de `common/store-time`, que é o único dono do relógio da loja.
+ */
+export { storeDate } from 'src/common/store-time';

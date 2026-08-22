@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Order, OrderDocument } from '../orders/schemas/order.schema';
+import { storeDate } from 'src/common/store-time';
 import {
   FunnelDaily,
   FunnelDailyDocument,
@@ -30,12 +31,8 @@ const STAGE_LABELS: Record<FunnelEvent | 'purchase', string> = {
   purchase: 'Pedidos criados',
 };
 
-/** Dia local (America/Sao_Paulo) em YYYY-MM-DD — casa com os buckets diários. */
-function spDate(at: Date): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
-  }).format(at);
-}
+/** Dia local DA LOJA em YYYY-MM-DD — casa com os buckets diários. */
+const spDate = (at: Date): string => storeDate(at);
 
 /**
  * Funil de aquisição→conversão. Os 3 eventos client-side (ver produto, carrinho,

@@ -8,6 +8,8 @@ const TENANT = {
   id: '507f1f77bcf86cd799439011',
   slug: 'flora', name: 'Flora & Lis', plan: 'pro', effectivePlan: 'pro',
   status: 'active',
+  region: 'BR', currency: 'BRL', timeZone: 'America/Sao_Paulo',
+  defaultLocale: 'pt-BR',
 };
 
 function request(overrides: Record<string, unknown> = {}) {
@@ -58,6 +60,8 @@ describe('TenantResolverMiddleware', () => {
     const next: NextFunction = jest.fn(() => {
       expect(currentTenant()).toEqual({
         tenantId: TENANT.id, slug: 'flora', name: 'Flora & Lis', plan: 'pro',
+        region: 'BR', currency: 'BRL', timeZone: 'America/Sao_Paulo',
+        defaultLocale: 'pt-BR',
       });
     });
 
@@ -66,6 +70,51 @@ describe('TenantResolverMiddleware', () => {
     expect(req.tenantSlug).toBe('flora');
     expect(req.tenantPlan).toBe('pro');
     expect(currentTenant()).toBeUndefined();
+  });
+
+  /*
+   * O eixo de MERCADO sai do documento da loja, não de constante no código.
+   * Sem isto, moeda e fuso voltariam a ser globais e uma loja fora do Brasil
+   * fecharia o dia no fuso errado — o bug que a separação de eixos evita.
+   */
+  it('propaga a região, a moeda e o fuso DA LOJA para o contexto', async () => {
+    const { middleware } = build({
+      ...TENANT,
+      slug: 'lisboa',
+      region: 'PT',
+      currency: 'EUR',
+      timeZone: 'Europe/Lisbon',
+      defaultLocale: 'pt-BR',
+    });
+    const next: NextFunction = jest.fn(() => {
+      expect(currentTenant()).toMatchObject({
+        region: 'PT', currency: 'EUR', timeZone: 'Europe/Lisbon',
+      });
+    });
+
+    await middleware.use(request(), {} as Response, next);
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  /*
+   * Documento anterior à migração 0035 (ou vindo de um backup antigo): o
+   * contexto assume os valores que o código já cravava, para que a janela
+   * entre deploy e migração não mude o comportamento de nenhuma loja.
+   */
+  it('usa os valores históricos quando o documento ainda não tem os campos', async () => {
+    const { middleware } = build({
+      id: TENANT.id, slug: 'antiga', name: 'Loja Antiga',
+      plan: 'free', effectivePlan: 'free', status: 'active',
+    } as unknown as typeof TENANT);
+    const next: NextFunction = jest.fn(() => {
+      expect(currentTenant()).toMatchObject({
+        region: 'BR', currency: 'BRL', timeZone: 'America/Sao_Paulo',
+        defaultLocale: 'pt-BR',
+      });
+    });
+
+    await middleware.use(request(), {} as Response, next);
+    expect(next).toHaveBeenCalledTimes(1);
   });
 
   it('usa Host quando o cabeçalho interno não existe', async () => {

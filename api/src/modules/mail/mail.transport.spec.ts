@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { runWithTenant } from 'src/common/tenant-context';
 import type { MailMessage, MailQueue } from './mail.queue';
 import { MailTransport } from './mail.transport';
+import { tenantStoreFixture } from 'src/common/tenant-context.fixture';
 
 const config = (values: Record<string, unknown>) => ({ get: (key: string) => values[key] }) as ConfigService;
 
@@ -27,7 +28,7 @@ describe('MailTransport', () => {
 
   it('renders a sanitized tenant name over the platform-authorized address', async () => {
     const { transport, sendMail } = build();
-    await runWithTenant({ tenantId: 't1', slug: 'loja', name: ' "Loja<\\>" ', plan: 'pro' },
+    await runWithTenant(tenantStoreFixture({ tenantId: 't1', slug: 'loja', name: ' "Loja<\\>" ', plan: 'pro' }),
       () => transport.send('a@test', 'Subject', '<p>x</p>'));
     expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ from: '"Loja" <no@reply.test>' }));
   });

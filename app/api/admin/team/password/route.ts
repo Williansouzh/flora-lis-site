@@ -13,7 +13,7 @@ export const PATCH = withAdminSession(async ({ request }) => {
     typeof newPassword !== 'string' ||
     newPassword.length < 8
   ) {
-    throw new ApiError(422, 'A nova senha deve ter no mínimo 8 caracteres.')
+    throw new ApiError(422, 'VALIDATION_FAILED', 'A nova senha deve ter no mínimo 8 caracteres.')
   }
   await teamRepository.changeMyPassword(currentPassword, newPassword)
   return { ok: true }

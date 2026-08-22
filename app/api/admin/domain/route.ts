@@ -10,7 +10,7 @@ export const GET = withAdminSession(async () => tenantRepository.domainStatus())
 export const POST = withAdminSession(async ({ request }) => {
   const { domain } = (await readJson(request)) as { domain?: unknown }
   if (typeof domain !== 'string' || !domain.trim()) {
-    throw new ApiError(400, 'Informe o domínio.')
+    throw new ApiError(400, 'VALIDATION_FAILED', 'Informe o domínio.')
   }
   return tenantRepository.requestDomain(domain.trim())
 })

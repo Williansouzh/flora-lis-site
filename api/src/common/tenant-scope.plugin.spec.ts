@@ -2,6 +2,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Connection, Model, Schema, Types, createConnection } from 'mongoose';
 import { runWithTenant, TenantContextMissingError } from './tenant-context';
 import { SKIP_TENANT_SCOPE, tenantScoped } from './tenant-scope.plugin';
+import { tenantStoreFixture } from 'src/common/tenant-context.fixture';
 /* Subir o Mongo em memória passa dos 5s padrão quando a máquina está ocupada. */
 jest.setTimeout(60_000);
 
@@ -11,12 +12,12 @@ interface ScopedRecord {
   tenantId: Types.ObjectId;
 }
 
-const TENANT_A = {
+const TENANT_A = tenantStoreFixture({
   tenantId: '507f1f77bcf86cd799439011', slug: 'a', name: 'Loja A', plan: 'pro',
-};
-const TENANT_B = {
+});
+const TENANT_B = tenantStoreFixture({
   tenantId: '507f1f77bcf86cd799439012', slug: 'b', name: 'Loja B', plan: 'pro',
-};
+});
 
 describe('tenantScoped — isolamento real no Mongo', () => {
   let mongod: MongoMemoryServer;

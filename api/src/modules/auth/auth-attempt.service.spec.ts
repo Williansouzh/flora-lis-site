@@ -4,10 +4,11 @@ import { runWithTenant, type TenantStore } from 'src/common/tenant-context';
 import type { OperationalMetricsService } from '../observability/operational-metrics.service';
 import { AuthAttemptService } from './auth-attempt.service';
 import type { AuthAttemptDocument } from './schemas/auth-attempt.schema';
+import { tenantStoreFixture } from 'src/common/tenant-context.fixture';
 
-const TENANT: TenantStore = {
+const TENANT: TenantStore = tenantStoreFixture({
   tenantId: 'tenant-a', slug: 'flores-a', name: 'Flores A', plan: 'pro',
-};
+});
 
 function findQuery(value: unknown) {
   return {

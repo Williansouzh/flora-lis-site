@@ -25,7 +25,7 @@ export const PATCH = withAdminSession(async ({ request }) => {
     patch.profile = profile as StoreProfile
   }
   if (Object.keys(patch).length === 0) {
-    throw new ApiError(422, 'Nenhum campo válido.')
+    throw new ApiError(422, 'VALIDATION_FAILED', 'Nenhum campo válido.')
   }
   return tenantRepository.updateMe(patch)
 })

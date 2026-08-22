@@ -9,6 +9,7 @@ import {
   TenantStorageSchema,
 } from '../src/modules/storage/schemas/tenant-storage.schema';
 import { runWithTenant } from '../src/common/tenant-context';
+import { tenantStoreFixture } from 'src/common/tenant-context.fixture';
 
 /**
  * Contador de storage: seed lazy, reserva atômica contra a quota e isolamento
@@ -45,12 +46,12 @@ describe('StorageUsageService (e2e)', () => {
   /** Cada teste roda sob uma loja nova, isolada. */
   function inTenant<T>(fn: () => Promise<T>): Promise<T> {
     return runWithTenant(
-      {
+      tenantStoreFixture({
         tenantId: new Types.ObjectId().toString(),
         slug: 's',
         name: 'Loja',
         plan: 'free',
-      },
+      }),
       fn,
     );
   }

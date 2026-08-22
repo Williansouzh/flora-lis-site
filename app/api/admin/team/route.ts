@@ -20,7 +20,7 @@ export const POST = withAdminSession(async ({ request }) => {
     typeof password !== 'string' ||
     (role !== 'master' && role !== 'gerente')
   ) {
-    throw new ApiError(422, 'Campos obrigatórios ausentes.')
+    throw new ApiError(422, 'VALIDATION_FAILED', 'Campos obrigatórios ausentes.')
   }
   const user = await teamRepository.create({ name, email, password, role })
   return NextResponse.json(user, { status: 201 })

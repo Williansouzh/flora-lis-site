@@ -19,10 +19,20 @@ import {
 } from '../api-contract';
 
 /**
- * Filtro global de exceções. Padroniza o corpo de erro em
- * `{ statusCode, error, message, issues? }`. O campo `error` carrega a mensagem
- * legível que o frontend já consome (`data.error`); `issues` traz os detalhes
- * de validação. Erros não-HTTP viram 500 sem vazar detalhes internos.
+ * Filtro global de exceções.
+ *
+ * Em `/api/v1` responde `{ error: { code, message, params?, issues? }, meta }`.
+ * `code` é CONTRATO; `message` é diagnóstico em pt-BR e pode mudar sem
+ * versionamento.
+ *
+ * A resolução do código é o que torna a migração incremental segura: uma
+ * `DomainException` traz o seu próprio código semântico; qualquer outra
+ * exceção cai em `errorCodeForStatus` e produz exatamente a mesma resposta de
+ * antes. Não existe um instante em que backend e frontend precisem estar
+ * sincronizados.
+ *
+ * Nas rotas legadas (sem `/v1`) o corpo antigo `{ statusCode, error, message }`
+ * é preservado. Erros não-HTTP viram 500 sem vazar detalhes internos.
  */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -36,6 +46,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message = 'Erro interno do servidor.';
     let issues: unknown;
+    // Presente só em DomainException; ausente nas exceções ainda não migradas.
+    let code: string | undefined;
+    let params: unknown;
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
@@ -44,6 +57,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
         message = res;
       } else if (res && typeof res === 'object') {
         const body = res as Record<string, unknown>;
+        if (typeof body.code === 'string') code = body.code;
+        if (body.params) params = body.params;
         const rawMessage = body.message;
         if (Array.isArray(rawMessage)) {
           // Erros do ValidationPipe (class-validator) vêm como array.
@@ -51,6 +66,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
           issues = rawMessage;
         } else if (typeof rawMessage === 'string') {
           message = rawMessage;
+          if (body.issues) issues = body.issues;
         }
       }
     } else if (exception instanceof Error) {
@@ -69,8 +85,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (isV1Request(request)) {
       response.status(status).json({
         error: {
-          code: errorCodeForStatus(status),
+          // O código semântico ganha; sem ele, o derivado do status mantém
+          // exatamente a resposta que as exceções não migradas já produziam.
+          code: code ?? errorCodeForStatus(status),
           message,
+          ...(params ? { params } : {}),
           ...(issues ? { issues } : {}),
         },
         meta: responseMeta(),

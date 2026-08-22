@@ -17,7 +17,7 @@ export const PATCH = withSuperAdminSession<{ id: string }>(async ({ request, con
   if (plan === 'free' || plan === 'essential' || plan === 'pro' || plan === 'complete') patch.plan = plan
   if (typeof customDomain === 'string') patch.customDomain = customDomain
   if (Object.keys(patch).length === 0) {
-    throw new ApiError(422, 'Nenhum campo válido.')
+    throw new ApiError(422, 'VALIDATION_FAILED', 'Nenhum campo válido.')
   }
   return tenantRepository.updateTenant(id, patch)
 })

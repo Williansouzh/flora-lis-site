@@ -10,6 +10,8 @@ import { AccountLockedException } from '../../modules/auth/account-locked.except
 import { runWithRequestContext } from '../request-context';
 import { runWithTenant } from '../tenant-context';
 import { AllExceptionsFilter } from './all-exceptions.filter';
+import { invalid, validationFailed } from '../errors/domain.exception';
+import { tenantStoreFixture } from 'src/common/tenant-context.fixture';
 
 jest.mock('@sentry/node', () => ({
   withScope: jest.fn(),
@@ -197,7 +199,7 @@ describe('AllExceptionsFilter', () => {
     const failure = new InternalServerErrorException('safe public message');
 
     runWithTenant(
-      { tenantId: 'tenant-1', slug: 'flora', name: 'Flora', plan: 'pro' },
+      tenantStoreFixture({ tenantId: 'tenant-1', slug: 'flora', name: 'Flora', plan: 'pro' }),
       () =>
         runWithRequestContext('request-2', () =>
           new AllExceptionsFilter().catch(failure, host),
@@ -252,5 +254,118 @@ describe('AllExceptionsFilter', () => {
 
     expect(Logger.prototype.error).not.toHaveBeenCalled();
     expect(Sentry.captureException).toHaveBeenCalledWith({ password: 'secret' });
+  });
+
+  /*
+   * T8/T9 — o contrato de erro e a rede de segurança da migração incremental.
+   *
+   * As duas metades importam juntas: uma DomainException precisa emitir o seu
+   * código semântico, E uma exceção ainda NÃO migrada precisa continuar
+   * emitindo exatamente o que emitia antes. É a segunda que garante que os
+   * ~386 throws existentes podem migrar um a um, sem sincronizar deploys.
+   */
+  describe('código de erro no envelope v1', () => {
+    const v1 = { originalUrl: '/api/v1/coupons/validate' };
+
+    it('usa o código semântico de uma DomainException', () => {
+      const { host, json } = harness(v1);
+
+      new AllExceptionsFilter().catch(
+        invalid('COUPON_EXPIRED', 'Cupom expirado.', {
+          expiresAt: '2026-08-14T02:59:59.000Z',
+        }),
+        host,
+      );
+
+      expect(json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: expect.objectContaining({
+            code: 'COUPON_EXPIRED',
+            message: 'Cupom expirado.',
+            params: { expiresAt: '2026-08-14T02:59:59.000Z' },
+          }),
+        }),
+      );
+    });
+
+    it('omite params quando a exceção não os traz', () => {
+      const { host, json } = harness(v1);
+
+      new AllExceptionsFilter().catch(
+        invalid('COUPON_EXHAUSTED', 'Cupom esgotado.'),
+        host,
+      );
+
+      const body = json.mock.calls[0][0] as { error: Record<string, unknown> };
+      expect(body.error.code).toBe('COUPON_EXHAUSTED');
+      expect(body.error).not.toHaveProperty('params');
+    });
+
+    it('propaga issues estruturadas de validação', () => {
+      const { host, json } = harness(v1);
+
+      new AllExceptionsFilter().catch(
+        validationFailed([
+          { field: 'password', constraint: 'minLength', params: { min: 12 } },
+        ]),
+        host,
+      );
+
+      expect(json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: expect.objectContaining({
+            code: 'VALIDATION_FAILED',
+            issues: [
+              { field: 'password', constraint: 'minLength', params: { min: 12 } },
+            ],
+          }),
+        }),
+      );
+    });
+
+    it('PRESERVA o código derivado para exceções ainda não migradas', () => {
+      const { host, json } = harness(v1);
+
+      // Um NotFoundException cru, como os que ainda existem pelo código.
+      new AllExceptionsFilter().catch(
+        new HttpException('Cupom não encontrado.', 404),
+        host,
+      );
+
+      expect(json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: expect.objectContaining({
+            code: 'NOT_FOUND',
+            message: 'Cupom não encontrado.',
+          }),
+        }),
+      );
+    });
+
+    it('ignora um code que não seja string no corpo da exceção', () => {
+      const { host, json } = harness(v1);
+
+      new AllExceptionsFilter().catch(
+        new HttpException({ code: 42, message: 'Estranho.' }, 400),
+        host,
+      );
+
+      const body = json.mock.calls[0][0] as { error: { code: string } };
+      expect(body.error.code).toBe('VALIDATION_ERROR');
+    });
+
+    it('não vaza code nem params nas rotas legadas', () => {
+      const { host, json } = harness({ originalUrl: '/api/coupons/validate' });
+
+      new AllExceptionsFilter().catch(
+        invalid('COUPON_EXPIRED', 'Cupom expirado.', { expiresAt: 'x' }),
+        host,
+      );
+
+      const body = json.mock.calls[0][0] as Record<string, unknown>;
+      expect(body).toMatchObject({ statusCode: 400, error: 'Cupom expirado.' });
+      expect(body).not.toHaveProperty('code');
+      expect(body).not.toHaveProperty('params');
+    });
   });
 });

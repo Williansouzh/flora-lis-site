@@ -218,7 +218,7 @@ export const PUT = withAdminSession(async ({ request }) => {
   if (sanitizedTemplates) patch.messageTemplates = sanitizedTemplates
 
   if (Object.keys(patch).length === 0) {
-    throw new ApiError(422, 'Nenhum campo válido para atualizar.')
+    throw new ApiError(422, 'VALIDATION_FAILED', 'Nenhum campo válido para atualizar.')
   }
 
   const settings = await settingsRepository.update(patch)

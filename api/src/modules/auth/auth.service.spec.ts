@@ -14,13 +14,14 @@ import { AuthService } from './auth.service';
 import type { ImpersonationGrantDocument } from './schemas/impersonation-grant.schema';
 import type { OtpDocument } from './schemas/otp.schema';
 import type { PasswordResetDocument } from './schemas/password-reset.schema';
+import { tenantStoreFixture } from 'src/common/tenant-context.fixture';
 
-const TENANT: TenantStore = {
+const TENANT: TenantStore = tenantStoreFixture({
   tenantId: '507f1f77bcf86cd799439011',
   slug: 'flores',
   name: 'Flores',
   plan: 'pro',
-};
+});
 const USER = {
   id: '507f1f77bcf86cd799439012',
   _id: '507f1f77bcf86cd799439012',

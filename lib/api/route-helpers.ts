@@ -147,6 +147,6 @@ export async function readJson(request: Request): Promise<unknown> {
   try {
     return await request.json()
   } catch {
-    throw new ApiError(400, 'Corpo inválido.')
+    throw new ApiError(400, 'VALIDATION_FAILED', 'Corpo inválido.')
   }
 }

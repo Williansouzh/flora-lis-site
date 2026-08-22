@@ -2,15 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { ProductsRepository } from '../products/products.repository';
 import { ProductDocument } from '../products/schemas/product.schema';
 import { SettingsService } from './settings.service';
+import { storeTimeZone } from '../delivery-capacity/delivery-windows';
 
-/**
- * Fuso das lojas. Hoje é fixo porque a plataforma atende floriculturas
- * brasileiras; quando houver loja fora deste fuso, isto vira um campo do
- * tenant. O que NÃO pode acontecer é usar o fuso do servidor (UTC no
- * container) nem o do navegador do visitante — "até as 16h" é 16h no relógio
- * da floricultura, e um cliente em Lisboa veria um prazo errado.
+/*
+ * O fuso agora vem de `tenant.timeZone` (ver storeTimeZone). O que NÃO pode
+ * acontecer é usar o fuso do servidor (UTC no container) nem o do navegador do
+ * visitante — "até as 16h" é 16h no relógio DA FLORICULTURA, e um cliente em
+ * Lisboa veria um prazo errado.
  */
-const STORE_TIMEZONE = 'America/Sao_Paulo';
 
 export interface DailyPick {
   product: ProductDocument;
@@ -52,12 +51,13 @@ export class DailyPickService {
  * Instante UTC correspondente a "hoje, às `hour`h" no fuso da loja.
  *
  * O offset é lido do próprio Intl em vez de constante: assim continua correto
- * se o Brasil voltar a adotar horário de verão, ou se o fuso virar por-tenant.
+ * com horário de verão em qualquer fuso — o que passou a importar agora que o
+ * fuso é por-tenant e nem toda região é UTC-3 o ano todo como o Brasil.
  */
 function cutoffInstant(hour: number): Date {
   const now = new Date();
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: STORE_TIMEZONE,
+    timeZone: storeTimeZone(),
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

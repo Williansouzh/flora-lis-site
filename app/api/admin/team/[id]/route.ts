@@ -12,7 +12,7 @@ export const PATCH = withAdminSession<{ id: string }>(async ({ request, context 
   if (role === 'master' || role === 'gerente') patch.role = role
   if (typeof password === 'string' && password.length >= 8) patch.password = password
   if (Object.keys(patch).length === 0) {
-    throw new ApiError(422, 'Nenhum campo válido.')
+    throw new ApiError(422, 'VALIDATION_FAILED', 'Nenhum campo válido.')
   }
   return teamRepository.update(id, patch)
 })
