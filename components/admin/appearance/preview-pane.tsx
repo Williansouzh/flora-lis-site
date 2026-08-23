@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Monitor, RefreshCw, Smartphone } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { PREVIEW_MESSAGE, PREVIEW_READY, type PreviewDraft } from './preview-canvas'
@@ -26,6 +27,7 @@ type DeviceKey = keyof typeof WIDTHS
 const DEBOUNCE_MS = 300
 
 export function PreviewPane({ draft }: { draft: PreviewDraft }) {
+  const ta = useTranslations('admin.appearance')
   const frameRef = useRef<HTMLIFrameElement>(null)
   const shellRef = useRef<HTMLDivElement>(null)
   const [device, setDevice] = useState<DeviceKey>('desktop')
@@ -85,19 +87,19 @@ export function PreviewPane({ draft }: { draft: PreviewDraft }) {
         <div
           className="flex items-center gap-1 rounded-lg border border-border p-0.5"
           role="radiogroup"
-          aria-label="Largura da prévia"
+          aria-label={ta('preview.width')}
         >
           <DeviceButton
             active={device === 'desktop'}
             onClick={() => setDevice('desktop')}
-            label="Computador"
+            label={ta('preview.desktop')}
           >
             <Monitor className="size-4" aria-hidden />
           </DeviceButton>
           <DeviceButton
             active={device === 'mobile'}
             onClick={() => setDevice('mobile')}
-            label="Celular"
+            label={ta('preview.mobile')}
           >
             <Smartphone className="size-4" aria-hidden />
           </DeviceButton>
@@ -108,9 +110,7 @@ export function PreviewPane({ draft }: { draft: PreviewDraft }) {
           onClick={reload}
           className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-texto-suave transition-colors hover:bg-creme hover:text-foreground"
         >
-          <RefreshCw className="size-3.5" aria-hidden />
-          Atualizar
-        </button>
+          <RefreshCw className="size-3.5" aria-hidden />{ta('preview.refresh')}</button>
       </div>
 
       <div
@@ -120,7 +120,7 @@ export function PreviewPane({ draft }: { draft: PreviewDraft }) {
         <iframe
           ref={frameRef}
           src="/admin/aparencia/preview"
-          title="Prévia da sua loja"
+          title={ta('preview.title')}
           // Segunda via do "pronto": se o READY do iframe se perder, o load
           // ainda dispara o envio do rascunho.
           onLoad={() => setReadyTick((n) => n + 1)}
@@ -161,6 +161,7 @@ function DeviceButton({
   label: string
   children: React.ReactNode
 }) {
+  const ta = useTranslations('admin.appearance')
   return (
     <button
       type="button"

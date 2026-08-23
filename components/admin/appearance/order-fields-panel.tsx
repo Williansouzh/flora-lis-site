@@ -1,6 +1,7 @@
 'use client'
 
 import { ClipboardList } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { ToggleField } from '@/components/ui/toggle-field'
 import {
@@ -27,13 +28,14 @@ export function OrderFieldsPanel({
   onToggle: (key: OrderFieldKey) => void
   onToggleRequired: (key: OrderFieldKey) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const enabledCount = fields.filter((field) => field.enabled).length
 
   return (
     <section className="space-y-4 rounded-xl border border-border bg-background p-6">
       <div>
         <h2 className="flex items-center gap-2 font-heading text-lg text-foreground">
-          <ClipboardList className="size-5 text-bordo" /> Campos do pedido
+          <ClipboardList className="size-5 text-bordo" /> {ta('orderFields.title')}
         </h2>
         <p className="text-sm text-texto-suave">
           Perguntas extras que aparecem no checkout da loja e no PDV.{' '}
@@ -85,7 +87,7 @@ export function OrderFieldsPanel({
                       </p>
                       <ToggleField
                         id={`order-field-required-${field.key}`}
-                        label="Obrigatório"
+                        label={ta('orderFields.required')}
                         description={`Sem "${group.inputs[0]?.label}" o cliente não conclui o pedido.`}
                         checked={field.required}
                         onCheckedChange={() => onToggleRequired(field.key)}

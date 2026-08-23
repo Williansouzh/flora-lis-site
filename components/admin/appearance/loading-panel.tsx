@@ -76,7 +76,7 @@ export function LoadingPanel({
       />
 
       <div>
-        <Label>Desenho do loader</Label>
+        <Label>{ta('loading.style')}</Label>
         <p className="mb-2 mt-1 text-xs text-texto-suave">
           {ta('loading.buttonLoaderHelper')}
         </p>
@@ -99,7 +99,7 @@ export function LoadingPanel({
 
       {/* ─── Cor ─── */}
       <div>
-        <Label>Cor do loader</Label>
+        <Label>{ta('loading.color')}</Label>
         <div
           className="mt-2 grid gap-2 sm:grid-cols-3"
           role="radiogroup"
@@ -137,7 +137,7 @@ export function LoadingPanel({
 
       {/* ─── Velocidade ─── */}
       <div>
-        <Label>Velocidade da animação</Label>
+        <Label>{ta('loading.speed')}</Label>
         <div
           className="mt-2 grid gap-2 sm:grid-cols-3"
           role="radiogroup"
@@ -263,7 +263,7 @@ export function LoadingPanel({
 
       {/* ─── Botões ─── */}
       <div className="space-y-3 border-t border-border pt-5">
-        <Label>Loader nos botões</Label>
+        <Label>{ta('loading.buttonLoader')}</Label>
         <p className="text-xs text-texto-suave">
           Aparece ao enviar um formulário ou finalizar a compra. O botão nunca
           muda de largura — o rótulo some no lugar, e o loader entra por cima.
@@ -301,7 +301,7 @@ export function LoadingPanel({
                   {option === 'text' ? (
                     'Salvando…'
                   ) : option === 'none' ? (
-                    <span className="opacity-50">Salvar</span>
+                    <span className="opacity-50">{ta('actions.save')}</span>
                   ) : (
                     <ButtonLoaderMark style={option} />
                   )}

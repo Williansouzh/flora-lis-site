@@ -25,6 +25,7 @@ export function NicheThemesGallery({
 }: {
   onApply: (theme: NicheThemeDefinition) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   const [pending, setPending] = useState<NicheThemeDefinition | null>(null)
 
@@ -32,8 +33,7 @@ export function NicheThemesGallery({
     <section className="space-y-4 rounded-xl border border-border bg-background p-6">
       <div>
         <h2 className="flex items-center gap-2 font-heading text-lg text-foreground">
-          <Store className="size-5 text-bordo" /> Temas por segmento
-        </h2>
+          <Store className="size-5 text-bordo" />{ta('niche.title')}</h2>
         <p className="text-sm text-texto-suave">
           Além das cores, trazem o tom de voz e as perguntas certas do pedido —
           já ajustados para o tipo de floricultura.
@@ -81,9 +81,7 @@ export function NicheThemesGallery({
                 size="sm"
                 className="w-full"
                 onClick={() => setPending(theme)}
-              >
-                Usar este tema
-              </Button>
+              >{ta('niche.use')}</Button>
             </div>
           </li>
         ))}
@@ -110,6 +108,7 @@ function ApplyNicheDialog({
   onCancel: () => void
   onConfirm: () => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <Modal
@@ -120,23 +119,23 @@ function ApplyNicheDialog({
       {theme && (
         <div className="space-y-5">
           <p className="text-sm text-texto-suave">
-            Isto <strong className="text-foreground">substitui</strong> a sua
+            {ta.rich('niche.replaces', { b: (chunks) => <strong className="text-foreground">{chunks}</strong> })} a sua
             configuração atual pelos valores abaixo. Nada é salvo agora — você
             revê a tela e clica em &ldquo;Salvar aparência&rdquo;.
           </p>
 
           <dl className="grid gap-x-6 gap-y-2 rounded-lg border border-border p-4 text-sm sm:grid-cols-2">
-            <Row label="Tom da marca">
+            <Row label={ta('niche.tone')}>
               {BRAND_TONE_DEFINITIONS[theme.brandTone].label}
             </Row>
-            <Row label="Animações">{tt(`motionLevel.${theme.style.motion}`)}</Row>
-            <Row label="Cores">
+            <Row label={ta('niche.motion')}>{tt(`motionLevel.${theme.style.motion}`)}</Row>
+            <Row label={ta('niche.colors')}>
               <span className="font-mono text-xs text-texto-suave">
                 {theme.style.primaryColor} · {theme.style.accentColor}
               </span>
             </Row>
-            <Row label="Grade">{theme.style.productGridColumns} colunas</Row>
-            <Row label="Seções">
+            <Row label={ta('niche.grid')}>{ta('niche.gridColumns', { count: theme.style.productGridColumns })}</Row>
+            <Row label={ta('niche.sections')}>
               {theme.homeSections.length} ligadas:{' '}
               <span className="text-texto-suave">
                 {theme.homeSections
@@ -146,7 +145,7 @@ function ApplyNicheDialog({
                 {theme.homeSections.length > 4 ? '…' : ''}
               </span>
             </Row>
-            <Row label="Campos do pedido">
+            <Row label={ta('niche.orderFields')}>
               {theme.orderFields.length > 0 ? (
                 <span className="text-texto-suave">
                   {theme.orderFields
@@ -186,11 +185,9 @@ function ApplyNicheDialog({
 
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={onCancel}>
-              <X className="size-4" /> Cancelar
+              <X className="size-4" /> {ta('niche.cancel')}
             </Button>
-            <Button type="button" onClick={onConfirm}>
-              Aplicar tema
-            </Button>
+            <Button type="button" onClick={onConfirm}>{ta('niche.apply')}</Button>
           </div>
         </div>
       )}
@@ -199,6 +196,7 @@ function ApplyNicheDialog({
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <div>

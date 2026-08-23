@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 function DensityPreview({ density, palette }: {
   density: StoreTheme['contentDensity']; palette: PickerPalette
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   const gap = density === 'compact' ? 3 : density === 'balanced' ? 7 : 11
   return <span className="flex aspect-[16/10] flex-col items-center justify-center p-2"
@@ -21,9 +22,10 @@ export function ContentDensityPicker({ value, palette, onChange }: {
   value: StoreTheme['contentDensity']; palette: PickerPalette
   onChange: (value: StoreTheme['contentDensity']) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
-  return <PickerGroup label="Densidade de conteúdo"
-    hint="Respiro vertical entre as seções da home (manifesto, destaques, depoimentos…)."
+  return <PickerGroup label={ta('pickers.contentDensity')}
+    hint={ta('pickers.contentDensityHint')}
     className="grid-cols-3">
     {CONTENT_DENSITIES.map((density) => <PickerOption key={density} selected={value === density}
       onSelect={() => onChange(density)} label={tt(`contentDensity.${density}`)}
@@ -34,6 +36,7 @@ export function ContentDensityPicker({ value, palette, onChange }: {
 function ImageRatioPreview({ ratio, palette }: {
   ratio: StoreTheme['productImageRatio']; palette: PickerPalette
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return <span className="flex aspect-[16/10] items-center justify-center p-2.5" style={{ background: palette.background }}>
     <span className="flex h-full w-[58%] flex-col gap-1">
@@ -48,9 +51,10 @@ export function ProductImageRatioPicker({ value, palette, onChange }: {
   value: StoreTheme['productImageRatio']; palette: PickerPalette
   onChange: (value: StoreTheme['productImageRatio']) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
-  return <PickerGroup label="Proporção das fotos de produto"
-    hint="Vale para todos os cards da vitrine (destaques, coleções, busca)." className="grid-cols-2 lg:grid-cols-4">
+  return <PickerGroup label={ta('pickers.imageRatio')}
+    hint={ta('pickers.imageRatioHint')} className="grid-cols-2 lg:grid-cols-4">
     {PRODUCT_IMAGE_RATIOS.map((ratio) => <PickerOption key={ratio} selected={value === ratio}
       onSelect={() => onChange(ratio)} label={tt(`productImageRatio.${ratio}`)}
       hint={tt(`productImageRatioHint.${ratio}`)} preview={<ImageRatioPreview ratio={ratio} palette={palette} />} />)}
@@ -60,6 +64,7 @@ export function ProductImageRatioPicker({ value, palette, onChange }: {
 function StoriesLayoutPreview({ layout, palette }: {
   layout: StoreTheme['storiesLayout']; palette: PickerPalette
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   const widths = layout === 'marquee' ? ['30%', '30%', '30%', '30%'] : ['34%', '34%', '34%']
   return <span className="flex aspect-[16/10] items-center gap-1.5 overflow-hidden p-2"
@@ -73,8 +78,9 @@ export function StoriesLayoutPicker({ value, palette, onChange }: {
   value: StoreTheme['storiesLayout']; palette: PickerPalette
   onChange: (value: StoreTheme['storiesLayout']) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
-  return <PickerGroup label="Seção “Momentos”" hint="Como as histórias de clientes aparecem na home."
+  return <PickerGroup label={ta('pickers.stories')} hint={ta('pickers.storiesHint')}
     className="grid-cols-2 sm:max-w-md">
     {STORIES_LAYOUTS.map((layout) => <PickerOption key={layout} selected={value === layout}
       onSelect={() => onChange(layout)} label={tt(`storiesLayout.${layout}`)}
@@ -85,6 +91,7 @@ export function StoriesLayoutPicker({ value, palette, onChange }: {
 function CollectionsLayoutPreview({ layout, palette }: {
   layout: StoreTheme['collectionsLayout']; palette: PickerPalette
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   const widths = layout === 'accordion' ? ['52%', '24%', '24%'] : ['33.33%', '33.33%', '33.33%']
   return <span className="flex aspect-[16/10] items-stretch gap-1 p-2" style={{ background: palette.background }}>
@@ -97,9 +104,10 @@ export function CollectionsLayoutPicker({ value, palette, onChange }: {
   value: StoreTheme['collectionsLayout']; palette: PickerPalette
   onChange: (value: StoreTheme['collectionsLayout']) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
-  return <PickerGroup label="Seção “Coleções”"
-    hint="Grade fixa ou sanfona que expande a coluna sob o mouse (desktop)." className="grid-cols-2 sm:max-w-md">
+  return <PickerGroup label={ta('pickers.collections')}
+    hint={ta('pickers.collectionsHint')} className="grid-cols-2 sm:max-w-md">
     {COLLECTIONS_LAYOUTS.map((layout) => <PickerOption key={layout} selected={value === layout}
       onSelect={() => onChange(layout)} label={tt(`collectionsLayout.${layout}`)}
       hint={tt(`collectionsLayoutHint.${layout}`)} preview={<CollectionsLayoutPreview layout={layout} palette={palette} />} />)}
@@ -107,6 +115,7 @@ export function CollectionsLayoutPicker({ value, palette, onChange }: {
 }
 
 function CardHoverPreview({ mode, palette }: { mode: StoreTheme['cardHover']; palette: PickerPalette }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return <span className="flex aspect-[16/10] items-center justify-center p-2.5" style={{ background: palette.background }}>
     <span className="relative flex h-full w-[52%] items-center justify-center">
@@ -128,9 +137,10 @@ export function CardHoverPicker({ value, palette, onChange }: {
   value: StoreTheme['cardHover']; palette: PickerPalette
   onChange: (value: StoreTheme['cardHover']) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
-  return <PickerGroup label="Interação dos cards"
-    hint="O que acontece ao passar o mouse (ou tocar) num produto." className="grid-cols-2 lg:grid-cols-4">
+  return <PickerGroup label={ta('pickers.cardHover')}
+    hint={ta('pickers.cardHoverHint')} className="grid-cols-2 lg:grid-cols-4">
     {CARD_HOVERS.map((mode) => <PickerOption key={mode} selected={value === mode}
       onSelect={() => onChange(mode)} label={tt(`cardHover.${mode}`)} hint={tt(`cardHoverHint.${mode}`)}
       preview={<CardHoverPreview mode={mode} palette={palette} />} />)}
@@ -140,6 +150,7 @@ export function CardHoverPicker({ value, palette, onChange }: {
 function StickyHeaderPreview({ mode, palette }: {
   mode: StoreTheme['stickyHeader']; palette: PickerPalette
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   const sticky = mode === 'on'
   return <span className="relative flex aspect-[16/10] flex-col overflow-hidden" style={{ background: palette.background }}>
@@ -158,9 +169,10 @@ export function StickyHeaderPicker({ value, palette, onChange }: {
   value: StoreTheme['stickyHeader']; palette: PickerPalette
   onChange: (value: StoreTheme['stickyHeader']) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
-  return <PickerGroup label="Cabeçalho ao rolar"
-    hint="Fixo mantém a navegação sempre à mão; rolar libera a tela no celular." className="grid-cols-2 sm:max-w-md">
+  return <PickerGroup label={ta('pickers.stickyHeader')}
+    hint={ta('pickers.stickyHeaderHint')} className="grid-cols-2 sm:max-w-md">
     {STICKY_HEADER_MODES.map((mode) => <PickerOption key={mode} selected={value === mode}
       onSelect={() => onChange(mode)} label={tt(`stickyHeader.${mode}`)} hint={tt(`stickyHeaderHint.${mode}`)}
       preview={<StickyHeaderPreview mode={mode} palette={palette} />} />)}

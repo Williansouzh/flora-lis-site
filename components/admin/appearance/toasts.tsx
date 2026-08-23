@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Check, TriangleAlert, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -59,6 +60,7 @@ export function ToastStack({
   toasts: Toast[]
   onDismiss: (id: number) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   if (toasts.length === 0) return null
 
   return (
@@ -89,7 +91,7 @@ export function ToastStack({
           <button
             type="button"
             onClick={() => onDismiss(toast.id)}
-            aria-label="Dispensar aviso"
+            aria-label={ta('toasts.dismiss')}
             className="rounded p-0.5 opacity-60 transition-opacity hover:opacity-100"
           >
             <X className="size-3.5" />

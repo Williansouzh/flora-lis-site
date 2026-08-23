@@ -26,17 +26,16 @@ export function FontPresetPicker({
   value: StoreTheme['fontPreset']
   onChange: (preset: StoreTheme['fontPreset']) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <div>
-      <Label>Par de fontes</Label>
-      <p className="mb-2 mt-1 text-xs text-texto-suave">
-        A primeira veste os títulos; a segunda, os textos.
-      </p>
+      <Label>{ta('pickers.fontPair')}</Label>
+      <p className="mb-2 mt-1 text-xs text-texto-suave">{ta('pickers.fontPairHint')}</p>
       <div
         className="mt-2 grid gap-2 sm:grid-cols-2"
         role="radiogroup"
-        aria-label="Par de fontes"
+        aria-label={ta('pickers.fontPair')}
       >
         {FONT_PRESETS.map((preset) => {
           const selected = value === preset
@@ -95,17 +94,16 @@ export function CornerStylePicker({
   onChange: (style: StoreTheme['cornerStyle']) => void
   primaryColor: string
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <div>
-      <Label>Cantos</Label>
-      <p className="mb-2 mt-1 text-xs text-texto-suave">
-        Vale para botões, campos e chips. Fotos são sempre retas.
-      </p>
+      <Label>{ta('pickers.corners')}</Label>
+      <p className="mb-2 mt-1 text-xs text-texto-suave">{ta('pickers.cornersHint')}</p>
       <div
         className="mt-2 grid gap-2 sm:grid-cols-3"
         role="radiogroup"
-        aria-label="Estilo dos cantos"
+        aria-label={ta('pickers.cornerStyle')}
       >
         {CORNER_STYLES.map((style) => {
           const selected = value === style
@@ -133,9 +131,7 @@ export function CornerStylePicker({
                 <span
                   className="px-2.5 py-1 text-[0.5625rem] uppercase tracking-[0.12em] text-white"
                   style={{ background: primaryColor, borderRadius: radius }}
-                >
-                  Comprar
-                </span>
+                >{ta('preview.sampleBuy')}</span>
                 <span
                   className="h-6 flex-1 border border-border bg-background"
                   style={{ borderRadius: radius }}

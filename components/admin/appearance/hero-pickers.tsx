@@ -41,6 +41,7 @@ function AlignPreview({
   align: StoreTheme['heroAlign']
   palette: PickerPalette
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   const items =
     align === 'esquerda'
@@ -74,11 +75,12 @@ export function HeroAlignPicker({
   palette: PickerPalette
   onChange: (align: StoreTheme['heroAlign']) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <PickerGroup
-      label="Alinhamento do texto"
-      hint="Vale para qualquer estilo de banner."
+      label={ta('pickers.textAlign')}
+      hint={ta('pickers.textAlignHint')}
       className="grid-cols-2 md:grid-cols-4"
     >
       {HERO_ALIGNS.map((align) => (
@@ -103,6 +105,7 @@ function VerticalPreview({
   position: StoreTheme['heroVerticalAlign']
   palette: PickerPalette
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   const justify =
     position === 'topo'
@@ -133,11 +136,12 @@ export function HeroVerticalAlignPicker({
   palette: PickerPalette
   onChange: (position: StoreTheme['heroVerticalAlign']) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <PickerGroup
-      label="Posição do texto na foto"
-      hint="Só muda algo nos banners de foto cheia (imersivo, moldura, split e faixa)."
+      label={ta('pickers.textPosition')}
+      hint={ta('pickers.textPositionHint')}
       className="grid-cols-2 md:grid-cols-4"
     >
       {HERO_VERTICAL_ALIGNS.map((position) => (
@@ -170,6 +174,7 @@ function HeightPreview({
   height: StoreTheme['heroHeight']
   palette: PickerPalette
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <span
@@ -208,11 +213,12 @@ export function HeroHeightPicker({
   palette: PickerPalette
   onChange: (height: StoreTheme['heroHeight']) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <PickerGroup
-      label="Altura do banner"
-      hint="Banner mais baixo sobe os produtos para a primeira tela."
+      label={ta('pickers.heroHeight')}
+      hint={ta('pickers.heroHeightHint')}
       className="grid-cols-2 md:grid-cols-4"
     >
       {HERO_HEIGHTS.map((height) => (
@@ -237,6 +243,7 @@ function OverlayPreview({
   overlay: StoreTheme['heroOverlay']
   palette: PickerPalette
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <span
@@ -270,11 +277,12 @@ export function HeroOverlayPicker({
   palette: PickerPalette
   onChange: (overlay: StoreTheme['heroOverlay']) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <PickerGroup
-      label="Véu sobre a foto"
-      hint="Escurece a imagem para o texto ficar legível. Foto já escura pede véu leve."
+      label={ta('pickers.overlay')}
+      hint={ta('pickers.overlayHint')}
       className="grid-cols-2 md:grid-cols-4"
     >
       {HERO_OVERLAYS.map((overlay) => (
@@ -302,10 +310,11 @@ export function HeroFontPicker({
   siteFont: StoreTheme['fontPreset']
   onChange: (preset: StoreTheme['heroFontPreset']) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <div>
-      <Label>Fonte do banner</Label>
+      <Label>{ta('pickers.heroFont')}</Label>
       <p className="mb-2 mt-1 text-xs text-texto-suave">
         Deixe o banner com uma fonte diferente do resto do site — é o contraste
         que faz a primeira tela parecer outra loja.
@@ -313,7 +322,7 @@ export function HeroFontPicker({
       <div
         className="mt-2 grid gap-2 sm:grid-cols-2"
         role="radiogroup"
-        aria-label="Fonte do banner"
+        aria-label={ta('pickers.heroFont')}
       >
         {HERO_FONT_PRESETS.map((preset) => {
           const selected = value === preset
@@ -337,9 +346,7 @@ export function HeroFontPicker({
               <span
                 className="block text-xl leading-tight text-foreground"
                 style={{ fontFamily: pair.heading, fontWeight: pair.headingWeight }}
-              >
-                Flores que contam histórias
-              </span>
+              >{ta('preview.sampleHero')}</span>
               <span className="mt-1.5 block text-[0.6875rem] text-texto-suave">
                 {tt(`heroFontPreset.${preset}`)}
               </span>
@@ -360,6 +367,7 @@ function AccentPreview({
   accent: StoreTheme['heroTitleAccent']
   palette: PickerPalette
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <span
@@ -388,11 +396,12 @@ export function HeroTitleAccentPicker({
   palette: PickerPalette
   onChange: (accent: StoreTheme['heroTitleAccent']) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <PickerGroup
-      label="Destaque no título"
-      hint="Coloca as duas últimas palavras em itálico, na cor de destaque."
+      label={ta('pickers.titleAccent')}
+      hint={ta('pickers.titleAccentHint')}
       className="grid-cols-2"
     >
       {HERO_TITLE_ACCENTS.map((accent) => (

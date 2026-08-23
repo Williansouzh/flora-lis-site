@@ -38,6 +38,7 @@ function HeroPreview({
   style: StoreTheme['heroStyle']
   palette: PickerPalette
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   const surface: CSSProperties = { background: palette.background }
   const photo = { background: palette.primary, opacity: 0.35 }
@@ -173,10 +174,11 @@ export function HeroStylePicker({
   palette: PickerPalette
   onChange: (style: StoreTheme['heroStyle']) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <PickerGroup
-      label="Estilo do banner"
+      label={ta('pickers.heroStyle')}
       className="grid-cols-2 md:grid-cols-4"
     >
       {HERO_STYLES.map((style) => (
@@ -202,6 +204,7 @@ function GridPreview({
   columns: StoreTheme['productGridColumns']
   palette: PickerPalette
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   const count = Number(columns) * 2
   return (
@@ -232,11 +235,12 @@ export function ProductGridDensityPicker({
   palette: PickerPalette
   onChange: (columns: StoreTheme['productGridColumns']) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <PickerGroup
-      label="Densidade da grade de produtos"
-      hint="Vale no computador. No celular a grade se ajusta sozinha."
+      label={ta('pickers.gridDensity')}
+      hint={ta('pickers.gridDensityHint')}
       className="grid-cols-3"
     >
       {PRODUCT_GRID_COLUMNS.map((columns) => (
@@ -264,6 +268,7 @@ function HeaderPreview({
   transparent: boolean
   palette: PickerPalette
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   const centered = position === 'center'
   // Barra transparente é desenhada SOBRE a foto escura; a sólida, sobre o fundo.
@@ -311,10 +316,11 @@ export function HeaderStylePicker({
   onChangeLogoPosition: (position: StoreTheme['headerLogoPosition']) => void
   onChangeHeaderStyle: (style: StoreTheme['headerStyle']) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <div className="space-y-5">
-      <PickerGroup label="Posição do logo" className="grid-cols-2 sm:max-w-md">
+      <PickerGroup label={ta('pickers.logoPosition')} className="grid-cols-2 sm:max-w-md">
         {HEADER_LOGO_POSITIONS.map((position) => (
           <PickerOption
             key={position}
@@ -333,7 +339,7 @@ export function HeaderStylePicker({
       </PickerGroup>
 
       <PickerGroup
-        label="Fundo do cabeçalho"
+        label={ta('pickers.headerBackground')}
         hint="Transparente só vale no topo da home, sobre banner escuro (imersivo ou minimal). Nas demais páginas a barra é sempre sólida."
         className="grid-cols-2 sm:max-w-md"
       >
@@ -366,6 +372,7 @@ function CardPreview({
   style: StoreTheme['productCardStyle']
   palette: PickerPalette
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   const cardStyle: CSSProperties = {
     background: palette.background,
@@ -419,10 +426,11 @@ export function CardStylePicker({
   palette: PickerPalette
   onChange: (style: StoreTheme['productCardStyle']) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <PickerGroup
-      label="Estilo dos cards de produto"
+      label={ta('pickers.cardStyle')}
       className="grid-cols-2 lg:grid-cols-4"
     >
       {PRODUCT_CARD_STYLES.map((style) => (

@@ -1,4 +1,5 @@
 import { Circle } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ButtonContent } from '@/components/ui/button-loader'
 import { cn } from '@/lib/utils'
@@ -24,6 +25,7 @@ export function SaveBar({
   /** Estilo escolhido pela loja — o painel usa o próprio loader da loja. */
   buttonLoaderStyle?: ButtonLoaderStyle
 }) {
+  const ta = useTranslations('admin.appearance')
   return (
     <div
       className={cn(
@@ -41,17 +43,13 @@ export function SaveBar({
               <Circle
                 className="size-2 shrink-0 fill-amber-500 text-amber-500"
                 aria-hidden
-              />
-              Alterações não salvas
-            </>
+              />{ta('saveBar.unsaved')}</>
           ) : (
             <>
               <Circle
                 className="size-2 shrink-0 fill-green-600 text-green-600"
                 aria-hidden
-              />
-              Tudo salvo
-            </>
+              />{ta('saveBar.saved')}</>
           )}
         </p>
 
@@ -60,9 +58,7 @@ export function SaveBar({
             loading={saving}
             style={buttonLoaderStyle}
             pendingLabel="Salvando aparência…"
-          >
-            Salvar aparência
-          </ButtonContent>
+          >{ta('saveBar.save')}</ButtonContent>
         </Button>
       </div>
     </div>

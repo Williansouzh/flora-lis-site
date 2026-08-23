@@ -23,6 +23,7 @@ export function TemplatesGallery({
 }: {
   onApply: (id: ThemePreset) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   const [pending, setPending] = useState<ThemePreset | null>(null)
 
@@ -36,8 +37,7 @@ export function TemplatesGallery({
     <section className="rounded-xl border border-border bg-background p-6 space-y-4">
       <div>
         <h2 className="flex items-center gap-2 font-heading text-lg text-foreground">
-          <LayoutTemplate className="size-5 text-bordo" /> Templates prontos
-        </h2>
+          <LayoutTemplate className="size-5 text-bordo" />{ta('templates.title')}</h2>
         <p className="text-sm text-texto-suave">
           Vista a loja inteira de uma vez — cores, textos, banner e seções. A foto
           do banner é um exemplo: troque pela sua na seção &ldquo;Banner
@@ -89,9 +89,7 @@ export function TemplatesGallery({
                   size="sm"
                   className="w-full"
                   onClick={() => setPending(id)}
-                >
-                  Usar este template
-                </Button>
+                >{ta('templates.use')}</Button>
               </div>
             </li>
           )
@@ -122,6 +120,7 @@ function ApplyTemplateDialog({
   onCancel: () => void
   onConfirm: () => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   const t = preset ? THEME_PRESET_DEFINITIONS[preset] : null
 
@@ -134,17 +133,15 @@ function ApplyTemplateDialog({
       {t && (
         <div className="space-y-5">
           <p className="text-sm text-texto-suave">
-            Isto <strong className="text-foreground">substitui</strong> a sua
+            {ta.rich('templates.replaces', { b: (chunks) => <strong className="text-foreground">{chunks}</strong> })} a sua
             configuração atual pelos valores abaixo. Nada é salvo agora — você
             revê a tela e clica em &ldquo;Salvar aparência&rdquo;.
           </p>
 
           <div className="space-y-2 rounded-lg border border-border p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-bordo">
-              O que muda
-            </p>
+            <p className="text-xs font-medium uppercase tracking-wide text-bordo">{ta('templates.changes')}</p>
             <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-              <Row label="Cores">
+              <Row label={ta('templates.colors')}>
                 <span className="inline-flex items-center gap-1.5">
                   {[
                     t.bundle.primaryColor,
@@ -162,13 +159,11 @@ function ApplyTemplateDialog({
                   </span>
                 </span>
               </Row>
-              <Row label="Fontes">{tt(`fontPreset.${t.bundle.fontPreset}`)}</Row>
-              <Row label="Banner">{tt(`heroStyle.${t.bundle.heroStyle}`)}</Row>
-              <Row label="Grade">{t.bundle.productGridColumns} colunas</Row>
-              <Row label="Textos da home">
-                Título, frase de marca e chamada final
-              </Row>
-              <Row label="Seções">
+              <Row label={ta('templates.fonts')}>{tt(`fontPreset.${t.bundle.fontPreset}`)}</Row>
+              <Row label={ta('templates.hero')}>{tt(`heroStyle.${t.bundle.heroStyle}`)}</Row>
+              <Row label={ta('templates.grid')}>{t.bundle.productGridColumns} colunas</Row>
+              <Row label={ta('templates.homeTexts')}>{ta('templates.textsScope')}</Row>
+              <Row label={ta('templates.sections')}>
                 {t.homeSections.length} ligadas, nesta ordem:{' '}
                 <span className="text-texto-suave">
                   {t.homeSections
@@ -191,11 +186,9 @@ function ApplyTemplateDialog({
 
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={onCancel}>
-              <X className="size-4" /> Cancelar
+              <X className="size-4" /> {ta('templates.cancel')}
             </Button>
-            <Button type="button" onClick={onConfirm}>
-              Aplicar template
-            </Button>
+            <Button type="button" onClick={onConfirm}>{ta('templates.apply')}</Button>
           </div>
         </div>
       )}
@@ -204,6 +197,7 @@ function ApplyTemplateDialog({
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <div>

@@ -41,6 +41,7 @@ export function BrandTonePanel({
   onMotionChange: (motion: MotionLevel) => void
   onActivateSuggestedFields: (tone: BrandTone) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   const [pending, setPending] = useState<BrandTone | null>(null)
 
@@ -48,7 +49,7 @@ export function BrandTonePanel({
     <section className="space-y-4 rounded-xl border border-border bg-background p-6">
       <div>
         <h2 className="flex items-center gap-2 font-heading text-lg text-foreground">
-          <Sparkles className="size-5 text-bordo" /> Tom da marca
+          <Sparkles className="size-5 text-bordo" /> {ta('tone.title')}
         </h2>
         <p className="text-sm text-texto-suave">
           O jeito da sua loja falar e se mover. Escolha o tom do seu segmento —
@@ -67,7 +68,7 @@ export function BrandTonePanel({
       <div
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
         role="radiogroup"
-        aria-label="Tom da marca"
+        aria-label={ta('tone.title')}
       >
         {BRAND_TONES.map((tone) => {
           const definition = BRAND_TONE_DEFINITIONS[tone]
@@ -111,9 +112,7 @@ export function BrandTonePanel({
                 {definition.segments}
               </span>
               {active && (
-                <span className="text-[0.6875rem] font-medium text-green-700">
-                  Tom atual
-                </span>
+                <span className="text-[0.6875rem] font-medium text-green-700">{ta('tone.current')}</span>
               )}
             </button>
           )
@@ -148,10 +147,11 @@ function MotionPicker({
   value: MotionLevel
   onChange: (motion: MotionLevel) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <div className="rounded-lg border border-border p-4">
-      <p className="text-sm font-medium text-foreground">Animações</p>
+      <p className="text-sm font-medium text-foreground">{ta('tone.motion')}</p>
       <p className="mt-0.5 text-xs text-texto-suave">
         Vale para a vitrine inteira. Quem já pede menos movimento no próprio
         sistema continua atendido, seja qual for a opção.
@@ -159,7 +159,7 @@ function MotionPicker({
       <div
         className="mt-3 grid gap-2 sm:grid-cols-3"
         role="radiogroup"
-        aria-label="Animações"
+        aria-label={ta('tone.motion')}
       >
         {MOTION_LEVELS.map((level) => {
           const selected = value === level
@@ -204,6 +204,7 @@ function ApplyToneDialog({
   onCancel: () => void
   onConfirm: (parts: readonly BrandTonePart[], withFields: boolean) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   const [parts, setParts] = useState<BrandTonePart[]>([...ALL_BRAND_TONE_PARTS])
   const [withFields, setWithFields] = useState(true)
@@ -300,9 +301,7 @@ function ApplyToneDialog({
                 className="mt-0.5 size-4"
               />
               <span className="flex-1">
-                <span className="block text-sm font-medium text-foreground">
-                  Ligar os campos de pedido sugeridos
-                </span>
+                <span className="block text-sm font-medium text-foreground">{ta('tone.applyOrderFields')}</span>
                 <span className="mt-0.5 block text-xs text-texto-suave">
                   {definition.suggestedFields
                     .map((key) => ORDER_FIELD_GROUPS[key].label)
@@ -330,7 +329,7 @@ function ApplyToneDialog({
                 onCancel()
               }}
             >
-              <X className="size-4" /> Cancelar
+              <X className="size-4" /> {ta('tone.cancel')}
             </Button>
             <Button
               type="button"
@@ -338,9 +337,7 @@ function ApplyToneDialog({
                 onConfirm(parts, withFields)
                 reset()
               }}
-            >
-              Aplicar tom
-            </Button>
+            >{ta('tone.apply')}</Button>
           </div>
         </div>
       )}

@@ -1,4 +1,5 @@
 import { AlertTriangle, RotateCcw } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { contrastRatio } from '@/lib/utils/color'
@@ -45,6 +46,7 @@ export function ColorField({
   preview,
   contrastAgainst,
 }: ColorFieldProps) {
+  const ta = useTranslations('admin.appearance')
   // O <input type="color"> só aceita #rrggbb — alimentar o texto livre digitado
   // (ex.: hex incompleto) faz o navegador emitir um warning. Damos um valor
   // sempre válido ao seletor; o campo de texto continua sendo a fonte da verdade.
@@ -66,9 +68,7 @@ export function ColorField({
             onClick={() => onChange(defaultValue as string)}
             className="inline-flex items-center gap-1 text-[0.6875rem] text-texto-suave underline-offset-2 transition-colors hover:text-bordo hover:underline"
           >
-            <RotateCcw className="size-3" aria-hidden />
-            Restaurar padrão
-          </button>
+            <RotateCcw className="size-3" aria-hidden />{ta('preview.resetColor')}</button>
         )}
       </div>
       <p className="mb-2 text-xs text-texto-suave">{hint}</p>
@@ -90,7 +90,7 @@ export function ColorField({
           aria-label={`${label} (hex)`}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="#7a2e3d"
+          placeholder={ta('preview.colorPlaceholder')}
           className="w-32 font-mono text-sm"
           maxLength={7}
         />
@@ -117,6 +117,7 @@ export function ColorField({
 
 /** Amostra do que a cor veste: botão, link e texto — ou o fundo da página. */
 function ColorPreview({ kind, color }: { kind: ColorPreviewKind; color: string }) {
+  const ta = useTranslations('admin.appearance')
   if (kind === 'background') {
     return (
       <div
@@ -124,7 +125,7 @@ function ColorPreview({ kind, color }: { kind: ColorPreviewKind; color: string }
         style={{ background: color }}
         aria-hidden
       >
-        <span className="text-xs text-texto">Fundo das páginas</span>
+        <span className="text-xs text-texto">{ta('preview.sampleBackground')}</span>
         <span
           className="ml-auto rounded-sm border border-border/60 bg-white px-2 py-1 text-[0.625rem] text-texto-suave"
         >
@@ -152,9 +153,7 @@ function ColorPreview({ kind, color }: { kind: ColorPreviewKind; color: string }
           aria-hidden
           className="rounded-sm px-2 py-1 text-[0.625rem] font-medium uppercase tracking-wider text-tinta"
           style={{ background: color }}
-        >
-          Novidade
-        </span>
+        >{ta('preview.sampleBadge')}</span>
         <span
           aria-hidden
           className="ml-auto block h-1 w-10 rounded-full"
@@ -172,14 +171,12 @@ function ColorPreview({ kind, color }: { kind: ColorPreviewKind; color: string }
       <span
         className="px-3 py-1.5 text-[0.625rem] uppercase tracking-[0.15em] text-white"
         style={{ background: color }}
-      >
-        Comprar
-      </span>
+      >{ta('preview.sampleBuy')}</span>
       <span className="text-xs underline underline-offset-2" style={{ color }}>
         ver coleção
       </span>
       <span className="font-heading text-base" style={{ color }}>
-        Título
+        {ta('preview.sampleHeadline')}
       </span>
     </div>
   )

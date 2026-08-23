@@ -1,6 +1,7 @@
 'use client'
 
 import { Check } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import {
   CORNER_STYLE_RADIUS,
@@ -24,6 +25,7 @@ export function ThemePreviewCard({
   selected?: boolean
   onClick?: () => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const font = FONT_PRESET_VARS[style.fontPreset]?.heading
   const radius = CORNER_STYLE_RADIUS[style.cornerStyle] ?? '0.25rem'
 
@@ -45,15 +47,11 @@ export function ThemePreviewCard({
         <span
           className="block truncate text-sm"
           style={{ color: style.primaryColor || '#5c1a2a', fontFamily: font }}
-        >
-          Título de exemplo
-        </span>
+        >{ta('preview.sampleTitle')}</span>
         <span
           className="mt-3 inline-block px-3 py-1 text-[0.65rem] text-white"
           style={{ backgroundColor: style.primaryColor || '#5c1a2a', borderRadius: radius }}
-        >
-          Comprar
-        </span>
+        >{ta('preview.sampleBuy')}</span>
         <span
           className="absolute bottom-3 right-3 size-4 rounded-full border border-black/10"
           style={{ backgroundColor: style.accentColor || '#b8956a' }}

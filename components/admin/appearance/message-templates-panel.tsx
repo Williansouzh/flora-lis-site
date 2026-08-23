@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { MessageSquareText, RotateCcw, TriangleAlert } from 'lucide-react'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -35,6 +36,7 @@ export function MessageTemplatesPanel({
   tone?: BrandTone
   onChange: (key: MessageTemplateKey, body: string) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   return (
     <section className="space-y-4 rounded-xl border border-border bg-background p-6">
       <div>
@@ -83,6 +85,7 @@ function TemplateEditor({
   tone?: BrandTone
   onChange: (key: MessageTemplateKey, body: string) => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const definition = MESSAGE_TEMPLATE_DEFINITIONS[template.key]
   const fallback = defaultMessageBody(template.key, tone)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -138,7 +141,7 @@ function TemplateEditor({
       />
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <span className="text-xs text-texto-suave">Inserir:</span>
+        <span className="text-xs text-texto-suave">{ta('messages.insert')}</span>
         {definition.variables.map((name) => (
           <button
             key={name}
@@ -158,8 +161,7 @@ function TemplateEditor({
             className="ml-auto"
             onClick={() => onChange(template.key, '')}
           >
-            <RotateCcw className="size-3.5" /> Usar o padrão
-          </Button>
+            <RotateCcw className="size-3.5" />{ta('messages.useDefault')}</Button>
         )}
       </div>
 

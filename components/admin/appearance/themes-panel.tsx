@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { LoaderCircle, Plus, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -56,6 +57,7 @@ export function ThemesPanel({
   onSave: (name: string) => Promise<boolean>
   onDelete: (id: string) => Promise<boolean>
 }) {
+  const ta = useTranslations('admin.appearance')
   const current = themeStyleOf(theme)
   const [naming, setNaming] = useState(false)
   const [name, setName] = useState('')
@@ -75,7 +77,7 @@ export function ThemesPanel({
   return (
     <section className="rounded-xl border border-border bg-background p-6 space-y-6">
       <div>
-        <h2 className="font-heading text-lg text-foreground">Temas prontos</h2>
+        <h2 className="font-heading text-lg text-foreground">{ta('themes.ready')}</h2>
         <p className="text-xs text-texto-suave">
           Aplique um visual curado com um clique. Ajusta cores, fonte, cantos e
           banner — seu logo e textos continuam iguais.
@@ -100,15 +102,12 @@ export function ThemesPanel({
       <div className="border-t border-border pt-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-heading text-lg text-foreground">Meus temas</h2>
-            <p className="text-xs text-texto-suave">
-              Salve a combinação atual para reaplicar quando quiser.
-            </p>
+            <h2 className="font-heading text-lg text-foreground">{ta('themes.mine')}</h2>
+            <p className="text-xs text-texto-suave">{ta('themes.saveHint')}</p>
           </div>
           {!naming && (
             <Button variant="outline" size="sm" onClick={() => setNaming(true)}>
-              <Plus className="size-4" /> Salvar tema atual
-            </Button>
+              <Plus className="size-4" />{ta('themes.saveCurrent')}</Button>
           )}
         </div>
 
@@ -117,7 +116,7 @@ export function ThemesPanel({
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Nome do tema (ex.: Verão)"
+              placeholder={ta('themes.namePlaceholder')}
               maxLength={60}
               autoFocus
               onKeyDown={(e) => e.key === 'Enter' && confirmSave()}
@@ -134,7 +133,7 @@ export function ThemesPanel({
                 setNaming(false)
                 setName('')
               }}
-              aria-label="Cancelar"
+              aria-label={ta('themes.cancel')}
             >
               <X className="size-4" />
             </Button>
@@ -148,9 +147,7 @@ export function ThemesPanel({
             da loja entre campanhas sem reconfigurar tudo à mão.
           */
           <div className="mt-4 rounded-lg border border-dashed border-border px-4 py-6 text-center">
-            <p className="text-sm text-foreground">
-              Salve combinações de cores e fontes para trocar entre campanhas
-            </p>
+            <p className="text-sm text-foreground">{ta('themes.emptyHint')}</p>
             <p className="mx-auto mt-1 max-w-md text-xs text-texto-suave">
               Monte o visual de Dia das Mães, salve como &ldquo;Mães&rdquo; e volte
               ao de sempre com um clique quando a data passar.
@@ -162,8 +159,7 @@ export function ThemesPanel({
                 className="mt-4"
                 onClick={() => setNaming(true)}
               >
-                <Plus className="size-4" /> Salvar o visual atual
-              </Button>
+                <Plus className="size-4" />{ta('themes.saveVisual')}</Button>
             )}
           </div>
         ) : (
