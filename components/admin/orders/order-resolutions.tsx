@@ -232,9 +232,7 @@ function RefundForm({
           {busy && <LoaderCircle className="size-4 animate-spin" />}
           Confirmar devolução
         </Button>
-        <Button size="sm" variant="ghost" onClick={onCancel} disabled={busy}>
-          Cancelar
-        </Button>
+        <Button size="sm" variant="ghost" onClick={onCancel} disabled={busy}>{t('resolution.cancel')}</Button>
       </div>
     </div>
   )
@@ -293,13 +291,13 @@ function SubstitutionForm({
         </NativeSelect>
       </div>
       <div>
-        <Label htmlFor={`sub-new-${order.id}`}>Substituir por</Label>
+        <Label htmlFor={`sub-new-${order.id}`}>{t('substitution.replaceWith')}</Label>
         <NativeSelect
           id={`sub-new-${order.id}`}
           value={substituteProductId}
           onChange={(e) => setSubstitute(e.target.value)}
         >
-          <option value="">Selecione um produto…</option>
+          <option value="">{t('substitution.selectProduct')}</option>
           {products
             .filter((p) => p.id !== originalProductId)
             .map((p) => (
@@ -310,7 +308,7 @@ function SubstitutionForm({
         </NativeSelect>
       </div>
       <div>
-        <Label htmlFor={`sub-qty-${order.id}`}>Quantidade</Label>
+        <Label htmlFor={`sub-qty-${order.id}`}>{t('substitution.quantity')}</Label>
         <Input
           id={`sub-qty-${order.id}`}
           type="number"
@@ -336,9 +334,7 @@ function SubstitutionForm({
           type="checkbox"
           checked={restockOriginal}
           onChange={(e) => setRestock(e.target.checked)}
-        />
-        Devolver o item original ao estoque
-      </label>
+        />{t('substitution.restockOriginal')}</label>
       {error && <p className="text-sm text-destructive">{error}</p>}
       <div className="flex gap-2">
         <Button
@@ -357,9 +353,7 @@ function SubstitutionForm({
           {busy && <LoaderCircle className="size-4 animate-spin" />}
           Confirmar substituição
         </Button>
-        <Button size="sm" variant="ghost" onClick={onCancel} disabled={busy}>
-          Cancelar
-        </Button>
+        <Button size="sm" variant="ghost" onClick={onCancel} disabled={busy}>{t('resolution.cancel')}</Button>
       </div>
     </div>
   )

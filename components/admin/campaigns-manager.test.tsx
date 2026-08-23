@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {fireEvent, screen, waitFor} from '@testing-library/react'
+import { renderWithIntl } from '@/lib/i18n/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { adminFetch } from '@/lib/api/admin-fetch'
 import type { Campaign } from '@/types/campaign'
@@ -26,7 +27,7 @@ describe('CampaignsManager', () => {
   beforeEach(() => vi.mocked(adminFetch).mockReset())
 
   it('shows empty state and opens/closes creation', () => {
-    render(<CampaignsManager initial={[]} products={[]} />)
+    renderWithIntl(<CampaignsManager initial={[]} products={[]} />)
     expect(screen.getByText(/Nenhuma campanha/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Nova campanha/ }))
     expect(screen.getByText('Criando campanha')).toBeInTheDocument()
@@ -35,7 +36,7 @@ describe('CampaignsManager', () => {
   })
 
   it('edits and replaces a campaign returned by the form', () => {
-    render(<CampaignsManager initial={[campaign]} products={[]} />)
+    renderWithIntl(<CampaignsManager initial={[campaign]} products={[]} />)
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
     fireEvent.click(screen.getByText('Salvar mock'))
     expect(screen.getByText('Atualizada')).toBeInTheDocument()
@@ -44,7 +45,7 @@ describe('CampaignsManager', () => {
   it('requires confirmation and removes only after a successful response', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     vi.mocked(adminFetch).mockResolvedValue({ ok: true } as Response)
-    render(<CampaignsManager initial={[campaign]} products={[]} />)
+    renderWithIntl(<CampaignsManager initial={[campaign]} products={[]} />)
     const remove = screen.getByRole('button', { name: 'Remover Natal' })
     fireEvent.click(remove)
     expect(adminFetch).not.toHaveBeenCalled()

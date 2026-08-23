@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { LoaderCircle, UploadCloud } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -21,6 +22,7 @@ interface ProductImageFieldProps {
  * como alternativa (ex.: imagens locais já existentes em `/images/...`).
  */
 export function ProductImageField({ value, onChange, error }: ProductImageFieldProps) {
+  const tx = useTranslations('admin.products')
   const inputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
@@ -47,7 +49,7 @@ export function ProductImageField({ value, onChange, error }: ProductImageFieldP
 
   return (
     <div className="space-y-2">
-      <Label>Imagem do produto</Label>
+      <Label>{tx('images.single')}</Label>
 
       {value && (
         // Preview no admin: <img> simples porque a URL pode ser de qualquer
@@ -85,9 +87,7 @@ export function ProductImageField({ value, onChange, error }: ProductImageFieldP
           )}
           {value ? 'Trocar imagem' : 'Enviar imagem'}
         </Button>
-        <span className="text-xs text-muted-foreground">
-          JPG, PNG, WebP, AVIF ou GIF — até 5 MB; convertido com segurança.
-        </span>
+        <span className="text-xs text-muted-foreground">{tx('images.formatsSingle')}</span>
       </div>
 
       <div className="pt-1">
@@ -96,7 +96,7 @@ export function ProductImageField({ value, onChange, error }: ProductImageFieldP
         </Label>
         <Input
           id="image-url"
-          placeholder="/images/products/exemplo.png"
+          placeholder={tx('images.placeholder')}
           value={value ?? ''}
           onChange={(e) => onChange(e.target.value)}
         />

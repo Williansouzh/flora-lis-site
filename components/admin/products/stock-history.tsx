@@ -1,22 +1,25 @@
 import { Badge } from '@/components/ui/badge'
+import { useTranslations } from 'next-intl'
 import { formatCurrency, formatDateShort, formatDateTime } from '@/lib/utils/format'
 import { daysUntil, MOVEMENT_LABELS, MOVEMENT_VARIANTS, type StockLot, type StockMovement } from './stock-model'
 
 export function ExpiryBadge({ expiresAt }: { expiresAt: string | null }) {
-  if (!expiresAt) return <Badge variant="esgotado">Sem validade</Badge>
+  const tx = useTranslations('admin.products')
+  if (!expiresAt) return <Badge variant="esgotado">{tx('stock.noExpiry')}</Badge>
   const days = daysUntil(expiresAt)
-  if (days < 0) return <Badge variant="esgotado">Vencido</Badge>
+  if (days < 0) return <Badge variant="esgotado">{tx('stock.expired')}</Badge>
   return <Badge variant={days <= 3 ? 'vinho' : 'dourado'}>Vence em {days}d</Badge>
 }
 
 export function StockHistory({ lots, movements, isLoading }: {
   lots: StockLot[]; movements: StockMovement[]; isLoading: boolean
 }) {
+  const tx = useTranslations('admin.products')
   const activeLots = lots.filter((lot) => lot.quantity > 0)
   return <>
-    <div><h3 className="mb-2 font-medium text-foreground">Lotes ativos (FEFO)</h3>
+    <div><h3 className="mb-2 font-medium text-foreground">{tx('stock.activeLots')}</h3>
       {isLoading ? <Loading /> : activeLots.length === 0
-        ? <p className="text-sm text-texto-suave">Nenhum lote ativo. Registre uma entrada com validade para rastrear a perecibilidade.</p>
+        ? <p className="text-sm text-texto-suave">{tx('stock.noLots')}</p>
         : <ul className="space-y-2">{activeLots.map((lot) => <li key={lot.id}
           className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm">
           <div className="min-w-0"><div className="flex items-center gap-2"><ExpiryBadge expiresAt={lot.expiresAt} />
@@ -26,8 +29,8 @@ export function StockHistory({ lots, movements, isLoading }: {
           <span className="shrink-0 text-right text-xs text-texto-suave">de {lot.initialQuantity}</span>
         </li>)}</ul>}
     </div>
-    <div><h3 className="mb-2 font-medium text-foreground">Histórico</h3>
-      {isLoading ? <Loading /> : movements.length === 0 ? <p className="text-sm text-texto-suave">Nenhuma movimentação ainda.</p>
+    <div><h3 className="mb-2 font-medium text-foreground">{tx('stock.history')}</h3>
+      {isLoading ? <Loading /> : movements.length === 0 ? <p className="text-sm text-texto-suave">{tx('stock.noMovements')}</p>
         : <ul className="max-h-64 space-y-2 overflow-y-auto pr-1">{movements.map((movement) => <li key={movement.id}
           className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm">
           <div className="min-w-0"><div className="flex items-center gap-2">
@@ -41,4 +44,6 @@ export function StockHistory({ lots, movements, isLoading }: {
   </>
 }
 
-function Loading() { return <p className="text-sm text-texto-suave">Carregando…</p> }
+function Loading() {
+  const tx = useTranslations('admin.products')
+  return <p className="text-sm text-texto-suave">{tx('stock.loading')}</p> }

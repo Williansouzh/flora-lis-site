@@ -1,6 +1,7 @@
 'use client'
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 
 interface AdminPaginationProps {
@@ -24,19 +25,20 @@ function getVisiblePages(page: number, pages: number): (number | '...')[] {
 
 /** Paginação client-side para as listagens do painel admin (controlada). */
 export function AdminPagination({ page, pages, onPageChange }: AdminPaginationProps) {
+  const tx = useTranslations('admin.shell')
   if (pages <= 1) return null
 
   const visible = getVisiblePages(page, pages)
 
   return (
     <nav
-      aria-label="Paginação"
+      aria-label={tx('pagination.label')}
       className="mt-6 flex items-center justify-center gap-1"
     >
       <Button
         variant="outline"
         size="icon"
-        aria-label="Página anterior"
+        aria-label={tx('pagination.previous')}
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
       >
@@ -65,7 +67,7 @@ export function AdminPagination({ page, pages, onPageChange }: AdminPaginationPr
       <Button
         variant="outline"
         size="icon"
-        aria-label="Próxima página"
+        aria-label={tx('pagination.next')}
         disabled={page >= pages}
         onClick={() => onPageChange(page + 1)}
       >

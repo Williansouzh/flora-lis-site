@@ -1,6 +1,7 @@
 'use client'
 
 import { ArrowLeft, ArrowRight, Check, LoaderCircle, Sparkles } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import type { StoreProfile } from '@/types/settings'
@@ -26,6 +27,7 @@ export function OnboardingWizard({
   initialProfile,
   aiCopyEnabled,
 }: OnboardingWizardProps) {
+  const to = useTranslations('admin.onboarding')
   const wizard = useOnboardingWizard({ initialProfile })
   const current = ONBOARDING_STEPS[wizard.step]
   const canAdvance = wizard.step !== 0 || wizard.personality !== null
@@ -38,9 +40,7 @@ export function OnboardingWizard({
             <Sparkles className="size-4" /> {current.phase}
           </span>
           <button type="button" onClick={wizard.skip} disabled={wizard.saving}
-            className="text-xs text-texto-suave underline underline-offset-4 hover:text-foreground disabled:opacity-50">
-            Pular por agora
-          </button>
+            className="text-xs text-texto-suave underline underline-offset-4 hover:text-foreground disabled:opacity-50">{to('wizard.skip')}</button>
         </div>
         <div className="mt-3 flex gap-1.5" aria-hidden>
           {ONBOARDING_STEPS.map((_, index) => (
@@ -93,19 +93,16 @@ export function OnboardingWizard({
         <Button type="button" variant="ghost"
           onClick={() => wizard.setStep((step) => Math.max(0, step - 1))}
           disabled={wizard.step === 0 || wizard.saving}>
-          <ArrowLeft className="size-4" /> Voltar
-        </Button>
+          <ArrowLeft className="size-4" />{to('wizard.back')}</Button>
         {wizard.step < LAST_ONBOARDING_STEP ? (
           <Button type="button"
             onClick={() => wizard.setStep((step) => Math.min(LAST_ONBOARDING_STEP, step + 1))}
-            disabled={!canAdvance}>
-            Continuar <ArrowRight className="size-4" />
+            disabled={!canAdvance}>{to('wizard.next')}<ArrowRight className="size-4" />
           </Button>
         ) : (
           <Button type="button" onClick={wizard.finish} disabled={wizard.saving}>
             {wizard.saving && <LoaderCircle className="size-4 animate-spin" />}
-            <Check className="size-4" /> Concluir e ver minha loja
-          </Button>
+            <Check className="size-4" />{to('wizard.finish')}</Button>
         )}
       </footer>
     </div>

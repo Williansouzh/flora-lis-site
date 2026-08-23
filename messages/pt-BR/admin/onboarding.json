@@ -1,0 +1,29 @@
+{
+  "colors": {
+    "primary": "Principal",
+    "primaryHint": "Botões e títulos.",
+    "accent": "Destaque",
+    "accentHint": "Detalhes.",
+    "background": "Fundo",
+    "backgroundHint": "Fundo do site."
+  },
+  "logo": "Logo (opcional)",
+  "logoHint": "Sem logo, usamos o nome da loja em texto.",
+  "tagline": "Frase da marca",
+  "heroTitle": "Título do banner",
+  "heroSubtitle": "Subtítulo do banner",
+  "occasionsHint": "Escolha quantas quiser. Isso ajusta as seções que aparecem na home.",
+  "region": "Região de atendimento",
+  "regionHint": "Aparece no rodapé da sua loja. Pode ajustar depois.",
+  "regionPlaceholder": "Ex.: São Paulo — Zona Sul",
+  "whatsapp": "WhatsApp da loja",
+  "whatsappHint": "Usado no botão de contato. Deixe em branco se preferir configurar depois.",
+  "preview": "Prévia",
+  "previewCta": "Comprar agora",
+  "wizard": {
+    "skip": "Pular por agora",
+    "back": "Voltar",
+    "next": "Continuar",
+    "finish": "Concluir e ver minha loja"
+  }
+}

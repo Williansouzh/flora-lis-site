@@ -67,6 +67,7 @@ export function DiscoveryStep({
   setRegion: (value: string) => void
   setWhatsapp: (value: string) => void
 }) {
+  const to = useTranslations('admin.onboarding')
   const tt = useTranslations('theme')
   if (step === 0) return (
     <div className="grid gap-3 sm:grid-cols-2">
@@ -85,9 +86,7 @@ export function DiscoveryStep({
           onClick={() => toggleOccasion(value)} title={tt(`storeOccasion.${value}`)}
           hint={OCCASION_HINTS[value]} />
       ))}
-      <p className="col-span-full text-xs text-texto-suave">
-        Escolha quantas quiser. Isso ajusta as seções que aparecem na home.
-      </p>
+      <p className="col-span-full text-xs text-texto-suave">{to('occasionsHint')}</p>
     </div>
   )
   if (step === 2) return (
@@ -101,16 +100,16 @@ export function DiscoveryStep({
   if (step === 3) return (
     <div className="max-w-md space-y-5">
       <div>
-        <Label htmlFor="region">Região de atendimento</Label>
+        <Label htmlFor="region">{to('region')}</Label>
         <Input id="region" value={region} onChange={(event) => setRegion(event.target.value)}
-          placeholder="Ex.: São Paulo — Zona Sul" maxLength={120} />
-        <p className="mt-1 text-xs text-texto-suave">Aparece no rodapé da sua loja. Pode ajustar depois.</p>
+          placeholder={to('regionPlaceholder')} maxLength={120} />
+        <p className="mt-1 text-xs text-texto-suave">{to('regionHint')}</p>
       </div>
       <div>
-        <Label htmlFor="whatsapp">WhatsApp da loja</Label>
+        <Label htmlFor="whatsapp">{to('whatsapp')}</Label>
         <Input id="whatsapp" value={whatsapp} onChange={(event) => setWhatsapp(event.target.value)}
           placeholder="Ex.: 11987654321" inputMode="numeric" />
-        <p className="mt-1 text-xs text-texto-suave">Usado no botão de contato. Deixe em branco se preferir configurar depois.</p>
+        <p className="mt-1 text-xs text-texto-suave">{to('whatsappHint')}</p>
       </div>
     </div>
   )
@@ -121,6 +120,7 @@ export function ThemePresetStep({ preset, choosePreset }: {
   preset: ThemePreset
   choosePreset: (value: ThemePreset) => void
 }) {
+  const to = useTranslations('admin.onboarding')
   const tt = useTranslations('theme')
   return (
     <div className="grid gap-3 sm:grid-cols-2">
@@ -144,19 +144,20 @@ export function ThemeDetailsStep({
   patchTheme: (patch: Partial<StoreTheme>) => void
   generateCopy: () => void
 }) {
+  const to = useTranslations('admin.onboarding')
   const tt = useTranslations('theme')
   return (
     <div className="grid gap-8 lg:grid-cols-2">
       <div className="space-y-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <ColorField id="ob-primary" label="Principal" hint="Botões e títulos."
+          <ColorField id="ob-primary" label={to('colors.primary')} hint={to('colors.primaryHint')}
             value={theme.primaryColor ?? '#000000'} onChange={(value) => patchTheme({ primaryColor: value })} />
-          <ColorField id="ob-accent" label="Destaque" hint="Detalhes."
+          <ColorField id="ob-accent" label={to('colors.accent')} hint={to('colors.accentHint')}
             value={theme.accentColor ?? '#000000'} onChange={(value) => patchTheme({ accentColor: value })} />
-          <ColorField id="ob-bg" label="Fundo" hint="Fundo do site."
+          <ColorField id="ob-bg" label={to('colors.background')} hint={to('colors.backgroundHint')}
             value={theme.backgroundColor ?? '#ffffff'} onChange={(value) => patchTheme({ backgroundColor: value })} />
         </div>
-        <ImageUploadField label="Logo (opcional)" hint="Sem logo, usamos o nome da loja em texto."
+        <ImageUploadField label={to('logo')} hint={to('logoHint')}
           value={theme.logoUrl ?? ''} onChange={(logoUrl) => patchTheme({ logoUrl })} />
         {aiCopyEnabled && (
           <button type="button" onClick={generateCopy} disabled={generatingCopy}
@@ -165,12 +166,12 @@ export function ThemeDetailsStep({
             Gerar textos com IA a partir do meu perfil
           </button>
         )}
-        <TextField id="ob-tagline" label="Frase da marca" value={theme.tagline ?? ''}
+        <TextField id="ob-tagline" label={to('tagline')} value={theme.tagline ?? ''}
           maxLength={80} onChange={(tagline) => patchTheme({ tagline })} />
-        <TextField id="ob-hero-title" label="Título do banner" value={theme.heroTitle ?? ''}
+        <TextField id="ob-hero-title" label={to('heroTitle')} value={theme.heroTitle ?? ''}
           maxLength={80} onChange={(heroTitle) => patchTheme({ heroTitle })} />
         <div>
-          <Label htmlFor="ob-hero-sub">Subtítulo do banner</Label>
+          <Label htmlFor="ob-hero-sub">{to('heroSubtitle')}</Label>
           <Textarea id="ob-hero-sub" value={theme.heroSubtitle ?? ''}
             onChange={(event) => patchTheme({ heroSubtitle: event.target.value })} rows={2} maxLength={160} />
         </div>
@@ -183,6 +184,7 @@ export function ThemeDetailsStep({
 function TextField({ id, label, value, maxLength, onChange }: {
   id: string; label: string; value: string; maxLength: number; onChange: (value: string) => void
 }) {
+  const to = useTranslations('admin.onboarding')
   const tt = useTranslations('theme')
   return <div><Label htmlFor={id}>{label}</Label><Input id={id} value={value}
     onChange={(event) => onChange(event.target.value)} maxLength={maxLength} /></div>
@@ -192,6 +194,7 @@ export function OptionCard({ title, hint, selected, onClick, multi, swatch }: {
   title: string; hint: string; selected: boolean; onClick: () => void; multi?: boolean
   swatch?: { primaryColor: string; accentColor: string; backgroundColor: string }
 }) {
+  const to = useTranslations('admin.onboarding')
   const tt = useTranslations('theme')
   return (
     <button type="button" role={multi ? 'checkbox' : 'radio'} aria-checked={selected} onClick={onClick}
@@ -212,11 +215,12 @@ export function OptionCard({ title, hint, selected, onClick, multi, swatch }: {
 }
 
 export function ThemePreview({ theme, storeName }: { theme: Partial<StoreTheme>; storeName: string }) {
+  const to = useTranslations('admin.onboarding')
   const tt = useTranslations('theme')
   const headingFont = theme.fontPreset ? FONT_PRESET_VARS[theme.fontPreset].heading : undefined
   const radius = theme.cornerStyle === 'reto' ? 2 : theme.cornerStyle === 'suave' ? 8 : 16
   return <div className="lg:sticky lg:top-8">
-    <p className="mb-2 text-xs font-medium uppercase tracking-wide text-texto-suave">Prévia</p>
+    <p className="mb-2 text-xs font-medium uppercase tracking-wide text-texto-suave">{to('preview')}</p>
     <div className="overflow-hidden rounded-xl border border-border shadow-sm" style={{ backgroundColor: theme.backgroundColor }}>
       <div className="flex items-center justify-between px-4 py-3" style={{ color: theme.primaryColor }}>
         <span className="text-sm font-medium" style={{ fontFamily: headingFont }}>
@@ -228,10 +232,10 @@ export function ThemePreview({ theme, storeName }: { theme: Partial<StoreTheme>;
         <span className="size-2 rounded-full" style={{ backgroundColor: theme.accentColor }} />
       </div>
       <div className="px-4 pb-6 pt-2">
-        <h3 className="text-2xl leading-tight" style={{ color: theme.primaryColor, fontFamily: headingFont }}>{theme.heroTitle || 'Título do banner'}</h3>
+        <h3 className="text-2xl leading-tight" style={{ color: theme.primaryColor, fontFamily: headingFont }}>{theme.heroTitle || to('heroTitle')}</h3>
         <p className="mt-2 text-sm" style={{ color: theme.primaryColor, opacity: 0.75 }}>{theme.heroSubtitle || 'Subtítulo do banner da sua loja.'}</p>
         <span className="mt-4 inline-block px-4 py-2 text-xs font-medium text-white"
-          style={{ backgroundColor: theme.primaryColor, borderRadius: radius }}>Comprar agora</span>
+          style={{ backgroundColor: theme.primaryColor, borderRadius: radius }}>{to('previewCta')}</span>
       </div>
     </div>
   </div>

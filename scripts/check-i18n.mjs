@@ -152,6 +152,46 @@ for (const [locale, entries] of catalogs) {
   }
 }
 
+/* ── 2b. todo catálogo alcançável pelo barrel ────────────────────────── */
+/*
+ * Um arquivo de catálogo que existe mas não é importado pelo `index.ts` passa
+ * silenciosamente por TODAS as outras verificações — o JSON é válido, as
+ * chaves têm paridade, o ICU compila — e mesmo assim `t()` devolve a chave
+ * crua em produção, porque a mensagem nunca chega ao runtime. Já aconteceu
+ * uma vez, e só um teste de componente pegou.
+ */
+for (const locale of locales) {
+  const barrel = join(messagesRoot, locale, 'index.ts')
+  if (!existsSync(barrel)) {
+    fail(`messages/${locale}/index.ts não existe.`)
+    continue
+  }
+  const source = readFileSync(barrel, 'utf8')
+  const imported = new Set(
+    [...source.matchAll(/from '\.\/(.+?)\.json'/g)].map((m) => m[1]),
+  )
+  // Só conta como ligado quando o identificador também aparece no objeto
+  // exportado — importar sem usar deixa o catálogo igualmente inacessível.
+  for (const [spec, name] of [
+    ...source.matchAll(/import (\w+) from '\.\/(.+?)\.json'/g),
+  ].map((m) => [m[2], m[1]])) {
+    // Aceita `chave: nome` e a forma abreviada `nome,` do objeto exportado.
+    const used = new RegExp(`(?::\\s*${name}\\b|^\\s*${name}\\s*,)`, 'm')
+    if (!used.test(source)) {
+      fail(`messages/${locale}/${spec}.json é importado mas não entra no objeto exportado.`)
+    }
+  }
+  for (const file of jsonFiles(join(messagesRoot, locale))) {
+    const spec = relative(join(messagesRoot, locale), file)
+      .replace(/\.json$/, '')
+      .split(/[\\/]/)
+      .join('/')
+    if (!imported.has(spec)) {
+      fail(`messages/${locale}/${spec}.json não é importado por index.ts — as chaves nunca chegam ao runtime.`)
+    }
+  }
+}
+
 /* ── 2. paridade + 4. placeholders ───────────────────────────────────── */
 const base = catalogs.get(DEFAULT_LOCALE) ?? new Map()
 const coverage = []

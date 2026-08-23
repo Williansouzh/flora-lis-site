@@ -100,5 +100,17 @@
     "unitCostPlaceholder": "ex: 1500",
     "lotExpiry": "Validade do lote",
     "note": "Observação (opcional)"
-  }
+  },
+  "images": {
+    "title": "Fotos do produto",
+    "single": "Imagem do produto",
+    "cover": "Capa",
+    "firstIsCover": "A primeira foto é a",
+    "add": "Adicionar",
+    "placeholder": "/images/products/exemplo.png",
+    "formats": "JPG, PNG, WebP, AVIF ou GIF — até 5 MB cada; conversão segura.",
+    "formatsSingle": "JPG, PNG, WebP, AVIF ou GIF — até 5 MB; convertido com segurança."
+  },
+  "summary": "Resumo",
+  "summaryHint": "Aparece nos cards de produto da loja."
 }

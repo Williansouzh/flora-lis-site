@@ -44,6 +44,7 @@ function ProductPreviewStrip({
   discountPrice: number | null | undefined
   image: string | undefined
 }) {
+  const tx = useTranslations('admin.products')
   const t = useTranslations('admin.products.form')
   const effectivePrice = discountPrice ?? price
   return (
@@ -87,6 +88,7 @@ export function ProductForm({
   submitting,
   maxImages,
 }: ProductFormProps) {
+  const tx = useTranslations('admin.products')
   const t = useTranslations('admin.products.form')
   const tc = useTranslations('products')
   const fmt = FALLBACK_FORMAT_CONTEXT
@@ -211,7 +213,7 @@ export function ProductForm({
             </FormField>
           </FormGridItem>
           <FormGridItem span={12}>
-            <FormField id="shortDescription" label="Resumo" required helper="Aparece nos cards de produto da loja." error={errors.shortDescription?.message}>
+            <FormField id="shortDescription" label={tx('summary')} required helper={tx('summaryHint')} error={errors.shortDescription?.message}>
               <Input placeholder={t('basics.descriptionPlaceholder')} {...register('shortDescription')} />
             </FormField>
           </FormGridItem>

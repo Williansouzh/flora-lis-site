@@ -90,5 +90,11 @@
   "receipt": {
     "close": "Fechar",
     "print": "Imprimir"
+  },
+  "substitution": {
+    "replaceWith": "Substituir por",
+    "selectProduct": "Selecione um produto…",
+    "quantity": "Quantidade",
+    "restockOriginal": "Devolver o item original ao estoque"
   }
 }

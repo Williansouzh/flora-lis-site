@@ -28,5 +28,9 @@
     "publishHelper": "Rascunho nunca aparece na vitrine, mesmo dentro das datas.",
     "presetHint": "Começar a partir de uma data comemorativa",
     "cancel": "Cancelar"
-  }
+  },
+  "title": "Campanhas",
+  "description": "Vista sua vitrine para datas comemorativas — hero, faixa e coleção.",
+  "new": "Nova campanha",
+  "edit": "Editar"
 }

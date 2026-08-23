@@ -9,5 +9,10 @@
     "publish": "Publique sua loja",
     "publishHint": "Conclua os passos obrigatórios para liberar a publicação.",
     "resolve": "Resolver"
+  },
+  "pagination": {
+    "label": "Paginação",
+    "previous": "Página anterior",
+    "next": "Próxima página"
   }
 }

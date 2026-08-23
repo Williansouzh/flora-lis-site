@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ArrowLeft, ArrowRight, LoaderCircle, Star, UploadCloud, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -26,6 +27,7 @@ export function ProductImagesField({
   maxImages,
   error,
 }: ProductImagesFieldProps) {
+  const tx = useTranslations('admin.products')
   const inputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
@@ -86,13 +88,12 @@ export function ProductImagesField({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <Label>Fotos do produto</Label>
+        <Label>{tx('images.title')}</Label>
         <span className="text-xs text-muted-foreground">
           {value.length} de {maxImages}
         </span>
       </div>
-      <p className="text-xs text-muted-foreground">
-        A primeira foto é a <strong>capa</strong> — aparece no catálogo e no carrinho.
+      <p className="text-xs text-muted-foreground">{tx('images.firstIsCover')}<strong>capa</strong> — aparece no catálogo e no carrinho.
       </p>
 
       {value.length > 0 && (
@@ -108,8 +109,7 @@ export function ProductImagesField({
               />
               {index === 0 && (
                 <span className="absolute left-1 top-1 flex items-center gap-1 rounded-full bg-vinho px-2 py-0.5 text-[0.65rem] font-medium text-primary-foreground">
-                  <Star className="size-2.5" /> Capa
-                </span>
+                  <Star className="size-2.5" />{tx('images.cover')}</span>
               )}
               <div className="mt-1 flex items-center justify-center gap-0.5">
                 <Button
@@ -172,9 +172,7 @@ export function ProductImagesField({
           )}
           {value.length === 0 ? 'Enviar fotos' : 'Adicionar fotos'}
         </Button>
-        <span className="text-xs text-muted-foreground">
-          JPG, PNG, WebP, AVIF ou GIF — até 5 MB cada; conversão segura.
-        </span>
+        <span className="text-xs text-muted-foreground">{tx('images.formats')}</span>
       </div>
 
       <div className="flex items-end gap-2">
@@ -184,7 +182,7 @@ export function ProductImagesField({
           </Label>
           <Input
             id="image-url"
-            placeholder="/images/products/exemplo.png"
+            placeholder={tx('images.placeholder')}
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
             onKeyDown={(e) => {
@@ -196,9 +194,7 @@ export function ProductImagesField({
             disabled={isFull}
           />
         </div>
-        <Button type="button" variant="outline" onClick={addUrl} disabled={isFull || !urlInput.trim()}>
-          Adicionar
-        </Button>
+        <Button type="button" variant="outline" onClick={addUrl} disabled={isFull || !urlInput.trim()}>{tx('images.add')}</Button>
       </div>
 
       {isFull && (

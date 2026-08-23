@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { CalendarClock, Megaphone, Plus, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { adminFetch } from '@/lib/api/admin-fetch'
@@ -30,6 +31,7 @@ export function CampaignsManager({
   products: Product[]
   aiCopyEnabled?: boolean
 }) {
+  const tx = useTranslations('admin.campaigns')
   const [campaigns, setCampaigns] = useState<Campaign[]>(initial)
   const [editing, setEditing] = useState<Campaign | 'new' | null>(null)
 
@@ -66,15 +68,12 @@ export function CampaignsManager({
         <div className="flex items-center gap-3">
           <Megaphone className="size-6 text-bordo" />
           <div>
-            <h1 className="font-heading text-3xl text-bordo">Campanhas</h1>
-            <p className="text-texto-suave">
-              Vista sua vitrine para datas comemorativas — hero, faixa e coleção.
-            </p>
+            <h1 className="font-heading text-3xl text-bordo">{tx('title')}</h1>
+            <p className="text-texto-suave">{tx('description')}</p>
           </div>
         </div>
         <Button onClick={() => setEditing('new')}>
-          <Plus className="size-4" /> Nova campanha
-        </Button>
+          <Plus className="size-4" />{tx('new')}</Button>
       </header>
 
       {campaigns.length === 0 ? (
@@ -105,9 +104,7 @@ export function CampaignsManager({
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" onClick={() => setEditing(c)}>
-                  Editar
-                </Button>
+                <Button variant="outline" size="sm" onClick={() => setEditing(c)}>{tx('edit')}</Button>
                 <Button
                   variant="ghost"
                   size="sm"
