@@ -1,0 +1,36 @@
+{
+  "pickup": {
+    "title": "Pontos de retirada",
+    "new": "Novo ponto",
+    "empty": "Nenhum ponto de retirada",
+    "save": "Salvar alterações",
+    "name": "Nome do ponto",
+    "zipCode": "CEP",
+    "zipHelper": "Preenche rua, bairro, cidade e UF.",
+    "street": "Rua",
+    "number": "Número",
+    "complement": "Complemento",
+    "complementHelper": "Opcional.",
+    "district": "Bairro",
+    "city": "Cidade",
+    "state": "UF",
+    "hours": "Horário",
+    "hoursPlaceholder": "Seg–Sex 9h–18h",
+    "active": "Ativo",
+    "activeHelper": "Visível como opção de retirada no checkout."
+  },
+  "zones": {
+    "title": "Zonas de entrega",
+    "empty": "Nenhuma zona de entrega",
+    "name": "Nome",
+    "namePlaceholder": "Centro",
+    "zipStart": "CEP inicial",
+    "zipEnd": "CEP final",
+    "fee": "Taxa",
+    "active": "Zona ativa",
+    "activeHelper": "Zonas inativas não entram na cotação de frete.",
+    "cancelEdit": "Cancelar edição",
+    "range": "Faixa de CEP",
+    "status": "Status"
+  }
+}

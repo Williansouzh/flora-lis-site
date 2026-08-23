@@ -5,16 +5,21 @@ import { useTranslations } from 'next-intl'
 import { AlertTriangle, Check, Gem, LoaderCircle, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { formatCurrency } from '@/lib/utils/format'
+import { formatCurrency, formatDateShort } from '@/lib/utils/format'
 import type { BillingEvent, BillingEventType, BillingStatus, TenantPlan } from '@/lib/repositories/tenant.repository.api'
 import { adminFetch } from '@/lib/api/admin-fetch'
 
-const EVENT_META: Record<BillingEventType, { label: string; tone: string }> = {
-  subscription_activated: { label: 'Plano ativado ou alterado', tone: 'text-green-700' },
-  payment_recovered: { label: 'Pagamento regularizado', tone: 'text-green-700' },
-  payment_failed: { label: 'Cobrança falhou', tone: 'text-amber-700' },
-  subscription_canceled: { label: 'Assinatura cancelada', tone: 'text-texto-suave' },
-  downgraded: { label: 'Rebaixada para o Grátis', tone: 'text-destructive' },
+/*
+ * Só o TOM. O rótulo de cada evento vive em `admin.plan.event.<tipo>`,
+ * chaveado pelo mesmo identificador que a API emite — este é escopo de
+ * módulo e não teria acesso ao tradutor de qualquer forma.
+ */
+const EVENT_TONE: Record<BillingEventType, string> = {
+  subscription_activated: 'text-green-700',
+  payment_recovered: 'text-green-700',
+  payment_failed: 'text-amber-700',
+  subscription_canceled: 'text-texto-suave',
+  downgraded: 'text-destructive',
 }
 
 type Value = string | boolean
@@ -32,18 +37,21 @@ const FEATURES: Array<{ label: string } & Record<TenantPlan, Value>> = [
 ]
 
 function FeatureValue({ value }: { value: Value }) {
+  const tm = useTranslations('admin.plan')
   if (value === true) return <Check className="mx-auto size-4 text-green-600" />
   if (value === false) return <X className="mx-auto size-4 text-texto-suave/50" />
   return <span>{value}</span>
 }
 
 function BillingBanner({ status }: { status: BillingStatus }) {
-  if (status.pastDueSince) return <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4"><p className="flex items-center gap-2 font-medium text-destructive"><AlertTriangle className="size-4" />Não conseguimos renovar sua assinatura</p><p className="mt-2 text-sm text-texto-suave">Sua loja mantém os recursos por mais {status.graceDaysLeft ?? 0} dia(s). Regularize a cobrança para evitar o retorno ao Grátis.</p></div>
-  if (status.inTrial) return <div className="rounded-xl border border-dourado/40 bg-dourado/5 p-4"><p className="flex items-center gap-2 font-medium text-bordo"><Gem className="size-4" />Você está testando o Profissional</p><p className="mt-2 text-sm text-texto-suave">Faltam <strong>{status.trialDaysLeft ?? 0} dia(s)</strong>. Depois, a loja volta ao Grátis sem apagar dados.</p></div>
+  const tm = useTranslations('admin.plan')
+  if (status.pastDueSince) return <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4"><p className="flex items-center gap-2 font-medium text-destructive"><AlertTriangle className="size-4" />{tm('renewalFailed')}</p><p className="mt-2 text-sm text-texto-suave">Sua loja mantém os recursos por mais {status.graceDaysLeft ?? 0} dia(s). Regularize a cobrança para evitar o retorno ao Grátis.</p></div>
+  if (status.inTrial) return <div className="rounded-xl border border-dourado/40 bg-dourado/5 p-4"><p className="flex items-center gap-2 font-medium text-bordo"><Gem className="size-4" />{tm('trial')}</p><p className="mt-2 text-sm text-texto-suave">{tm('trialRemaining')}<strong>{status.trialDaysLeft ?? 0} dia(s)</strong>. Depois, a loja volta ao Grátis sem apagar dados.</p></div>
   return null
 }
 
 export function PlanManager({ status, history = [] }: { status: BillingStatus; history?: BillingEvent[] }) {
+  const tm = useTranslations('admin.plan')
   const tp = useTranslations('plans')
   const [loading, setLoading] = useState<TenantPlan | null>(null)
   const [cancelling, setCancelling] = useState(false)
@@ -55,31 +63,31 @@ export function PlanManager({ status, history = [] }: { status: BillingStatus; h
     try {
       const res = await adminFetch('/api/admin/billing', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan }) })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Não foi possível alterar o plano.')
+      if (!res.ok) throw new Error(data.error ?? tm('changeFailed'))
       if (data.checkoutUrl) window.location.assign(data.checkoutUrl)
       else window.location.reload()
     } catch (e) { setError(e instanceof Error ? e.message : 'Erro inesperado.'); setLoading(null) }
   }
 
   async function cancel() {
-    if (!window.confirm('Cancelar a assinatura e voltar ao plano Grátis?')) return
+    if (!window.confirm(tm('cancelConfirm'))) return
     setCancelling(true); setError(null)
     try {
       const res = await adminFetch('/api/admin/billing/cancel', { method: 'POST' })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error ?? 'Não foi possível cancelar agora.')
+      if (!res.ok) throw new Error(data.error ?? tm('cancelFailed'))
       window.location.reload()
     } catch (e) { setError(e instanceof Error ? e.message : 'Erro inesperado.'); setCancelling(false) }
   }
 
   return <div className="space-y-8">
-    <header className="flex items-center gap-3"><Gem className="size-6 text-bordo" /><div><h1 className="font-heading text-3xl text-bordo">Plano</h1><p className="text-texto-suave">Sua loja está no plano <Badge variant={status.effectivePlan === 'free' ? 'neutral' : 'dourado'}>{status.planLabel}</Badge></p></div></header>
+    <header className="flex items-center gap-3"><Gem className="size-6 text-bordo" /><div><h1 className="font-heading text-3xl text-bordo">{tm('title')}</h1><p className="text-texto-suave">{tm('currentPlan')}<Badge variant={status.effectivePlan === 'free' ? 'neutral' : 'dourado'}>{status.planLabel}</Badge></p></div></header>
     <BillingBanner status={status} />
-    <section className="overflow-x-auto rounded-xl border border-border bg-background"><table className="w-full min-w-[760px] text-sm"><thead><tr className="border-b border-border text-texto-suave"><th className="px-4 py-3 text-left font-medium">Recurso</th>{(['free', ...PAID] as TenantPlan[]).map((plan) => <th key={plan} className="px-4 py-3 text-center font-medium">{tp(plan)}{plan !== 'free' && <span className="block text-xs">{formatCurrency(status.prices[plan])}/mês</span>}</th>)}</tr></thead><tbody>{FEATURES.map((row) => <tr key={row.label} className="border-b border-border/60 last:border-0"><td className="px-4 py-3 text-foreground">{row.label}</td>{(['free', ...PAID] as TenantPlan[]).map((plan) => <td key={plan} className="px-4 py-3 text-center text-texto-suave"><FeatureValue value={row[plan]} /></td>)}</tr>)}</tbody></table></section>
+    <section className="overflow-x-auto rounded-xl border border-border bg-background"><table className="w-full min-w-[760px] text-sm"><thead><tr className="border-b border-border text-texto-suave"><th className="px-4 py-3 text-left font-medium">{tm('feature')}</th>{(['free', ...PAID] as TenantPlan[]).map((plan) => <th key={plan} className="px-4 py-3 text-center font-medium">{tp(plan)}{plan !== 'free' && <span className="block text-xs">{formatCurrency(status.prices[plan])}/mês</span>}</th>)}</tr></thead><tbody>{FEATURES.map((row) => <tr key={row.label} className="border-b border-border/60 last:border-0"><td className="px-4 py-3 text-foreground">{row.label}</td>{(['free', ...PAID] as TenantPlan[]).map((plan) => <td key={plan} className="px-4 py-3 text-center text-texto-suave"><FeatureValue value={row[plan]} /></td>)}</tr>)}</tbody></table></section>
     <section className="grid gap-3 sm:grid-cols-3">{PAID.map((plan) => <Button key={plan} variant={status.plan === plan ? 'outline' : plan === 'pro' ? 'default' : 'outline'} disabled={loading !== null || !status.billingEnabled || status.plan === plan} onClick={() => changePlan(plan)}>{loading === plan && <LoaderCircle className="size-4 animate-spin" />}{status.plan === plan ? `${tp(plan)} atual` : `${hasPaidPlan ? 'Mudar para' : 'Assinar'} ${tp(plan)}`}</Button>)}</section>
-    {!status.billingEnabled && <p className="text-sm text-texto-suave">Assinaturas automáticas indisponíveis — fale com o suporte para alteração manual.</p>}
+    {!status.billingEnabled && <p className="text-sm text-texto-suave">{tm('noAutoBilling')}</p>}
     {hasPaidPlan && status.hasActiveSubscription && <Button variant="outline" onClick={cancel} disabled={cancelling}>{cancelling && <LoaderCircle className="size-4 animate-spin" />}Cancelar assinatura</Button>}
     {error && <p className="text-sm text-destructive">{error}</p>}
-    {history.length > 0 && <section className="rounded-xl border border-border bg-background p-6"><h2 className="font-heading text-lg">Histórico de cobrança</h2><ul className="mt-4 divide-y divide-border">{history.map((event) => { const meta = EVENT_META[event.type]; return <li key={event.id} className="flex justify-between gap-4 py-3 text-sm"><span><span className={meta.tone}>{meta.label}</span> <span className="text-texto-suave">{new Date(event.createdAt).toLocaleDateString('pt-BR')}</span></span>{event.amountCents != null && <strong>{formatCurrency(event.amountCents)}</strong>}</li> })}</ul></section>}
+    {history.length > 0 && <section className="rounded-xl border border-border bg-background p-6"><h2 className="font-heading text-lg">{tm('history')}</h2><ul className="mt-4 divide-y divide-border">{history.map((event) => { return <li key={event.id} className="flex justify-between gap-4 py-3 text-sm"><span><span className={EVENT_TONE[event.type]}>{tm(`event.${event.type}`)}</span> <span className="text-texto-suave">{formatDateShort(event.createdAt)}</span></span>{event.amountCents != null && <strong>{formatCurrency(event.amountCents)}</strong>}</li> })}</ul></section>}
   </div>
 }

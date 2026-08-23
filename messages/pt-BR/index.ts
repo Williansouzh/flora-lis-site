@@ -4,18 +4,25 @@ import adminCommercial from './admin/commercial.json'
 import adminCoupons from './admin/coupons.json'
 import adminCrm from './admin/crm.json'
 import adminCustomOrders from './admin/custom-orders.json'
+import adminDomain from './admin/domain.json'
+import adminEvents from './admin/events.json'
 import adminExports from './admin/exports.json'
 import adminFinance from './admin/finance.json'
 import adminFiscal from './admin/fiscal.json'
 import adminIntegrations from './admin/integrations.json'
+import adminLogistics from './admin/logistics.json'
 import adminNav from './admin/nav.json'
 import adminOrders from './admin/orders.json'
 import adminPdv from './admin/pdv.json'
 import adminPlatform from './admin/platform.json'
 import adminProducts from './admin/products.json'
 import adminRegister from './admin/register.json'
+import adminPlan from './admin/plan.json'
+import adminReports from './admin/reports.json'
+import adminReviews from './admin/reviews.json'
 import adminSettings from './admin/settings.json'
 import adminTeam from './admin/team.json'
+import adminTransfer from './admin/transfer.json'
 import common from './common.json'
 import customOrder from './custom-order.json'
 import errors from './errors.json'
@@ -42,17 +49,24 @@ const messages = {
     coupons: adminCoupons,
     crm: adminCrm,
     customOrders: adminCustomOrders,
+    domain: adminDomain,
+    events: adminEvents,
     exports: adminExports,
     finance: adminFinance,
     fiscal: adminFiscal,
     integrations: adminIntegrations,
+    logistics: adminLogistics,
     nav: adminNav, orders: adminOrders,
     pdv: adminPdv,
     platform: adminPlatform,
     products: adminProducts,
     register: adminRegister,
+    plan: adminPlan,
+    reports: adminReports,
+    reviews: adminReviews,
     settings: adminSettings,
     team: adminTeam,
+    transfer: adminTransfer,
   },
   common,
   customOrder,

@@ -1,6 +1,7 @@
 'use client'
 
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import { useTranslations } from 'next-intl'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -21,6 +22,7 @@ interface EventFormProps {
 }
 
 export function EventForm({ event, onSubmit, submitting }: EventFormProps) {
+  const tm = useTranslations('admin.events')
   const {
     register,
     handleSubmit,
@@ -56,40 +58,40 @@ export function EventForm({ event, onSubmit, submitting }: EventFormProps) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      <FormSection title="Informações do evento">
+      <FormSection title={tm('info')}>
         <FormGrid>
           <FormGridItem span={12}>
-            <FormField id="title" label="Título" required error={errors.title?.message}>
+            <FormField id="title" label={tm('title')} required error={errors.title?.message}>
               <Input {...register('title')} />
             </FormField>
           </FormGridItem>
           <FormGridItem span={12}>
-            <FormField id="shortDescription" label="Resumo" required error={errors.shortDescription?.message}>
+            <FormField id="shortDescription" label={tm('summary')} required error={errors.shortDescription?.message}>
               <Input {...register('shortDescription')} />
             </FormField>
           </FormGridItem>
           <FormGridItem span={12}>
-            <FormField id="description" label="Descrição completa" required error={errors.description?.message}>
+            <FormField id="description" label={tm('description')} required error={errors.description?.message}>
               <Textarea rows={3} {...register('description')} />
             </FormField>
           </FormGridItem>
           <FormGridItem span={6}>
-            <FormField id="date" label="Data e hora" required error={errors.date?.message}>
+            <FormField id="date" label={tm('datetime')} required error={errors.date?.message}>
               <Input type="datetime-local" {...register('date')} />
             </FormField>
           </FormGridItem>
           <FormGridItem span={6}>
-            <FormField id="location" label="Local" required error={errors.location?.message}>
+            <FormField id="location" label={tm('venue')} required error={errors.location?.message}>
               <Input {...register('location')} />
             </FormField>
           </FormGridItem>
         </FormGrid>
       </FormSection>
 
-      <FormSection title="Preço e capacidade">
+      <FormSection title={tm('pricing')}>
         <FormGrid>
           <FormGridItem span={6}>
-            <FormField id="price" label="Preço" required helper="R$ 0,00 = gratuito." error={errors.price?.message}>
+            <FormField id="price" label={tm('price')} required helper={tm('priceHelper')} error={errors.price?.message}>
               <Controller
                 control={control}
                 name="price"
@@ -100,14 +102,14 @@ export function EventForm({ event, onSubmit, submitting }: EventFormProps) {
             </FormField>
           </FormGridItem>
           <FormGridItem span={6}>
-            <FormField id="capacity" label="Capacidade" required error={errors.capacity?.message}>
+            <FormField id="capacity" label={tm('capacity')} required error={errors.capacity?.message}>
               <Input type="number" {...register('capacity', { valueAsNumber: true })} />
             </FormField>
           </FormGridItem>
         </FormGrid>
       </FormSection>
 
-      <FormSection title="Imagem e visibilidade">
+      <FormSection title={tm('media')}>
         <ProductImageField
           value={image}
           onChange={(url) => setValue('image', url, { shouldValidate: true })}
@@ -115,8 +117,8 @@ export function EventForm({ event, onSubmit, submitting }: EventFormProps) {
         />
         <ToggleField
           id="isActive"
-          label="Ativo"
-          description="Visível no site."
+          label={tm('active')}
+          description={tm('activeHelper')}
           checked={isActive}
           onCheckedChange={(checked) => setValue('isActive', checked)}
           className="mt-4"
@@ -126,7 +128,7 @@ export function EventForm({ event, onSubmit, submitting }: EventFormProps) {
       <div className="flex justify-end pt-2">
         <Button type="submit" disabled={submitting}>
           {submitting && <LoaderCircle className="size-4 animate-spin" />}
-          {event ? 'Salvar alterações' : 'Criar evento'}
+          {event ? tm('save') : 'Criar evento'}
         </Button>
       </div>
     </form>

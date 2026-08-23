@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import useSWR from 'swr'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -40,6 +41,7 @@ const EMPTY_FORM: DeliveryZoneFormValues = {
  * ao CEP do cliente, vale a taxa padrão configurada em Configurações.
  */
 export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
+  const t = useTranslations('admin.logistics')
   const { data, mutate } = useSWR<{ zones: DeliveryZone[] }>(
     '/api/admin/delivery-zones',
     fetcher,
@@ -122,7 +124,7 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
       <header className="flex items-center gap-3">
         <Truck className="size-6 text-bordo" />
         <div>
-          <h1 className="font-heading text-3xl text-bordo">Zonas de entrega</h1>
+          <h1 className="font-heading text-3xl text-bordo">{t('zones.title')}</h1>
           <p className="text-texto-suave">
             Frete por faixa de CEP. CEPs fora das zonas usam a taxa padrão das
             Configurações.
@@ -137,12 +139,12 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <FormGrid>
             <FormGridItem span={4}>
-              <FormField id="zone-name" label="Nome" required error={errors.name?.message}>
-                <Input placeholder="Centro" {...register('name')} />
+              <FormField id="zone-name" label={t('zones.name')} required error={errors.name?.message}>
+                <Input placeholder={t('zones.namePlaceholder')} {...register('name')} />
               </FormField>
             </FormGridItem>
             <FormGridItem span={3}>
-              <FormField id="zone-start" label="CEP inicial" required error={errors.zipStart?.message}>
+              <FormField id="zone-start" label={t('zones.zipStart')} required error={errors.zipStart?.message}>
                 <Controller
                   control={control}
                   name="zipStart"
@@ -153,7 +155,7 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
               </FormField>
             </FormGridItem>
             <FormGridItem span={3}>
-              <FormField id="zone-end" label="CEP final" required error={errors.zipEnd?.message}>
+              <FormField id="zone-end" label={t('zones.zipEnd')} required error={errors.zipEnd?.message}>
                 <Controller
                   control={control}
                   name="zipEnd"
@@ -164,7 +166,7 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
               </FormField>
             </FormGridItem>
             <FormGridItem span={2}>
-              <FormField id="zone-fee" label="Taxa" required error={errors.fee?.message}>
+              <FormField id="zone-fee" label={t('zones.fee')} required error={errors.fee?.message}>
                 <Controller
                   control={control}
                   name="fee"
@@ -182,8 +184,8 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
             render={({ field }) => (
               <ToggleField
                 id="zone-active"
-                label="Zona ativa"
-                description="Zonas inativas não entram na cotação de frete."
+                label={t('zones.active')}
+                description={t('zones.activeHelper')}
                 checked={field.value}
                 onCheckedChange={field.onChange}
                 className="max-w-xs"
@@ -197,9 +199,7 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
               {editingId ? 'Salvar alterações' : 'Adicionar zona'}
             </Button>
             {editingId && (
-              <Button type="button" variant="outline" onClick={cancelEdit}>
-                Cancelar edição
-              </Button>
+              <Button type="button" variant="outline" onClick={cancelEdit}>{t('zones.cancelEdit')}</Button>
             )}
             {error && <p className="text-sm text-destructive">{error}</p>}
           </div>
@@ -211,10 +211,10 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left text-texto-suave">
-              <th className="px-4 py-3 font-medium">Nome</th>
-              <th className="px-4 py-3 font-medium">Faixa de CEP</th>
-              <th className="px-4 py-3 font-medium">Taxa</th>
-              <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium">{t('zones.name')}</th>
+              <th className="px-4 py-3 font-medium">{t('zones.range')}</th>
+              <th className="px-4 py-3 font-medium">{t('zones.fee')}</th>
+              <th className="px-4 py-3 font-medium">{t('zones.status')}</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
@@ -224,7 +224,7 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
                 <td colSpan={5} className="p-0">
                   <EmptyState
                     icon={Truck}
-                    title="Nenhuma zona de entrega"
+                    title={t('zones.empty')}
                     description="Enquanto não houver zonas, todo pedido usa a taxa de entrega padrão das Configurações. Com zonas, cada faixa de CEP tem o seu valor."
                     className="border-0"
                   />

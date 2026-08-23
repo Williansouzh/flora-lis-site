@@ -1,0 +1,12 @@
+{
+  "title": "Avaliações",
+  "description": "Gerencie as avaliações enviadas pelos clientes.",
+  "pending": "Pendentes",
+  "approved": "Aprovadas",
+  "approve": "Aprovar avaliação",
+  "remove": "Remover avaliação",
+  "removeConfirm": "Remover avaliação?",
+  "emptyPending": "Avaliações novas chegam aqui antes de aparecerem no site. Nenhuma aguardando no momento.",
+  "emptyApproved": "Nenhuma avaliação aprovada",
+  "emptyApprovedHint": "As avaliações que você aprovar aparecem aqui e na página do produto."
+}

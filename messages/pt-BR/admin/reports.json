@@ -1,0 +1,22 @@
+{
+  "byChannel": "Vendas por canal",
+  "byPayment": "Vendas por pagamento",
+  "exportCsv": "Exportar relatório CSV",
+  "topProducts": "Produtos com maior receita",
+  "product": "Produto",
+  "units": "Unidades",
+  "revenue": "Receita",
+  "grossProfit": "Lucro bruto",
+  "netRevenue": "Receita líquida",
+  "averageTicket": "Ticket médio",
+  "deducted": "deduzidos da receita líquida",
+  "emptyPaid": "Sem vendas pagas no período.",
+  "empty": "Sem dados no período.",
+  "channel": {
+    "pdv": "PDV / Balcão",
+    "cartao": "Cartão",
+    "debito": "Débito",
+    "credito": "Crédito",
+    "multiplo": "Múltiplo"
+  }
+}

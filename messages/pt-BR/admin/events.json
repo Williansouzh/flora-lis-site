@@ -1,0 +1,16 @@
+{
+  "info": "Informações do evento",
+  "title": "Título",
+  "summary": "Resumo",
+  "description": "Descrição completa",
+  "datetime": "Data e hora",
+  "venue": "Local",
+  "pricing": "Preço e capacidade",
+  "price": "Preço",
+  "priceHelper": "R$ 0,00 = gratuito.",
+  "capacity": "Capacidade",
+  "media": "Imagem e visibilidade",
+  "active": "Ativo",
+  "activeHelper": "Visível no site.",
+  "save": "Salvar alterações"
+}

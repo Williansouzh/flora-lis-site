@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import useSWR from 'swr'
 import { Check, Star, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -31,6 +32,7 @@ function useProductNames(): Record<string, string> {
 interface PaginatedReviews { reviews: Review[]; total: number; pages: number }
 
 function StarsSmall({ rating }: { rating: number }) {
+  const tr = useTranslations('admin.reviews')
   return (
     <span className="flex gap-0.5">
       {[1, 2, 3, 4, 5].map((s) => (
@@ -52,6 +54,7 @@ function ReviewsTab({
   label: string
   canApprove: boolean
 }) {
+  const tr = useTranslations('admin.reviews')
   const [page, setPage] = useState(1)
   const { data, mutate } = useSWR<PaginatedReviews>(
     `${endpoint}?page=${page}&limit=${PAGE_SIZE}`,
@@ -69,7 +72,7 @@ function ReviewsTab({
   }
 
   async function reject(id: string) {
-    if (!confirm('Remover avaliação?')) return
+    if (!confirm(tr('removeConfirm'))) return
     await adminFetch(`/api/reviews/${id}`, { method: 'DELETE' })
     await mutate()
   }
@@ -81,11 +84,11 @@ function ReviewsTab({
       {reviews.length === 0 ? (
         <EmptyState
           icon={Star}
-          title={canApprove ? 'Nada para moderar' : 'Nenhuma avaliação aprovada'}
+          title={canApprove ? 'Nada para moderar' : tr('emptyApproved')}
           description={
             canApprove
-              ? 'Avaliações novas chegam aqui antes de aparecerem no site. Nenhuma aguardando no momento.'
-              : 'As avaliações que você aprovar aparecem aqui e na página do produto.'
+              ? tr('emptyPending')
+              : tr('emptyApprovedHint')
           }
         />
       ) : (
@@ -116,7 +119,7 @@ function ReviewsTab({
                   <button
                     type="button"
                     onClick={() => void approve(r.id)}
-                    aria-label="Aprovar avaliação"
+                    aria-label={tr('approve')}
                     className="rounded-md p-1.5 text-green-600 hover:bg-green-50"
                   >
                     <Check className="size-4" />
@@ -125,7 +128,7 @@ function ReviewsTab({
                 <button
                   type="button"
                   onClick={() => void reject(r.id)}
-                  aria-label="Remover avaliação"
+                  aria-label={tr('remove')}
                   className="rounded-md p-1.5 text-texto-suave hover:bg-destructive/10 hover:text-destructive"
                 >
                   <Trash2 className="size-4" />
@@ -142,13 +145,14 @@ function ReviewsTab({
 }
 
 export function ReviewsManager() {
+  const tr = useTranslations('admin.reviews')
   const [tab, setTab] = useState<'pending' | 'approved'>('pending')
 
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="font-heading text-3xl text-bordo">Avaliações</h1>
-        <p className="text-texto-suave">Gerencie as avaliações enviadas pelos clientes.</p>
+        <h1 className="font-heading text-3xl text-bordo">{tr('title')}</h1>
+        <p className="text-texto-suave">{tr('description')}</p>
       </header>
 
       <div className="flex gap-1 rounded-lg border border-border bg-creme/40 p-1 w-fit">
@@ -163,7 +167,7 @@ export function ReviewsManager() {
                 : 'text-texto-suave hover:text-foreground'
             }`}
           >
-            {t === 'pending' ? 'Pendentes' : 'Aprovadas'}
+            {t === 'pending' ? tr('pending') : tr('approved')}
           </button>
         ))}
       </div>
@@ -172,14 +176,14 @@ export function ReviewsManager() {
         <ReviewsTab
           key="pending"
           endpoint="/api/reviews/pending"
-          label="Pendentes"
+          label={tr('pending')}
           canApprove
         />
       ) : (
         <ReviewsTab
           key="approved"
           endpoint="/api/reviews/approved"
-          label="Aprovadas"
+          label={tr('approved')}
           canApprove={false}
         />
       )}

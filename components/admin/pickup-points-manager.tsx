@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import useSWR from 'swr'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -26,6 +27,7 @@ import { adminFetch } from '@/lib/api/admin-fetch'
 const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
 
 export function PickupPointsManager({ initial }: { initial: PickupPoint[] }) {
+  const t = useTranslations('admin.logistics')
   const { data, mutate } = useSWR<{ pickupPoints: PickupPoint[] }>(
     '/api/pickup-points',
     fetcher,
@@ -85,21 +87,19 @@ export function PickupPointsManager({ initial }: { initial: PickupPoint[] }) {
     <div className="space-y-6">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="font-heading text-3xl text-bordo">Pontos de retirada</h1>
+          <h1 className="font-heading text-3xl text-bordo">{t('pickup.title')}</h1>
           <p className="text-texto-suave">
             {points.length} local(is) disponível(is) no checkout.
           </p>
         </div>
         <Button onClick={openCreate}>
-          <Plus className="size-4" />
-          Novo ponto
-        </Button>
+          <Plus className="size-4" />{t('pickup.new')}</Button>
       </header>
 
       {points.length === 0 ? (
         <EmptyState
           icon={MapPin}
-          title="Nenhum ponto de retirada"
+          title={t('pickup.empty')}
           description="Sem nenhum ponto cadastrado, o checkout oferece apenas entrega. Cadastre um endereço para o cliente poder buscar na loja."
         />
       ) : (
@@ -115,7 +115,7 @@ export function PickupPointsManager({ initial }: { initial: PickupPoint[] }) {
                   <span className="font-medium text-foreground">{point.name}</span>
                 </div>
                 <Badge variant={point.isActive ? 'sucesso' : 'esgotado'}>
-                  {point.isActive ? 'Ativo' : 'Inativo'}
+                  {point.isActive ? t('pickup.active') : 'Inativo'}
                 </Badge>
               </div>
               <p className="text-sm text-texto-suave">
@@ -178,6 +178,7 @@ function PickupPointForm({
   onSubmit: (values: PickupPointFormValues) => Promise<void>
   submitting: boolean
 }) {
+  const t = useTranslations('admin.logistics')
   const {
     register,
     handleSubmit,
@@ -205,13 +206,13 @@ function PickupPointForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <FormField id="pp-name" label="Nome do ponto" required error={errors.name?.message}>
+      <FormField id="pp-name" label={t('pickup.name')} required error={errors.name?.message}>
         <Input {...register('name')} />
       </FormField>
 
       <FormGrid>
         <FormGridItem span={4}>
-          <FormField id="pp-zip" label="CEP" required helper="Preenche rua, bairro, cidade e UF." error={errors.zipCode?.message}>
+          <FormField id="pp-zip" label={t('pickup.zipCode')} required helper={t('pickup.zipHelper')} error={errors.zipCode?.message}>
             <Controller
               control={control}
               name="zipCode"
@@ -232,32 +233,32 @@ function PickupPointForm({
           </FormField>
         </FormGridItem>
         <FormGridItem span={6}>
-          <FormField id="pp-street" label="Rua" required error={errors.street?.message}>
+          <FormField id="pp-street" label={t('pickup.street')} required error={errors.street?.message}>
             <Input {...register('street')} />
           </FormField>
         </FormGridItem>
         <FormGridItem span={2}>
-          <FormField id="pp-number" label="Número" required error={errors.number?.message}>
+          <FormField id="pp-number" label={t('pickup.number')} required error={errors.number?.message}>
             <Input {...register('number')} />
           </FormField>
         </FormGridItem>
         <FormGridItem span={6}>
-          <FormField id="pp-complement" label="Complemento" helper="Opcional.">
+          <FormField id="pp-complement" label={t('pickup.complement')} helper={t('pickup.complementHelper')}>
             <Input {...register('complement')} />
           </FormField>
         </FormGridItem>
         <FormGridItem span={6}>
-          <FormField id="pp-neighborhood" label="Bairro" required error={errors.neighborhood?.message}>
+          <FormField id="pp-neighborhood" label={t('pickup.district')} required error={errors.neighborhood?.message}>
             <Input {...register('neighborhood')} />
           </FormField>
         </FormGridItem>
         <FormGridItem span={8}>
-          <FormField id="pp-city" label="Cidade" required error={errors.city?.message}>
+          <FormField id="pp-city" label={t('pickup.city')} required error={errors.city?.message}>
             <Input {...register('city')} />
           </FormField>
         </FormGridItem>
         <FormGridItem span={4}>
-          <FormField id="pp-state" label="UF" required error={errors.state?.message}>
+          <FormField id="pp-state" label={t('pickup.state')} required error={errors.state?.message}>
             <NativeSelect {...register('state')}>
               {BRAZILIAN_STATES.map((uf) => (
                 <option key={uf} value={uf}>{uf}</option>
@@ -266,16 +267,16 @@ function PickupPointForm({
           </FormField>
         </FormGridItem>
         <FormGridItem span={12}>
-          <FormField id="pp-hours" label="Horário" helper="Opcional.">
-            <Input placeholder="Seg–Sex 9h–18h" {...register('hours')} />
+          <FormField id="pp-hours" label={t('pickup.hours')} helper={t('pickup.complementHelper')}>
+            <Input placeholder={t('pickup.hoursPlaceholder')} {...register('hours')} />
           </FormField>
         </FormGridItem>
       </FormGrid>
 
       <ToggleField
         id="pp-active"
-        label="Ativo"
-        description="Visível como opção de retirada no checkout."
+        label={t('pickup.active')}
+        description={t('pickup.activeHelper')}
         checked={isActive}
         onCheckedChange={(checked) => setValue('isActive', checked)}
       />

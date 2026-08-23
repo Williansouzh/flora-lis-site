@@ -1,0 +1,25 @@
+{
+  "title": "Plano",
+  "currentPlan": "Sua loja está no plano",
+  "trial": "Você está testando o Profissional",
+  "trialRemaining": "Faltam",
+  "renewalFailed": "Não conseguimos renovar sua assinatura",
+  "noAutoBilling": "Assinaturas automáticas indisponíveis — fale com o suporte para alteração manual.",
+  "feature": "Recurso",
+  "history": "Histórico de cobrança",
+  "limits": {
+    "ordersPerMonth": "Pedidos por mês",
+    "users": "Usuários",
+    "domainAndPayment": "Domínio e pagamento automático"
+  },
+  "changeFailed": "Não foi possível alterar o plano.",
+  "cancelConfirm": "Cancelar a assinatura e voltar ao plano Grátis?",
+  "cancelFailed": "Não foi possível cancelar agora.",
+  "event": {
+    "subscription_activated": "Plano ativado ou alterado",
+    "payment_recovered": "Pagamento regularizado",
+    "payment_failed": "Cobrança falhou",
+    "subscription_canceled": "Assinatura cancelada",
+    "downgraded": "Rebaixada para o Grátis"
+  }
+}

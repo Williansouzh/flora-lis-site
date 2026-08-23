@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Check, Copy, Globe, LoaderCircle, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,6 +19,7 @@ function DnsRow({
   name: string
   value: string
 }) {
+  const t = useTranslations('admin.domain')
   const [copied, setCopied] = useState(false)
 
   async function copy() {
@@ -57,6 +59,7 @@ export function DomainManager({
   /** Plano permite domínio próprio (inclui teste gratuito). */
   allowed: boolean
 }) {
+  const t = useTranslations('admin.domain')
   const [state, setState] = useState(initial)
   const [domain, setDomain] = useState(initial.domain ?? '')
   const [busy, setBusy] = useState<'request' | 'verify' | 'remove' | null>(null)
@@ -99,8 +102,7 @@ export function DomainManager({
     return (
       <section className="border border-border bg-card p-6">
         <h2 className="flex items-center gap-2 font-heading text-xl text-foreground">
-          <Globe className="size-5 text-dourado" /> Domínio próprio
-        </h2>
+          <Globe className="size-5 text-dourado" />{t('title')}</h2>
         <p className="mt-2 text-sm text-texto-suave">
           Usar o endereço da sua floricultura (ex.:{' '}
           <span className="font-mono">minhaflora.com.br</span>) é um recurso do
@@ -113,8 +115,7 @@ export function DomainManager({
   return (
     <section className="border border-border bg-card p-6">
       <h2 className="flex items-center gap-2 font-heading text-xl text-foreground">
-        <Globe className="size-5 text-dourado" /> Domínio próprio
-      </h2>
+        <Globe className="size-5 text-dourado" />{t('title')}</h2>
 
       {verified ? (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-green-600/30 bg-green-50 p-4">
@@ -122,9 +123,7 @@ export function DomainManager({
             <p className="flex items-center gap-2 text-sm font-medium text-green-800">
               <Check className="size-4" /> {state.domain} está ativo
             </p>
-            <p className="mt-1 text-xs text-green-700">
-              Sua loja atende neste endereço com certificado de segurança.
-            </p>
+            <p className="mt-1 text-xs text-green-700">{t('verified')}</p>
           </div>
           <Button
             type="button"
@@ -138,8 +137,7 @@ export function DomainManager({
               )
             }}
           >
-            <Trash2 className="size-3.5" /> Remover
-          </Button>
+            <Trash2 className="size-3.5" />{t('remove')}</Button>
         </div>
       ) : (
         <>
@@ -162,11 +160,11 @@ export function DomainManager({
             }}
           >
             <div className="min-w-[16rem] flex-1">
-              <FormField id="domain" label="Endereço">
+              <FormField id="domain" label={t('address')}>
                 <Input
                   value={domain}
                   onChange={(e) => setDomain(e.target.value)}
-                  placeholder="www.minhaflora.com.br"
+                  placeholder={t('addressPlaceholder')}
                   autoComplete="off"
                 />
               </FormField>
@@ -175,7 +173,7 @@ export function DomainManager({
               {busy === 'request' && (
                 <LoaderCircle className="size-4 animate-spin" />
               )}
-              {state.domain ? 'Trocar domínio' : 'Continuar'}
+              {state.domain ? t('change') : 'Continuar'}
             </Button>
           </form>
         </>
@@ -183,9 +181,7 @@ export function DomainManager({
 
       {state.txt && state.cname && !verified && (
         <div className="mt-6">
-          <h3 className="text-sm font-medium text-foreground">
-            Crie estes dois registros no seu provedor de domínio
-          </h3>
+          <h3 className="text-sm font-medium text-foreground">{t('dnsHint')}</h3>
           <div className="mt-3 flex flex-col gap-2">
             <DnsRow type="TXT" name={state.txt.name} value={state.txt.value} />
             <DnsRow

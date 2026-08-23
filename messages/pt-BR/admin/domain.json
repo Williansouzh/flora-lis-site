@@ -1,0 +1,13 @@
+{
+  "title": "Domínio próprio",
+  "address": "Endereço",
+  "addressPlaceholder": "www.minhaflora.com.br",
+  "verified": "Sua loja atende neste endereço com certificado de segurança.",
+  "remove": "Remover",
+  "change": "Trocar domínio",
+  "dnsHint": "Crie estes dois registros no seu provedor de domínio",
+  "removed": "Domínio removido.",
+  "failed": "Não foi possível concluir.",
+  "verifiedToast": "Domínio verificado! O certificado é emitido em até algumas horas.",
+  "registered": "Domínio registrado. Configure o DNS abaixo e clique em Verificar."
+}
