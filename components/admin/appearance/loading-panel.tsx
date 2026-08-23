@@ -44,6 +44,7 @@ export function LoadingPanel({
   theme: StoreTheme
   patchTheme: PatchTheme
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   const speed = loadingValue(theme, 'loaderSpeed')
   const color = resolveLoaderColor(theme)
@@ -54,8 +55,8 @@ export function LoadingPanel({
 
   return (
     <AccordionSection
-      title="Carregamento e transições"
-      hint="O que a loja mostra enquanto a página, a vitrine e os botões esperam."
+      title={ta('loading.section')}
+      hint={ta('loading.description')}
     >
       <div className="flex items-center gap-2 text-sm text-texto-suave">
         <Hourglass className="size-4 text-bordo" aria-hidden />
@@ -66,8 +67,8 @@ export function LoadingPanel({
       {/* ─── Loader de página ─── */}
       <ToggleField
         id="page-loader-enabled"
-        label="Mostrar loader entre páginas"
-        description="Aparece só depois de 150ms — navegação rápida continua sem piscar."
+        label={ta('loading.pageLoader')}
+        description={ta('loading.pageLoaderHelper')}
         checked={loadingValue(theme, 'pageLoaderEnabled') === 'on'}
         onCheckedChange={(on) =>
           patchTheme({ pageLoaderEnabled: on ? 'on' : 'off' })
@@ -77,12 +78,12 @@ export function LoadingPanel({
       <div>
         <Label>Desenho do loader</Label>
         <p className="mb-2 mt-1 text-xs text-texto-suave">
-          Vale para a espera entre páginas e para os blocos que carregam sozinhos.
+          {ta('loading.buttonLoaderHelper')}
         </p>
         <div
           className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
           role="radiogroup"
-          aria-label="Desenho do loader"
+          aria-label={ta('loading.style')}
           style={previewStyle}
         >
           {LOADER_STYLES.map((style) => (
@@ -102,7 +103,7 @@ export function LoadingPanel({
         <div
           className="mt-2 grid gap-2 sm:grid-cols-3"
           role="radiogroup"
-          aria-label="Cor do loader"
+          aria-label={ta('loading.color')}
         >
           {LOADER_COLOR_SOURCES.map((source) => (
             <OptionButton
@@ -124,8 +125,8 @@ export function LoadingPanel({
           <div className="mt-4">
             <ColorField
               id="loader-color-custom"
-              label="Cor personalizada do loader"
-              hint="Precisa ter contraste com o fundo da loja para ser vista."
+              label={ta('loading.customColor')}
+              hint={ta('loading.customColorHelper')}
               value={theme.loaderColorCustom || theme.primaryColor}
               onChange={(loaderColorCustom) => patchTheme({ loaderColorCustom })}
               contrastAgainst={theme.backgroundColor}
@@ -140,7 +141,7 @@ export function LoadingPanel({
         <div
           className="mt-2 grid gap-2 sm:grid-cols-3"
           role="radiogroup"
-          aria-label="Velocidade da animação"
+          aria-label={ta('loading.speed')}
         >
           {LOADER_SPEEDS.map((option) => (
             <OptionButton
@@ -158,8 +159,8 @@ export function LoadingPanel({
       <div className="space-y-3">
         <ToggleField
           id="loader-text-enabled"
-          label="Mostrar frase no loader"
-          description="Há lojista que prefere a espera em silêncio."
+          label={ta('loading.showText')}
+          description={ta('loading.showTextHelper')}
           checked={loadingValue(theme, 'loaderTextEnabled') === 'on'}
           onCheckedChange={(on) =>
             patchTheme({ loaderTextEnabled: on ? 'on' : 'off' })
@@ -168,7 +169,7 @@ export function LoadingPanel({
         {loadingValue(theme, 'loaderTextEnabled') === 'on' && (
           <div>
             <div className="flex items-baseline justify-between gap-2">
-              <Label htmlFor="loader-text">Frase do loader</Label>
+              <Label htmlFor="loader-text">{ta('loading.text')}</Label>
               <span className="text-xs text-texto-suave">
                 {(theme.loaderText ?? '').length}/{LOADER_TEXT_MAX_LENGTH}
               </span>
@@ -197,7 +198,7 @@ export function LoadingPanel({
         <Loader
           style={loadingValue(theme, 'loaderStyle')}
           label={loaderText(theme)}
-          ariaLabel="Prévia do loader"
+          ariaLabel={ta('loading.preview')}
         />
       </div>
 
@@ -205,8 +206,8 @@ export function LoadingPanel({
       <div className="space-y-3 border-t border-border pt-5">
         <ToggleField
           id="skeleton-enabled"
-          label="Usar esqueleto na vitrine"
-          description="Blocos no formato dos cards, em vez de um loader no meio da tela."
+          label={ta('loading.skeleton')}
+          description={ta('loading.skeletonHelper')}
           checked={loadingValue(theme, 'skeletonEnabled') === 'on'}
           onCheckedChange={(on) =>
             patchTheme({ skeletonEnabled: on ? 'on' : 'off' })
@@ -217,7 +218,7 @@ export function LoadingPanel({
             <div
               className="grid gap-2 sm:grid-cols-3"
               role="radiogroup"
-              aria-label="Cor do esqueleto"
+              aria-label={ta('loading.skeletonTint')}
             >
               {SKELETON_TINTS.map((tint) => (
                 <OptionButton
@@ -232,8 +233,8 @@ export function LoadingPanel({
             {loadingValue(theme, 'skeletonTint') === 'custom' && (
               <ColorField
                 id="skeleton-color-custom"
-                label="Cor personalizada do esqueleto"
-                hint="Um tom próximo do fundo — o esqueleto não deve chamar atenção."
+                label={ta('loading.skeletonCustom')}
+                hint={ta('loading.skeletonCustomHelper')}
                 value={theme.skeletonColorCustom || theme.backgroundColor}
                 onChange={(skeletonColorCustom) =>
                   patchTheme({ skeletonColorCustom })
@@ -270,7 +271,7 @@ export function LoadingPanel({
         <div
           className="grid gap-2 sm:grid-cols-2"
           role="radiogroup"
-          aria-label="Loader nos botões"
+          aria-label={ta('loading.buttonLoader')}
           style={previewStyle}
         >
           {BUTTON_LOADER_STYLES.map((option) => {
@@ -324,6 +325,7 @@ function LoaderStyleOption({
   selected: boolean
   onSelect: () => void
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <button
@@ -365,6 +367,7 @@ function OptionButton({
   hint?: string
   swatch?: string
 }) {
+  const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <button

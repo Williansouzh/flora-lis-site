@@ -1,3 +1,4 @@
+import adminAppearance from './admin/appearance.json'
 import adminCampaigns from './admin/campaigns.json'
 import adminCommercial from './admin/commercial.json'
 import adminCoupons from './admin/coupons.json'
@@ -35,6 +36,7 @@ import validation from './validation.json'
  */
 const messages = {
   admin: {
+    appearance: adminAppearance,
     campaigns: adminCampaigns,
     commercial: adminCommercial,
     coupons: adminCoupons,
