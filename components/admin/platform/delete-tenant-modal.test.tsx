@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {fireEvent, screen, waitFor} from '@testing-library/react'
+import { renderWithIntl } from '@/lib/i18n/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import type { PlatformTenant } from '@/lib/repositories/tenant.repository.api'
 import { DeleteTenantModal } from './delete-tenant-modal'
@@ -9,7 +10,7 @@ describe('DeleteTenantModal', () => {
   it('requires the exact trimmed slug and tracks asynchronous confirmation', async () => {
     let release!: () => void
     const onConfirm = vi.fn(() => new Promise<void>((resolve) => { release = resolve }))
-    render(<DeleteTenantModal tenant={tenant} onClose={vi.fn()} onConfirm={onConfirm} />)
+    renderWithIntl(<DeleteTenantModal tenant={tenant} onClose={vi.fn()} onConfirm={onConfirm} />)
     const button = screen.getByRole('button', { name: 'Excluir definitivamente' })
     expect(button).toBeDisabled()
     fireEvent.change(screen.getByLabelText(/Digite/), { target: { value: ' flora ' } })
@@ -23,7 +24,7 @@ describe('DeleteTenantModal', () => {
 
   it('delegates cancellation', () => {
     const onClose = vi.fn()
-    render(<DeleteTenantModal tenant={tenant} onClose={onClose} onConfirm={vi.fn()} />)
+    renderWithIntl(<DeleteTenantModal tenant={tenant} onClose={onClose} onConfirm={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(onClose).toHaveBeenCalled()
   })

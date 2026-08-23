@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {fireEvent, screen, waitFor} from '@testing-library/react'
+import { renderWithIntl } from '@/lib/i18n/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import useSWR from 'swr'
 import { adminFetch } from '@/lib/api/admin-fetch'
@@ -28,7 +29,7 @@ describe('PlatformManager', () => {
   })
 
   it('renders summary and advances paginated SWR key', () => {
-    render(<PlatformManager initial={initial} platformDomain="lojas.test" />)
+    renderWithIntl(<PlatformManager initial={initial} platformDomain="lojas.test" />)
     expect(screen.getByText('MRR estimado')).toBeInTheDocument()
     expect(screen.getByText(/Página 1 de 2/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Próxima/ }))
@@ -39,7 +40,7 @@ describe('PlatformManager', () => {
 
   it('patches a tenant and revalidates the page', async () => {
     vi.mocked(adminFetch).mockResolvedValue({ ok: true } as Response)
-    render(<PlatformManager initial={initial} platformDomain="lojas.test" />)
+    renderWithIntl(<PlatformManager initial={initial} platformDomain="lojas.test" />)
     fireEvent.click(screen.getByText('Alterar mock'))
     await waitFor(() => expect(adminFetch).toHaveBeenCalledWith('/api/admin/platform/tenants/t1',
       expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ plan: 'pro' }) })))
@@ -48,14 +49,14 @@ describe('PlatformManager', () => {
 
   it('surfaces patch errors and always clears the busy state', async () => {
     vi.mocked(adminFetch).mockResolvedValue({ ok: false, json: vi.fn().mockResolvedValue({ error: 'Plano inválido.' }) } as unknown as Response)
-    render(<PlatformManager initial={initial} platformDomain="lojas.test" />)
+    renderWithIntl(<PlatformManager initial={initial} platformDomain="lojas.test" />)
     fireEvent.click(screen.getByText('Alterar mock'))
     expect(await screen.findByRole('alert')).toHaveTextContent('Plano inválido.')
   })
 
   it('deletes with encoded confirmation and reports orphaned storage', async () => {
     vi.mocked(adminFetch).mockResolvedValue({ ok: true, json: vi.fn().mockResolvedValue({ uploadsDeleted: false }) } as unknown as Response)
-    render(<PlatformManager initial={initial} platformDomain="lojas.test" />)
+    renderWithIntl(<PlatformManager initial={initial} platformDomain="lojas.test" />)
     fireEvent.click(screen.getByText('Excluir mock'))
     fireEvent.click(screen.getByText('Confirmar modal'))
     await waitFor(() => expect(adminFetch).toHaveBeenCalledWith(
@@ -67,7 +68,7 @@ describe('PlatformManager', () => {
 
   it('keeps the modal open and reports a failed deletion', async () => {
     vi.mocked(adminFetch).mockResolvedValue({ ok: false, json: vi.fn().mockResolvedValue({ error: 'Loja ainda ativa.' }) } as unknown as Response)
-    render(<PlatformManager initial={initial} platformDomain="lojas.test" />)
+    renderWithIntl(<PlatformManager initial={initial} platformDomain="lojas.test" />)
     fireEvent.click(screen.getByText('Excluir mock'))
     fireEvent.click(screen.getByText('Confirmar modal'))
     expect(await screen.findByRole('alert')).toHaveTextContent('Loja ainda ativa.')
@@ -77,7 +78,7 @@ describe('PlatformManager', () => {
 
   it('renders loading and zero-result pagination states', () => {
     vi.mocked(useSWR).mockReturnValue({ data: { ...initial, tenants: [], total: 0, pages: 0 }, mutate, isLoading: true } as never)
-    render(<PlatformManager initial={initial} platformDomain="lojas.test" />)
+    renderWithIntl(<PlatformManager initial={initial} platformDomain="lojas.test" />)
     expect(screen.getByText('Carregando lojas…')).toBeInTheDocument()
     expect(screen.getByText('Nenhuma loja.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Anterior/ })).toBeDisabled()
@@ -86,7 +87,7 @@ describe('PlatformManager', () => {
 
   it('normalizes unexpected patch failures', async () => {
     vi.mocked(adminFetch).mockRejectedValue('offline')
-    render(<PlatformManager initial={initial} platformDomain="lojas.test" />)
+    renderWithIntl(<PlatformManager initial={initial} platformDomain="lojas.test" />)
     fireEvent.click(screen.getByText('Alterar mock'))
     expect(await screen.findByRole('alert')).toHaveTextContent('Erro inesperado.')
   })

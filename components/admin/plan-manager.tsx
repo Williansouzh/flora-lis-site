@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { AlertTriangle, Check, Gem, LoaderCircle, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -19,7 +20,7 @@ const EVENT_META: Record<BillingEventType, { label: string; tone: string }> = {
 type Value = string | boolean
 type PaidPlan = Exclude<TenantPlan, 'free'>
 const PAID: PaidPlan[] = ['essential', 'pro', 'complete']
-const LABELS: Record<TenantPlan, string> = { free: 'Grátis', essential: 'Essencial', pro: 'Profissional', complete: 'Completo' }
+/* Nomes de plano: `plans.*`. */
 const FEATURES: Array<{ label: string } & Record<TenantPlan, Value>> = [
   { label: 'Produtos', free: '25', essential: '150', pro: '1.000', complete: '5.000' },
   { label: 'Pedidos por mês', free: '30', essential: '300', pro: '1.500', complete: '5.000' },
@@ -43,6 +44,7 @@ function BillingBanner({ status }: { status: BillingStatus }) {
 }
 
 export function PlanManager({ status, history = [] }: { status: BillingStatus; history?: BillingEvent[] }) {
+  const tp = useTranslations('plans')
   const [loading, setLoading] = useState<TenantPlan | null>(null)
   const [cancelling, setCancelling] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -73,8 +75,8 @@ export function PlanManager({ status, history = [] }: { status: BillingStatus; h
   return <div className="space-y-8">
     <header className="flex items-center gap-3"><Gem className="size-6 text-bordo" /><div><h1 className="font-heading text-3xl text-bordo">Plano</h1><p className="text-texto-suave">Sua loja está no plano <Badge variant={status.effectivePlan === 'free' ? 'neutral' : 'dourado'}>{status.planLabel}</Badge></p></div></header>
     <BillingBanner status={status} />
-    <section className="overflow-x-auto rounded-xl border border-border bg-background"><table className="w-full min-w-[760px] text-sm"><thead><tr className="border-b border-border text-texto-suave"><th className="px-4 py-3 text-left font-medium">Recurso</th>{(['free', ...PAID] as TenantPlan[]).map((plan) => <th key={plan} className="px-4 py-3 text-center font-medium">{LABELS[plan]}{plan !== 'free' && <span className="block text-xs">{formatCurrency(status.prices[plan])}/mês</span>}</th>)}</tr></thead><tbody>{FEATURES.map((row) => <tr key={row.label} className="border-b border-border/60 last:border-0"><td className="px-4 py-3 text-foreground">{row.label}</td>{(['free', ...PAID] as TenantPlan[]).map((plan) => <td key={plan} className="px-4 py-3 text-center text-texto-suave"><FeatureValue value={row[plan]} /></td>)}</tr>)}</tbody></table></section>
-    <section className="grid gap-3 sm:grid-cols-3">{PAID.map((plan) => <Button key={plan} variant={status.plan === plan ? 'outline' : plan === 'pro' ? 'default' : 'outline'} disabled={loading !== null || !status.billingEnabled || status.plan === plan} onClick={() => changePlan(plan)}>{loading === plan && <LoaderCircle className="size-4 animate-spin" />}{status.plan === plan ? `${LABELS[plan]} atual` : `${hasPaidPlan ? 'Mudar para' : 'Assinar'} ${LABELS[plan]}`}</Button>)}</section>
+    <section className="overflow-x-auto rounded-xl border border-border bg-background"><table className="w-full min-w-[760px] text-sm"><thead><tr className="border-b border-border text-texto-suave"><th className="px-4 py-3 text-left font-medium">Recurso</th>{(['free', ...PAID] as TenantPlan[]).map((plan) => <th key={plan} className="px-4 py-3 text-center font-medium">{tp(plan)}{plan !== 'free' && <span className="block text-xs">{formatCurrency(status.prices[plan])}/mês</span>}</th>)}</tr></thead><tbody>{FEATURES.map((row) => <tr key={row.label} className="border-b border-border/60 last:border-0"><td className="px-4 py-3 text-foreground">{row.label}</td>{(['free', ...PAID] as TenantPlan[]).map((plan) => <td key={plan} className="px-4 py-3 text-center text-texto-suave"><FeatureValue value={row[plan]} /></td>)}</tr>)}</tbody></table></section>
+    <section className="grid gap-3 sm:grid-cols-3">{PAID.map((plan) => <Button key={plan} variant={status.plan === plan ? 'outline' : plan === 'pro' ? 'default' : 'outline'} disabled={loading !== null || !status.billingEnabled || status.plan === plan} onClick={() => changePlan(plan)}>{loading === plan && <LoaderCircle className="size-4 animate-spin" />}{status.plan === plan ? `${tp(plan)} atual` : `${hasPaidPlan ? 'Mudar para' : 'Assinar'} ${tp(plan)}`}</Button>)}</section>
     {!status.billingEnabled && <p className="text-sm text-texto-suave">Assinaturas automáticas indisponíveis — fale com o suporte para alteração manual.</p>}
     {hasPaidPlan && status.hasActiveSubscription && <Button variant="outline" onClick={cancel} disabled={cancelling}>{cancelling && <LoaderCircle className="size-4 animate-spin" />}Cancelar assinatura</Button>}
     {error && <p className="text-sm text-destructive">{error}</p>}

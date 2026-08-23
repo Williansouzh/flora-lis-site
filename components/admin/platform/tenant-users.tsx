@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import useSWR from 'swr'
 import { KeyRound, Users } from 'lucide-react'
 import { adminFetch } from '@/lib/api/admin-fetch'
@@ -12,6 +13,7 @@ const ROLE_LABELS: Record<PlatformTenantUser['role'], string> = {
 }
 
 export function TenantUsers({ tenantId }: { tenantId: string }) {
+  const t = useTranslations('admin.platform')
   const { data, isLoading } = useSWR<{ users: PlatformTenantUser[] }>(
     `/api/admin/platform/tenants/${tenantId}/users`, platformFetcher,
   )
@@ -22,7 +24,7 @@ export function TenantUsers({ tenantId }: { tenantId: string }) {
 
   async function handleReset(user: PlatformTenantUser) {
     if (password.length < 8) {
-      setFeedback('A nova senha deve ter no mínimo 8 caracteres.')
+      setFeedback(t('users.passwordTooShort'))
       return
     }
     setFeedback(null)
@@ -42,10 +44,10 @@ export function TenantUsers({ tenantId }: { tenantId: string }) {
 
   return <div className="mt-4">
     <p className="mb-2 flex items-center gap-1.5 text-sm font-medium text-foreground">
-      <Users className="size-4" /> Usuários do painel
+      <Users className="size-4" /> {t('users.title')}
     </p>
-    {isLoading ? <p className="text-sm text-texto-suave">Carregando…</p> : users.length === 0 ?
-      <p className="text-sm text-texto-suave">Nenhum usuário.</p> :
+    {isLoading ? <p className="text-sm text-texto-suave">{t('users.loading')}</p> : users.length === 0 ?
+      <p className="text-sm text-texto-suave">{t('users.empty')}</p> :
       <ul className="divide-y divide-border rounded-lg border border-border bg-background">
         {users.map((user) => <li key={user.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">
           <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-foreground">
@@ -53,12 +55,12 @@ export function TenantUsers({ tenantId }: { tenantId: string }) {
           </span><span className="text-xs text-texto-suave">{ROLE_LABELS[user.role]}</span></span>
           {resettingId === user.id ? <span className="flex items-center gap-2">
             <Input name="new-password" aria-label={`Nova senha de ${user.name}`} type="password"
-              autoComplete="new-password" placeholder="Nova senha (mín. 8)" value={password}
+              autoComplete="new-password" placeholder={t('users.newPassword')} value={password}
               onChange={(event) => setPassword(event.target.value)} className="h-8 w-44 text-sm" autoFocus />
-            <Button size="sm" onClick={() => void handleReset(user)}>Salvar</Button>
-            <Button size="sm" variant="ghost" onClick={() => { setResettingId(null); setPassword('') }}>Cancelar</Button>
+            <Button size="sm" onClick={() => void handleReset(user)}>{t('users.save')}</Button>
+            <Button size="sm" variant="ghost" onClick={() => { setResettingId(null); setPassword('') }}>{t('users.cancel')}</Button>
           </span> : <Button size="sm" variant="outline" onClick={() => { setResettingId(user.id); setFeedback(null) }}>
-            <KeyRound className="size-3.5" /> Redefinir senha
+            <KeyRound className="size-3.5" /> {t('users.resetPassword')}
           </Button>}
         </li>)}
       </ul>}

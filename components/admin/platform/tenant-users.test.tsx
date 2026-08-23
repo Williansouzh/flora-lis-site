@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {fireEvent, screen, waitFor} from '@testing-library/react'
+import { renderWithIntl } from '@/lib/i18n/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import useSWR from 'swr'
 import { adminFetch } from '@/lib/api/admin-fetch'
@@ -15,7 +16,7 @@ describe('TenantUsers', () => {
 
   it('renders loading and empty states', () => {
     swrMock.mockReturnValue({ data: undefined, isLoading: true } as never)
-    const { rerender } = render(<TenantUsers tenantId="t1" />)
+    const { rerender } = renderWithIntl(<TenantUsers tenantId="t1" />)
     expect(screen.getByText('Carregando…')).toBeInTheDocument()
     swrMock.mockReturnValue({ data: { users: [] }, isLoading: false } as never)
     rerender(<TenantUsers tenantId="t2" />)
@@ -24,7 +25,7 @@ describe('TenantUsers', () => {
 
   it('validates password length before calling the API', async () => {
     swrMock.mockReturnValue({ data: { users: [user] }, isLoading: false } as never)
-    render(<TenantUsers tenantId="t1" />)
+    renderWithIntl(<TenantUsers tenantId="t1" />)
     fireEvent.click(screen.getByRole('button', { name: /Redefinir senha/ }))
     fireEvent.change(screen.getByLabelText('Nova senha de Ana'), { target: { value: 'curta' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
@@ -35,7 +36,7 @@ describe('TenantUsers', () => {
   it('resets a password and clears the editor', async () => {
     swrMock.mockReturnValue({ data: { users: [user] }, isLoading: false } as never)
     fetchMock.mockResolvedValue({ ok: true } as Response)
-    render(<TenantUsers tenantId="t1" />)
+    renderWithIntl(<TenantUsers tenantId="t1" />)
     fireEvent.click(screen.getByRole('button', { name: /Redefinir senha/ }))
     fireEvent.change(screen.getByLabelText('Nova senha de Ana'), { target: { value: 'segura123' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
@@ -49,7 +50,7 @@ describe('TenantUsers', () => {
   it('shows the server reset error and supports cancel', async () => {
     swrMock.mockReturnValue({ data: { users: [user] }, isLoading: false } as never)
     fetchMock.mockResolvedValue({ ok: false, json: vi.fn().mockResolvedValue({ error: 'Senha já utilizada.' }) } as unknown as Response)
-    render(<TenantUsers tenantId="t1" />)
+    renderWithIntl(<TenantUsers tenantId="t1" />)
     fireEvent.click(screen.getByRole('button', { name: /Redefinir senha/ }))
     fireEvent.change(screen.getByLabelText('Nova senha de Ana'), { target: { value: 'segura123' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))

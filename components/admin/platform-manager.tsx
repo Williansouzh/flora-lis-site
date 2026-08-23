@@ -1,6 +1,7 @@
 'use client'
 
 import { formatCurrency, plural } from '@/lib/utils/format'
+import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import useSWR from 'swr'
 import {
@@ -30,6 +31,7 @@ export function PlatformManager({
   initial: PaginatedPlatformTenants
   platformDomain: string
 }) {
+  const t = useTranslations('admin.platform')
   const [page, setPage] = useState(initial.page)
   const { data, mutate, isLoading } = useSWR<PaginatedPlatformTenants>(
     `/api/admin/platform/tenants?page=${page}&limit=${initial.limit}`,
@@ -103,22 +105,22 @@ export function PlatformManager({
       <header className="flex items-center gap-3">
         <Building2 className="size-6 text-bordo" />
         <div>
-          <h1 className="font-heading text-3xl text-bordo">Plataforma</h1>
+          <h1 className="font-heading text-3xl text-bordo">{t('title')}</h1>
           <p className="text-texto-suave">
-            Gestão das lojas, usuários e planos do SaaS.
+            {t('description')}
           </p>
         </div>
       </header>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="MRR estimado" value={formatCurrency(summary.mrrCents)} />
-        <StatCard label="Lojas" value={String(summary.tenants)} />
-        <StatCard label="No Profissional" value={String(summary.proTenants)} />
-        <StatCard label="Em teste gratuito" value={String(summary.trials)} />
-        <StatCard label="Novas (30 dias)" value={String(summary.newLast30d)} />
-        <StatCard label="Inadimplentes" value={String(summary.pastDue)} />
-        <StatCard label="Pedidos (mês)" value={String(summary.ordersThisMonth)} />
-        <StatCard label="Pedidos (todas)" value={String(summary.orders)} />
+        <StatCard label={t('metrics.mrr')} value={formatCurrency(summary.mrrCents)} />
+        <StatCard label={t('metrics.stores')} value={String(summary.tenants)} />
+        <StatCard label={t('metrics.onPro')} value={String(summary.proTenants)} />
+        <StatCard label={t('metrics.onTrial')} value={String(summary.trials)} />
+        <StatCard label={t('metrics.new30d')} value={String(summary.newLast30d)} />
+        <StatCard label={t('metrics.pastDue')} value={String(summary.pastDue)} />
+        <StatCard label={t('metrics.ordersMonth')} value={String(summary.ordersThisMonth)} />
+        <StatCard label={t('metrics.ordersAll')} value={String(summary.orders)} />
       </div>
 
       {error && (
@@ -131,13 +133,13 @@ export function PlatformManager({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left text-texto-suave">
-              <th className="px-4 py-3 font-medium">Loja</th>
-              <th className="px-4 py-3 font-medium">Plano</th>
-              <th className="px-4 py-3 font-medium">Status</th>
-              <th className="px-4 py-3 font-medium">Produtos</th>
-              <th className="px-4 py-3 font-medium">Pedidos</th>
-              <th className="px-4 py-3 font-medium">Pedidos (mês)</th>
-              <th className="px-4 py-3 font-medium">Criada em</th>
+              <th className="px-4 py-3 font-medium">{t('table.store')}</th>
+              <th className="px-4 py-3 font-medium">{t('table.plan')}</th>
+              <th className="px-4 py-3 font-medium">{t('table.status')}</th>
+              <th className="px-4 py-3 font-medium">{t('table.products')}</th>
+              <th className="px-4 py-3 font-medium">{t('table.orders')}</th>
+              <th className="px-4 py-3 font-medium">{t('metrics.ordersMonth')}</th>
+              <th className="px-4 py-3 font-medium">{t('table.createdAt')}</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
@@ -145,7 +147,7 @@ export function PlatformManager({
             {isLoading && tenants.length === 0 && (
               <tr>
                 <td colSpan={8} className="px-4 py-8 text-center text-texto-suave">
-                  Carregando lojas…
+                  {t('table.loading')}
                 </td>
               </tr>
             )}
@@ -180,7 +182,7 @@ export function PlatformManager({
             disabled={page <= 1 || isLoading}
             onClick={() => changePage(page - 1)}
           >
-            <ChevronLeft className="size-4" /> Anterior
+            <ChevronLeft className="size-4" /> {t('table.previous')}
           </Button>
           <Button
             variant="outline"
@@ -188,7 +190,7 @@ export function PlatformManager({
             disabled={page >= pages || isLoading}
             onClick={() => changePage(page + 1)}
           >
-            Próxima <ChevronRight className="size-4" />
+            {t('table.next')} <ChevronRight className="size-4" />
           </Button>
         </div>
       </div>
@@ -208,6 +210,7 @@ export function PlatformManager({
 }
 
 function StatCard({ label, value }: { label: string; value: string }) {
+  const t = useTranslations('admin.platform')
   return <div className="rounded-xl border border-border bg-background p-4">
     <p className="text-sm text-texto-suave">{label}</p>
     <p className="mt-1 font-heading text-2xl text-foreground">{value}</p>

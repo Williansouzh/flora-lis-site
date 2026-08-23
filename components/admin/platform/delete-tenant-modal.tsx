@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,10 +10,11 @@ import type { PlatformTenant } from '@/lib/repositories/tenant.repository.api'
 export function DeleteTenantModal({ tenant, onClose, onConfirm }: {
   tenant: PlatformTenant; onClose: () => void; onConfirm: () => Promise<void>
 }) {
+  const t = useTranslations('admin.platform')
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const matches = typed.trim() === tenant.slug
-  return <Modal open onClose={onClose} title="Excluir loja definitivamente">
+  return <Modal open onClose={onClose} title="{t('delete.title')}">
     <div className="space-y-4">
       <p className="text-sm text-texto-suave">Isto apaga <strong className="text-foreground">todos</strong> os dados
         de <strong className="text-foreground">{tenant.name}</strong> — pedidos, produtos, clientes, usuários e imagens.
@@ -21,7 +23,7 @@ export function DeleteTenantModal({ tenant, onClose, onConfirm }: {
         <Input id="confirm-slug" value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" autoFocus />
       </div>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
+        <Button type="button" variant="ghost" onClick={onClose}>{t('delete.cancel')}</Button>
         <Button type="button" variant="destructive" disabled={!matches || busy} onClick={() => {
           setBusy(true); void onConfirm().finally(() => setBusy(false))
         }}>

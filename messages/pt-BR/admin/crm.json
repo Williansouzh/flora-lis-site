@@ -1,0 +1,32 @@
+{
+  "title": "CRM da floricultura",
+  "eyebrow": "Relacionamento",
+  "description": "Histórico, valor do cliente e datas que geram recompra.",
+  "reminder": {
+    "new": "Novo lembrete",
+    "newDate": "Nova data importante",
+    "complete": "Concluir lembrete",
+    "create": "Criar lembrete",
+    "cancel": "Cancelar",
+    "customerName": "Nome do cliente",
+    "email": "E-mail",
+    "phone": "Telefone",
+    "phoneHelper": "Opcional.",
+    "occasion": "Ocasião",
+    "date": "Data",
+    "notes": "Preferências e observações",
+    "upcoming": "Próximas datas",
+    "empty": "Nenhuma data cadastrada."
+  },
+  "occasions": {
+    "aniversario": "Aniversário",
+    "dia_das_maes": "Dia das Mães"
+  },
+  "topCustomers": {
+    "title": "Clientes por valor",
+    "customer": "Cliente",
+    "orders": "Pedidos",
+    "total": "Valor total",
+    "lastPurchase": "Última compra"
+  }
+}

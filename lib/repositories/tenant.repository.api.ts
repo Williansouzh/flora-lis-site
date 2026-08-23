@@ -19,7 +19,8 @@ export interface StoreInfo {
   verified: boolean
 }
 
-export type TenantPlan = 'free' | 'essential' | 'pro' | 'complete'
+import type { TenantPlan } from '@/types/plan'
+export type { TenantPlan }
 
 export interface PlanLimits {
   maxProducts: number | null

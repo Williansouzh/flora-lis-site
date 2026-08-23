@@ -1,0 +1,51 @@
+{
+  "title": "Plataforma",
+  "description": "Gestão das lojas, usuários e planos do SaaS.",
+  "metrics": {
+    "mrr": "MRR estimado",
+    "stores": "Lojas",
+    "onPro": "No Profissional",
+    "onTrial": "Em teste gratuito",
+    "new30d": "Novas (30 dias)",
+    "pastDue": "Inadimplentes",
+    "ordersMonth": "Pedidos (mês)",
+    "ordersAll": "Pedidos (todas)"
+  },
+  "table": {
+    "store": "Loja",
+    "plan": "Plano",
+    "status": "Status",
+    "products": "Produtos",
+    "orders": "Pedidos",
+    "createdAt": "Criada em",
+    "loading": "Carregando lojas…",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "page": "Página {page} de {pages} · {total, plural, one {# loja} other {# lojas}}"
+  },
+  "row": {
+    "updating": "Atualizando loja",
+    "impersonate": "Entrar como loja",
+    "plan": "Plano",
+    "free": "Grátis",
+    "reactivate": "Reativar loja",
+    "suspend": "Suspender loja",
+    "delete": "Excluir definitivamente",
+    "userCount": "{count, plural, one {# usuário} other {# usuários}}",
+    "onboardingState": "{done, select, yes {onboarding concluído} other {em onboarding}}"
+  },
+  "users": {
+    "title": "Usuários do painel",
+    "loading": "Carregando…",
+    "empty": "Nenhum usuário.",
+    "resetPassword": "Redefinir senha",
+    "newPassword": "Nova senha (mín. 8)",
+    "passwordTooShort": "A nova senha deve ter no mínimo 8 caracteres.",
+    "save": "Salvar",
+    "cancel": "Cancelar"
+  },
+  "delete": {
+    "title": "Excluir loja definitivamente",
+    "cancel": "Cancelar"
+  }
+}

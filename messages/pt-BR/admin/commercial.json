@@ -1,0 +1,35 @@
+{
+  "title": "Assinaturas e propostas",
+  "eyebrow": "Receita recorrente e ticket alto",
+  "description": "Planos de flores recorrentes e orçamentos de eventos com custo congelado.",
+  "plan": {
+    "new": "Novo plano",
+    "sectionTitle": "Planos de assinatura",
+    "name": "Nome do plano",
+    "includes": "O que o cliente recebe",
+    "monthlyPrice": "Mensalidade em R$",
+    "subscribers": "Assinantes",
+    "weekly": "Semanal",
+    "biweekly": "Quinzenal",
+    "monthly": "Mensal",
+    "dialogTitle": "Novo plano recorrente"
+  },
+  "proposal": {
+    "new": "Nova proposta",
+    "sectionTitle": "Propostas de eventos",
+    "label": "Proposta",
+    "eventTitle": "Título do evento",
+    "customer": "Cliente",
+    "email": "E-mail",
+    "venue": "Local",
+    "item": "Item floral/serviço",
+    "sale": "Venda R$",
+    "cost": "Custo R$",
+    "margin": "Margem",
+    "dialogTitle": "Nova proposta de evento"
+  },
+  "actions": {
+    "save": "Salvar",
+    "cancel": "Cancelar"
+  }
+}

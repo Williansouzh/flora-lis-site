@@ -1,5 +1,7 @@
 import adminCampaigns from './admin/campaigns.json'
+import adminCommercial from './admin/commercial.json'
 import adminCoupons from './admin/coupons.json'
+import adminCrm from './admin/crm.json'
 import adminCustomOrders from './admin/custom-orders.json'
 import adminExports from './admin/exports.json'
 import adminFinance from './admin/finance.json'
@@ -8,6 +10,7 @@ import adminIntegrations from './admin/integrations.json'
 import adminNav from './admin/nav.json'
 import adminOrders from './admin/orders.json'
 import adminPdv from './admin/pdv.json'
+import adminPlatform from './admin/platform.json'
 import adminProducts from './admin/products.json'
 import adminRegister from './admin/register.json'
 import adminSettings from './admin/settings.json'
@@ -16,6 +19,7 @@ import common from './common.json'
 import customOrder from './custom-order.json'
 import errors from './errors.json'
 import orders from './orders.json'
+import plans from './plans.json'
 import products from './products.json'
 import storefront from './storefront.json'
 import validation from './validation.json'
@@ -32,7 +36,9 @@ import validation from './validation.json'
 const messages = {
   admin: {
     campaigns: adminCampaigns,
+    commercial: adminCommercial,
     coupons: adminCoupons,
+    crm: adminCrm,
     customOrders: adminCustomOrders,
     exports: adminExports,
     finance: adminFinance,
@@ -40,6 +46,7 @@ const messages = {
     integrations: adminIntegrations,
     nav: adminNav, orders: adminOrders,
     pdv: adminPdv,
+    platform: adminPlatform,
     products: adminProducts,
     register: adminRegister,
     settings: adminSettings,
@@ -49,6 +56,7 @@ const messages = {
   customOrder,
   errors,
   orders,
+  plans,
   products,
   storefront,
   validation,

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {fireEvent, screen, waitFor} from '@testing-library/react'
+import { renderWithIntl } from '@/lib/i18n/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { adminFetch } from '@/lib/api/admin-fetch'
 import type { PlatformTenant } from '@/lib/repositories/tenant.repository.api'
@@ -16,7 +17,7 @@ const tenant: PlatformTenant = {
 function renderRow(value = tenant, props: Partial<Parameters<typeof TenantRow>[0]> = {}) {
   const defaults = { tenant: value, platformDomain: 'lojas.test', expanded: true, busy: false,
     onToggle: vi.fn(), onPatch: vi.fn(), onRequestDelete: vi.fn(), ...props }
-  render(<table><tbody><TenantRow {...defaults} /></tbody></table>)
+  renderWithIntl(<table><tbody><TenantRow {...defaults} /></tbody></table>)
   return defaults
 }
 
