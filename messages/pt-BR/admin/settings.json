@@ -49,5 +49,11 @@
     "number": "Número da loja",
     "numberHelper": "Formato internacional, somente dígitos. Exibido no botão flutuante do site e nos links de confirmação. Ex: 5511999999999",
     "numberPlaceholder": "5511999999999"
-  }
+  },
+  "title": "Configurações",
+  "description": "Ajustes gerais da loja.",
+  "stockAlerts": "Alertas de estoque",
+  "alertEmails": "E-mails para alertas de estoque",
+  "alertEmailsPlaceholder": "admin@floraelis.com.br, gerente@floraelis.com.br",
+  "saved": "Salvo com sucesso."
 }

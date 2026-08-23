@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import useSWR from 'swr'
 import { ImageOff, Pencil, Plus, Trash2 } from 'lucide-react'
 import { SmartImage } from '@/components/ui/smart-image'
@@ -20,6 +21,7 @@ const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
 const PAGE_SIZE = 20
 
 export function EventsManager({ initial }: { initial: PaginatedEvents }) {
+  const tx = useTranslations('admin.events')
   const [page, setPage] = useState(1)
   const { data, mutate } = useSWR<PaginatedEvents>(
     `/api/events?page=${page}&limit=${PAGE_SIZE}`,
@@ -82,27 +84,25 @@ export function EventsManager({ initial }: { initial: PaginatedEvents }) {
     <div className="space-y-6">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="font-heading text-3xl text-bordo">Eventos</h1>
+          <h1 className="font-heading text-3xl text-bordo">{tx('title')}</h1>
           <p className="text-texto-suave">
             {plural(total, 'evento cadastrado', 'eventos cadastrados')}
           </p>
         </div>
         <Button onClick={openCreate}>
-          <Plus className="size-4" />
-          Novo evento
-        </Button>
+          <Plus className="size-4" />{tx('new')}</Button>
       </header>
 
       <div className="overflow-x-auto rounded-xl border border-border bg-background">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="border-b border-border bg-creme/50 text-texto-suave">
             <tr>
-              <th className="px-4 py-3 font-medium">Evento</th>
-              <th className="px-4 py-3 font-medium">Data</th>
-              <th className="px-4 py-3 font-medium">Preço</th>
-              <th className="px-4 py-3 font-medium">Inscritos</th>
-              <th className="px-4 py-3 font-medium">Status</th>
-              <th className="px-4 py-3 font-medium text-right">Ações</th>
+              <th className="px-4 py-3 font-medium">{tx('event')}</th>
+              <th className="px-4 py-3 font-medium">{tx('date')}</th>
+              <th className="px-4 py-3 font-medium">{tx('price')}</th>
+              <th className="px-4 py-3 font-medium">{tx('subscribers')}</th>
+              <th className="px-4 py-3 font-medium">{tx('status')}</th>
+              <th className="px-4 py-3 font-medium text-right">{tx('actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -141,7 +141,7 @@ export function EventsManager({ initial }: { initial: PaginatedEvents }) {
                 </td>
                 <td className="px-4 py-3">
                   <Badge variant={event.isActive ? 'sucesso' : 'esgotado'}>
-                  {event.isActive ? 'Ativo' : 'Inativo'}
+                  {event.isActive ? tx('active') : 'Inativo'}
                   </Badge>
                 </td>
                 <td className="px-4 py-3">
@@ -175,7 +175,7 @@ export function EventsManager({ initial }: { initial: PaginatedEvents }) {
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title={editing ? 'Editar evento' : 'Novo evento'}
+        title={editing ? 'Editar evento' : tx('new')}
       >
         {error && (
           <p className="mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">

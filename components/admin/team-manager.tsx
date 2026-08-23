@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import useSWR from 'swr'
 import { Users } from 'lucide-react'
 import type { TeamUser } from '@/lib/repositories/team.repository.api'
@@ -23,6 +24,7 @@ export function TeamManager({
   currentUserId: string
   isMaster: boolean
 }) {
+  const tx = useTranslations('admin.team')
   const { data, mutate } = useSWR<{ users: TeamUser[] }>('/api/admin/team', fetcher)
   const users = data?.users ?? []
 
@@ -48,10 +50,8 @@ export function TeamManager({
       <header className="flex items-center gap-3">
         <Users className="size-6 text-bordo" />
         <div>
-          <h1 className="font-heading text-3xl text-bordo">Equipe</h1>
-          <p className="text-texto-suave">
-            Quem acessa o painel da sua loja e com qual papel.
-          </p>
+          <h1 className="font-heading text-3xl text-bordo">{tx('title')}</h1>
+          <p className="text-texto-suave">{tx('description')}</p>
         </div>
       </header>
 
@@ -66,9 +66,9 @@ export function TeamManager({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left text-texto-suave">
-              <th className="px-4 py-3 font-medium">Nome</th>
-              <th className="px-4 py-3 font-medium">Email</th>
-              <th className="px-4 py-3 font-medium">Papel</th>
+              <th className="px-4 py-3 font-medium">{tx('name')}</th>
+              <th className="px-4 py-3 font-medium">{tx('email')}</th>
+              <th className="px-4 py-3 font-medium">{tx('role')}</th>
               {isMaster && <th className="px-4 py-3" />}
             </tr>
           </thead>

@@ -1,0 +1,14 @@
+{
+  "export": {
+    "title": "Exportar dados de um titular",
+    "email": "E-mail",
+    "emailPlaceholder": "cliente@exemplo.com",
+    "phone": "Telefone",
+    "download": "Baixar arquivo (JSON)"
+  },
+  "delete": {
+    "title": "Excluir dados de um titular",
+    "action": "Excluir dados",
+    "confirm": "Confirmar exclusão de dados"
+  }
+}

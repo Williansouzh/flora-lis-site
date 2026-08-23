@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Eye, Palette, SlidersHorizontal } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
@@ -35,6 +36,7 @@ import { AppearanceContentSections } from './appearance/appearance-content-secti
  * `appearance/use-appearance`; pickers, campos e avisos em `appearance/`.
  */
 export function AppearanceManager({ initial }: { initial: AppSettings }) {
+  const tx = useTranslations('admin.appearance')
   const {
     theme,
     brandTone,
@@ -77,8 +79,8 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
    */
   async function handleSave() {
     const result = await save()
-    if (result.ok) success('Aparência salva. As mudanças já estão no ar na sua loja.')
-    else error(result.error ?? 'Não foi possível salvar a aparência.')
+    if (result.ok) success(tx('savedToast'))
+    else error(result.error ?? tx('saveFailed'))
   }
 
   function handleApplyTemplate(id: ThemePreset) {
@@ -108,14 +110,14 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
   async function handleSaveTheme(name: string): Promise<boolean> {
     const result = await saveCurrentTheme(name)
     if (result.ok) success(`Tema “${name}” salvo.`)
-    else error(result.error ?? 'Não foi possível salvar o tema.')
+    else error(result.error ?? tx('themeSaveFailed'))
     return result.ok
   }
 
   async function handleDeleteTheme(id: string): Promise<boolean> {
     const result = await deleteTheme(id)
     if (result.ok) success('Tema removido.')
-    else error(result.error ?? 'Não foi possível remover o tema.')
+    else error(result.error ?? tx('themeRemoveFailed'))
     return result.ok
   }
 
@@ -132,10 +134,8 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
       <header className="flex items-center gap-3">
         <Palette className="size-6 text-bordo" />
         <div>
-          <h1 className="font-heading text-3xl text-bordo">Aparência</h1>
-          <p className="text-texto-suave">
-            Personalize as cores, o logo e as seções da sua loja.
-          </p>
+          <h1 className="font-heading text-3xl text-bordo">{tx('managerTitle')}</h1>
+          <p className="text-texto-suave">{tx('managerDescription')}</p>
         </div>
       </header>
 
@@ -151,13 +151,13 @@ export function AppearanceManager({ initial }: { initial: AppSettings }) {
           active={tab === 'config'}
           onClick={() => setTab('config')}
           icon={<SlidersHorizontal className="size-4" aria-hidden />}
-          label="Configurar"
+          label={tx('tabConfigure')}
         />
         <ViewToggle
           active={tab === 'preview'}
           onClick={() => setTab('preview')}
           icon={<Eye className="size-4" aria-hidden />}
-          label="Prévia"
+          label={tx('tabPreview')}
         />
       </div>
 
@@ -244,6 +244,7 @@ function ViewToggle({
   icon: React.ReactNode
   label: string
 }) {
+  const tx = useTranslations('admin.appearance')
   return (
     <button
       type="button"

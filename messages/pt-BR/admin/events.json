@@ -1,6 +1,6 @@
 {
   "info": "Informações do evento",
-  "title": "Título",
+  "title": "Eventos",
   "summary": "Resumo",
   "description": "Descrição completa",
   "datetime": "Data e hora",
@@ -12,5 +12,11 @@
   "media": "Imagem e visibilidade",
   "active": "Ativo",
   "activeHelper": "Visível no site.",
-  "save": "Salvar alterações"
+  "save": "Salvar alterações",
+  "new": "Novo evento",
+  "event": "Evento",
+  "date": "Data",
+  "subscribers": "Inscritos",
+  "status": "Status",
+  "actions": "Ações"
 }

@@ -1,0 +1,13 @@
+{
+  "openMenu": "Abrir menu",
+  "closeMenu": "Fechar menu",
+  "impersonating": "Modo suporte: você está navegando como esta loja.",
+  "exitImpersonation": "Sair do modo suporte",
+  "goLive": {
+    "live": "Loja no ar",
+    "liveHint": "Sua vitrine está publicada e visível para os clientes.",
+    "publish": "Publique sua loja",
+    "publishHint": "Conclua os passos obrigatórios para liberar a publicação.",
+    "resolve": "Resolver"
+  }
+}

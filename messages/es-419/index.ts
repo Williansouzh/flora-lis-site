@@ -1,4 +1,5 @@
 import adminAppearance from './admin/appearance.json'
+import adminAuth from './admin/auth.json'
 import adminCampaigns from './admin/campaigns.json'
 import adminCommercial from './admin/commercial.json'
 import adminCoupons from './admin/coupons.json'
@@ -19,8 +20,11 @@ import adminProducts from './admin/products.json'
 import adminRegister from './admin/register.json'
 import adminPlan from './admin/plan.json'
 import adminReports from './admin/reports.json'
+import adminPrivacy from './admin/privacy.json'
 import adminReviews from './admin/reviews.json'
 import adminSettings from './admin/settings.json'
+import adminShell from './admin/shell.json'
+import adminShowcase from './admin/showcase.json'
 import adminTeam from './admin/team.json'
 import adminTransfer from './admin/transfer.json'
 import common from './common.json'
@@ -45,6 +49,7 @@ import validation from './validation.json'
 const messages = {
   admin: {
     appearance: adminAppearance,
+    auth: adminAuth,
     campaigns: adminCampaigns,
     commercial: adminCommercial,
     coupons: adminCoupons,
@@ -64,8 +69,11 @@ const messages = {
     register: adminRegister,
     plan: adminPlan,
     reports: adminReports,
+    privacy: adminPrivacy,
     reviews: adminReviews,
     settings: adminSettings,
+    shell: adminShell,
+    showcase: adminShowcase,
     team: adminTeam,
     transfer: adminTransfer,
   },

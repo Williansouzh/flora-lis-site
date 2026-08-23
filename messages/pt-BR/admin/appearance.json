@@ -226,5 +226,13 @@
   "messages": {
     "insert": "Inserir:",
     "useDefault": "Usar o padrão"
-  }
+  },
+  "managerTitle": "Aparência",
+  "managerDescription": "Personalize as cores, o logo e as seções da sua loja.",
+  "tabConfigure": "Configurar",
+  "tabPreview": "Prévia",
+  "savedToast": "Aparência salva. As mudanças já estão no ar na sua loja.",
+  "saveFailed": "Não foi possível salvar a aparência.",
+  "themeSaveFailed": "Não foi possível salvar o tema.",
+  "themeRemoveFailed": "Não foi possível remover o tema."
 }

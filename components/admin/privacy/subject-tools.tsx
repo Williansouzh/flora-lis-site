@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useFormStatus } from 'react-dom'
 import { Download, LoaderCircle, ShieldAlert, UserSearch } from 'lucide-react'
 import {
@@ -15,6 +16,7 @@ import { Label } from '@/components/ui/label'
 import { Modal } from '@/components/ui/modal'
 
 function ExportSubmit() {
+  const ts = useTranslations('admin.privacy')
   const { pending } = useFormStatus()
   return (
     <Button type="submit" variant="outline" disabled={pending}>
@@ -29,6 +31,7 @@ function ExportSubmit() {
 }
 
 function EraseSubmit() {
+  const ts = useTranslations('admin.privacy')
   const { pending } = useFormStatus()
   return (
     <Button type="submit" variant="destructive" disabled={pending}>
@@ -60,6 +63,7 @@ function downloadExport(data: SubjectExportState['data']) {
  * titular por e-mail e/ou telefone exatos.
  */
 export function SubjectTools() {
+  const ts = useTranslations('admin.privacy')
   const [exportState, exportAction] = useActionState<SubjectExportState, FormData>(
     exportSubjectAction,
     {},
@@ -78,19 +82,18 @@ export function SubjectTools() {
       {/* Exportar */}
       <section className="rounded-xl border border-border bg-background p-6">
         <h2 className="mb-1 flex items-center gap-2 font-heading text-lg text-foreground">
-          <UserSearch className="size-5 text-bordo" /> Exportar dados de um titular
-        </h2>
+          <UserSearch className="size-5 text-bordo" />{ts('export.title')}</h2>
         <p className="mb-4 text-sm text-texto-suave">
           Informe o e-mail e/ou o telefone usados nos pedidos. O arquivo reúne
           conta (se houver), pedidos e inscrições em eventos.
         </p>
         <form action={exportAction} className="grid gap-4 md:grid-cols-3">
           <div>
-            <Label htmlFor="export-email">E-mail</Label>
-            <Input id="export-email" name="email" type="email" placeholder="cliente@exemplo.com" />
+            <Label htmlFor="export-email">{ts('export.email')}</Label>
+            <Input id="export-email" name="email" type="email" placeholder={ts('export.emailPlaceholder')} />
           </div>
           <div>
-            <Label htmlFor="export-phone">Telefone</Label>
+            <Label htmlFor="export-phone">{ts('export.phone')}</Label>
             <Input id="export-phone" name="phone" placeholder="(11) 99999-9999" />
           </div>
           <div className="flex items-end">
@@ -116,8 +119,7 @@ export function SubjectTools() {
               className="mt-2"
               onClick={() => downloadExport(exportState.data)}
             >
-              <Download className="size-4" /> Baixar arquivo (JSON)
-            </Button>
+              <Download className="size-4" />{ts('export.download')}</Button>
           </div>
         )}
       </section>
@@ -125,8 +127,7 @@ export function SubjectTools() {
       {/* Excluir */}
       <section className="rounded-xl border border-destructive/30 bg-destructive/5 p-6">
         <h2 className="mb-1 flex items-center gap-2 font-heading text-lg text-foreground">
-          <ShieldAlert className="size-5 text-destructive" /> Excluir dados de um titular
-        </h2>
+          <ShieldAlert className="size-5 text-destructive" />{ts('delete.title')}</h2>
         <p className="mb-4 text-sm text-texto-suave">
           Anonimiza os pedidos (mantendo o registro fiscal) e remove conta e
           inscrições. Irreversível; pedidos em andamento bloqueiam a operação.
@@ -143,17 +144,16 @@ export function SubjectTools() {
           }}
         >
           <div>
-            <Label htmlFor="erase-email">E-mail</Label>
-            <Input id="erase-email" name="email" type="email" placeholder="cliente@exemplo.com" />
+            <Label htmlFor="erase-email">{ts('export.email')}</Label>
+            <Input id="erase-email" name="email" type="email" placeholder={ts('export.emailPlaceholder')} />
           </div>
           <div>
-            <Label htmlFor="erase-phone">Telefone</Label>
+            <Label htmlFor="erase-phone">{ts('export.phone')}</Label>
             <Input id="erase-phone" name="phone" placeholder="(11) 99999-9999" />
           </div>
           <div className="flex items-end">
             <Button type="submit" variant="destructive">
-              <ShieldAlert className="size-4" /> Excluir dados
-            </Button>
+              <ShieldAlert className="size-4" />{ts('delete.action')}</Button>
           </div>
         </form>
       </section>
@@ -161,7 +161,7 @@ export function SubjectTools() {
       <Modal
         open={confirmContact !== null}
         onClose={() => setConfirmContact(null)}
-        title="Confirmar exclusão de dados"
+        title={ts('delete.confirm')}
       >
         <form action={eraseAction} className="space-y-4">
           <input type="hidden" name="email" value={confirmContact?.email ?? ''} />

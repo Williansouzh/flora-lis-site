@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useState, type FormEvent } from 'react'
 import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -8,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { FormField } from '@/components/ui/form-field'
 
 export function LoginForm() {
+  const ts = useTranslations('admin.auth')
   const [pendingToken, setPendingToken] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -45,17 +47,17 @@ export function LoginForm() {
     <form onSubmit={submit} className="flex flex-col gap-4">
       {pendingToken ? (
         <>
-          <p className="text-sm text-texto-suave">Enviamos um código de 6 dígitos para o e-mail do administrador.</p>
-          <FormField id="code" label="Código de verificação" required>
+          <p className="text-sm text-texto-suave">{ts('otpHint')}</p>
+          <FormField id="code" label={ts('otp')} required>
             <Input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required className="text-center text-xl tracking-[0.5em]" />
           </FormField>
         </>
       ) : (
         <>
-          <FormField id="email" label="E-mail" required>
+          <FormField id="email" label={ts('email')} required>
             <Input name="email" type="email" autoComplete="username" required />
           </FormField>
-          <FormField id="password" label="Senha" required>
+          <FormField id="password" label={ts('password')} required>
             <Input name="password" type="password" autoComplete="current-password" required />
           </FormField>
         </>
@@ -65,7 +67,7 @@ export function LoginForm() {
         {loading && <LoaderCircle className="size-4 animate-spin" />}
         {pendingToken ? 'Verificar código' : 'Entrar'}
       </Button>
-      {!pendingToken && <Link href="/admin/recuperar-senha" className="text-center text-sm text-texto-suave underline-offset-2 hover:text-vinho hover:underline">Esqueci minha senha</Link>}
+      {!pendingToken && <Link href="/admin/recuperar-senha" className="text-center text-sm text-texto-suave underline-offset-2 hover:text-vinho hover:underline">{ts('forgot')}</Link>}
     </form>
   )
 }

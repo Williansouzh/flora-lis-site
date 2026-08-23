@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, Check, Circle, LoaderCircle, Rocket } from 'lucide-react'
@@ -15,6 +16,7 @@ import type { GoLiveStatus } from '@/lib/repositories/tenant.repository.api'
  * publicação de fato é validada NA API — o botão travado é só conveniência.
  */
 export function GoLiveCard({ initial }: { initial: GoLiveStatus }) {
+  const ts = useTranslations('admin.shell')
   const router = useRouter()
   const [status, setStatus] = useState<GoLiveStatus>(initial)
   const [busy, setBusy] = useState(false)
@@ -53,10 +55,8 @@ export function GoLiveCard({ initial }: { initial: GoLiveStatus }) {
             <Check className="size-4" />
           </span>
           <div>
-            <p className="text-sm font-medium text-foreground">Loja no ar</p>
-            <p className="text-xs text-texto-suave">
-              Sua vitrine está publicada e visível para os clientes.
-            </p>
+            <p className="text-sm font-medium text-foreground">{ts('goLive.live')}</p>
+            <p className="text-xs text-texto-suave">{ts('goLive.liveHint')}</p>
           </div>
         </div>
         <button
@@ -78,9 +78,7 @@ export function GoLiveCard({ initial }: { initial: GoLiveStatus }) {
     <section className="rounded-xl border border-dourado/40 bg-dourado/5 p-6">
       <div className="flex items-center gap-2">
         <Rocket className="size-5 text-dourado" />
-        <h2 className="font-heading text-xl text-bordo">
-          Publique sua loja
-        </h2>
+        <h2 className="font-heading text-xl text-bordo">{ts('goLive.publish')}</h2>
       </div>
       <p className="mt-1 text-sm text-texto-suave">
         Sua loja está em rascunho — os clientes veem “em preparação” até você
@@ -116,9 +114,7 @@ export function GoLiveCard({ initial }: { initial: GoLiveStatus }) {
               <Link
                 href={item.href}
                 className="flex shrink-0 items-center gap-1 text-xs text-vinho hover:underline"
-              >
-                Resolver
-                <ArrowRight className="size-3" />
+              >{ts('goLive.resolve')}<ArrowRight className="size-3" />
               </Link>
             )}
           </li>
@@ -133,9 +129,7 @@ export function GoLiveCard({ initial }: { initial: GoLiveStatus }) {
           Publicar loja
         </Button>
         {!status.ready && (
-          <span className="text-xs text-texto-suave">
-            Conclua os passos obrigatórios para liberar a publicação.
-          </span>
+          <span className="text-xs text-texto-suave">{ts('goLive.publishHint')}</span>
         )}
       </div>
     </section>

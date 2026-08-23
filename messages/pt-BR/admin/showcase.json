@@ -1,0 +1,12 @@
+{
+  "title": "Vitrine da plataforma",
+  "description": "Lojas de exemplo no carrossel da landing (/plataforma).",
+  "add": "Adicionar vitrine",
+  "image": "Imagem da vitrine",
+  "imageHint": "Print da home da loja (proporção 4:3 fica melhor).",
+  "storeName": "Nome da loja",
+  "storeNamePlaceholder": "Floricultura Jardim Secreto",
+  "storeLink": "Link da loja",
+  "storeLinkHint": "Opcional.",
+  "order": "Ordem"
+}

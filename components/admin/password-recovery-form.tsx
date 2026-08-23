@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CheckCircle2, LoaderCircle } from 'lucide-react'
@@ -10,6 +11,7 @@ import { FormField } from '@/components/ui/form-field'
 
 /** Etapa 1: pede o email e dispara o link de redefinição. */
 function RequestForm() {
+  const ts = useTranslations('admin.auth')
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
@@ -27,7 +29,7 @@ function RequestForm() {
       })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
-        throw new Error(body.error ?? 'Não foi possível enviar o email.')
+        throw new Error(body.error ?? ts('sendFailed'))
       }
       setSent(true)
     } catch (err) {
@@ -41,17 +43,14 @@ function RequestForm() {
     return (
       <div className="text-center">
         <CheckCircle2 className="mx-auto size-10 text-green-600" />
-        <p className="mt-4 text-sm text-texto-suave">
-          Se existir uma conta para <strong>{email}</strong>, você receberá um
+        <p className="mt-4 text-sm text-texto-suave">{ts('ifAccountExists')}<strong>{email}</strong>, você receberá um
           email com o link de redefinição em instantes. O link vale por 30
           minutos.
         </p>
         <Link
           href="/admin/login"
           className="mt-6 inline-block text-sm text-vinho underline underline-offset-2"
-        >
-          Voltar ao login
-        </Link>
+        >{ts('backToLogin')}</Link>
       </div>
     )
   }
@@ -62,7 +61,7 @@ function RequestForm() {
         Informe o email do seu acesso e enviaremos um link para criar uma nova
         senha.
       </p>
-      <FormField id="email" label="E-mail" required>
+      <FormField id="email" label={ts('email')} required>
         <Input
           type="email"
           value={email}
@@ -83,15 +82,14 @@ function RequestForm() {
       <Link
         href="/admin/login"
         className="text-center text-sm text-texto-suave underline-offset-2 hover:text-vinho hover:underline"
-      >
-        Voltar ao login
-      </Link>
+      >{ts('backToLogin')}</Link>
     </form>
   )
 }
 
 /** Etapa 2 (com ?token=): define a nova senha. */
 function ResetForm({ token }: { token: string }) {
+  const ts = useTranslations('admin.auth')
   const router = useRouter()
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -114,7 +112,7 @@ function ResetForm({ token }: { token: string }) {
       })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
-        throw new Error(body.error ?? 'Não foi possível redefinir a senha.')
+        throw new Error(body.error ?? ts('resetFailed'))
       }
       router.push('/admin/login?reset=ok')
     } catch (err) {
@@ -125,8 +123,8 @@ function ResetForm({ token }: { token: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <p className="text-sm text-texto-suave">Escolha a sua nova senha.</p>
-      <FormField id="password" label="Nova senha" required helper="Mínimo de 8 caracteres.">
+      <p className="text-sm text-texto-suave">{ts('chooseNew')}</p>
+      <FormField id="password" label={ts('newPassword')} required helper={ts('newPasswordHint')}>
         <Input
           name="password"
           type="password"
@@ -138,7 +136,7 @@ function ResetForm({ token }: { token: string }) {
           required
         />
       </FormField>
-      <FormField id="confirm" label="Confirme a nova senha" required>
+      <FormField id="confirm" label={ts('confirmPassword')} required>
         <Input
           name="password-confirmation"
           type="password"
@@ -164,5 +162,6 @@ function ResetForm({ token }: { token: string }) {
 }
 
 export function PasswordRecoveryForm({ token }: { token?: string }) {
+  const ts = useTranslations('admin.auth')
   return token ? <ResetForm token={token} /> : <RequestForm />
 }

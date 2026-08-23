@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { SmartImage } from '@/components/ui/smart-image'
 import { GalleryHorizontal, LoaderCircle, Plus, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -28,6 +29,7 @@ function emptyForm(order: number): FormState {
  * Cada item = imagem + nome + link + ordem, com liga/desliga.
  */
 export function ShowcaseManager({ initial }: { initial: ShowcaseItem[] }) {
+  const ts = useTranslations('admin.showcase')
   const [items, setItems] = useState<ShowcaseItem[]>(initial)
   const [form, setForm] = useState<FormState>(emptyForm(initial.length))
   const [saving, setSaving] = useState(false)
@@ -91,12 +93,8 @@ export function ShowcaseManager({ initial }: { initial: ShowcaseItem[] }) {
       <header className="flex items-center gap-3">
         <GalleryHorizontal className="size-6 text-bordo" />
         <div>
-          <h2 className="font-heading text-2xl text-bordo">
-            Vitrine da plataforma
-          </h2>
-          <p className="text-sm text-texto-suave">
-            Lojas de exemplo no carrossel da landing (/plataforma).
-          </p>
+          <h2 className="font-heading text-2xl text-bordo">{ts('title')}</h2>
+          <p className="text-sm text-texto-suave">{ts('description')}</p>
         </div>
       </header>
 
@@ -142,25 +140,24 @@ export function ShowcaseManager({ initial }: { initial: ShowcaseItem[] }) {
       {/* Adicionar */}
       <div className="rounded-xl border border-dashed border-border p-5">
         <p className="mb-4 flex items-center gap-2 text-sm font-medium text-foreground">
-          <Plus className="size-4" /> Adicionar vitrine
-        </p>
+          <Plus className="size-4" />{ts('add')}</p>
         <div className="grid gap-4 md:grid-cols-2">
           <ImageUploadField
-            label="Imagem da vitrine"
-            hint="Print da home da loja (proporção 4:3 fica melhor)."
+            label={ts('image')}
+            hint={ts('imageHint')}
             value={form.imageUrl}
             onChange={(url) => patch({ imageUrl: url })}
           />
           <div className="space-y-4">
-            <FormField id="sc-name" label="Nome da loja">
+            <FormField id="sc-name" label={ts('storeName')}>
               <Input
                 value={form.storeName}
                 onChange={(e) => patch({ storeName: e.target.value })}
-                placeholder="Floricultura Jardim Secreto"
+                placeholder={ts('storeNamePlaceholder')}
                 maxLength={120}
               />
             </FormField>
-            <FormField id="sc-url" label="Link da loja" helper="Opcional.">
+            <FormField id="sc-url" label={ts('storeLink')} helper={ts('storeLinkHint')}>
               <Input
                 value={form.url}
                 onChange={(e) => patch({ url: e.target.value })}
@@ -168,7 +165,7 @@ export function ShowcaseManager({ initial }: { initial: ShowcaseItem[] }) {
               />
             </FormField>
             <div className="w-28">
-              <FormField id="sc-order" label="Ordem">
+              <FormField id="sc-order" label={ts('order')}>
                 <Input
                   type="number"
                   value={form.order}

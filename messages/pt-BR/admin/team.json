@@ -21,5 +21,10 @@
     "newPassword": "Nova senha (mín. 8)",
     "save": "Salvar",
     "cancel": "Cancelar"
-  }
+  },
+  "title": "Equipe",
+  "description": "Quem acessa o painel da sua loja e com qual papel.",
+  "name": "Nome",
+  "email": "Email",
+  "role": "Papel"
 }

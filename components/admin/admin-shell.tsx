@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { usePathname } from 'next/navigation'
 import { Menu, PanelLeftClose, PanelLeftOpen, ShieldAlert, X } from 'lucide-react'
 import { AdminNav } from '@/components/admin/admin-nav'
@@ -30,6 +31,7 @@ export function AdminShell({
   planLimits?: PlanLimits
   children: ReactNode
 }) {
+  const ts = useTranslations('admin.shell')
   const [open, setOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const pathname = usePathname()
@@ -81,16 +83,12 @@ export function AdminShell({
         {impersonating && (
           <div className="flex items-center justify-between gap-3 bg-amber-500 px-4 py-2 text-sm text-amber-950">
             <span className="flex items-center gap-2 font-medium">
-              <ShieldAlert className="size-4" />
-              Modo suporte: você está navegando como esta loja.
-            </span>
+              <ShieldAlert className="size-4" />{ts('impersonating')}</span>
             <form action={logoutAction}>
               <button
                 type="submit"
                 className="rounded-md bg-amber-950/10 px-3 py-1 font-medium hover:bg-amber-950/20"
-              >
-                Sair do modo suporte
-              </button>
+              >{ts('exitImpersonation')}</button>
             </form>
           </div>
         )}
@@ -100,7 +98,7 @@ export function AdminShell({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            aria-label="Abrir menu"
+            aria-label={ts('openMenu')}
             aria-expanded={open}
             className="inline-flex size-10 items-center justify-center rounded-lg text-texto-suave transition-colors hover:bg-creme hover:text-foreground"
           >
@@ -116,7 +114,7 @@ export function AdminShell({
         <div className="fixed inset-0 z-50 md:hidden">
           <button
             type="button"
-            aria-label="Fechar menu"
+            aria-label={ts('closeMenu')}
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-foreground/40 backdrop-blur-sm"
           />
@@ -124,7 +122,7 @@ export function AdminShell({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              aria-label="Fechar menu"
+              aria-label={ts('closeMenu')}
               className="absolute right-3 top-3 inline-flex size-9 items-center justify-center rounded-lg text-texto-suave transition-colors hover:bg-creme hover:text-foreground"
             >
               <X className="size-5" />
