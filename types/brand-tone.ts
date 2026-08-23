@@ -1,3 +1,8 @@
+/*
+ * Os RÓTULOS e DICAS destes enums vivem no catálogo (`theme.*`). Os valores
+ * continuam sendo os identificadores persistidos no tema da loja — chave
+ * opaca, não texto.
+ */
 /**
  * Motor de presets de **Tom da marca** — a camada que veste a loja para um
  * SEGMENTO (romântica, funerária, corporativa, botânica, festiva) mexendo em
@@ -27,18 +32,6 @@ import type { StoreTheme, ThemeStyle } from './settings'
 export const MOTION_LEVELS = ['full', 'subtle', 'off'] as const
 export type MotionLevel = (typeof MOTION_LEVELS)[number]
 
-export const MOTION_LEVEL_LABELS: Record<MotionLevel, string> = {
-  full: 'Completas',
-  subtle: 'Discretas',
-  off: 'Desligadas',
-}
-
-export const MOTION_LEVEL_HINTS: Record<MotionLevel, string> = {
-  full: 'Entradas, revelações ao rolar e efeitos nos cards.',
-  subtle: 'Só o essencial, mais rápido e sem deslocamento.',
-  off: 'Nenhuma animação — a página aparece pronta.',
-}
-
 export const BRAND_TONES = [
   'romantico',
   'sobrio',
@@ -61,14 +54,6 @@ export const BRAND_TONE_PARTS = [
   'texts',
 ] as const
 export type BrandTonePart = (typeof BRAND_TONE_PARTS)[number]
-
-export const BRAND_TONE_PART_LABELS: Record<BrandTonePart, string> = {
-  colors: 'Cores',
-  typography: 'Tipografia e cantos',
-  motion: 'Animações',
-  layout: 'Densidade e cards',
-  texts: 'Textos da home',
-}
 
 export interface BrandToneDefinition {
   id: BrandTone

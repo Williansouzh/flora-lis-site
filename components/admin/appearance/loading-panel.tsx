@@ -1,6 +1,7 @@
 'use client'
 
 import { Hourglass } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -11,22 +12,15 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { darken, isHexColor, lighten } from '@/lib/utils/color'
 import {
   BUTTON_LOADER_STYLES,
-  BUTTON_LOADER_STYLE_LABELS,
   DEFAULT_LOADER_TEXT,
   LOADER_COLOR_SOURCES,
-  LOADER_COLOR_SOURCE_LABELS,
   LOADER_SPEEDS,
   LOADER_SPEED_DURATION,
-  LOADER_SPEED_HINTS,
-  LOADER_SPEED_LABELS,
   LOADER_STYLES,
-  LOADER_STYLE_HINTS,
-  LOADER_STYLE_LABELS,
   LOADER_TEXT_MAX_LENGTH,
   loaderText,
   loadingValue,
   SKELETON_TINTS,
-  SKELETON_TINT_LABELS,
   type LoaderStyle,
 } from '@/types/loading'
 import type { StoreTheme } from '@/types/settings'
@@ -50,6 +44,7 @@ export function LoadingPanel({
   theme: StoreTheme
   patchTheme: PatchTheme
 }) {
+  const tt = useTranslations('theme')
   const speed = loadingValue(theme, 'loaderSpeed')
   const color = resolveLoaderColor(theme)
   const previewStyle = {
@@ -114,7 +109,7 @@ export function LoadingPanel({
               key={source}
               selected={loadingValue(theme, 'loaderColor') === source}
               onSelect={() => patchTheme({ loaderColor: source })}
-              label={LOADER_COLOR_SOURCE_LABELS[source]}
+              label={tt(`loaderColorSource.${source}`)}
               swatch={
                 source === 'primary'
                   ? theme.primaryColor
@@ -152,8 +147,8 @@ export function LoadingPanel({
               key={option}
               selected={speed === option}
               onSelect={() => patchTheme({ loaderSpeed: option })}
-              label={LOADER_SPEED_LABELS[option]}
-              hint={LOADER_SPEED_HINTS[option]}
+              label={tt(`loaderSpeed.${option}`)}
+              hint={tt(`loaderSpeedHint.${option}`)}
             />
           ))}
         </div>
@@ -229,7 +224,7 @@ export function LoadingPanel({
                   key={tint}
                   selected={loadingValue(theme, 'skeletonTint') === tint}
                   onSelect={() => patchTheme({ skeletonTint: tint })}
-                  label={SKELETON_TINT_LABELS[tint]}
+                  label={tt(`skeletonTint.${tint}`)}
                   swatch={skeletonBase({ ...theme, skeletonTint: tint })}
                 />
               ))}
@@ -295,7 +290,7 @@ export function LoadingPanel({
                 )}
               >
                 <span className="text-sm text-foreground">
-                  {BUTTON_LOADER_STYLE_LABELS[option]}
+                  {tt(`buttonLoaderStyle.${option}`)}
                 </span>
                 <span
                   aria-hidden
@@ -329,6 +324,7 @@ function LoaderStyleOption({
   selected: boolean
   onSelect: () => void
 }) {
+  const tt = useTranslations('theme')
   return (
     <button
       type="button"
@@ -347,10 +343,10 @@ function LoaderStyleOption({
         <LoaderMark style={style} />
       </span>
       <span className="text-sm font-medium text-foreground">
-        {LOADER_STYLE_LABELS[style]}
+        {tt(`loaderStyle.${style}`)}
       </span>
       <span className="text-xs leading-snug text-texto-suave">
-        {LOADER_STYLE_HINTS[style]}
+        {tt(`loaderStyleHint.${style}`)}
       </span>
     </button>
   )
@@ -369,6 +365,7 @@ function OptionButton({
   hint?: string
   swatch?: string
 }) {
+  const tt = useTranslations('theme')
   return (
     <button
       type="button"

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Check, Sparkles, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -10,19 +11,12 @@ import {
   BRAND_TONES,
   BRAND_TONE_DEFINITIONS,
   BRAND_TONE_PARTS,
-  BRAND_TONE_PART_LABELS,
   MOTION_LEVELS,
-  MOTION_LEVEL_HINTS,
-  MOTION_LEVEL_LABELS,
   type BrandTone,
   type BrandTonePart,
   type MotionLevel,
 } from '@/types/brand-tone'
 import {
-  CONTENT_DENSITY_LABELS,
-  CORNER_STYLE_LABELS,
-  FONT_PRESET_LABELS,
-  HERO_STYLE_LABELS,
 } from '@/types/settings'
 import { ORDER_FIELD_GROUPS } from '@/types/order-fields'
 
@@ -47,6 +41,7 @@ export function BrandTonePanel({
   onMotionChange: (motion: MotionLevel) => void
   onActivateSuggestedFields: (tone: BrandTone) => void
 }) {
+  const tt = useTranslations('theme')
   const [pending, setPending] = useState<BrandTone | null>(null)
 
   return (
@@ -153,6 +148,7 @@ function MotionPicker({
   value: MotionLevel
   onChange: (motion: MotionLevel) => void
 }) {
+  const tt = useTranslations('theme')
   return (
     <div className="rounded-lg border border-border p-4">
       <p className="text-sm font-medium text-foreground">Animações</p>
@@ -182,10 +178,10 @@ function MotionPicker({
               )}
             >
               <span className="block text-sm font-medium text-foreground">
-                {MOTION_LEVEL_LABELS[level]}
+                {tt(`motionLevel.${level}`)}
               </span>
               <span className="mt-0.5 block text-xs text-texto-suave">
-                {MOTION_LEVEL_HINTS[level]}
+                {tt(`motionLevelHint.${level}`)}
               </span>
             </button>
           )
@@ -208,6 +204,7 @@ function ApplyToneDialog({
   onCancel: () => void
   onConfirm: (parts: readonly BrandTonePart[], withFields: boolean) => void
 }) {
+  const tt = useTranslations('theme')
   const [parts, setParts] = useState<BrandTonePart[]>([...ALL_BRAND_TONE_PARTS])
   const [withFields, setWithFields] = useState(true)
   const definition = tone ? BRAND_TONE_DEFINITIONS[tone] : null
@@ -232,11 +229,11 @@ function ApplyToneDialog({
       case 'colors':
         return `${definition.colors.primaryColor} · ${definition.colors.accentColor} · ${definition.colors.backgroundColor}`
       case 'typography':
-        return `${FONT_PRESET_LABELS[definition.typography.fontPreset]} · cantos ${CORNER_STYLE_LABELS[definition.typography.cornerStyle].toLowerCase()}`
+        return `${tt(`fontPreset.${definition.typography.fontPreset}`)} · cantos ${tt(`cornerStyle.${definition.typography.cornerStyle}`).toLowerCase()}`
       case 'motion':
-        return MOTION_LEVEL_LABELS[definition.motion]
+        return tt(`motionLevel.${definition.motion}`)
       case 'layout':
-        return `${CONTENT_DENSITY_LABELS[definition.layout.contentDensity]} · banner ${HERO_STYLE_LABELS[definition.layout.heroStyle]}`
+        return `${tt(`contentDensity.${definition.layout.contentDensity}`)} · banner ${tt(`heroStyle.${definition.layout.heroStyle}`)}`
       case 'texts':
         return 'Frase de marca, chamada final e barra de anúncio'
     }
@@ -277,7 +274,7 @@ function ApplyToneDialog({
                     />
                     <span className="flex-1">
                       <span className="block text-sm font-medium text-foreground">
-                        {BRAND_TONE_PART_LABELS[part]}
+                        {tt(`brandTonePart.${part}`)}
                       </span>
                       <span className="mt-0.5 block text-xs text-texto-suave">
                         {summaryOf(part)}

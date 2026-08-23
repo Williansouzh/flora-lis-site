@@ -1,3 +1,8 @@
+/*
+ * Os RÓTULOS e DICAS destes enums vivem no catálogo (`theme.*`). Os valores
+ * continuam sendo os identificadores persistidos no tema da loja — chave
+ * opaca, não texto.
+ */
 /**
  * Tipos e constantes de configuração da loja compartilhados entre servidor e
  * cliente. O repositório (`lib/repositories/settings.repository.api.ts`) é
@@ -30,16 +35,6 @@ export const FONT_PRESETS = [
   'urbano',
 ] as const
 export type FontPreset = (typeof FONT_PRESETS)[number]
-
-export const FONT_PRESET_LABELS: Record<FontPreset, string> = {
-  romantico: 'Romântico',
-  elegante: 'Elegante',
-  moderno: 'Moderno',
-  classico: 'Clássico',
-  contemporaneo: 'Contemporâneo',
-  editorial: 'Editorial',
-  urbano: 'Urbano',
-}
 
 /** Variáveis CSS de cada par (declaradas pelo next/font no layout raiz). */
 /**
@@ -107,12 +102,6 @@ export const FONT_PRESET_VARS: Record<
 export const CORNER_STYLES = ['romantico', 'suave', 'reto'] as const
 export type CornerStyle = (typeof CORNER_STYLES)[number]
 
-export const CORNER_STYLE_LABELS: Record<CornerStyle, string> = {
-  romantico: 'Arredondado',
-  suave: 'Suave',
-  reto: 'Reto (editorial)',
-}
-
 /** Valor de --radius de cada estilo de canto. */
 export const CORNER_STYLE_RADIUS: Record<CornerStyle, string> = {
   romantico: '1rem',
@@ -132,28 +121,6 @@ export const HERO_STYLES = [
   'moldura',
 ] as const
 export type HeroStyle = (typeof HERO_STYLES)[number]
-
-export const HERO_STYLE_LABELS: Record<HeroStyle, string> = {
-  padrao: 'Padrão',
-  padrao_invertido: 'Padrão invertido',
-  imersivo: 'Imersivo',
-  minimal: 'Minimal',
-  lateral_duplo: 'Lateral duplo',
-  split_sangrado: 'Split sangrado',
-  faixa_compacta: 'Faixa compacta',
-  moldura: 'Moldura sobre foto',
-}
-
-export const HERO_STYLE_HINTS: Record<HeroStyle, string> = {
-  padrao: 'Texto à esquerda, foto à direita.',
-  padrao_invertido: 'Foto à esquerda, texto à direita.',
-  imersivo: 'Foto em tela cheia com texto centralizado por cima.',
-  minimal: 'Só texto sobre a cor principal — sem foto.',
-  lateral_duplo: 'Texto centralizado entre duas faixas laterais.',
-  split_sangrado: 'Meio a meio, foto colada na borda e altura cheia.',
-  faixa_compacta: 'Banner baixo — os produtos sobem para a primeira tela.',
-  moldura: 'Foto sangrada com o texto dentro de uma moldura.',
-}
 
 /**
  * O hero é escuro E passa POR BAIXO da barra fixa? Só nesses dois casos o
@@ -186,13 +153,6 @@ export const HERO_STYLE_UNDER_HEADER: Record<HeroStyle, boolean> = {
 export const HERO_ALIGNS = ['auto', 'esquerda', 'centro', 'direita'] as const
 export type HeroAlign = (typeof HERO_ALIGNS)[number]
 
-export const HERO_ALIGN_LABELS: Record<HeroAlign, string> = {
-  auto: 'Padrão do layout',
-  esquerda: 'À esquerda',
-  centro: 'Centralizado',
-  direita: 'À direita',
-}
-
 /**
  * Posição vertical do texto sobre a foto. Só muda alguma coisa nos layouts de
  * foto cheia (`imersivo`, `moldura`, `split_sangrado`) — nos demais o texto já
@@ -201,23 +161,9 @@ export const HERO_ALIGN_LABELS: Record<HeroAlign, string> = {
 export const HERO_VERTICAL_ALIGNS = ['auto', 'topo', 'meio', 'base'] as const
 export type HeroVerticalAlign = (typeof HERO_VERTICAL_ALIGNS)[number]
 
-export const HERO_VERTICAL_ALIGN_LABELS: Record<HeroVerticalAlign, string> = {
-  auto: 'Padrão do layout',
-  topo: 'No topo',
-  meio: 'No meio',
-  base: 'Na base',
-}
-
 /** Altura do banner. `cheio` = ocupa a janela inteira. */
 export const HERO_HEIGHTS = ['auto', 'compacto', 'medio', 'cheio'] as const
 export type HeroHeight = (typeof HERO_HEIGHTS)[number]
-
-export const HERO_HEIGHT_LABELS: Record<HeroHeight, string> = {
-  auto: 'Padrão do layout',
-  compacto: 'Compacta',
-  medio: 'Média',
-  cheio: 'Tela cheia',
-}
 
 /** Classe utilitária de altura mínima por opção (`auto` não emite nada). */
 export const HERO_HEIGHT_CLASS: Record<HeroHeight, string> = {
@@ -234,13 +180,6 @@ export const HERO_HEIGHT_CLASS: Record<HeroHeight, string> = {
  */
 export const HERO_OVERLAYS = ['nenhum', 'leve', 'medio', 'forte'] as const
 export type HeroOverlay = (typeof HERO_OVERLAYS)[number]
-
-export const HERO_OVERLAY_LABELS: Record<HeroOverlay, string> = {
-  nenhum: 'Sem véu',
-  leve: 'Leve',
-  medio: 'Médio',
-  forte: 'Forte',
-}
 
 /** Opacidade da FOTO sob o véu. Quanto menor, mais escuro fica o banner. */
 export const HERO_OVERLAY_OPACITY: Record<HeroOverlay, string> = {
@@ -279,19 +218,9 @@ const _heroFontPresetsCoverFontPresets = FONT_PRESETS satisfies readonly Exclude
 >[]
 void _heroFontPresetsCoverFontPresets
 
-export const HERO_FONT_PRESET_LABELS: Record<HeroFontPreset, string> = {
-  herdar: 'Mesma do site',
-  ...FONT_PRESET_LABELS,
-}
-
 /** Liga/desliga do grifo itálico nas últimas palavras do título. */
 export const HERO_TITLE_ACCENTS = ['on', 'off'] as const
 export type HeroTitleAccent = (typeof HERO_TITLE_ACCENTS)[number]
-
-export const HERO_TITLE_ACCENT_LABELS: Record<HeroTitleAccent, string> = {
-  on: 'Grifar o final',
-  off: 'Título inteiro igual',
-}
 
 /** Exibe ou oculta o segundo botão do banner. */
 export const HERO_SECONDARY_CTAS = ['on', 'off'] as const
@@ -319,26 +248,9 @@ export const HERO_CTA_DEFAULTS = {
 export const PRODUCT_GRID_COLUMNS = ['2', '3', '4'] as const
 export type ProductGridColumns = (typeof PRODUCT_GRID_COLUMNS)[number]
 
-export const PRODUCT_GRID_COLUMN_LABELS: Record<ProductGridColumns, string> = {
-  '2': '2 colunas',
-  '3': '3 colunas',
-  '4': '4 colunas',
-}
-
-export const PRODUCT_GRID_COLUMN_HINTS: Record<ProductGridColumns, string> = {
-  '2': 'Fotos grandes, catálogo curto.',
-  '3': 'Equilíbrio entre foto e quantidade.',
-  '4': 'Vitrine densa, para catálogos extensos.',
-}
-
 /** Posição do logo/nome no cabeçalho da loja. */
 export const HEADER_LOGO_POSITIONS = ['left', 'center'] as const
 export type HeaderLogoPosition = (typeof HEADER_LOGO_POSITIONS)[number]
-
-export const HEADER_LOGO_POSITION_LABELS: Record<HeaderLogoPosition, string> = {
-  left: 'Logo à esquerda',
-  center: 'Logo centralizado',
-}
 
 /**
  * Fundo do cabeçalho no topo da home. `transparent` só vale sobre um hero
@@ -348,44 +260,13 @@ export const HEADER_LOGO_POSITION_LABELS: Record<HeaderLogoPosition, string> = {
 export const HEADER_STYLES = ['transparent', 'solid'] as const
 export type HeaderStyle = (typeof HEADER_STYLES)[number]
 
-export const HEADER_STYLE_LABELS: Record<HeaderStyle, string> = {
-  transparent: 'Transparente sobre o banner',
-  solid: 'Sempre sólido',
-}
-
 /** Acabamento dos cards de produto na vitrine. */
 export const PRODUCT_CARD_STYLES = ['clean', 'border', 'shadow', 'editorial'] as const
 export type ProductCardStyle = (typeof PRODUCT_CARD_STYLES)[number]
 
-export const PRODUCT_CARD_STYLE_LABELS: Record<ProductCardStyle, string> = {
-  clean: 'Limpo',
-  border: 'Com moldura',
-  shadow: 'Com sombra',
-  editorial: 'Editorial',
-}
-
-export const PRODUCT_CARD_STYLE_HINTS: Record<ProductCardStyle, string> = {
-  clean: 'Sem moldura: só foto e texto.',
-  border: 'Contorno fino de 1px em volta do card.',
-  shadow: 'Card elevado, que sobe no hover.',
-  editorial: 'Linha superior de destaque e texto recuado.',
-}
-
 /** Respiro vertical das seções de conteúdo da home. */
 export const CONTENT_DENSITIES = ['airy', 'balanced', 'compact'] as const
 export type ContentDensity = (typeof CONTENT_DENSITIES)[number]
-
-export const CONTENT_DENSITY_LABELS: Record<ContentDensity, string> = {
-  airy: 'Aéreo',
-  balanced: 'Equilibrado',
-  compact: 'Compacto',
-}
-
-export const CONTENT_DENSITY_HINTS: Record<ContentDensity, string> = {
-  airy: 'Espaçamento generoso, ritmo de revista.',
-  balanced: 'O respiro padrão da vitrine.',
-  compact: 'Seções mais próximas, catálogo denso.',
-}
 
 /** Proporção (aspect-ratio) das fotos de produto na vitrine. */
 export const PRODUCT_IMAGE_RATIOS = [
@@ -395,20 +276,6 @@ export const PRODUCT_IMAGE_RATIOS = [
   'landscape',
 ] as const
 export type ProductImageRatio = (typeof PRODUCT_IMAGE_RATIOS)[number]
-
-export const PRODUCT_IMAGE_RATIO_LABELS: Record<ProductImageRatio, string> = {
-  square: '1:1 quadrada',
-  portrait45: '4:5 vertical',
-  portrait34: '3:4 retrato',
-  landscape: '16:9 paisagem',
-}
-
-export const PRODUCT_IMAGE_RATIO_HINTS: Record<ProductImageRatio, string> = {
-  square: 'Equilibrada, boa para composições variadas.',
-  portrait45: 'Vertical editorial — ideal para buquês.',
-  portrait34: 'Retrato clássico, um pouco mais alto.',
-  landscape: 'Paisagem, destaca arranjos largos.',
-}
 
 /** `aspect-ratio` CSS de cada opção — usado no wireframe do painel. */
 export const PRODUCT_IMAGE_RATIO_CSS: Record<ProductImageRatio, string> = {
@@ -422,61 +289,17 @@ export const PRODUCT_IMAGE_RATIO_CSS: Record<ProductImageRatio, string> = {
 export const STICKY_HEADER_MODES = ['on', 'off'] as const
 export type StickyHeaderMode = (typeof STICKY_HEADER_MODES)[number]
 
-export const STICKY_HEADER_LABELS: Record<StickyHeaderMode, string> = {
-  on: 'Fixo no topo',
-  off: 'Rola com a página',
-}
-
-export const STICKY_HEADER_HINTS: Record<StickyHeaderMode, string> = {
-  on: 'A barra acompanha a rolagem e ganha fundo com desfoque.',
-  off: 'A barra fica no topo e some conforme a página desce.',
-}
-
 /** Interação ao passar o mouse/tocar num card de produto. */
 export const CARD_HOVERS = ['zoom', 'swap', 'overlay', 'none'] as const
 export type CardHover = (typeof CARD_HOVERS)[number]
-
-export const CARD_HOVER_LABELS: Record<CardHover, string> = {
-  zoom: 'Zoom suave',
-  swap: 'Troca de foto',
-  overlay: 'Sobreposição',
-  none: 'Sem efeito',
-}
-
-export const CARD_HOVER_HINTS: Record<CardHover, string> = {
-  zoom: 'A foto amplia de leve ao passar o mouse.',
-  swap: 'Revela a 2ª foto do produto (cai no zoom se não houver).',
-  overlay: 'Escurece a foto e mostra “Ver detalhes”.',
-  none: 'Card estático, sem reação ao mouse.',
-}
 
 /** Apresentação da seção "Momentos" (histórias de clientes) na home. */
 export const STORIES_LAYOUTS = ['carousel', 'marquee'] as const
 export type StoriesLayout = (typeof STORIES_LAYOUTS)[number]
 
-export const STORIES_LAYOUT_LABELS: Record<StoriesLayout, string> = {
-  carousel: 'Carrossel',
-  marquee: 'Esteira contínua',
-}
-
-export const STORIES_LAYOUT_HINTS: Record<StoriesLayout, string> = {
-  carousel: 'Rolagem manual com setas — o visitante controla.',
-  marquee: 'Fluxo contínuo e lento; pausa ao passar o mouse.',
-}
-
 /** Apresentação da seção "Coleções" na home. */
 export const COLLECTIONS_LAYOUTS = ['grid', 'accordion'] as const
 export type CollectionsLayout = (typeof COLLECTIONS_LAYOUTS)[number]
-
-export const COLLECTIONS_LAYOUT_LABELS: Record<CollectionsLayout, string> = {
-  grid: 'Grade',
-  accordion: 'Sanfona',
-}
-
-export const COLLECTIONS_LAYOUT_HINTS: Record<CollectionsLayout, string> = {
-  grid: 'Três colunas iguais, lado a lado.',
-  accordion: 'A coluna sob o mouse expande; as outras recuam.',
-}
 
 /** Identidade visual da loja (SaaS multi-tenant). */
 export interface StoreTheme {
@@ -1034,11 +857,7 @@ export interface SavedTheme {
  * A definição vive em `types/store-personality.ts` — ver lá o porquê (bundle
  * da vitrine). Reexportado aqui para quem já importava deste módulo.
  */
-export {
-  STORE_PERSONALITIES,
-  STORE_PERSONALITY_LABELS,
-  type StorePersonality,
-} from './store-personality'
+export { STORE_PERSONALITIES, type StorePersonality } from './store-personality'
 import type { StorePersonality } from './store-personality'
 
 /** Cada personalidade pré-seleciona um preset (a loja pode trocar depois). */
@@ -1058,21 +877,8 @@ export const STORE_OCCASIONS = [
 ] as const
 export type StoreOccasion = (typeof STORE_OCCASIONS)[number]
 
-export const STORE_OCCASION_LABELS: Record<StoreOccasion, string> = {
-  diaADia: 'Buquês do dia a dia',
-  casamentos: 'Casamentos e eventos',
-  presentes: 'Presentes e datas comemorativas',
-  corporativo: 'Corporativo e assinaturas',
-}
-
 export const STORE_GOALS = ['venderEntregar', 'vitrineWhatsapp', 'agendaEventos'] as const
 export type StoreGoal = (typeof STORE_GOALS)[number]
-
-export const STORE_GOAL_LABELS: Record<StoreGoal, string> = {
-  venderEntregar: 'Vender e entregar online',
-  vitrineWhatsapp: 'Ser vitrine e fechar no WhatsApp',
-  agendaEventos: 'Divulgar agenda de eventos',
-}
 
 export interface StoreProfile {
   personality?: StorePersonality
@@ -1101,20 +907,6 @@ export const HOME_SECTION_KEYS = [
   'cta',
 ] as const
 export type HomeSectionKey = (typeof HOME_SECTION_KEYS)[number]
-
-export const HOME_SECTION_LABELS: Record<HomeSectionKey, string> = {
-  hero: 'Banner principal',
-  dailyPick: 'Arranjo do dia',
-  manifesto: 'Frase de marca',
-  collections: 'Coleções',
-  stats: 'Números da loja',
-  featured: 'Produtos em destaque',
-  process: 'Como fazemos',
-  stories: 'Stories',
-  events: 'Eventos e workshops',
-  testimonials: 'Depoimentos',
-  cta: 'Chamada final',
-}
 
 /**
  * Reconcilia a configuração salva pela loja com a lista atual de seções:

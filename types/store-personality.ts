@@ -1,3 +1,8 @@
+/*
+ * Os RÓTULOS e DICAS destes enums vivem no catálogo (`theme.*`). Os valores
+ * continuam sendo os identificadores persistidos no tema da loja — chave
+ * opaca, não texto.
+ */
 /**
  * Perfil da loja coletado na fase de descoberta do onboarding.
  *
@@ -17,10 +22,3 @@ export const STORE_PERSONALITIES = [
 ] as const
 export type StorePersonality = (typeof STORE_PERSONALITIES)[number]
 
-export const STORE_PERSONALITY_LABELS: Record<StorePersonality, string> = {
-  romantica: 'Romântica',
-  sofisticada: 'Sofisticada',
-  natural: 'Natural',
-  moderna: 'Moderna',
-  vibrante: 'Vibrante',
-}

@@ -1,3 +1,8 @@
+/*
+ * Os RÓTULOS e DICAS destes enums vivem no catálogo (`theme.*`). Os valores
+ * continuam sendo os identificadores persistidos no tema da loja — chave
+ * opaca, não texto.
+ */
 /**
  * Carregamento e transições — como a loja se comporta ENQUANTO espera.
  *
@@ -24,49 +29,13 @@ export const LOADER_STYLES = [
 ] as const
 export type LoaderStyle = (typeof LOADER_STYLES)[number]
 
-export const LOADER_STYLE_LABELS: Record<LoaderStyle, string> = {
-  petala: 'Pétala',
-  floral: 'Botão floral',
-  pulso: 'Pulso',
-  linha: 'Linha',
-  ponto: 'Ponto',
-  shimmer: 'Shimmer',
-}
-
-export const LOADER_STYLE_HINTS: Record<LoaderStyle, string> = {
-  petala: 'Três pétalas finas girando devagar.',
-  floral: 'Uma flor que se desenha traço a traço.',
-  pulso: 'Círculo que respira — discreto e neutro.',
-  linha: 'Filete horizontal que percorre a largura.',
-  ponto: 'Um único ponto pulsando. O mais sóbrio.',
-  shimmer: 'Faixa de luz deslizando sobre a barra.',
-}
-
 /** De onde sai a cor do loader. */
 export const LOADER_COLOR_SOURCES = ['primary', 'accent', 'custom'] as const
 export type LoaderColorSource = (typeof LOADER_COLOR_SOURCES)[number]
 
-export const LOADER_COLOR_SOURCE_LABELS: Record<LoaderColorSource, string> = {
-  primary: 'Cor principal',
-  accent: 'Cor de destaque',
-  custom: 'Cor personalizada',
-}
-
 /** Ritmo do ciclo de animação. */
 export const LOADER_SPEEDS = ['slow', 'normal', 'fast'] as const
 export type LoaderSpeed = (typeof LOADER_SPEEDS)[number]
-
-export const LOADER_SPEED_LABELS: Record<LoaderSpeed, string> = {
-  slow: 'Lenta',
-  normal: 'Normal',
-  fast: 'Rápida',
-}
-
-export const LOADER_SPEED_HINTS: Record<LoaderSpeed, string> = {
-  slow: '1,5s por ciclo — combina com romântico e luxo.',
-  normal: '1s por ciclo — o ritmo padrão.',
-  fast: '0,6s por ciclo — para operação e atacado.',
-}
 
 /** Duração de um ciclo, em CSS. */
 export const LOADER_SPEED_DURATION: Record<LoaderSpeed, string> = {
@@ -79,22 +48,9 @@ export const LOADER_SPEED_DURATION: Record<LoaderSpeed, string> = {
 export const SKELETON_TINTS = ['background', 'primary', 'custom'] as const
 export type SkeletonTint = (typeof SKELETON_TINTS)[number]
 
-export const SKELETON_TINT_LABELS: Record<SkeletonTint, string> = {
-  background: 'Fundo da loja, um tom abaixo',
-  primary: 'Cor principal bem diluída',
-  custom: 'Cor personalizada',
-}
-
 /** Loader dentro dos botões durante o envio. */
 export const BUTTON_LOADER_STYLES = ['spinner', 'dots', 'text', 'none'] as const
 export type ButtonLoaderStyle = (typeof BUTTON_LOADER_STYLES)[number]
-
-export const BUTTON_LOADER_STYLE_LABELS: Record<ButtonLoaderStyle, string> = {
-  spinner: 'Círculo girando',
-  dots: 'Três pontos',
-  text: 'Só o texto de espera',
-  none: 'Nada (botão apenas desabilita)',
-}
 
 /** Liga/desliga como string — ver a nota de tipo no topo do arquivo. */
 export const LOADER_TOGGLES = ['on', 'off'] as const

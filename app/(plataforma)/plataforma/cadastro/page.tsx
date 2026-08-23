@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { serverLabels } from '@/lib/i18n/server-labels'
+import { STORE_PERSONALITIES } from '@/types/store-personality'
 import { tenantRepository } from '@/lib/repositories'
 import { PLATFORM_DOMAIN } from '@/lib/platform-host'
 import { StoreSignupForm } from '@/components/site/store-signup-form'
@@ -18,7 +20,10 @@ export const dynamic = 'force-dynamic'
  * formulário de quem já decidiu criar a loja.
  */
 export default async function SignupPage() {
-  const plans = await tenantRepository.publicPlans().catch(() => null)
+  const [plans, personalityLabels] = await Promise.all([
+    tenantRepository.publicPlans().catch(() => null),
+    serverLabels('theme.storePersonality', STORE_PERSONALITIES),
+  ])
   const prices = plans?.prices ?? { free: 0, essential: 7900, pro: 14900, complete: 24900 }
   const freeMaxProducts = plans?.plans.free.maxProducts ?? 25
 
@@ -54,6 +59,7 @@ export default async function SignupPage() {
           platformDomain={PLATFORM_DOMAIN}
           prices={prices}
           freeMaxProducts={freeMaxProducts}
+          personalityLabels={personalityLabels}
         />
       </section>
 

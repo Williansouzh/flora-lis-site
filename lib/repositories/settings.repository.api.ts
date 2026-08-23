@@ -11,7 +11,7 @@ export type {
   PaymentGateway,
   StoreTheme,
 } from '@/types/settings'
-export { HOME_SECTION_KEYS, HOME_SECTION_LABELS } from '@/types/settings'
+export { HOME_SECTION_KEYS } from '@/types/settings'
 
 export class ApiSettingsRepository {
   async get(): Promise<AppSettings> {

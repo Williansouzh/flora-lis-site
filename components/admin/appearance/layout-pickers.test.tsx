@@ -1,18 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import {fireEvent, screen} from '@testing-library/react'
+import { renderWithIntl } from '@/lib/i18n/test-utils'
+import ptBR from '@/messages/pt-BR'
 import { describe, expect, it, vi } from 'vitest'
 import {
-  CARD_HOVER_LABELS,
-  COLLECTIONS_LAYOUT_LABELS,
-  CONTENT_DENSITY_LABELS,
-  HEADER_LOGO_POSITION_LABELS,
-  HEADER_STYLE_LABELS,
   HERO_STYLES,
-  HERO_STYLE_LABELS,
-  PRODUCT_CARD_STYLE_LABELS,
-  PRODUCT_GRID_COLUMN_LABELS,
-  PRODUCT_IMAGE_RATIO_LABELS,
-  STORIES_LAYOUT_LABELS,
-  STICKY_HEADER_LABELS,
   type StoreTheme,
 } from '@/types/settings'
 import {
@@ -49,32 +40,32 @@ describe('layout picker primitives', () => {
 describe('storefront structural pickers', () => {
   it('renders every hero wireframe and selects a style', () => {
     const onChange = vi.fn()
-    render(<HeroStylePicker value="padrao" palette={palette} onChange={onChange} />)
+    renderWithIntl(<HeroStylePicker value="padrao" palette={palette} onChange={onChange} />)
     // Contagem derivada da lista: um layout novo sem wireframe quebra aqui,
     // em vez de passar despercebido atrás de um número escrito à mão.
     expect(screen.getAllByRole('radio')).toHaveLength(HERO_STYLES.length)
     for (const style of HERO_STYLES) {
-      expect(screen.getByText(HERO_STYLE_LABELS[style])).toBeInTheDocument()
+      expect(screen.getByText(ptBR.theme.heroStyle[style])).toBeInTheDocument()
     }
-    clickLabel(HERO_STYLE_LABELS.imersivo)
+    clickLabel(ptBR.theme.heroStyle.imersivo)
     expect(onChange).toHaveBeenCalledWith('imersivo')
   })
 
   it('selects grid, header and card alternatives', () => {
     const grid = vi.fn(), logo = vi.fn(), header = vi.fn(), card = vi.fn()
-    const { rerender } = render(<ProductGridDensityPicker value="3" palette={palette} onChange={grid} />)
-    clickLabel(PRODUCT_GRID_COLUMN_LABELS['4'])
+    const { rerender } = renderWithIntl(<ProductGridDensityPicker value="3" palette={palette} onChange={grid} />)
+    clickLabel(ptBR.theme.productGridColumn['4'])
     expect(grid).toHaveBeenCalledWith('4')
 
     rerender(<HeaderStylePicker logoPosition="left" headerStyle="transparent" palette={palette}
       onChangeLogoPosition={logo} onChangeHeaderStyle={header} />)
-    clickLabel(HEADER_LOGO_POSITION_LABELS.center)
-    clickLabel(HEADER_STYLE_LABELS.solid)
+    clickLabel(ptBR.theme.headerLogoPosition.center)
+    clickLabel(ptBR.theme.headerStyle.solid)
     expect(logo).toHaveBeenCalledWith('center')
     expect(header).toHaveBeenCalledWith('solid')
 
     rerender(<CardStylePicker value="clean" palette={palette} onChange={card} />)
-    clickLabel(PRODUCT_CARD_STYLE_LABELS.editorial)
+    clickLabel(ptBR.theme.productCardStyle.editorial)
     expect(card).toHaveBeenCalledWith('editorial')
   })
 })
@@ -82,31 +73,31 @@ describe('storefront structural pickers', () => {
 describe('storefront content pickers', () => {
   it('selects density and image ratio', () => {
     const density = vi.fn(), ratio = vi.fn()
-    const { rerender } = render(<ContentDensityPicker value="balanced" palette={palette} onChange={density} />)
-    clickLabel(CONTENT_DENSITY_LABELS.compact)
+    const { rerender } = renderWithIntl(<ContentDensityPicker value="balanced" palette={palette} onChange={density} />)
+    clickLabel(ptBR.theme.contentDensity.compact)
     expect(density).toHaveBeenCalledWith('compact')
     rerender(<ProductImageRatioPicker value="portrait45" palette={palette} onChange={ratio} />)
-    clickLabel(PRODUCT_IMAGE_RATIO_LABELS.square)
+    clickLabel(ptBR.theme.productImageRatio.square)
     expect(ratio).toHaveBeenCalledWith('square')
   })
 
   it('selects stories and collections layouts', () => {
     const stories = vi.fn(), collections = vi.fn()
-    const { rerender } = render(<StoriesLayoutPicker value="carousel" palette={palette} onChange={stories} />)
-    clickLabel(STORIES_LAYOUT_LABELS.marquee)
+    const { rerender } = renderWithIntl(<StoriesLayoutPicker value="carousel" palette={palette} onChange={stories} />)
+    clickLabel(ptBR.theme.storiesLayout.marquee)
     expect(stories).toHaveBeenCalledWith('marquee')
     rerender(<CollectionsLayoutPicker value="grid" palette={palette} onChange={collections} />)
-    clickLabel(COLLECTIONS_LAYOUT_LABELS.accordion)
+    clickLabel(ptBR.theme.collectionsLayout.accordion)
     expect(collections).toHaveBeenCalledWith('accordion')
   })
 
   it('selects hover and sticky-header behavior', () => {
     const hover = vi.fn(), sticky = vi.fn()
-    const { rerender } = render(<CardHoverPicker value="zoom" palette={palette} onChange={hover} />)
-    clickLabel(CARD_HOVER_LABELS.overlay)
+    const { rerender } = renderWithIntl(<CardHoverPicker value="zoom" palette={palette} onChange={hover} />)
+    clickLabel(ptBR.theme.cardHover.overlay)
     expect(hover).toHaveBeenCalledWith('overlay')
     rerender(<StickyHeaderPicker value="on" palette={palette} onChange={sticky} />)
-    clickLabel(STICKY_HEADER_LABELS.off)
+    clickLabel(ptBR.theme.stickyHeader.off)
     expect(sticky).toHaveBeenCalledWith('off')
   })
 })

@@ -10,6 +10,7 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core'
 import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers'
+import { useTranslations } from 'next-intl'
 import {
   SortableContext,
   sortableKeyboardCoordinates,
@@ -20,7 +21,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { HOME_SECTION_LABELS, type HomeSection } from '@/types/settings'
+import { type HomeSection } from '@/types/settings'
 
 /**
  * Liga/desliga e reordena as seções da página inicial.
@@ -41,6 +42,7 @@ export function HomeSectionsEditor({
   onReorder: (from: number, to: number) => void
   onToggle: (index: number) => void
 }) {
+  const tt = useTranslations('theme')
   const sensors = useSensors(
     /*
      * `distance: 6`: sem uma distância mínima, um clique no botão do olho
@@ -111,6 +113,7 @@ export function SectionSortableItem({
   onMove: (index: number, delta: -1 | 1) => void
   onToggle: (index: number) => void
 }) {
+  const tt = useTranslations('theme')
   const {
     attributes,
     listeners,
@@ -121,7 +124,7 @@ export function SectionSortableItem({
     isDragging,
   } = useSortable({ id: section.key })
 
-  const label = HOME_SECTION_LABELS[section.key]
+  const label = tt(`homeSection.${section.key}`)
 
   return (
     <li

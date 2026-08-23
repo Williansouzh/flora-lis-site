@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import type { Labels } from '@/lib/i18n/server-labels'
 import { CheckCircle2, LoaderCircle, Store } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/utils/format'
@@ -14,7 +15,6 @@ import { Label } from '@/components/ui/label'
  */
 import {
   STORE_PERSONALITIES,
-  STORE_PERSONALITY_LABELS,
   type StorePersonality,
 } from '@/types/store-personality'
 import type { TenantPlan } from '@/lib/repositories/tenant.repository.api'
@@ -60,6 +60,12 @@ interface StoreSignupFormProps {
   prices: Record<TenantPlan, number>
   /** Teto de produtos do plano Grátis (exibição). */
   freeMaxProducts: number
+  /**
+   * Rótulos de personalidade resolvidos no SERVIDOR. Este formulário é client
+   * e vive na vitrine — um hook de i18n aqui traria o runtime ICU de volta ao
+   * bundle público (ver `lib/i18n/server-labels`).
+   */
+  personalityLabels: Labels<StorePersonality>
 }
 
 /**
@@ -71,6 +77,7 @@ export function StoreSignupForm({
   platformDomain,
   prices,
   freeMaxProducts,
+  personalityLabels,
 }: StoreSignupFormProps) {
   const [form, setForm] = useState<FormState>(EMPTY)
   const [plan, setPlan] = useState<PlanChoice>('free')
@@ -265,7 +272,7 @@ export function StoreSignupForm({
                   : 'border-border text-texto-suave hover:border-vinho/50',
               )}
             >
-              {STORE_PERSONALITY_LABELS[p]}
+              {personalityLabels[p]}
             </button>
           ))}
         </div>

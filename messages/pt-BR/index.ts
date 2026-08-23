@@ -22,6 +22,7 @@ import orders from './orders.json'
 import plans from './plans.json'
 import products from './products.json'
 import storefront from './storefront.json'
+import theme from './theme.json'
 import validation from './validation.json'
 
 /**
@@ -58,6 +59,7 @@ const messages = {
   plans,
   products,
   storefront,
+  theme,
   validation,
 }
 

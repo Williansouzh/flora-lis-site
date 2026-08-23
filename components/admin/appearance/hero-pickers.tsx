@@ -1,20 +1,15 @@
 import { cn } from '@/lib/utils'
+import { useTranslations } from 'next-intl'
 import { Label } from '@/components/ui/label'
 import {
   FONT_PRESET_VARS,
   HERO_ALIGNS,
-  HERO_ALIGN_LABELS,
   HERO_FONT_PRESETS,
-  HERO_FONT_PRESET_LABELS,
   HERO_HEIGHTS,
-  HERO_HEIGHT_LABELS,
   HERO_OVERLAYS,
-  HERO_OVERLAY_LABELS,
   HERO_OVERLAY_OPACITY,
-  HERO_TITLE_ACCENT_LABELS,
   HERO_TITLE_ACCENTS,
   HERO_VERTICAL_ALIGNS,
-  HERO_VERTICAL_ALIGN_LABELS,
   type StoreTheme,
 } from '@/types/settings'
 import {
@@ -46,6 +41,7 @@ function AlignPreview({
   align: StoreTheme['heroAlign']
   palette: PickerPalette
 }) {
+  const tt = useTranslations('theme')
   const items =
     align === 'esquerda'
       ? 'items-start'
@@ -78,6 +74,7 @@ export function HeroAlignPicker({
   palette: PickerPalette
   onChange: (align: StoreTheme['heroAlign']) => void
 }) {
+  const tt = useTranslations('theme')
   return (
     <PickerGroup
       label="Alinhamento do texto"
@@ -89,7 +86,7 @@ export function HeroAlignPicker({
           key={align}
           selected={value === align}
           onSelect={() => onChange(align)}
-          label={HERO_ALIGN_LABELS[align]}
+          label={tt(`heroAlign.${align}`)}
           preview={<AlignPreview align={align} palette={palette} />}
         />
       ))}
@@ -106,6 +103,7 @@ function VerticalPreview({
   position: StoreTheme['heroVerticalAlign']
   palette: PickerPalette
 }) {
+  const tt = useTranslations('theme')
   const justify =
     position === 'topo'
       ? 'justify-start'
@@ -135,6 +133,7 @@ export function HeroVerticalAlignPicker({
   palette: PickerPalette
   onChange: (position: StoreTheme['heroVerticalAlign']) => void
 }) {
+  const tt = useTranslations('theme')
   return (
     <PickerGroup
       label="Posição do texto na foto"
@@ -146,7 +145,7 @@ export function HeroVerticalAlignPicker({
           key={position}
           selected={value === position}
           onSelect={() => onChange(position)}
-          label={HERO_VERTICAL_ALIGN_LABELS[position]}
+          label={tt(`heroVerticalAlign.${position}`)}
           preview={<VerticalPreview position={position} palette={palette} />}
         />
       ))}
@@ -171,6 +170,7 @@ function HeightPreview({
   height: StoreTheme['heroHeight']
   palette: PickerPalette
 }) {
+  const tt = useTranslations('theme')
   return (
     <span
       className="flex aspect-[16/9] flex-col"
@@ -208,6 +208,7 @@ export function HeroHeightPicker({
   palette: PickerPalette
   onChange: (height: StoreTheme['heroHeight']) => void
 }) {
+  const tt = useTranslations('theme')
   return (
     <PickerGroup
       label="Altura do banner"
@@ -219,7 +220,7 @@ export function HeroHeightPicker({
           key={height}
           selected={value === height}
           onSelect={() => onChange(height)}
-          label={HERO_HEIGHT_LABELS[height]}
+          label={tt(`heroHeight.${height}`)}
           preview={<HeightPreview height={height} palette={palette} />}
         />
       ))}
@@ -236,6 +237,7 @@ function OverlayPreview({
   overlay: StoreTheme['heroOverlay']
   palette: PickerPalette
 }) {
+  const tt = useTranslations('theme')
   return (
     <span
       className="relative flex aspect-[16/9] items-center justify-center"
@@ -268,6 +270,7 @@ export function HeroOverlayPicker({
   palette: PickerPalette
   onChange: (overlay: StoreTheme['heroOverlay']) => void
 }) {
+  const tt = useTranslations('theme')
   return (
     <PickerGroup
       label="Véu sobre a foto"
@@ -279,7 +282,7 @@ export function HeroOverlayPicker({
           key={overlay}
           selected={value === overlay}
           onSelect={() => onChange(overlay)}
-          label={HERO_OVERLAY_LABELS[overlay]}
+          label={tt(`heroOverlay.${overlay}`)}
           preview={<OverlayPreview overlay={overlay} palette={palette} />}
         />
       ))}
@@ -299,6 +302,7 @@ export function HeroFontPicker({
   siteFont: StoreTheme['fontPreset']
   onChange: (preset: StoreTheme['heroFontPreset']) => void
 }) {
+  const tt = useTranslations('theme')
   return (
     <div>
       <Label>Fonte do banner</Label>
@@ -337,7 +341,7 @@ export function HeroFontPicker({
                 Flores que contam histórias
               </span>
               <span className="mt-1.5 block text-[0.6875rem] text-texto-suave">
-                {HERO_FONT_PRESET_LABELS[preset]}
+                {tt(`heroFontPreset.${preset}`)}
               </span>
             </button>
           )
@@ -356,6 +360,7 @@ function AccentPreview({
   accent: StoreTheme['heroTitleAccent']
   palette: PickerPalette
 }) {
+  const tt = useTranslations('theme')
   return (
     <span
       className="flex aspect-[16/9] flex-col items-center justify-center gap-1 p-2.5"
@@ -383,6 +388,7 @@ export function HeroTitleAccentPicker({
   palette: PickerPalette
   onChange: (accent: StoreTheme['heroTitleAccent']) => void
 }) {
+  const tt = useTranslations('theme')
   return (
     <PickerGroup
       label="Destaque no título"
@@ -394,7 +400,7 @@ export function HeroTitleAccentPicker({
           key={accent}
           selected={value === accent}
           onSelect={() => onChange(accent)}
-          label={HERO_TITLE_ACCENT_LABELS[accent]}
+          label={tt(`heroTitleAccent.${accent}`)}
           preview={<AccentPreview accent={accent} palette={palette} />}
         />
       ))}

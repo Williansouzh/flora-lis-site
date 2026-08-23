@@ -1,4 +1,5 @@
 import { Check, LoaderCircle, Wand2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -9,11 +10,8 @@ import {
   FONT_PRESET_VARS,
   PERSONALITY_TO_PRESET,
   STORE_GOALS,
-  STORE_GOAL_LABELS,
   STORE_OCCASIONS,
-  STORE_OCCASION_LABELS,
   STORE_PERSONALITIES,
-  STORE_PERSONALITY_LABELS,
   THEME_PRESET_DEFINITIONS,
   THEME_PRESETS,
   type StoreGoal,
@@ -69,11 +67,12 @@ export function DiscoveryStep({
   setRegion: (value: string) => void
   setWhatsapp: (value: string) => void
 }) {
+  const tt = useTranslations('theme')
   if (step === 0) return (
     <div className="grid gap-3 sm:grid-cols-2">
       {STORE_PERSONALITIES.map((value) => (
         <OptionCard key={value} selected={personality === value}
-          onClick={() => choosePersonality(value)} title={STORE_PERSONALITY_LABELS[value]}
+          onClick={() => choosePersonality(value)} title={tt(`storePersonality.${value}`)}
           hint={PERSONALITY_HINTS[value]}
           swatch={THEME_PRESET_DEFINITIONS[PERSONALITY_TO_PRESET[value]].bundle} />
       ))}
@@ -83,7 +82,7 @@ export function DiscoveryStep({
     <div className="grid gap-3 sm:grid-cols-2">
       {STORE_OCCASIONS.map((value) => (
         <OptionCard key={value} multi selected={occasions.has(value)}
-          onClick={() => toggleOccasion(value)} title={STORE_OCCASION_LABELS[value]}
+          onClick={() => toggleOccasion(value)} title={tt(`storeOccasion.${value}`)}
           hint={OCCASION_HINTS[value]} />
       ))}
       <p className="col-span-full text-xs text-texto-suave">
@@ -95,7 +94,7 @@ export function DiscoveryStep({
     <div className="grid gap-3">
       {STORE_GOALS.map((value) => (
         <OptionCard key={value} selected={goal === value} onClick={() => setGoal(value)}
-          title={STORE_GOAL_LABELS[value]} hint={GOAL_HINTS[value]} />
+          title={tt(`storeGoal.${value}`)} hint={GOAL_HINTS[value]} />
       ))}
     </div>
   )
@@ -122,6 +121,7 @@ export function ThemePresetStep({ preset, choosePreset }: {
   preset: ThemePreset
   choosePreset: (value: ThemePreset) => void
 }) {
+  const tt = useTranslations('theme')
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {THEME_PRESETS.map((value) => {
@@ -144,6 +144,7 @@ export function ThemeDetailsStep({
   patchTheme: (patch: Partial<StoreTheme>) => void
   generateCopy: () => void
 }) {
+  const tt = useTranslations('theme')
   return (
     <div className="grid gap-8 lg:grid-cols-2">
       <div className="space-y-5">
@@ -182,6 +183,7 @@ export function ThemeDetailsStep({
 function TextField({ id, label, value, maxLength, onChange }: {
   id: string; label: string; value: string; maxLength: number; onChange: (value: string) => void
 }) {
+  const tt = useTranslations('theme')
   return <div><Label htmlFor={id}>{label}</Label><Input id={id} value={value}
     onChange={(event) => onChange(event.target.value)} maxLength={maxLength} /></div>
 }
@@ -190,6 +192,7 @@ export function OptionCard({ title, hint, selected, onClick, multi, swatch }: {
   title: string; hint: string; selected: boolean; onClick: () => void; multi?: boolean
   swatch?: { primaryColor: string; accentColor: string; backgroundColor: string }
 }) {
+  const tt = useTranslations('theme')
   return (
     <button type="button" role={multi ? 'checkbox' : 'radio'} aria-checked={selected} onClick={onClick}
       className={cn('flex items-start gap-3 rounded-xl border p-4 text-left transition-colors',
@@ -209,6 +212,7 @@ export function OptionCard({ title, hint, selected, onClick, multi, swatch }: {
 }
 
 export function ThemePreview({ theme, storeName }: { theme: Partial<StoreTheme>; storeName: string }) {
+  const tt = useTranslations('theme')
   const headingFont = theme.fontPreset ? FONT_PRESET_VARS[theme.fontPreset].heading : undefined
   const radius = theme.cornerStyle === 'reto' ? 2 : theme.cornerStyle === 'suave' ? 8 : 16
   return <div className="lg:sticky lg:top-8">

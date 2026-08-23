@@ -1,19 +1,12 @@
 import type { CSSProperties } from 'react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import {
   HEADER_LOGO_POSITIONS,
-  HEADER_LOGO_POSITION_LABELS,
   HEADER_STYLES,
-  HEADER_STYLE_LABELS,
   HERO_STYLES,
-  HERO_STYLE_HINTS,
-  HERO_STYLE_LABELS,
   PRODUCT_CARD_STYLES,
-  PRODUCT_CARD_STYLE_HINTS,
-  PRODUCT_CARD_STYLE_LABELS,
   PRODUCT_GRID_COLUMNS,
-  PRODUCT_GRID_COLUMN_HINTS,
-  PRODUCT_GRID_COLUMN_LABELS,
   type StoreTheme,
 } from '@/types/settings'
 import {
@@ -45,6 +38,7 @@ function HeroPreview({
   style: StoreTheme['heroStyle']
   palette: PickerPalette
 }) {
+  const tt = useTranslations('theme')
   const surface: CSSProperties = { background: palette.background }
   const photo = { background: palette.primary, opacity: 0.35 }
   const text = palette.primary
@@ -179,6 +173,7 @@ export function HeroStylePicker({
   palette: PickerPalette
   onChange: (style: StoreTheme['heroStyle']) => void
 }) {
+  const tt = useTranslations('theme')
   return (
     <PickerGroup
       label="Estilo do banner"
@@ -189,8 +184,8 @@ export function HeroStylePicker({
           key={style}
           selected={value === style}
           onSelect={() => onChange(style)}
-          label={HERO_STYLE_LABELS[style]}
-          hint={HERO_STYLE_HINTS[style]}
+          label={tt(`heroStyle.${style}`)}
+          hint={tt(`heroStyleHint.${style}`)}
           preview={<HeroPreview style={style} palette={palette} />}
         />
       ))}
@@ -207,6 +202,7 @@ function GridPreview({
   columns: StoreTheme['productGridColumns']
   palette: PickerPalette
 }) {
+  const tt = useTranslations('theme')
   const count = Number(columns) * 2
   return (
     <span
@@ -236,6 +232,7 @@ export function ProductGridDensityPicker({
   palette: PickerPalette
   onChange: (columns: StoreTheme['productGridColumns']) => void
 }) {
+  const tt = useTranslations('theme')
   return (
     <PickerGroup
       label="Densidade da grade de produtos"
@@ -247,8 +244,8 @@ export function ProductGridDensityPicker({
           key={columns}
           selected={value === columns}
           onSelect={() => onChange(columns)}
-          label={PRODUCT_GRID_COLUMN_LABELS[columns]}
-          hint={PRODUCT_GRID_COLUMN_HINTS[columns]}
+          label={tt(`productGridColumn.${columns}`)}
+          hint={tt(`productGridColumnHint.${columns}`)}
           preview={<GridPreview columns={columns} palette={palette} />}
         />
       ))}
@@ -267,6 +264,7 @@ function HeaderPreview({
   transparent: boolean
   palette: PickerPalette
 }) {
+  const tt = useTranslations('theme')
   const centered = position === 'center'
   // Barra transparente é desenhada SOBRE a foto escura; a sólida, sobre o fundo.
   const barColor = transparent ? palette.background : palette.primary
@@ -313,6 +311,7 @@ export function HeaderStylePicker({
   onChangeLogoPosition: (position: StoreTheme['headerLogoPosition']) => void
   onChangeHeaderStyle: (style: StoreTheme['headerStyle']) => void
 }) {
+  const tt = useTranslations('theme')
   return (
     <div className="space-y-5">
       <PickerGroup label="Posição do logo" className="grid-cols-2 sm:max-w-md">
@@ -321,7 +320,7 @@ export function HeaderStylePicker({
             key={position}
             selected={logoPosition === position}
             onSelect={() => onChangeLogoPosition(position)}
-            label={HEADER_LOGO_POSITION_LABELS[position]}
+            label={tt(`headerLogoPosition.${position}`)}
             preview={
               <HeaderPreview
                 position={position}
@@ -343,7 +342,7 @@ export function HeaderStylePicker({
             key={style}
             selected={headerStyle === style}
             onSelect={() => onChangeHeaderStyle(style)}
-            label={HEADER_STYLE_LABELS[style]}
+            label={tt(`headerStyle.${style}`)}
             preview={
               <HeaderPreview
                 position={logoPosition}
@@ -367,6 +366,7 @@ function CardPreview({
   style: StoreTheme['productCardStyle']
   palette: PickerPalette
 }) {
+  const tt = useTranslations('theme')
   const cardStyle: CSSProperties = {
     background: palette.background,
     ...(style === 'border'
@@ -419,6 +419,7 @@ export function CardStylePicker({
   palette: PickerPalette
   onChange: (style: StoreTheme['productCardStyle']) => void
 }) {
+  const tt = useTranslations('theme')
   return (
     <PickerGroup
       label="Estilo dos cards de produto"
@@ -429,8 +430,8 @@ export function CardStylePicker({
           key={style}
           selected={value === style}
           onSelect={() => onChange(style)}
-          label={PRODUCT_CARD_STYLE_LABELS[style]}
-          hint={PRODUCT_CARD_STYLE_HINTS[style]}
+          label={tt(`productCardStyle.${style}`)}
+          hint={tt(`productCardStyleHint.${style}`)}
           preview={<CardPreview style={style} palette={palette} />}
         />
       ))}

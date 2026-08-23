@@ -1,11 +1,10 @@
 import { cn } from '@/lib/utils'
+import { useTranslations } from 'next-intl'
 import { Label } from '@/components/ui/label'
 import {
   CORNER_STYLES,
-  CORNER_STYLE_LABELS,
   CORNER_STYLE_RADIUS,
   FONT_PRESETS,
-  FONT_PRESET_LABELS,
   FONT_PRESET_VARS,
   type StoreTheme,
 } from '@/types/settings'
@@ -27,6 +26,7 @@ export function FontPresetPicker({
   value: StoreTheme['fontPreset']
   onChange: (preset: StoreTheme['fontPreset']) => void
 }) {
+  const tt = useTranslations('theme')
   return (
     <div>
       <Label>Par de fontes</Label>
@@ -71,7 +71,7 @@ export function FontPresetPicker({
                 {SAMPLE_BODY}
               </span>
               <span className="mt-3 block text-[0.6875rem] font-medium uppercase tracking-wider text-bordo">
-                {FONT_PRESET_LABELS[preset]}
+                {tt(`fontPreset.${preset}`)}
               </span>
             </button>
           )
@@ -95,6 +95,7 @@ export function CornerStylePicker({
   onChange: (style: StoreTheme['cornerStyle']) => void
   primaryColor: string
 }) {
+  const tt = useTranslations('theme')
   return (
     <div>
       <Label>Cantos</Label>
@@ -141,7 +142,7 @@ export function CornerStylePicker({
                 />
               </span>
               <span className="text-xs font-medium text-foreground">
-                {CORNER_STYLE_LABELS[style]}
+                {tt(`cornerStyle.${style}`)}
               </span>
             </button>
           )

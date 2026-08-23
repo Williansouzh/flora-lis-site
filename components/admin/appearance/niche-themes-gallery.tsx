@@ -3,14 +3,13 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Check, Store, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { NICHE_THEMES, type NicheThemeDefinition } from '@/lib/store-themes'
 import { BRAND_TONE_DEFINITIONS } from '@/types/brand-tone'
-import { MOTION_LEVEL_LABELS } from '@/types/brand-tone'
 import { ORDER_FIELD_GROUPS } from '@/types/order-fields'
-import { HOME_SECTION_LABELS } from '@/types/settings'
 
 /**
  * Galeria de temas por NICHO. Cada card veste a loja para um segmento inteiro:
@@ -26,6 +25,7 @@ export function NicheThemesGallery({
 }: {
   onApply: (theme: NicheThemeDefinition) => void
 }) {
+  const tt = useTranslations('theme')
   const [pending, setPending] = useState<NicheThemeDefinition | null>(null)
 
   return (
@@ -110,6 +110,7 @@ function ApplyNicheDialog({
   onCancel: () => void
   onConfirm: () => void
 }) {
+  const tt = useTranslations('theme')
   return (
     <Modal
       open={Boolean(theme)}
@@ -128,7 +129,7 @@ function ApplyNicheDialog({
             <Row label="Tom da marca">
               {BRAND_TONE_DEFINITIONS[theme.brandTone].label}
             </Row>
-            <Row label="Animações">{MOTION_LEVEL_LABELS[theme.style.motion]}</Row>
+            <Row label="Animações">{tt(`motionLevel.${theme.style.motion}`)}</Row>
             <Row label="Cores">
               <span className="font-mono text-xs text-texto-suave">
                 {theme.style.primaryColor} · {theme.style.accentColor}
@@ -140,7 +141,7 @@ function ApplyNicheDialog({
               <span className="text-texto-suave">
                 {theme.homeSections
                   .slice(0, 4)
-                  .map((key) => HOME_SECTION_LABELS[key])
+                  .map((key) => tt(`homeSection.${key}`))
                   .join(' · ')}
                 {theme.homeSections.length > 4 ? '…' : ''}
               </span>
@@ -198,6 +199,7 @@ function ApplyNicheDialog({
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  const tt = useTranslations('theme')
   return (
     <div>
       <dt className="text-xs text-texto-suave">{label}</dt>

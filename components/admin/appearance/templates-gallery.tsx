@@ -3,13 +3,11 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Check, LayoutTemplate, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import {
-  FONT_PRESET_LABELS,
-  HERO_STYLE_LABELS,
-  HOME_SECTION_LABELS,
   THEME_PRESET_DEFINITIONS,
   THEME_PRESETS,
   type ThemePreset,
@@ -25,6 +23,7 @@ export function TemplatesGallery({
 }: {
   onApply: (id: ThemePreset) => void
 }) {
+  const tt = useTranslations('theme')
   const [pending, setPending] = useState<ThemePreset | null>(null)
 
   function confirm() {
@@ -123,6 +122,7 @@ function ApplyTemplateDialog({
   onCancel: () => void
   onConfirm: () => void
 }) {
+  const tt = useTranslations('theme')
   const t = preset ? THEME_PRESET_DEFINITIONS[preset] : null
 
   return (
@@ -162,8 +162,8 @@ function ApplyTemplateDialog({
                   </span>
                 </span>
               </Row>
-              <Row label="Fontes">{FONT_PRESET_LABELS[t.bundle.fontPreset]}</Row>
-              <Row label="Banner">{HERO_STYLE_LABELS[t.bundle.heroStyle]}</Row>
+              <Row label="Fontes">{tt(`fontPreset.${t.bundle.fontPreset}`)}</Row>
+              <Row label="Banner">{tt(`heroStyle.${t.bundle.heroStyle}`)}</Row>
               <Row label="Grade">{t.bundle.productGridColumns} colunas</Row>
               <Row label="Textos da home">
                 Título, frase de marca e chamada final
@@ -173,7 +173,7 @@ function ApplyTemplateDialog({
                 <span className="text-texto-suave">
                   {t.homeSections
                     .slice(0, 4)
-                    .map((k) => HOME_SECTION_LABELS[k])
+                    .map((k) => tt(`homeSection.${k}`))
                     .join(' · ')}
                   {t.homeSections.length > 4 ? '…' : ''}
                 </span>
@@ -204,6 +204,7 @@ function ApplyTemplateDialog({
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  const tt = useTranslations('theme')
   return (
     <div>
       <dt className="text-xs text-texto-suave">{label}</dt>

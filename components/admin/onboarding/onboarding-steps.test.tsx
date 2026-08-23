@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import {fireEvent, screen} from '@testing-library/react'
+import { renderWithIntl } from '@/lib/i18n/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import {
   DiscoveryStep,
@@ -22,7 +23,7 @@ const discoveryProps = {
 
 describe('onboarding steps', () => {
   it('dispatches selections from every discovery choice step', () => {
-    const { rerender } = render(<DiscoveryStep step={0} {...discoveryProps} />)
+    const { rerender } = renderWithIntl(<DiscoveryStep step={0} {...discoveryProps} />)
     fireEvent.click(screen.getByRole('radio', { name: /Natural/ }))
     expect(discoveryProps.choosePersonality).toHaveBeenCalledWith('natural')
 
@@ -36,7 +37,7 @@ describe('onboarding steps', () => {
   })
 
   it('edits service region and WhatsApp in the contact step', () => {
-    render(<DiscoveryStep step={3} {...discoveryProps} />)
+    renderWithIntl(<DiscoveryStep step={3} {...discoveryProps} />)
     fireEvent.change(screen.getByLabelText('Região de atendimento'), { target: { value: 'Fortaleza' } })
     fireEvent.change(screen.getByLabelText('WhatsApp da loja'), { target: { value: '8599' } })
     expect(discoveryProps.setRegion).toHaveBeenCalledWith('Fortaleza')
@@ -45,7 +46,7 @@ describe('onboarding steps', () => {
 
   it('exposes accessible selection state and switches theme presets', () => {
     const choosePreset = vi.fn()
-    const { rerender } = render(
+    const { rerender } = renderWithIntl(
       <OptionCard title="Opção" hint="Descrição" selected={false} onClick={vi.fn()} multi />,
     )
     expect(screen.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false')
@@ -58,7 +59,7 @@ describe('onboarding steps', () => {
   it('edits theme copy, triggers AI and renders logo preview geometry', () => {
     const patchTheme = vi.fn()
     const generateCopy = vi.fn()
-    render(
+    renderWithIntl(
       <ThemeDetailsStep
         theme={{
           primaryColor: '#112233', accentColor: '#445566', backgroundColor: '#ffffff',
