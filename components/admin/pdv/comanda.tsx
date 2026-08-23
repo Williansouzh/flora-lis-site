@@ -191,7 +191,7 @@ export function DiscountModal({ open, onClose }: { open: boolean; onClose: () =>
         <div className="mt-3 grid grid-cols-3 gap-2">{quick.map((amount) => <button key={amount} type="button" onClick={() => setDiscount(kind, amount)} className="min-h-12 rounded-lg border border-neutral-200 font-semibold hover:border-[var(--color-primary)]">{kind === 'fixed' ? formatCurrency(amount) : `${amount}%`}</button>)}</div>
         <label className="mt-4 block text-xs font-semibold text-neutral-600" htmlFor="custom-discount">{t('order.customValue')}</label>
         <div className="relative mt-1"><input id="custom-discount" autoFocus type="number" min="0" value={kind === 'fixed' ? value / 100 || '' : value || ''} onChange={(event) => setDiscount(kind, kind === 'fixed' ? Math.round(Number(event.target.value) * 100) : Number(event.target.value))} className="h-12 w-full rounded-lg border border-neutral-200 px-3 text-right font-bold focus:border-[var(--color-primary)] focus:outline-none" /><span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500">{kind === 'fixed' ? 'R$' : '%'}</span></div>
-        <button type="button" onClick={onClose} className="mt-4 h-12 w-full rounded-lg bg-[var(--color-primary)] font-bold text-white">Aplicar desconto</button>
+        <button type="button" onClick={onClose} className="mt-4 h-12 w-full rounded-lg bg-[var(--color-primary)] font-bold text-white">{t('terminal.shortcutList.applyDiscount')}</button>
       </div>
     </div>
   )
@@ -254,7 +254,7 @@ export function ComandaPanel({ onFinalize, onDiscount, success, orderFields }: {
           {discount > 0 && <p className="text-xs font-semibold text-emerald-700">Economia do cliente: {formatCurrency(discount)}</p>}
           <div className="flex items-center justify-between border-t border-neutral-100 pt-3"><span className="font-bold">{t('order.total')}</span><div className="flex items-center gap-2">{paid && total > 0 && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">{t('order.settled')}</span>}<strong className="text-xl tabular-nums">{formatCurrency(total)}</strong></div></div>
         </div>
-        <button type="button" onClick={onDiscount} disabled={!state.cart.length} className="my-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-neutral-200 text-sm font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-40"><Tag className="size-4" /> Aplicar desconto <kbd className="ml-1 text-[10px] text-neutral-400">Ctrl+D</kbd></button>
+        <button type="button" onClick={onDiscount} disabled={!state.cart.length} className="my-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-neutral-200 text-sm font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-40"><Tag className="size-4" />{t('terminal.shortcutList.applyDiscount')}<kbd className="ml-1 text-[10px] text-neutral-400">Ctrl+D</kbd></button>
         <p className="mb-2 text-xs font-bold uppercase tracking-wider text-neutral-500">{t('order.payment')}</p>
         <PaymentMethods disabled={!state.cart.length} />
         {state.paymentMethod === 'dinheiro' && <CashChangeCalculator total={total} />}

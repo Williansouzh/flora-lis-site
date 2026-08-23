@@ -34,9 +34,9 @@ export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
     return (
       <div className="rounded-xl border border-dourado/40 bg-background p-8 text-center">
         <LockKeyhole className="mx-auto size-10 text-dourado" />
-        <h2 className="mt-4 font-heading text-2xl text-bordo">Fiscal é exclusivo do plano Profissional</h2>
-        <p className="mt-2 text-texto-suave">Faça upgrade para configurar NFC-e, NF-e e documentos para a contabilidade.</p>
-        <a href="/admin/plano" className="mt-5 inline-flex rounded-lg bg-vinho px-5 py-3 font-semibold text-primary-foreground">Ver plano Profissional</a>
+        <h2 className="mt-4 font-heading text-2xl text-bordo">{t('upsell.title')}</h2>
+        <p className="mt-2 text-texto-suave">{t('upsell.description')}</p>
+        <a href="/admin/plano" className="mt-5 inline-flex rounded-lg bg-vinho px-5 py-3 font-semibold text-primary-foreground">{t('upsell.action')}</a>
       </div>
     )
   }
@@ -58,8 +58,7 @@ export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
     <div className="space-y-6">
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
         <AlertTriangle className="mr-2 inline size-4" />
-        <strong>Valide com seu contador.</strong> O sistema não define NCM, CFOP ou alíquotas automaticamente.
-      </div>
+        <strong>{t('notice.accountant')}</strong>{t('notice.noAutoRules')}</div>
 
       <FormSection title={t('data.title')} description={t('data.description')}>
         <FormGrid>
@@ -204,9 +203,7 @@ export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
           </ul>
         ) : (
           <p className="mt-4 text-sm text-emerald-700">
-            <CheckCircle2 className="mr-2 inline size-4" />
-            Configuração pronta para o modo selecionado.
-          </p>
+            <CheckCircle2 className="mr-2 inline size-4" />{t('mode.ready')}</p>
         )}
       </FormSection>
 

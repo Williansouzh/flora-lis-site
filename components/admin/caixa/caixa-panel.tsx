@@ -288,8 +288,8 @@ function ClosedReport({ sessions }: { sessions: CashSession[] }) {
             <tr className="text-left text-xs uppercase tracking-wide text-texto-suave">
               <th className="py-1.5 pr-3">{t('closed.operator')}</th>
               <th className="py-1.5 pr-3">{t('closed.closedAt')}</th>
-              <th className="py-1.5 pr-3 text-right">Esperado</th>
-              <th className="py-1.5 pr-3 text-right">Contado</th>
+              <th className="py-1.5 pr-3 text-right">{t('closed.expected')}</th>
+              <th className="py-1.5 pr-3 text-right">{t('closed.counted')}</th>
               <th className="py-1.5 text-right">{t('closed.difference')}</th>
             </tr>
           </thead>

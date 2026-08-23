@@ -35,7 +35,7 @@ export function OrdersManager({ initial }: { initial: PaginatedOrders }) {
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
-        <a href="/api/admin/exports/orders" className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold hover:bg-creme"><Download className="size-4" /> Exportar pedidos CSV</a>
+        <a href="/api/admin/exports/orders" className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold hover:bg-creme"><Download className="size-4" />{t('exportCsv')}</a>
       </div>
       <header>
         <h1 className="font-heading text-3xl text-bordo">{t('title')}</h1>

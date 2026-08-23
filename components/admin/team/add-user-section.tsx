@@ -112,8 +112,8 @@ export function AddUserSection({
             Adicionar usuário
           </Button>
           <p className="mt-2 text-xs text-texto-suave">
-            <strong>Gerente</strong> opera a loja (produtos, pedidos, estoque).{' '}
-            <strong>Proprietário</strong> também gerencia equipe, plano e domínio.
+            <strong>{t('roles.gerente')}</strong> opera a loja (produtos, pedidos, estoque).{' '}
+            <strong>{t('roles.master')}</strong> também gerencia equipe, plano e domínio.
           </p>
         </div>
       </form>

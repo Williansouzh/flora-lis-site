@@ -200,9 +200,7 @@ export function CampaignForm({
                 checked={form.published}
                 onChange={(v) => patch({ published: v })}
               />
-              <p className="mt-1 text-xs text-texto-suave">
-                Rascunho nunca aparece na vitrine, mesmo dentro das datas.
-              </p>
+              <p className="mt-1 text-xs text-texto-suave">{t('form.publishHelper')}</p>
             </div>
           </div>
         </FormSection>
