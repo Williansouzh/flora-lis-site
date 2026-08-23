@@ -14,5 +14,15 @@
     "label": "Paginação",
     "previous": "Página anterior",
     "next": "Próxima página"
-  }
+  },
+  "nextSteps": {
+    "hide": "Ocultar próximos passos",
+    "hint": "Sua loja está com a cara pronta! Faltam poucos passos para vender"
+  },
+  "upgrade": {
+    "title": "Recurso disponível em outro plano",
+    "action": "Ver planos e fazer upgrade"
+  },
+  "planLimit": "Está chegando no limite do plano Grátis.",
+  "loadingChart": "Carregando o gráfico de faturamento"
 }

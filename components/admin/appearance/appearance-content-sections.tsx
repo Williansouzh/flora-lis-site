@@ -74,7 +74,7 @@ export function AppearanceContentSections({ theme, sections, patchTheme, moveSec
     </AccordionSection>
     <section className="space-y-4 rounded-xl border border-border bg-background p-6">
       <h2 className="font-heading text-lg text-foreground">{ta('content.homeSections')}</h2>
-      <p className="text-sm text-texto-suave">Arraste pela alça para reordenar, ou use as setas. O olho riscado esconde a seção da home.</p>
+      <p className="text-sm text-texto-suave">{ta('content.reorderHint')}</p>
       <HomeSectionsEditor sections={sections} onMove={moveSection} onReorder={reorderSection} onToggle={toggleSection} />
     </section>
   </>

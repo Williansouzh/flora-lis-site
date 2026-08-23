@@ -158,7 +158,7 @@ export function IntegrationWebhookForm() {
 
         <ToggleField
           id="webhook-active"
-          label="Ativo"
+          label={t('webhooks.active')}
           checked={config.webhookActive}
           onCheckedChange={(checked) => setConfig({ ...config, webhookActive: checked })}
         />

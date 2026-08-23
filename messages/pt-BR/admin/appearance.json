@@ -64,7 +64,8 @@
     "finalCtaTitlePlaceholder": "Faça de hoje um dia inesquecível",
     "finalCtaSubtitle": "Subtítulo da chamada final",
     "finalCtaSubtitlePlaceholder": "Escolha o arranjo, escreva o cartão e diga o endereço…",
-    "homeSections": "Seções da página inicial"
+    "homeSections": "Seções da página inicial",
+    "reorderHint": "Arraste pela alça para reordenar, ou use as setas. O olho riscado esconde a seção da home."
   },
   "footer": {
     "section": "Contato e rodapé",

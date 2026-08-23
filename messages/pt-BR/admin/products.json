@@ -99,7 +99,8 @@
     "unitCost": "Custo unit. (centavos)",
     "unitCostPlaceholder": "ex: 1500",
     "lotExpiry": "Validade do lote",
-    "note": "Observação (opcional)"
+    "note": "Observação (opcional)",
+    "current": "Estoque atual"
   },
   "images": {
     "title": "Fotos do produto",
@@ -109,7 +110,8 @@
     "add": "Adicionar",
     "placeholder": "/images/products/exemplo.png",
     "formats": "JPG, PNG, WebP, AVIF ou GIF — até 5 MB cada; conversão segura.",
-    "formatsSingle": "JPG, PNG, WebP, AVIF ou GIF — até 5 MB; convertido com segurança."
+    "formatsSingle": "JPG, PNG, WebP, AVIF ou GIF — até 5 MB; convertido com segurança.",
+    "urlHint": "ou informe uma URL: /images/exemplo.png"
   },
   "summary": "Resumo",
   "summaryHint": "Aparece nos cards de produto da loja."

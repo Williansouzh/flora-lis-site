@@ -27,7 +27,9 @@
     "publish": "Publicar (fica no ar durante a janela de datas)",
     "publishHelper": "Rascunho nunca aparece na vitrine, mesmo dentro das datas.",
     "presetHint": "Começar a partir de uma data comemorativa",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "accentHelper": "Sobrepõe o accent do tema enquanto a campanha está no ar.",
+    "heroImageHelper": "Foto de fundo do banner da campanha."
   },
   "title": "Campanhas",
   "description": "Vista sua vitrine para datas comemorativas — hero, faixa e coleção.",

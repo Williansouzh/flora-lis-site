@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Gem, Package } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { TenantMe } from '@/lib/repositories/tenant.repository.api'
@@ -9,6 +10,7 @@ import type { TenantMe } from '@/lib/repositories/tenant.repository.api'
  * Some no plano Profissional (produtos ilimitados).
  */
 export function PlanUsageCard({ tenant }: { tenant: TenantMe }) {
+  const ts = useTranslations('admin.shell')
   const max = tenant.limits.maxProducts
   if (max === null) return null // plano ilimitado
 
@@ -65,7 +67,7 @@ export function PlanUsageCard({ tenant }: { tenant: TenantMe }) {
       )}
       {isNear && (
         <p className="mt-2 text-xs text-texto-suave">
-          Está chegando no limite do plano Grátis.
+          {ts('planLimit')}
         </p>
       )}
     </section>

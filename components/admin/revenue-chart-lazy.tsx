@@ -1,6 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
+import { useTranslations } from 'next-intl'
 import { Skeleton, SkeletonGroup } from '@/components/ui/skeleton'
 import type { DailyRevenuePoint } from '@/lib/repositories/metrics.repository.api'
 
@@ -23,7 +24,7 @@ const RevenueChart = dynamic(
   {
     ssr: false,
     loading: () => (
-      <SkeletonGroup label="Carregando o gráfico de faturamento">
+      <SkeletonGroup label="{ts('loadingChart')}">
         <Skeleton height="220px" radius="8px" />
       </SkeletonGroup>
     ),
@@ -31,5 +32,6 @@ const RevenueChart = dynamic(
 )
 
 export function RevenueChartLazy({ data }: { data: DailyRevenuePoint[] }) {
+  const ts = useTranslations('admin.shell')
   return <RevenueChart data={data} />
 }

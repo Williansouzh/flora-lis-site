@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { LoaderCircle, UploadCloud, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -19,6 +20,7 @@ interface ImageUploadFieldProps {
  * `POST /api/admin/upload` ou URL manual. Mesmo fluxo do campo de produto.
  */
 export function ImageUploadField({ label, hint, value, onChange }: ImageUploadFieldProps) {
+  const tp = useTranslations('admin.products')
   const id = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
@@ -96,14 +98,14 @@ export function ImageUploadField({ label, hint, value, onChange }: ImageUploadFi
           {value ? 'Trocar imagem' : 'Enviar imagem'}
         </Button>
         <span className="text-xs text-muted-foreground">
-          JPG, PNG, WebP, AVIF ou GIF — até 5 MB; convertido com segurança.
+          {tp('images.formatsSingle')}
         </span>
       </div>
 
       <div className="pt-1">
         <Input
           id={id}
-          placeholder="ou informe uma URL: /images/exemplo.png"
+          placeholder={tp('images.urlHint')}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />

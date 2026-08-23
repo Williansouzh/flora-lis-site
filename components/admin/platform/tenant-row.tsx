@@ -50,7 +50,7 @@ export function TenantRow({ tenant, platformDomain, expanded, busy, onToggle, on
     {expanded && <tr className="border-b border-border/60 bg-creme/50"><td colSpan={8} className="px-4 py-4">
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" size="sm" onClick={handleImpersonate}><LogIn className="size-3.5" />{t('row.impersonate')}</Button>
-        <label className="flex items-center gap-2 text-sm text-texto-suave">Plano
+        <label className="flex items-center gap-2 text-sm text-texto-suave">{t('row.plan')}
           <select value={tenant.plan} disabled={busy}
             onChange={(event) => onPatch({ plan: event.target.value as PlatformTenant['plan'] })}
             className="rounded-md border border-border bg-background px-3 py-2 text-foreground">

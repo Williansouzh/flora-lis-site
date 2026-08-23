@@ -248,7 +248,7 @@ function OpenSession({
             {busy && <LoaderCircle className="size-4 animate-spin" />}
             Confirmar fechamento
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => setClosing(false)} disabled={busy}>Cancelar</Button>
+          <Button size="sm" variant="ghost" onClick={() => setClosing(false)} disabled={busy}>{t('opened.cancel')}</Button>
         </div>
       )}
     </section>

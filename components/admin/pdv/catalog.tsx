@@ -145,14 +145,17 @@ export function ProductCard({
               {activeVariants
                 .slice(0, 4)
                 .map((variant) => (
-                  <button key={variant.id ?? variant.label} type="button" onClick={() => add(variant.label, variant.price)} className="min-h-12 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-1 text-xs font-semibold text-white transition-colors duration-300 group-hover:bg-[#c9974d] active:scale-[.98]" aria-label={`Adicionar ${product.name}, ${variant.label}`}>
+                  <button key={variant.id ?? variant.label} type="button" onClick={() => add(variant.label, variant.price)} className="min-h-12 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-1 text-xs font-semibold text-white transition-colors duration-300 group-hover:bg-[#c9974d] active:scale-[.98]" aria-label={t('catalog.addProduct', {
+                    product: product.name,
+                    variant: variant.label,
+                  })}>
                     <Plus className="mr-1 inline size-3.5" />{variant.label}
                   </button>
                 ))}
             </div>
           ) : (
             <button type="button" onClick={() => add()} className="mt-auto flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-2 py-3 font-semibold text-white transition-colors duration-300 group-hover:bg-[#c9974d] active:scale-[.98]">
-              <Plus className="size-4" /> Adicionar
+              <Plus className="size-4" /> {t('catalog.add')}
             </button>
           )
         )}

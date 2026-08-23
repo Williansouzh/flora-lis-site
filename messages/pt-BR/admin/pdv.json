@@ -18,7 +18,8 @@
     "soldOut": "Esgotado",
     "lastUnits": "Últimas unidades",
     "available": "Disponível",
-    "stockDetail": "{state, select, out {Esgotado} last {Últimas unidades · {stock} em estoque} other {Disponível · {stock} em estoque}}"
+    "stockDetail": "{state, select, out {Esgotado} last {Últimas unidades · {stock} em estoque} other {Disponível · {stock} em estoque}}",
+    "addProduct": "Adicionar {product}, {variant}"
   },
   "order": {
     "title": "Comanda",

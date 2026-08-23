@@ -115,7 +115,7 @@ export function CampaignForm({
             <ColorField
               id="c-accent"
               label={t('form.accentColor')}
-              hint="Sobrepõe o accent do tema enquanto a campanha está no ar."
+              hint={t('form.accentHelper')}
               value={form.accentColor || '#c67b6a'}
               onChange={(v) => patch({ accentColor: v })}
             />
@@ -136,7 +136,7 @@ export function CampaignForm({
             </FormField>
             <ImageUploadField
               label={t('form.heroImage')}
-              hint="Foto de fundo do banner da campanha."
+              hint={t('form.heroImageHelper')}
               value={form.heroImage}
               onChange={(url) => patch({ heroImage: url })}
             />
@@ -214,7 +214,7 @@ export function CampaignForm({
 
       <footer className="flex items-center justify-end gap-3">
         <Button variant="ghost" onClick={onCancel} disabled={saving}>
-          Cancelar
+          {t('form.cancel')}
         </Button>
         <Button onClick={save} disabled={saving}>
           {saving && <LoaderCircle className="size-4 animate-spin" />}

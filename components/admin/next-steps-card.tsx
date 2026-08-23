@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { ArrowRight, CreditCard, Package, Sparkles, Truck, X } from 'lucide-react'
 
@@ -31,6 +32,7 @@ const STEPS = [
  * primeiro acesso — aqui ficam só as tarefas que restam para vender.
  */
 export function NextStepsCard() {
+  const ts = useTranslations('admin.shell')
   const [hidden, setHidden] = useState(false)
   if (hidden) return null
 
@@ -39,7 +41,7 @@ export function NextStepsCard() {
       <button
         type="button"
         onClick={() => setHidden(true)}
-        aria-label="Ocultar próximos passos"
+        aria-label={ts('nextSteps.hide')}
         className="absolute right-4 top-4 text-texto-suave hover:text-foreground"
       >
         <X className="size-4" />
@@ -47,7 +49,7 @@ export function NextStepsCard() {
       <div className="flex items-center gap-2">
         <Sparkles className="size-5 text-dourado" />
         <h2 className="font-heading text-xl text-bordo">
-          Sua loja está com a cara pronta! Faltam poucos passos para vender
+          {ts('nextSteps.hint')}
         </h2>
       </div>
       <ul className="mt-4 grid gap-3 md:grid-cols-3">

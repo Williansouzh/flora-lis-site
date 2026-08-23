@@ -20,7 +20,7 @@ const fetcher = (url: string) => adminFetch(url).then((response) => response.jso
 
 export function CashierStatus({ cashSession }: { cashSession: CashSession | null }) {
   const t = useTranslations('admin.pdv')
-  if (!cashSession) return <span className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800"><span className="size-2 rounded-full bg-amber-500" /> Caixa fechado</span>
+  if (!cashSession) return <span className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800"><span className="size-2 rounded-full bg-amber-500" /> {t('terminal.registerClosed')}</span>
   const time = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(cashSession.openedAt))
   return <Link href="/admin/caixa" className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"><span className="size-2 rounded-full bg-emerald-500" /> Caixa aberto · {formatCurrency(cashSession.openingFloat)} · Desde {time}</Link>
 }

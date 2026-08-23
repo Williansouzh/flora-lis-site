@@ -138,7 +138,7 @@ function ReminderDialog({ contact, onClose, onSaved }: { contact: Contact | null
         <FormField id="nextDate" label={t('reminder.date')} required error={errors.nextDate?.message}>
           <Input type="date" {...register('nextDate')} />
         </FormField>
-        <FormField id="notes" label={t('reminder.notes')} helper="Opcional." error={errors.notes?.message}>
+        <FormField id="notes" label={t('reminder.notes')} helper={t('reminder.phoneHelper')} error={errors.notes?.message}>
           <Textarea rows={3} {...register('notes')} />
         </FormField>
         <div className="flex justify-end gap-2 pt-2">
