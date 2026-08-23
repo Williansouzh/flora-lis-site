@@ -122,6 +122,7 @@ export class AuthService {
           role: user.role,
           tenantId: user.tenantId?.toString(),
           sessionVersion: user.sessionVersion ?? 0,
+          ...(user.locale ? { locale: user.locale } : {}),
         },
         this.config.get<string>('jwtAdminExpiresIn') as string,
       );
@@ -189,6 +190,7 @@ export class AuthService {
         role: user.role,
         tenantId: user.tenantId?.toString(),
         sessionVersion: user.sessionVersion ?? 0,
+        ...(user.locale ? { locale: user.locale } : {}),
       },
       this.config.get<string>('jwtAdminExpiresIn') as string,
     );
@@ -385,6 +387,33 @@ export class AuthService {
         impersonatedBy: grant.impersonatedBy.toString(),
       },
       '15m',
+    );
+  }
+
+  /**
+   * Reemite o token do operador a partir do estado ATUAL no banco.
+   *
+   * Existe para a troca de idioma: a preferência viaja no JWT (o proxy a lê no
+   * edge, sem consultar o banco), então salvar sem reemitir deixaria o
+   * operador vendo o idioma antigo até a sessão expirar. NÃO mexe em
+   * `sessionVersion` — trocar de idioma não é evento de segurança e não deve
+   * derrubar as outras abas.
+   */
+  async reissueAdminSession(userId: string): Promise<AuthResult> {
+    const user = await this.users.findById(userId);
+    if (!user) throw new UnauthorizedException('Usuário não encontrado.');
+
+    return this.buildResult(
+      {
+        sub: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        tenantId: user.tenantId?.toString(),
+        sessionVersion: user.sessionVersion ?? 0,
+        ...(user.locale ? { locale: user.locale } : {}),
+      },
+      this.config.get<string>('jwtAdminExpiresIn') as string,
     );
   }
 

@@ -9,4 +9,6 @@ export interface SessionPayload {
   tenantId?: string
   /** Presente quando a sessão é de suporte (superadmin entrou como a loja). */
   impersonatedBy?: string
+  /** Idioma do painel escolhido pelo operador; ausente = não escolheu. */
+  locale?: string
 }

@@ -5,6 +5,7 @@ import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from '@/types/i18n'
 import { LOCALE_HEADER } from '@/lib/i18n/resolve-locale'
 import { loadMessages } from '@/lib/i18n/load-messages'
 import { recordI18nError } from '@/lib/i18n/telemetry'
+import { getCurrentSession } from '@/lib/services/auth.service'
 
 /**
  * Configuração do next-intl por request.
@@ -16,8 +17,24 @@ import { recordI18nError } from '@/lib/i18n/telemetry'
  */
 export default getRequestConfig(async () => {
   const requestHeaders = await headers()
+
+  /*
+   * Nível 2 da cadeia (ver `lib/i18n/resolve-locale`): a preferência da CONTA
+   * vence o cookie e o Accept-Language que o edge resolveu. É escolha durável
+   * e atravessa dispositivos; o cookie é escolha de sessão neste navegador.
+   *
+   * Vem do JWT, então não custa consulta ao banco. Sessão ausente (vitrine,
+   * visitante) simplesmente cai no que o edge decidiu.
+   */
+  const session = await getCurrentSession().catch(() => null)
+  const fromAccount = session?.locale
   const fromEdge = requestHeaders.get(LOCALE_HEADER)
-  const locale: Locale = isSupportedLocale(fromEdge) ? fromEdge : DEFAULT_LOCALE
+
+  const locale: Locale = isSupportedLocale(fromAccount)
+    ? fromAccount
+    : isSupportedLocale(fromEdge)
+      ? fromEdge
+      : DEFAULT_LOCALE
 
   return {
     locale,

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Locale } from 'src/common/i18n/locales';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { SAFETY_LIST_LIMIT } from 'src/common/collection-limits';
@@ -67,6 +68,18 @@ export class UsersService {
 
   countInTenant(): Promise<number> {
     return this.model.countDocuments({ role: { $ne: 'superadmin' } }).exec();
+  }
+
+  /**
+   * Idioma do painel. NÃO incrementa `sessionVersion`: trocar de idioma não é
+   * evento de segurança, e revogar os tokens de todas as abas por causa disso
+   * derrubaria a sessão do operador no meio do trabalho. O token novo sai na
+   * mesma resposta, com o idioma atualizado.
+   */
+  updateLocale(id: string, locale: Locale | null): Promise<AdminUserDocument | null> {
+    return this.model
+      .findByIdAndUpdate(id, { $set: { locale } }, { new: true })
+      .exec();
   }
 
   updatePasswordHash(id: string, passwordHash: string): Promise<AdminUserDocument | null> {

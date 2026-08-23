@@ -237,6 +237,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/admin/locale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Define o idioma do painel e reemite a sessão com ele. */
+        patch: operations["Auth_changeLocale"];
+        trace?: never;
+    };
     "/api/v1/auth/admin/login": {
         parameters: {
             query?: never;
@@ -3859,6 +3876,13 @@ export interface components {
             categoryId: string;
             percent: number;
         };
+        ChangeMyLocaleDto: {
+            /**
+             * @description `null` devolve o operador ao padrão resolvido pela cadeia (cookie, Accept-Language, idioma da plataforma).
+             * @enum {string|null}
+             */
+            locale: "pt-BR" | "en-US" | "es-419" | null;
+        };
         ChangeMyPasswordDto: {
             currentPassword: string;
             newPassword: string;
@@ -5570,6 +5594,33 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ImpersonationExchangeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Auth_changeLocale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeMyLocaleDto"];
             };
         };
         responses: {

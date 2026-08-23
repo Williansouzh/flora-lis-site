@@ -1,4 +1,6 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Req } from '@nestjs/common';
+import { ChangeMyLocaleDto } from '../users/dto/team.dto';
+import { UsersService } from '../users/users.service';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
@@ -41,7 +43,10 @@ function resetBaseUrl(req: Request): string {
 })
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly service: AuthService) {}
+  constructor(
+    private readonly service: AuthService,
+    private readonly users: UsersService,
+  ) {}
 
   @Post('admin/login')
   @Public()
@@ -127,6 +132,25 @@ export class AuthController {
   @ApiOperation({ summary: 'Login de cliente.' })
   loginCustomer(@Body() dto: LoginDto, @Req() req: Request) {
     return this.service.loginCustomer(dto, req.ip);
+  }
+
+  @Patch('admin/locale')
+  @Roles('master', 'gerente', 'caixa', 'superadmin')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Define o idioma do painel e reemite a sessão com ele.',
+  })
+  async changeLocale(
+    @CurrentUser() me: AuthenticatedUser,
+    @Body() dto: ChangeMyLocaleDto,
+  ) {
+    await this.users.updateLocale(me.sub, dto.locale);
+    /*
+     * Reemite na MESMA resposta. O idioma viaja no JWT — o proxy o lê no edge,
+     * sem consultar o banco — então salvar sem reemitir deixaria o operador
+     * vendo o idioma antigo até a sessão expirar.
+     */
+    return this.service.reissueAdminSession(me.sub);
   }
 
   @Get('me')

@@ -1,12 +1,14 @@
 'use client'
 
 import { useState } from 'react'
+import type { Locale } from '@/types/i18n'
 import { useTranslations } from 'next-intl'
 import useSWR from 'swr'
 import { Users } from 'lucide-react'
 import type { TeamUser } from '@/lib/repositories/team.repository.api'
 import { adminFetch } from '@/lib/api/admin-fetch'
 import { AddUserSection } from './team/add-user-section'
+import { MyLocaleSection } from './team/my-locale-section'
 import { MyPasswordSection } from './team/my-password-section'
 import { TeamRow } from './team/team-row'
 
@@ -20,9 +22,12 @@ const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
 export function TeamManager({
   currentUserId,
   isMaster,
+  myLocale,
 }: {
   currentUserId: string
   isMaster: boolean
+  /** Preferência do operador; `null` = ainda não escolheu. */
+  myLocale: Locale | null
 }) {
   const tx = useTranslations('admin.team')
   const { data, mutate } = useSWR<{ users: TeamUser[] }>('/api/admin/team', fetcher)
@@ -104,6 +109,7 @@ export function TeamManager({
       )}
 
       {/* ─── Minha senha ─── */}
+      <MyLocaleSection current={myLocale} />
       <MyPasswordSection />
     </div>
   )

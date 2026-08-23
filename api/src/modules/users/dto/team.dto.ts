@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { SUPPORTED_LOCALES, type Locale } from 'src/common/i18n/locales';
 import {
   IsEmail,
   IsIn,
@@ -59,4 +60,17 @@ export class ChangeMyPasswordDto {
   @MinLength(12, { message: 'A nova senha deve ter no mínimo 12 caracteres.' })
   @MaxLength(72)
   newPassword: string;
+}
+
+export class ChangeMyLocaleDto {
+  @ApiProperty({
+    enum: SUPPORTED_LOCALES,
+    nullable: true,
+    description:
+      '`null` devolve o operador ao padrão resolvido pela cadeia (cookie, ' +
+      'Accept-Language, idioma da plataforma).',
+  })
+  @IsOptional()
+  @IsIn([...SUPPORTED_LOCALES, null])
+  locale: Locale | null;
 }

@@ -26,5 +26,13 @@
   "description": "Quem acessa o painel da sua loja e com qual papel.",
   "name": "Nome",
   "email": "Email",
-  "role": "Papel"
+  "role": "Papel",
+  "myLocale": {
+    "title": "Idioma do painel",
+    "hint": "Vale só para você. Cada pessoa da equipe escolhe o seu.",
+    "label": "Idioma",
+    "auto": "Automático (idioma do navegador)",
+    "saved": "Idioma alterado.",
+    "failed": "Não foi possível alterar o idioma."
+  }
 }

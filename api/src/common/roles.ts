@@ -28,6 +28,12 @@ export interface JwtPayload {
   sessionVersion?: number;
   /** ID do superadmin quando a sessão é de suporte (impersonation). */
   impersonatedBy?: string;
+  /**
+   * Idioma escolhido pelo operador. Viaja no token para que o middleware
+   * possa resolvê-lo no EDGE, sem consulta ao banco — o `proxy.ts` já
+   * verifica este JWT em toda request de /admin com `jose`.
+   */
+  locale?: string;
 }
 
 /** Usuário autenticado anexado à request (`req.user`). */

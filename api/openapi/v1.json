@@ -2315,6 +2315,56 @@
         ]
       }
     },
+    "/api/v1/auth/admin/locale": {
+      "patch": {
+        "operationId": "Auth_changeLocale",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeMyLocaleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Define o idioma do painel e reemite a sessão com ele.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/me": {
       "get": {
         "operationId": "Auth_me",
@@ -14625,6 +14675,24 @@
           "name",
           "email",
           "password"
+        ]
+      },
+      "ChangeMyLocaleDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "pt-BR",
+              "en-US",
+              "es-419"
+            ],
+            "nullable": true,
+            "description": "`null` devolve o operador ao padrão resolvido pela cadeia (cookie, Accept-Language, idioma da plataforma)."
+          }
+        },
+        "required": [
+          "locale"
         ]
       },
       "CreateEventDto": {
