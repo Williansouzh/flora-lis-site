@@ -31,6 +31,7 @@ import adminTransfer from './admin/transfer.json'
 import common from './common.json'
 import customOrder from './custom-order.json'
 import errors from './errors.json'
+import locales from './locales.json'
 import orders from './orders.json'
 import plans from './plans.json'
 import products from './products.json'
@@ -82,6 +83,7 @@ const messages = {
   common,
   customOrder,
   errors,
+  locales,
   orders,
   plans,
   products,

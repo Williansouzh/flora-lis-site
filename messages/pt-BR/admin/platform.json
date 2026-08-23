@@ -49,5 +49,30 @@
     "cancel": "Cancelar"
   },
   "deleteWarning": "Isto apaga",
-  "deleteType": "Digite"
+  "deleteType": "Digite",
+  "translations": {
+    "title": "Traduções",
+    "description": "Publique o texto da interface em outros idiomas. As mudanças entram no ar sem deploy.",
+    "language": "Idioma",
+    "namespace": "Seção",
+    "allNamespaces": "Todas as seções",
+    "search": "Buscar por chave ou texto",
+    "onlyMissing": "Só o que falta traduzir",
+    "onlyStale": "Só as que envelheceram",
+    "coverage": "{translated} de {total} traduzidas",
+    "baseline": "Original (pt-BR)",
+    "translation": "Tradução",
+    "empty": "Nenhuma chave com esse filtro.",
+    "save": "Salvar",
+    "saving": "Salvando…",
+    "reset": "Voltar ao padrão",
+    "stale": "O texto original mudou depois desta tradução — confira se ainda faz sentido.",
+    "staleBadge": "Original mudou",
+    "untranslated": "Sem tradução",
+    "placeholderHint": "Mantenha os valores entre chaves: {names}",
+    "placeholderMissing": "Faltam os valores: {names}",
+    "placeholderUnexpected": "Valores que não existem no original: {names}",
+    "icuInvalid": "As chaves { } não estão balanceadas.",
+    "saveFailed": "Não foi possível salvar."
+  }
 }

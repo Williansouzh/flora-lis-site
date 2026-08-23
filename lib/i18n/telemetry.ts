@@ -17,6 +17,17 @@ const counters = new Map<string, number>()
 export function recordI18nError(code: string, message: string): void {
   counters.set(code, (counters.get(code) ?? 0) + 1)
 
+  /*
+   * Em produção isto vai só para métrica e Sentry — falha de tradução não pode
+   * virar ruído no log de uma vitrine. Em desenvolvimento, ao contrário, ela
+   * precisa ser VISÍVEL: o fail-open serve o baseline e a tela parece certa,
+   * então sem este aviso um catálogo que nunca chega passa despercebido até
+   * alguém estranhar o texto.
+   */
+  if (process.env.NODE_ENV !== 'production') {
+    console.warn(`[i18n] ${code}: ${message}`)
+  }
+
   if (code === 'MISSING_MESSAGE') {
     if (Math.random() < MISSING_MESSAGE_SAMPLE_RATE) {
       Sentry.captureMessage(`i18n: ${message}`, {

@@ -18,6 +18,7 @@ import {
   Palette,
   ScrollText,
   Landmark,
+  Languages,
   PlugZap,
   Gift,
   ContactRound,
@@ -98,6 +99,7 @@ const PLATFORM_GROUP = {
   title: 'platform',
   links: [
     { href: '/admin/plataforma', key: 'plataforma', icon: Building2 },
+    { href: '/admin/plataforma/traducoes', key: 'traducoes', icon: Languages },
   ],
 } as const
 
