@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import useSWR from 'swr'
 import { LoaderCircle, PackageX, Repeat } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -30,6 +31,7 @@ export function OrderResolutions({
   order: Order
   onChanged: () => void
 }) {
+  const t = useTranslations('admin.orders')
   const [mode, setMode] = useState<Mode>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -62,7 +64,7 @@ export function OrderResolutions({
 
   return (
     <div className="mt-4 border-t border-border pt-4">
-      <p className="mb-2 font-medium text-foreground">Devolução e substituição</p>
+      <p className="mb-2 font-medium text-foreground">{t('resolution.title')}</p>
 
       {resolutions.length > 0 && (
         <ul className="mb-3 space-y-2">
@@ -96,7 +98,7 @@ export function OrderResolutions({
 
       {refunded > 0 && (
         <p className="mb-2 text-xs text-texto-suave">
-          Já reembolsado: <strong>{formatCurrency(refunded)}</strong> de {formatCurrency(order.total)}
+          {t('resolution.refunded')} <strong>{formatCurrency(refunded)}</strong> de {formatCurrency(order.total)}
         </p>
       )}
 
@@ -111,7 +113,7 @@ export function OrderResolutions({
             }}
             disabled={order.paymentStatus !== 'approved' || refundable <= 0}
           >
-            <PackageX className="size-4" /> Registrar devolução
+            <PackageX className="size-4" /> {t('resolution.registerRefund')}
           </Button>
           <Button
             variant="outline"
@@ -121,13 +123,13 @@ export function OrderResolutions({
               setMode('substitution')
             }}
           >
-            <Repeat className="size-4" /> Substituir item
+            <Repeat className="size-4" /> {t('resolution.replaceItem')}
           </Button>
         </div>
       )}
       {mode === null && order.paymentStatus !== 'approved' && (
         <p className="mt-1 text-xs text-texto-suave">
-          Devolução disponível apenas para pedido com pagamento aprovado.
+          {t('resolution.refundOnlyApproved')}
         </p>
       )}
 
@@ -169,6 +171,7 @@ function RefundForm({
   onCancel: () => void
   onSubmit: (body: unknown) => void
 }) {
+  const t = useTranslations('admin.orders')
   const [amount, setAmount] = useState('')
   const [reason, setReason] = useState('')
   const [returned, setReturned] = useState<Record<string, boolean>>({})
@@ -187,7 +190,7 @@ function RefundForm({
   return (
     <div className="mt-3 space-y-3 rounded-lg border border-border p-3">
       <div>
-        <Label htmlFor={`refund-amount-${order.id}`}>Valor a reembolsar (R$)</Label>
+        <Label htmlFor={`refund-amount-${order.id}`}>{t('resolution.refundAmount')}</Label>
         <Input
           id={`refund-amount-${order.id}`}
           type="number"
@@ -199,17 +202,17 @@ function RefundForm({
         />
       </div>
       <div>
-        <Label htmlFor={`refund-reason-${order.id}`}>Motivo</Label>
+        <Label htmlFor={`refund-reason-${order.id}`}>{t('resolution.reason')}</Label>
         <Textarea
           id={`refund-reason-${order.id}`}
           rows={2}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="Ex.: flor chegou murcha, cliente insatisfeito…"
+          placeholder={t('resolution.reasonPlaceholder')}
         />
       </div>
       <fieldset className="space-y-1">
-        <legend className="text-xs text-texto-suave">Devolver ao estoque (opcional)</legend>
+        <legend className="text-xs text-texto-suave">{t('resolution.restock')}</legend>
         {order.items.map((it) => (
           <label key={it.productId} className="flex items-center gap-2 text-sm">
             <input
@@ -250,6 +253,7 @@ function SubstitutionForm({
   onCancel: () => void
   onSubmit: (body: unknown) => void
 }) {
+  const t = useTranslations('admin.orders')
   const { data } = useSWR<{ products: { id: string; name: string }[] }>(
     '/api/products?limit=100',
     fetcher,
@@ -275,7 +279,7 @@ function SubstitutionForm({
   return (
     <div className="mt-3 space-y-3 rounded-lg border border-border p-3">
       <div>
-        <Label htmlFor={`sub-original-${order.id}`}>Item a substituir</Label>
+        <Label htmlFor={`sub-original-${order.id}`}>{t('resolution.itemToReplace')}</Label>
         <NativeSelect
           id={`sub-original-${order.id}`}
           value={originalProductId}
@@ -318,13 +322,13 @@ function SubstitutionForm({
         />
       </div>
       <div>
-        <Label htmlFor={`sub-reason-${order.id}`}>Motivo</Label>
+        <Label htmlFor={`sub-reason-${order.id}`}>{t('resolution.reason')}</Label>
         <Textarea
           id={`sub-reason-${order.id}`}
           rows={2}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="Ex.: rosa vermelha esgotada, troquei por rosa rosé…"
+          placeholder={t('resolution.replacementPlaceholder')}
         />
       </div>
       <label className="flex items-center gap-2 text-sm">

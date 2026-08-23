@@ -50,5 +50,45 @@
   "cancel": {
     "withRefund": "Cancelar o pedido de {customer}? O reembolso integral será solicitado ao Mercado Pago. O estoque só voltará depois da confirmação do gateway.",
     "plain": "Cancelar o pedido de {customer}? O estoque dos itens volta para o catálogo."
+  },
+  "reconciliation": {
+    "approved_after_order_cancelled": "Pagamento aprovado depois do cancelamento. Escolha “Cancelado” novamente para solicitar o reembolso.",
+    "payment_failed_after_fulfillment_started": "O pagamento falhou depois que o atendimento avançou. Interrompa a entrega e confira o gateway.",
+    "refund_failed": "O reembolso falhou e o pedido não foi cancelado. Escolha “Cancelado” novamente para tentar com segurança.",
+    "refund_completed_order_not_cancelled": "O gateway confirmou o reembolso, mas o cancelamento local não terminou. Escolha “Cancelado” novamente.",
+    "payment_initialization_failed": "A cobrança ainda não foi criada. O retry automático está agendado; não avance o atendimento até aparecer a instrução de pagamento.",
+    "refundPending": "Reembolso em processamento. O atendimento está bloqueado até a confirmação.",
+    "fallback": "Existe uma divergência financeira que precisa de revisão."
+  },
+  "resolution": {
+    "title": "Devolução e substituição",
+    "refunded": "Já reembolsado:",
+    "registerRefund": "Registrar devolução",
+    "replaceItem": "Substituir item",
+    "refundOnlyApproved": "Devolução disponível apenas para pedido com pagamento aprovado.",
+    "refundAmount": "Valor a reembolsar (R$)",
+    "reason": "Motivo",
+    "reasonPlaceholder": "Ex.: flor chegou murcha, cliente insatisfeito…",
+    "restock": "Devolver ao estoque (opcional)",
+    "itemToReplace": "Item a substituir",
+    "replacementPlaceholder": "Ex.: rosa vermelha esgotada, troquei por rosa rosé…",
+    "cancel": "Cancelar"
+  },
+  "fiscal": {
+    "danfe": "DANFE",
+    "cancelDocument": "Cancelar documento",
+    "notFiscal": "Não fiscal",
+    "pending": "Emissão pendente",
+    "cancelPrompt": "Motivo do cancelamento fiscal (mínimo 15 caracteres):",
+    "cancelFailed": "Não foi possível cancelar o documento fiscal.",
+    "nao_fiscal": "Não fiscal",
+    "pendente": "Emissão pendente",
+    "autorizada": "Autorizada",
+    "rejeitada": "Rejeitada",
+    "cancelada": "Cancelada"
+  },
+  "receipt": {
+    "close": "Fechar",
+    "print": "Imprimir"
   }
 }

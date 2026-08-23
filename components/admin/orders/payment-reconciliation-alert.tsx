@@ -1,8 +1,10 @@
 import { AlertTriangle } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import type { Order } from '@/types/order'
 
 /** Estado financeiro que exige atenção: reembolso, contingência e divergências. */
 export function PaymentReconciliationAlert({ order }: { order: Order }) {
+  const t = useTranslations('admin.orders')
   if (order.refundStatus === 'refunded') {
     return (
       <p className="mt-4 border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-800">
@@ -14,7 +16,7 @@ export function PaymentReconciliationAlert({ order }: { order: Order }) {
   if (order.refundStatus === 'processing') {
     return (
       <p role="status" className="mt-4 border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-        Reembolso em processamento. O atendimento está bloqueado até a confirmação.
+        {t('reconciliation.refundPending')}
       </p>
     )
   }
@@ -38,21 +40,16 @@ export function PaymentReconciliationAlert({ order }: { order: Order }) {
   if (!order.paymentReconciliationIssue && order.refundStatus !== 'failed') {
     return null
   }
-  const messages: Record<string, string> = {
-    approved_after_order_cancelled:
-      'Pagamento aprovado depois do cancelamento. Escolha “Cancelado” novamente para solicitar o reembolso.',
-    payment_failed_after_fulfillment_started:
-      'O pagamento falhou depois que o atendimento avançou. Interrompa a entrega e confira o gateway.',
-    refund_failed:
-      'O reembolso falhou e o pedido não foi cancelado. Escolha “Cancelado” novamente para tentar com segurança.',
-    refund_completed_order_not_cancelled:
-      'O gateway confirmou o reembolso, mas o cancelamento local não terminou. Escolha “Cancelado” novamente.',
-    payment_initialization_failed:
-      'A cobrança ainda não foi criada. O retry automático está agendado; não avance o atendimento até aparecer a instrução de pagamento.',
-  }
-  const message =
-    messages[order.paymentReconciliationIssue ?? ''] ??
-    'Existe uma divergência financeira que precisa de revisão.'
+  /*
+   * As mensagens de divergência vivem no catálogo, chaveadas pelo MESMO
+   * identificador que a API emite em `paymentReconciliationIssue` — igual ao
+   * padrão dos códigos de erro. Um motivo desconhecido cai no texto genérico
+   * em vez de deixar a tela sem explicação.
+   */
+  const issue = order.paymentReconciliationIssue ?? ''
+  const message = t.has(`reconciliation.${issue}`)
+    ? t(`reconciliation.${issue}`)
+    : t('reconciliation.fallback')
   return (
     <p
       role="alert"
