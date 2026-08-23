@@ -37,6 +37,7 @@ import { CouponsModule } from './modules/coupons/coupons.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { CustomOrdersModule } from './modules/custom-orders/custom-orders.module';
 import { TenantsModule } from './modules/tenants/tenants.module';
+import { I18nModule } from './modules/i18n/i18n.module';
 import { TenantResolverMiddleware } from './modules/tenants/tenant-resolver.middleware';
 import { BillingModule } from './modules/billing/billing.module';
 import { DeliveryZonesModule } from './modules/delivery-zones/delivery-zones.module';
@@ -87,6 +88,7 @@ import { SubstitutionModule } from './modules/substitution/substitution.module';
     ObservabilityModule,
     MailModule,
     TenantsModule,
+    I18nModule,
     AuthModule,
     UsersModule,
     CustomersModule,

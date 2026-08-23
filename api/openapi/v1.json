@@ -1747,6 +1747,170 @@
         ]
       }
     },
+    "/api/v1/i18n/overrides": {
+      "get": {
+        "operationId": "Translations_overrides",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "summary": "Traduções publicadas para um idioma.",
+        "tags": [
+          "i18n"
+        ]
+      },
+      "put": {
+        "operationId": "Translations_upsert",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertTranslationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Publica uma tradução.",
+        "tags": [
+          "i18n"
+        ]
+      }
+    },
+    "/api/v1/i18n/overrides/managed": {
+      "get": {
+        "operationId": "Translations_managed",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Overrides com metadados, para o painel.",
+        "tags": [
+          "i18n"
+        ]
+      }
+    },
+    "/api/v1/i18n/overrides/{locale}/{key}": {
+      "delete": {
+        "operationId": "Translations_remove",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a tradução; o baseline volta a valer.",
+        "tags": [
+          "i18n"
+        ]
+      }
+    },
     "/api/v1/auth/admin/login": {
       "post": {
         "operationId": "Auth_loginAdmin",
@@ -14334,6 +14498,37 @@
           }
         }
       },
+      "UpsertTranslationDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "pt-BR",
+              "en-US",
+              "es-419"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "example": "admin.orders.title"
+          },
+          "value": {
+            "type": "string",
+            "description": "Mensagem ICU."
+          },
+          "baselineHash": {
+            "type": "string",
+            "description": "Hash do texto do baseline, calculado pelo BFF. Serve para detectar depois que o original mudou e a tradução envelheceu."
+          }
+        },
+        "required": [
+          "locale",
+          "key",
+          "value",
+          "baselineHash"
+        ]
+      },
       "LoginDto": {
         "type": "object",
         "properties": {
@@ -17125,7 +17320,13 @@
               "COUPON_PERCENT_OUT_OF_RANGE",
               "COUPON_SUBTOTAL_INVALID",
               "COUPON_MIN_ORDER_NOT_MET",
-              "COUPON_CODE_TAKEN"
+              "COUPON_CODE_TAKEN",
+              "I18N_UNSUPPORTED_LOCALE",
+              "I18N_UNKNOWN_KEY",
+              "I18N_INVALID_ICU",
+              "I18N_PLACEHOLDER_MISMATCH",
+              "I18N_HTML_NOT_ALLOWED",
+              "I18N_VALUE_TOO_LONG"
             ],
             "description": "CONTRATO. Código estável e legível por máquina — ramifique sobre este campo. Novos códigos podem ser acrescentados dentro da mesma versão da API; trate um código desconhecido como erro genérico do status HTTP correspondente."
           },

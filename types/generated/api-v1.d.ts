@@ -1906,6 +1906,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/i18n/overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Traduções publicadas para um idioma. */
+        get: operations["Translations_overrides"];
+        /** Publica uma tradução. */
+        put: operations["Translations_upsert"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/i18n/overrides/{locale}/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a tradução; o baseline volta a valer. */
+        delete: operations["Translations_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/i18n/overrides/managed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overrides com metadados, para o painel. */
+        get: operations["Translations_managed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations": {
         parameters: {
             query?: never;
@@ -3768,7 +3820,7 @@ export interface components {
              * @description CONTRATO. Código estável e legível por máquina — ramifique sobre este campo. Novos códigos podem ser acrescentados dentro da mesma versão da API; trate um código desconhecido como erro genérico do status HTTP correspondente.
              * @enum {string}
              */
-            code: "VALIDATION_ERROR" | "AUTHENTICATION_REQUIRED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "INTERNAL_ERROR" | "HTTP_ERROR" | "VALIDATION_FAILED" | "COUPON_NOT_FOUND" | "COUPON_INVALID" | "COUPON_EXPIRED" | "COUPON_EXHAUSTED" | "COUPON_ALREADY_USED" | "COUPON_EMAIL_REQUIRED" | "COUPON_PERCENT_OUT_OF_RANGE" | "COUPON_SUBTOTAL_INVALID" | "COUPON_MIN_ORDER_NOT_MET" | "COUPON_CODE_TAKEN";
+            code: "VALIDATION_ERROR" | "AUTHENTICATION_REQUIRED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "INTERNAL_ERROR" | "HTTP_ERROR" | "VALIDATION_FAILED" | "COUPON_NOT_FOUND" | "COUPON_INVALID" | "COUPON_EXPIRED" | "COUPON_EXHAUSTED" | "COUPON_ALREADY_USED" | "COUPON_EMAIL_REQUIRED" | "COUPON_PERCENT_OUT_OF_RANGE" | "COUPON_SUBTOTAL_INVALID" | "COUPON_MIN_ORDER_NOT_MET" | "COUPON_CODE_TAKEN" | "I18N_UNSUPPORTED_LOCALE" | "I18N_UNKNOWN_KEY" | "I18N_INVALID_ICU" | "I18N_PLACEHOLDER_MISMATCH" | "I18N_HTML_NOT_ALLOWED" | "I18N_VALUE_TOO_LONG";
             /** @description Detalhes de validação, presentes em VALIDATION_FAILED. Cada item traz o campo e a constraint violada — sem prosa, para o cliente traduzir. */
             issues?: {
                 constraint: string;
@@ -5152,6 +5204,16 @@ export interface components {
             templates?: components["schemas"]["WhatsappTemplateDto"][];
             /** @description WhatsApp Business Account da loja. */
             wabaId?: string;
+        };
+        UpsertTranslationDto: {
+            /** @description Hash do texto do baseline, calculado pelo BFF. Serve para detectar depois que o original mudou e a tradução envelheceu. */
+            baselineHash: string;
+            /** @example admin.orders.title */
+            key: string;
+            /** @enum {string} */
+            locale: "pt-BR" | "en-US" | "es-419";
+            /** @description Mensagem ICU. */
+            value: string;
         };
         VerifyOtpDto: {
             /** @description Código de 6 dígitos enviado por email. */
@@ -8734,6 +8796,99 @@ export interface operations {
     Health_ready: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Translations_overrides: {
+        parameters: {
+            query: {
+                locale: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Translations_upsert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertTranslationDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Translations_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                locale: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    Translations_managed: {
+        parameters: {
+            query: {
+                locale: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;

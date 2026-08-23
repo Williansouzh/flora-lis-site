@@ -47,6 +47,16 @@ export const ERROR_CODES = [
   'COUPON_SUBTOTAL_INVALID',
   'COUPON_MIN_ORDER_NOT_MET',
   'COUPON_CODE_TAKEN',
+
+  // ── Painel de tradução (superadmin) ────────────────────────────────────
+  // Rejeições da validação de ESCRITA de um override — ver
+  // `modules/i18n/translations.validator.ts`.
+  'I18N_UNSUPPORTED_LOCALE',
+  'I18N_UNKNOWN_KEY',
+  'I18N_INVALID_ICU',
+  'I18N_PLACEHOLDER_MISMATCH',
+  'I18N_HTML_NOT_ALLOWED',
+  'I18N_VALUE_TOO_LONG',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
