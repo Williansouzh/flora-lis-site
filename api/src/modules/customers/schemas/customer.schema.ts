@@ -2,6 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
 import { tenantScoped } from 'src/common/tenant-scope.plugin';
+import { SUPPORTED_LOCALES, type Locale } from 'src/common/i18n/locales';
 
 export type CustomerDocument = HydratedDocument<Customer>;
 
@@ -22,6 +23,19 @@ export class Customer {
 
   @Prop({ default: '' })
   phone: string;
+
+  /**
+   * Idioma em que este cliente quer ser CONTATADO.
+   *
+   * Diferente da vitrine, que resolve o idioma a cada visita: um e-mail sai
+   * horas depois, disparado por um cron, para alguém sem sessão aberta. Não há
+   * cookie nem `Accept-Language` para consultar naquele momento — só este
+   * campo.
+   *
+   * `null` = nunca escolheu, e a resolução cai no padrão da loja.
+   */
+  @Prop({ type: String, enum: SUPPORTED_LOCALES, default: null })
+  locale: Locale | null;
 
   /** Adicionado pelo plugin `tenantScoped` — declarado para tipagem. */
   tenantId: Types.ObjectId;

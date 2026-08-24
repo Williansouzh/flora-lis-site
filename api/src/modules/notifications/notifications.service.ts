@@ -1,19 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { formatMoney, readerContext } from 'src/common/i18n/locale-context';
 import { OrderDocument } from '../orders/schemas/order.schema';
 import {
   NOTIFICATION_CHANNELS,
   NotificationChannel,
   NotificationEvent,
 } from './notification.types';
-
-const STATUS_LABELS: Record<string, string> = {
-  pendente: 'Pendente',
-  confirmado: 'Confirmado',
-  em_preparo: 'Em preparo',
-  em_entrega: 'Em entrega',
-  entregue: 'Entregue',
-  cancelado: 'Cancelado',
-};
 
 /**
  * Orquestra o envio de notificações de pedido para todos os canais
@@ -30,11 +22,17 @@ export class NotificationsService {
   ) {}
 
   orderCreated(order: OrderDocument): Promise<void> {
+    const ctx = readerContext();
     return this.dispatch({
       type: 'order.created',
-      title: 'Novo pedido recebido',
-      message: `${order.customerName} — ${formatBRL(order.total)} em ${order.items.length} item(ns)`,
       orderId: order.id,
+      ctx,
+      params: {
+        customerName: order.customerName,
+        // Já formatado: a moeda é da LOJA, e o canal não a conhece.
+        total: formatMoney(order.total, ctx),
+        itemCount: order.items.length,
+      },
     });
   }
 
@@ -42,11 +40,16 @@ export class NotificationsService {
     order: OrderDocument,
     status = order.status,
   ): Promise<void> {
+    const ctx = readerContext();
     return this.dispatch({
       type: 'order.status_changed',
-      title: 'Status do pedido atualizado',
-      message: `${order.customerName} → ${STATUS_LABELS[status] ?? status}`,
       orderId: order.id,
+      ctx,
+      params: {
+        customerName: order.customerName,
+        // Cai no valor cru se o status for novo e ainda não tiver rótulo.
+        status: ctx.t(`orderStatusLabel.${status}`),
+      },
     });
   }
 
@@ -66,11 +69,4 @@ export class NotificationsService {
       throw new Error(`${failures.length} canal(is) de notificação falharam.`);
     }
   }
-}
-
-function formatBRL(cents: number): string {
-  return (cents / 100).toLocaleString('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  });
 }

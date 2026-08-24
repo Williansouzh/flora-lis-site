@@ -1,52 +1,95 @@
+import type { LocaleContext } from 'src/common/i18n/locale-context';
 import { billingButton, billingShell, escapeHtml } from './mail-template.utils';
 
-export interface MailTemplate { subject: string; html: string }
+export interface MailTemplate {
+  subject: string;
+  html: string;
+}
+
+/*
+ * Estes e-mails são de CICLO DE VIDA da conta, e quem os lê é o lojista — por
+ * isso o `ctx` vem do `locale` dele, não do request nem do comprador. A única
+ * exceção é `cartRecoveryTemplate`, que escreve para quem abandonou o carrinho
+ * e por isso recebe o contexto do CLIENTE.
+ *
+ * `p.storeName` continua chegando por parâmetro em vez de sair de
+ * `ctx.storeName`: a fila de dunning monta a mensagem fora do contexto da
+ * loja, com o tenant carregado à mão.
+ */
 type BillingBase = { name: string; storeName: string; billingUrl: string };
 type SetupBase = { name: string; storeName: string; setupUrl: string };
 
-const heading = (name: string) => `<h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">Olá, ${escapeHtml(name)}</h1>`;
-const store = (name: string) => escapeHtml(name);
-const template = (subject: string, inner: string): MailTemplate => ({ subject, html: billingShell(inner) });
+const heading = (ctx: LocaleContext, name: string) =>
+  `<h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">${escapeHtml(
+    ctx.t('billing.greeting', { name }),
+  )}</h1>`;
 
-export function paymentFailedTemplate(p: BillingBase & { daysLeft: number }): MailTemplate {
-  const deadline = p.daysLeft <= 1 ? 'ainda hoje' : `nos próximos ${p.daysLeft} dias`;
-  return template(`⚠️ Não conseguimos renovar o plano de ${p.storeName}`, `
-    ${heading(p.name)}
-    <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">A cobrança do plano <strong>Profissional</strong> de
-      <strong>${store(p.storeName)}</strong> não foi aprovada. Pode ter sido um cartão vencido ou sem limite — acontece.</p>
-    <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">Sua loja continua funcionando normalmente. Atualize o pagamento
-      <strong>${deadline}</strong> para não perder o gateway de pagamento, o domínio próprio e o catálogo ilimitado.</p>
-    ${billingButton(p.billingUrl, 'Atualizar pagamento')}`);
+const paragraph = (html: string, gap = 20) =>
+  `<p style="color:#5a4a42;font-size:15px;margin:0 0 ${gap}px">${html}</p>`;
+
+const template = (subject: string, inner: string): MailTemplate => ({
+  subject,
+  html: billingShell(inner),
+});
+
+export function paymentFailedTemplate(
+  ctx: LocaleContext,
+  p: BillingBase & { daysLeft: number },
+): MailTemplate {
+  const deadline = ctx.t('billing.paymentFailed.deadline', {
+    daysLeft: p.daysLeft,
+  });
+  return template(
+    ctx.t('billing.paymentFailed.subject', { store: p.storeName }),
+    `
+    ${heading(ctx, p.name)}
+    ${paragraph(ctx.t.html('billing.paymentFailed.intro', { store: p.storeName }))}
+    ${paragraph(ctx.t.html('billing.paymentFailed.action', { deadline }), 24)}
+    ${billingButton(p.billingUrl, ctx.t('billing.paymentFailed.cta'))}`,
+  );
 }
 
-export function planDowngradedTemplate(p: BillingBase): MailTemplate {
-  return template(`O plano de ${p.storeName} voltou para o Grátis`, `
-    ${heading(p.name)}
-    <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">Como não conseguimos renovar a assinatura,
-      <strong>${store(p.storeName)}</strong> voltou ao plano <strong>Grátis</strong>.</p>
-    <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">Sua loja, seus produtos e seus pedidos continuam no ar — nada foi apagado.
-      O que saiu foram os recursos do Profissional. Reative quando quiser, em um clique.</p>
-    ${billingButton(p.billingUrl, 'Reativar o Profissional')}`);
+export function planDowngradedTemplate(
+  ctx: LocaleContext,
+  p: BillingBase,
+): MailTemplate {
+  return template(
+    ctx.t('billing.planDowngraded.subject', { store: p.storeName }),
+    `
+    ${heading(ctx, p.name)}
+    ${paragraph(ctx.t.html('billing.planDowngraded.intro', { store: p.storeName }))}
+    ${paragraph(ctx.t.html('billing.planDowngraded.reassurance'), 24)}
+    ${billingButton(p.billingUrl, ctx.t('billing.planDowngraded.cta'))}`,
+  );
 }
 
-export function trialEndingTemplate(p: BillingBase & { daysLeft: number }): MailTemplate {
-  const when = p.daysLeft <= 1 ? 'amanhã' : `em ${p.daysLeft} dias`;
-  return template(`Seu teste do Profissional termina ${when}`, `
-    ${heading(p.name)}
-    <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">O teste gratuito do plano <strong>Profissional</strong> de
-      <strong>${store(p.storeName)}</strong> termina <strong>${when}</strong>.</p>
-    <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">Para continuar com catálogo ilimitado, recebimento por gateway e domínio próprio,
-      assine agora. Se preferir, não faça nada: a loja segue no plano Grátis, sem cobrança e sem perder dados.</p>
-    ${billingButton(p.billingUrl, 'Assinar o Profissional')}`);
+export function trialEndingTemplate(
+  ctx: LocaleContext,
+  p: BillingBase & { daysLeft: number },
+): MailTemplate {
+  const when = ctx.t('billing.trialEnding.when', { daysLeft: p.daysLeft });
+  return template(
+    ctx.t('billing.trialEnding.subject', { when }),
+    `
+    ${heading(ctx, p.name)}
+    ${paragraph(ctx.t.html('billing.trialEnding.intro', { store: p.storeName, when }))}
+    ${paragraph(ctx.t.html('billing.trialEnding.action'), 24)}
+    ${billingButton(p.billingUrl, ctx.t('billing.trialEnding.cta'))}`,
+  );
 }
 
-export function welcomeTemplate(p: SetupBase): MailTemplate {
-  return template(`Bem-vinda à sua nova loja, ${p.storeName}! 🌸`, `
-    ${heading(p.name)}
-    <p style="color:#5a4a42;font-size:15px;margin:0 0 20px"><strong>${store(p.storeName)}</strong> já está no ar!
-      Agora é deixar a loja com a sua cara: escolha um visual, conte pra gente o que você vende e cadastre seus primeiros produtos.</p>
-    <p style="color:#5a4a42;font-size:15px;margin:0 0 24px">Preparamos um passo a passo rápido no seu painel — leva poucos minutos.</p>
-    ${billingButton(p.setupUrl, 'Configurar minha loja')}`);
+export function welcomeTemplate(
+  ctx: LocaleContext,
+  p: SetupBase,
+): MailTemplate {
+  return template(
+    ctx.t('billing.welcome.subject', { store: p.storeName }),
+    `
+    ${heading(ctx, p.name)}
+    ${paragraph(ctx.t.html('billing.welcome.intro', { store: p.storeName }))}
+    ${paragraph(ctx.t.html('billing.welcome.steps'), 24)}
+    ${billingButton(p.setupUrl, ctx.t('billing.welcome.cta'))}`,
+  );
 }
 
 /**
@@ -55,29 +98,52 @@ export function welcomeTemplate(p: SetupBase): MailTemplate {
  * qualquer jeito é margem jogada fora. Quando a loja opta por incentivar, o
  * cupom entra aqui — pessoal e de uso único (ver `CouponAutomationService`).
  */
-export function cartRecoveryTemplate(p: {
-  name: string;
-  storeName: string;
-  orderUrl: string;
-  couponCode?: string;
-  couponLabel?: string;
-}): MailTemplate {
-  const incentive = p.couponCode
-    ? `<p style="color:#5a4a42;font-size:15px;margin:0 0 24px">Para facilitar, separamos o cupom
-        <strong>${escapeHtml(p.couponCode)}</strong>${p.couponLabel ? ` (${escapeHtml(p.couponLabel)})` : ''} só para você.</p>`
-    : '';
-  return template(`Seu pedido em ${p.storeName} está te esperando 🌸`, `
-    ${heading(p.name)}
-    <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">Vimos que você começou um pedido em
-      <strong>${store(p.storeName)}</strong> mas o pagamento ainda não foi concluído. As flores certas fazem toda a diferença — que tal finalizar agora?</p>
+export function cartRecoveryTemplate(
+  ctx: LocaleContext,
+  p: {
+    name: string;
+    storeName: string;
+    orderUrl: string;
+    couponCode?: string;
+    couponLabel?: string;
+  },
+): MailTemplate {
+  /*
+   * Duas mensagens em vez de uma com o rótulo concatenado: o parêntese e a
+   * ordem das partes mudam de idioma para idioma, e emendá-los em código
+   * tiraria essa escolha de quem traduz.
+   */
+  const incentive = !p.couponCode
+    ? ''
+    : paragraph(
+        ctx.t.html(
+          p.couponLabel
+            ? 'billing.cartRecovery.incentiveWithLabel'
+            : 'billing.cartRecovery.incentive',
+          { code: p.couponCode, label: p.couponLabel ?? '' },
+        ),
+        24,
+      );
+
+  return template(
+    ctx.t('billing.cartRecovery.subject', { store: p.storeName }),
+    `
+    ${heading(ctx, p.name)}
+    ${paragraph(ctx.t.html('billing.cartRecovery.intro', { store: p.storeName }))}
     ${incentive}
-    ${billingButton(p.orderUrl, 'Concluir meu pedido')}`);
+    ${billingButton(p.orderUrl, ctx.t('billing.cartRecovery.cta'))}`,
+  );
 }
 
-export function onboardingNudgeTemplate(p: SetupBase): MailTemplate {
-  return template(`Falta pouco para ${p.storeName} vender online`, `
-    ${heading(p.name)}
-    <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">Notamos que <strong>${store(p.storeName)}</strong> ainda não concluiu a
-      configuração inicial. Em poucos minutos você define o visual e cadastra seus produtos — e a loja fica pronta para receber pedidos.</p>
-    ${billingButton(p.setupUrl, 'Concluir a configuração')}`);
+export function onboardingNudgeTemplate(
+  ctx: LocaleContext,
+  p: SetupBase,
+): MailTemplate {
+  return template(
+    ctx.t('billing.onboardingNudge.subject', { store: p.storeName }),
+    `
+    ${heading(ctx, p.name)}
+    ${paragraph(ctx.t.html('billing.onboardingNudge.intro', { store: p.storeName }), 24)}
+    ${billingButton(p.setupUrl, ctx.t('billing.onboardingNudge.cta'))}`,
+  );
 }

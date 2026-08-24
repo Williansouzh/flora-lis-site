@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { currentTenant } from 'src/common/tenant-context';
+import {
+  readerContext,
+  type LocaleContext,
+} from 'src/common/i18n/locale-context';
+import { isSupportedLocale } from 'src/common/i18n/locales';
 import { MailTransport } from './mail.transport';
+import { RecipientLocaleService } from './recipient-locale.service';
 import {
   cartRecoveryTemplate,
   onboardingNudgeTemplate,
@@ -35,7 +41,10 @@ import {
 
 @Injectable()
 export class MailService {
-  constructor(private readonly transport: MailTransport) {}
+  constructor(
+    private readonly transport: MailTransport,
+    private readonly recipients: RecipientLocaleService,
+  ) {}
 
   /** True quando o SMTP está configurado e os emails serão realmente enviados. */
   get isEnabled(): boolean {
@@ -52,34 +61,123 @@ export class MailService {
     return currentTenant()?.name ?? 'Sua floricultura';
   }
 
-  async sendOtp(to: string, name: string, code: string): Promise<void> {
-    const message = otpTemplate(this.storeName, name, code);
+  /**
+   * Contexto de um envio: idioma DE QUEM VAI LER, moeda e fuso DA LOJA.
+   *
+   * `locale` é opcional e, quando ausente, cai no idioma padrão da loja — que
+   * é o certo para e-mail dirigido à própria loja (alerta de estoque, aviso de
+   * pedido personalizado). Para e-mail dirigido a um CLIENTE, quem chama passa
+   * a preferência dele: o envio pode acontecer horas depois, por um cron, sem
+   * request nenhum de quem vai ler.
+   */
+  private context(locale?: string | null): LocaleContext {
+    return readerContext(isSupportedLocale(locale) ? locale : null);
+  }
+
+  /**
+   * Contexto de um e-mail dirigido a um COMPRADOR.
+   *
+   * A preferência explícita de quem chama ganha — ela costuma vir de um
+   * documento já carregado, e refazer a consulta seria desperdício. Sem ela, a
+   * busca acontece aqui, uma vez, em vez de em cada cron que envia e-mail.
+   */
+  private async customerContext(
+    to: string,
+    locale?: string | null,
+  ): Promise<LocaleContext> {
+    if (isSupportedLocale(locale)) return this.context(locale);
+    return this.context(await this.recipients.forCustomer(to));
+  }
+
+  /** Idem, para e-mail dirigido a quem OPERA o painel. */
+  private async operatorContext(
+    to: string,
+    locale?: string | null,
+  ): Promise<LocaleContext> {
+    if (isSupportedLocale(locale)) return this.context(locale);
+    return this.context(await this.recipients.forOperator(to));
+  }
+
+  async sendOtp(
+    to: string,
+    name: string,
+    code: string,
+    locale?: string | null,
+  ): Promise<void> {
+    const message = otpTemplate(
+      await this.customerContext(to, locale),
+      name,
+      code,
+    );
     await this.transport.send(to, message.subject, message.html);
   }
 
-  async sendOrderConfirmation(to: string, orderData: OrderConfirmationData, throwOnFailure = false): Promise<void> {
-    const message = orderConfirmationTemplate(this.storeName, orderData);
-    await this.transport.send(to, message.subject, message.html, throwOnFailure);
+  async sendOrderConfirmation(
+    to: string,
+    orderData: OrderConfirmationData,
+    throwOnFailure = false,
+    locale?: string | null,
+  ): Promise<void> {
+    const message = orderConfirmationTemplate(
+      await this.customerContext(to, locale),
+      orderData,
+    );
+    await this.transport.send(
+      to,
+      message.subject,
+      message.html,
+      throwOnFailure,
+    );
   }
 
-  async sendOrderStatusChanged(to: string, orderData: OrderStatusData, throwOnFailure = false): Promise<void> {
-    const message = orderStatusTemplate(this.storeName, orderData);
-    await this.transport.send(to, message.subject, message.html, throwOnFailure);
+  async sendOrderStatusChanged(
+    to: string,
+    orderData: OrderStatusData,
+    throwOnFailure = false,
+    locale?: string | null,
+  ): Promise<void> {
+    const message = orderStatusTemplate(
+      await this.customerContext(to, locale),
+      orderData,
+    );
+    await this.transport.send(
+      to,
+      message.subject,
+      message.html,
+      throwOnFailure,
+    );
   }
 
-  async sendStockAlert(to: string, lots: { productName: string; quantity: number; expiresAt: Date }[]): Promise<void> {
-    const message = stockAlertTemplate(this.storeName, lots);
+  async sendStockAlert(
+    to: string,
+    lots: { productName: string; quantity: number; expiresAt: Date }[],
+  ): Promise<void> {
+    // Dirigido à LOJA: idioma dela, não de um cliente.
+    const message = stockAlertTemplate(this.context(), lots);
     await this.transport.send(to, message.subject, message.html);
   }
 
   /** Avisa a loja (email de alerta configurado) sobre um pedido personalizado novo. */
-  async sendCustomOrderRequest(to: string, data: CustomOrderRequestData): Promise<void> {
-    const message = customOrderRequestTemplate(this.storeName, data);
+  async sendCustomOrderRequest(
+    to: string,
+    data: CustomOrderRequestData,
+  ): Promise<void> {
+    // Dirigido à LOJA.
+    const message = customOrderRequestTemplate(this.context(), data);
     await this.transport.send(to, message.subject, message.html);
   }
 
-  async sendPasswordReset(to: string, name: string, link: string): Promise<void> {
-    const message = passwordResetTemplate(this.storeName, name, link);
+  async sendPasswordReset(
+    to: string,
+    name: string,
+    link: string,
+    locale?: string | null,
+  ): Promise<void> {
+    const message = passwordResetTemplate(
+      await this.operatorContext(to, locale),
+      name,
+      link,
+    );
     await this.transport.send(to, message.subject, message.html);
   }
 
@@ -90,36 +188,74 @@ export class MailService {
   /** Cobrança falhou: a loja está no período de graça e pode perder recursos. */
   async sendPaymentFailed(
     to: string,
-    p: { name: string; storeName: string; daysLeft: number; billingUrl: string },
+    p: {
+      /** Idioma de quem VAI LER: o lojista, ou o comprador no carrinho abandonado. */
+      locale?: string | null;
+      name: string;
+      storeName: string;
+      daysLeft: number;
+      billingUrl: string;
+    },
   ): Promise<void> {
-    const message = paymentFailedTemplate(p);
+    const message = paymentFailedTemplate(
+      await this.operatorContext(to, p.locale),
+      p,
+    );
     await this.transport.send(to, message.subject, message.html);
   }
 
   /** Fim do período de graça: recursos do plano pago foram removidos. */
   async sendPlanDowngraded(
     to: string,
-    p: { name: string; storeName: string; billingUrl: string },
+    p: {
+      /** Idioma de quem VAI LER: o lojista, ou o comprador no carrinho abandonado. */
+      locale?: string | null;
+      name: string;
+      storeName: string;
+      billingUrl: string;
+    },
   ): Promise<void> {
-    const message = planDowngradedTemplate(p);
+    const message = planDowngradedTemplate(
+      await this.operatorContext(to, p.locale),
+      p,
+    );
     await this.transport.send(to, message.subject, message.html);
   }
 
   /** Teste gratuito perto do fim. */
   async sendTrialEnding(
     to: string,
-    p: { name: string; storeName: string; daysLeft: number; billingUrl: string },
+    p: {
+      /** Idioma de quem VAI LER: o lojista, ou o comprador no carrinho abandonado. */
+      locale?: string | null;
+      name: string;
+      storeName: string;
+      daysLeft: number;
+      billingUrl: string;
+    },
   ): Promise<void> {
-    const message = trialEndingTemplate(p);
+    const message = trialEndingTemplate(
+      await this.operatorContext(to, p.locale),
+      p,
+    );
     await this.transport.send(to, message.subject, message.html);
   }
 
   /** Boas-vindas logo após criar a loja. */
   async sendWelcome(
     to: string,
-    p: { name: string; storeName: string; setupUrl: string },
+    p: {
+      /** Idioma de quem VAI LER: o lojista, ou o comprador no carrinho abandonado. */
+      locale?: string | null;
+      name: string;
+      storeName: string;
+      setupUrl: string;
+    },
   ): Promise<void> {
-    const message = welcomeTemplate(p);
+    const message = welcomeTemplate(
+      await this.operatorContext(to, p.locale),
+      p,
+    );
     await this.transport.send(to, message.subject, message.html);
   }
 
@@ -127,6 +263,8 @@ export class MailService {
   async sendCartRecovery(
     to: string,
     p: {
+      /** Idioma de quem VAI LER: o lojista, ou o comprador no carrinho abandonado. */
+      locale?: string | null;
       name: string;
       storeName: string;
       orderUrl: string;
@@ -134,16 +272,28 @@ export class MailService {
       couponLabel?: string;
     },
   ): Promise<void> {
-    const message = cartRecoveryTemplate(p);
+    const message = cartRecoveryTemplate(
+      await this.customerContext(to, p.locale),
+      p,
+    );
     await this.transport.send(to, message.subject, message.html);
   }
 
   /** Lembrete para quem criou a loja mas não concluiu a configuração. */
   async sendOnboardingNudge(
     to: string,
-    p: { name: string; storeName: string; setupUrl: string },
+    p: {
+      /** Idioma de quem VAI LER: o lojista, ou o comprador no carrinho abandonado. */
+      locale?: string | null;
+      name: string;
+      storeName: string;
+      setupUrl: string;
+    },
   ): Promise<void> {
-    const message = onboardingNudgeTemplate(p);
+    const message = onboardingNudgeTemplate(
+      await this.operatorContext(to, p.locale),
+      p,
+    );
     await this.transport.send(to, message.subject, message.html);
   }
 
@@ -154,31 +304,52 @@ export class MailService {
 
   /** Convite para avaliar, alguns dias após a entrega. */
   async sendReviewInvite(to: string, p: ReviewInviteData): Promise<void> {
-    const message = reviewInviteTemplate(p);
+    const message = reviewInviteTemplate(
+      await this.customerContext(to, p.locale),
+      p,
+    );
     await this.transport.send(to, message.subject, message.html);
   }
 
   /** Aviso de cashback prestes a expirar. */
-  async sendCashbackExpiring(to: string, p: CashbackExpiringData): Promise<void> {
-    const message = cashbackExpiringTemplate(p);
+  async sendCashbackExpiring(
+    to: string,
+    p: CashbackExpiringData,
+  ): Promise<void> {
+    const message = cashbackExpiringTemplate(
+      await this.customerContext(to, p.locale),
+      p,
+    );
     await this.transport.send(to, message.subject, message.html);
   }
 
   /** Promoção de nível no programa de fidelidade. */
   async sendTierReached(to: string, p: TierReachedData): Promise<void> {
-    const message = tierReachedTemplate(p);
+    const message = tierReachedTemplate(
+      await this.customerContext(to, p.locale),
+      p,
+    );
     await this.transport.send(to, message.subject, message.html);
   }
 
   /** Lembrete de uma ocasião cadastrada pelo cliente. */
-  async sendOccasionReminder(to: string, p: OccasionReminderData): Promise<void> {
-    const message = occasionReminderTemplate(p);
+  async sendOccasionReminder(
+    to: string,
+    p: OccasionReminderData,
+  ): Promise<void> {
+    const message = occasionReminderTemplate(
+      await this.customerContext(to, p.locale),
+      p,
+    );
     await this.transport.send(to, message.subject, message.html);
   }
 
   /** Reativação de cliente inativo. */
   async sendWinBack(to: string, p: WinBackData): Promise<void> {
-    const message = winBackTemplate(p);
+    const message = winBackTemplate(
+      await this.customerContext(to, p.locale),
+      p,
+    );
     await this.transport.send(to, message.subject, message.html);
   }
 }

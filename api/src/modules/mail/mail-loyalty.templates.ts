@@ -1,9 +1,6 @@
-import {
-  billingButton,
-  billingShell,
-  escapeHtml,
-  formatBRL,
-} from './mail-template.utils';
+import type { LocaleContext } from 'src/common/i18n/locale-context';
+import { formatMoney } from 'src/common/i18n/locale-context';
+import { billingButton, billingShell, escapeHtml } from './mail-template.utils';
 
 export interface MailTemplate {
   subject: string;
@@ -19,49 +16,25 @@ export interface MailTemplate {
  * exatamente esse cliente que compra de novo, todo ano, na mesma data. O tom
  * `sobrio` remove emoji, exclamação e vocabulário de celebração; a mensagem
  * continua existindo, mas em voz baixa.
+ *
+ * O tom vive no CATÁLOGO, como um `select` ICU, e não em mapas aqui no código.
+ * A razão é que tom e idioma se cruzam: "Oba" não tem tradução única, e a
+ * fronteira entre celebrar e não celebrar não cai no mesmo lugar em toda
+ * língua. Quem traduz precisa poder mexer nos dois eixos de uma vez — se o
+ * mapa ficasse aqui, só um desenvolvedor conseguiria.
  */
-export const MAIL_TONES = ['romantico', 'sobrio', 'corporativo', 'botanico', 'festivo'] as const;
+export const MAIL_TONES = [
+  'romantico',
+  'sobrio',
+  'corporativo',
+  'botanico',
+  'festivo',
+] as const;
 export type MailTone = (typeof MAIL_TONES)[number];
 
-interface ToneVoice {
-  /** Prefixo de assunto celebratório — vazio nos tons que não celebram. */
-  cheer: string;
-  greeting: (name: string) => string;
-  /** Como o programa se chama na frase. */
-  program: string;
-}
-
-const VOICES: Record<MailTone, ToneVoice> = {
-  romantico: {
-    cheer: '🌸 ',
-    greeting: (name) => `Que bom ter você por aqui, ${name}`,
-    program: 'seu jardim',
-  },
-  sobrio: {
-    cheer: '',
-    greeting: (name) => `Olá, ${name}`,
-    program: 'seu programa de benefícios',
-  },
-  corporativo: {
-    cheer: '',
-    greeting: (name) => `Olá, ${name}`,
-    program: 'seu programa de vantagens',
-  },
-  botanico: {
-    cheer: '🌿 ',
-    greeting: (name) => `Olá, ${name}`,
-    program: 'seu jardim',
-  },
-  festivo: {
-    cheer: '🎉 ',
-    greeting: (name) => `Oba, ${name}`,
-    program: 'seu clube',
-  },
-};
-
-function voiceOf(tone: MailTone | undefined): ToneVoice {
-  return VOICES[tone ?? 'romantico'] ?? VOICES.romantico;
-}
+/** `romantico` é o default histórico — muda o tom, nunca some a mensagem. */
+const toneOf = (tone: MailTone | undefined): MailTone =>
+  tone && MAIL_TONES.includes(tone) ? tone : 'romantico';
 
 const heading = (text: string) =>
   `<h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">${escapeHtml(text)}</h1>`;
@@ -80,30 +53,50 @@ export interface ReviewInviteData {
   reviewUrl: string;
   points: number;
   tone?: MailTone;
+  /** Idioma de quem VAI LER — o comprador, não a loja. */
+  locale?: string | null;
+}
+
+/*
+ * Os quatro valores abaixo aparecem em quase toda mensagem deste arquivo, e
+ * dois deles (`cheer`, `greeting`) só existem por causa do tom. Resolvê-los
+ * uma vez por template evita repetir o `select` em cada chamada — e deixa
+ * claro que `program` e `cheer` são TEXTO TRADUZIDO entrando noutra frase,
+ * não literais de código.
+ */
+function voice(ctx: LocaleContext, tone: MailTone | undefined, name: string) {
+  const selected = toneOf(tone);
+  return {
+    tone: selected,
+    cheer: ctx.t('loyalty.cheer', { tone: selected }),
+    greeting: ctx.t('loyalty.greeting', { tone: selected, name }),
+    program: ctx.t('loyalty.program', { tone: selected }),
+  };
 }
 
 /** Convite para avaliar, 7 dias após a entrega. */
-export function reviewInviteTemplate(p: ReviewInviteData): MailTemplate {
-  const voice = voiceOf(p.tone);
-  const subject =
-    p.tone === 'sobrio'
-      ? `Como foi sua experiência com ${p.storeName}?`
-      : `${voice.cheer}Como ficaram suas flores?`;
+export function reviewInviteTemplate(
+  ctx: LocaleContext,
+  p: ReviewInviteData,
+): MailTemplate {
+  const v = voice(ctx, p.tone, p.name);
   const reward =
     p.points > 0
       ? paragraph(
-          `Sua avaliação vale até <strong>${p.points} pontos</strong>, que viram desconto na próxima compra.`,
+          ctx.t.html('loyalty.reviewInvite.reward', { points: p.points }),
         )
       : '';
   return template(
-    subject,
+    ctx.t('loyalty.reviewInvite.subject', {
+      tone: v.tone,
+      cheer: v.cheer,
+      store: p.storeName,
+    }),
     `
-    ${heading(voice.greeting(p.name))}
-    ${paragraph(
-      `Faz uma semana que seu pedido foi entregue. Contar como foi ajuda quem está escolhendo agora — e leva dois minutos.`,
-    )}
+    ${heading(v.greeting)}
+    ${paragraph(ctx.t.html('loyalty.reviewInvite.intro'))}
     ${reward}
-    ${billingButton(p.reviewUrl, 'Avaliar meu pedido')}`,
+    ${billingButton(p.reviewUrl, ctx.t('loyalty.reviewInvite.cta'))}`,
   );
 }
 
@@ -116,6 +109,8 @@ export interface CashbackExpiringData {
   /** Ocasião próxima detectada no histórico (ex.: "aniversário da sua mãe"). */
   occasion?: string;
   tone?: MailTone;
+  /** Idioma de quem VAI LER — o comprador, não a loja. */
+  locale?: string | null;
 }
 
 /**
@@ -123,25 +118,35 @@ export interface CashbackExpiringData {
  * cliente, o e-mail a menciona — é a diferença entre "use seu saldo" e "o
  * aniversário da sua mãe é dia 12; seu saldo vence antes".
  */
-export function cashbackExpiringTemplate(p: CashbackExpiringData): MailTemplate {
-  const voice = voiceOf(p.tone);
-  const when = p.daysLeft <= 1 ? 'amanhã' : `em ${p.daysLeft} dias`;
+export function cashbackExpiringTemplate(
+  ctx: LocaleContext,
+  p: CashbackExpiringData,
+): MailTemplate {
+  const v = voice(ctx, p.tone, p.name);
+  const when = ctx.t('loyalty.cashbackExpiring.when', { daysLeft: p.daysLeft });
+  // Moeda DA LOJA formatada para o idioma de quem lê — nada é convertido.
+  const amount = formatMoney(p.amountCents, ctx);
   const occasionLine = p.occasion
     ? paragraph(
-        `Pelo seu histórico, ${escapeHtml(p.occasion)} está chegando. Pode ser uma boa hora para usar.`,
+        ctx.t.html('loyalty.cashbackExpiring.occasion', {
+          occasion: p.occasion,
+        }),
       )
     : '';
   return template(
-    `Seu saldo de ${formatBRL(p.amountCents)} vence ${when}`,
+    ctx.t('loyalty.cashbackExpiring.subject', { amount, when }),
     `
-    ${heading(voice.greeting(p.name))}
+    ${heading(v.greeting)}
     ${paragraph(
-      `Você tem <strong>${formatBRL(p.amountCents)}</strong> em ${voice.program} na ${escapeHtml(
-        p.storeName,
-      )}, e esse saldo vence <strong>${when}</strong>.`,
+      ctx.t.html('loyalty.cashbackExpiring.intro', {
+        amount,
+        program: v.program,
+        store: p.storeName,
+        when,
+      }),
     )}
     ${occasionLine}
-    ${billingButton(p.storeUrl, 'Usar meu saldo')}`,
+    ${billingButton(p.storeUrl, ctx.t('loyalty.cashbackExpiring.cta'))}`,
   );
 }
 
@@ -152,26 +157,33 @@ export interface TierReachedData {
   benefits: string;
   storeUrl: string;
   tone?: MailTone;
+  /** Idioma de quem VAI LER — o comprador, não a loja. */
+  locale?: string | null;
 }
 
 /** Nível alcançado. Sai uma vez por promoção — nunca a cada compra. */
-export function tierReachedTemplate(p: TierReachedData): MailTemplate {
-  const voice = voiceOf(p.tone);
-  const subject =
-    p.tone === 'sobrio'
-      ? `Você agora é ${p.tierName} na ${p.storeName}`
-      : `${voice.cheer}Você chegou a ${p.tierName}`;
+export function tierReachedTemplate(
+  ctx: LocaleContext,
+  p: TierReachedData,
+): MailTemplate {
+  const v = voice(ctx, p.tone, p.name);
   return template(
-    subject,
+    ctx.t('loyalty.tierReached.subject', {
+      tone: v.tone,
+      cheer: v.cheer,
+      tier: p.tierName,
+      store: p.storeName,
+    }),
     `
-    ${heading(voice.greeting(p.name))}
+    ${heading(v.greeting)}
     ${paragraph(
-      `Suas compras na ${escapeHtml(p.storeName)} levaram você ao nível <strong>${escapeHtml(
-        p.tierName,
-      )}</strong>.`,
+      ctx.t.html('loyalty.tierReached.intro', {
+        store: p.storeName,
+        tier: p.tierName,
+      }),
     )}
-    ${paragraph(`A partir de agora: ${escapeHtml(p.benefits)}.`)}
-    ${billingButton(p.storeUrl, 'Ver minha conta')}`,
+    ${paragraph(ctx.t.html('loyalty.tierReached.benefits', { benefits: p.benefits }))}
+    ${billingButton(p.storeUrl, ctx.t('loyalty.tierReached.cta'))}`,
   );
 }
 
@@ -184,30 +196,40 @@ export interface OccasionReminderData {
   /** Cupom gerado para a ocasião, quando houver. */
   couponCode?: string;
   tone?: MailTone;
+  /** Idioma de quem VAI LER — o comprador, não a loja. */
+  locale?: string | null;
 }
 
 /**
  * Lembrete de ocasião, 7 dias antes. É o e-mail mais valioso do conjunto numa
  * floricultura: a compra é sazonal e o cliente esquece a data, não a loja.
  */
-export function occasionReminderTemplate(p: OccasionReminderData): MailTemplate {
-  const voice = voiceOf(p.tone);
+export function occasionReminderTemplate(
+  ctx: LocaleContext,
+  p: OccasionReminderData,
+): MailTemplate {
+  const v = voice(ctx, p.tone, p.name);
   const coupon = p.couponCode
     ? paragraph(
-        `Separamos o cupom <strong>${escapeHtml(p.couponCode)}</strong> para essa data.`,
+        ctx.t.html('loyalty.occasionReminder.coupon', { code: p.couponCode }),
       )
     : '';
   return template(
-    `${escapeHtml(p.occasion)} está chegando (${escapeHtml(p.date)})`,
+    ctx.t('loyalty.occasionReminder.subject', {
+      occasion: p.occasion,
+      date: p.date,
+    }),
     `
-    ${heading(voice.greeting(p.name))}
+    ${heading(v.greeting)}
     ${paragraph(
-      `Uma data que você cadastrou na ${escapeHtml(p.storeName)} se aproxima: <strong>${escapeHtml(
-        p.occasion,
-      )}</strong>, em <strong>${escapeHtml(p.date)}</strong>.`,
+      ctx.t.html('loyalty.occasionReminder.intro', {
+        store: p.storeName,
+        occasion: p.occasion,
+        date: p.date,
+      }),
     )}
     ${coupon}
-    ${billingButton(p.storeUrl, 'Escolher as flores')}`,
+    ${billingButton(p.storeUrl, ctx.t('loyalty.occasionReminder.cta'))}`,
   );
 }
 
@@ -218,22 +240,27 @@ export interface WinBackData {
   discountLabel: string;
   storeUrl: string;
   tone?: MailTone;
+  /** Idioma de quem VAI LER — o comprador, não a loja. */
+  locale?: string | null;
 }
 
 /** Reativação de quem não compra há muito tempo. */
-export function winBackTemplate(p: WinBackData): MailTemplate {
-  const voice = voiceOf(p.tone);
+export function winBackTemplate(
+  ctx: LocaleContext,
+  p: WinBackData,
+): MailTemplate {
+  const v = voice(ctx, p.tone, p.name);
   return template(
-    p.tone === 'sobrio'
-      ? `Um benefício para sua próxima compra na ${p.storeName}`
-      : `Faz tempo que não nos vemos`,
+    ctx.t('loyalty.winBack.subject', { tone: v.tone, store: p.storeName }),
     `
-    ${heading(voice.greeting(p.name))}
+    ${heading(v.greeting)}
     ${paragraph(
-      `Preparamos o cupom <strong>${escapeHtml(p.couponCode)}</strong> (${escapeHtml(
-        p.discountLabel,
-      )}) para sua próxima compra na ${escapeHtml(p.storeName)}.`,
+      ctx.t.html('loyalty.winBack.intro', {
+        code: p.couponCode,
+        discount: p.discountLabel,
+        store: p.storeName,
+      }),
     )}
-    ${billingButton(p.storeUrl, 'Ver a loja')}`,
+    ${billingButton(p.storeUrl, ctx.t('loyalty.winBack.cta'))}`,
   );
 }
