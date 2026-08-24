@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { PLATFORM_BASE } from '@/lib/platform-host'
 
 /**
@@ -10,24 +11,25 @@ import { PLATFORM_BASE } from '@/lib/platform-host'
  */
 const COLUMNS = [
   {
-    title: 'Plataforma',
+    title: 'platform',
     links: [
-      { href: '/', label: 'Início' },
-      { href: '/precos', label: 'Preços' },
-      { href: '/cadastro', label: 'Criar minha loja' },
-      { href: '/privacidade', label: 'Privacidade' },
+      { href: '/', key: 'home' },
+      { href: '/precos', key: 'pricing' },
+      { href: '/cadastro', key: 'signUp' },
+      { href: '/privacidade', key: 'privacy' },
     ],
   },
   {
-    title: 'Sua loja',
+    title: 'yourStore',
     links: [
-      { href: '/admin/login', label: 'Entrar no painel' },
-      { href: '/admin/recuperar-senha', label: 'Recuperar senha' },
+      { href: '/admin/login', key: 'signIn' },
+      { href: '/admin/recuperar-senha', key: 'recover' },
     ],
   },
-]
+] as const
 
 export function PlatformFooter() {
+  const t = useTranslations('platform.footer')
   const year = new Date().getFullYear()
 
   return (
@@ -47,9 +49,9 @@ export function PlatformFooter() {
         </div>
 
         {COLUMNS.map((column) => (
-          <nav key={column.title} aria-label={column.title}>
+          <nav key={t(column.title)} aria-label={t(column.title)}>
             <h2 className="mb-6 text-[0.625rem] font-medium uppercase tracking-[0.3em] text-pedra">
-              {column.title}
+              {t(column.title)}
             </h2>
             <ul className="flex flex-col gap-3">
               {column.links.map((link) => (
@@ -63,7 +65,7 @@ export function PlatformFooter() {
                     }
                     className="link-underline text-xs font-light text-creme/70 transition-colors duration-300 ease-editorial hover:text-creme"
                   >
-                    {link.label}
+                    {t(link.key)}
                   </Link>
                 </li>
               ))}

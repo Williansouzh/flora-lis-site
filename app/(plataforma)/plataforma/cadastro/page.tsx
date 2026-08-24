@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { signupLabelsFrom } from '@/lib/i18n/signup-labels-resolve'
+import { getTranslations } from 'next-intl/server'
 import { serverLabels } from '@/lib/i18n/server-labels'
 import { STORE_PERSONALITIES } from '@/types/store-personality'
 import { tenantRepository } from '@/lib/repositories'
@@ -20,18 +22,33 @@ export const dynamic = 'force-dynamic'
  * formulário de quem já decidiu criar a loja.
  */
 export default async function SignupPage() {
+  const tp = await getTranslations('platform.pages')
+  const [ts, tPlans] = await Promise.all([
+    getTranslations('platform.signup'),
+    getTranslations('plans'),
+  ])
+  const signupLabels = signupLabelsFrom(
+    ts,
+    (key) => ts.rich(key, { b: (chunks) => <strong>{chunks}</strong> }),
+    (plan) => tPlans(plan),
+  )
   const [plans, personalityLabels] = await Promise.all([
     tenantRepository.publicPlans().catch(() => null),
     serverLabels('theme.storePersonality', STORE_PERSONALITIES),
   ])
-  const prices = plans?.prices ?? { free: 0, essential: 7900, pro: 14900, complete: 24900 }
+  const prices = plans?.prices ?? {
+    free: 0,
+    essential: 7900,
+    pro: 14900,
+    complete: 24900,
+  }
   const freeMaxProducts = plans?.plans.free.maxProducts ?? 25
 
   return (
     <div className="flex flex-col">
       <section className="mx-auto grid w-full max-w-5xl gap-12 px-6 py-20 md:grid-cols-2 md:px-12 md:py-24">
         <div className="flex flex-col justify-center gap-5">
-          <span className="eyebrow text-vinho">Criar loja</span>
+          <span className="eyebrow text-vinho">{tp('signUp')}</span>
           <h1 className="font-heading text-[clamp(2rem,4.5vw,3rem)] font-light leading-tight text-texto text-balance">
             Sua loja no ar em dois minutos
           </h1>
@@ -60,6 +77,7 @@ export default async function SignupPage() {
           prices={prices}
           freeMaxProducts={freeMaxProducts}
           personalityLabels={personalityLabels}
+          labels={signupLabels}
         />
       </section>
 

@@ -34,6 +34,7 @@ import errors from './errors.json'
 import locales from './locales.json'
 import orders from './orders.json'
 import plans from './plans.json'
+import platform from './platform.json'
 import products from './products.json'
 import storefront from './storefront.json'
 import theme from './theme.json'
@@ -86,6 +87,7 @@ const messages = {
   locales,
   orders,
   plans,
+  platform,
   products,
   storefront,
   theme,

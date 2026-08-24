@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { PrivacyChoices } from '@/components/site/privacy-choices'
 
 export const metadata: Metadata = {
@@ -6,7 +7,11 @@ export const metadata: Metadata = {
   description: 'Como a plataforma Flora & Lis trata dados pessoais.',
 }
 
-export default function PlatformPrivacyPage() {
+/** Última revisão do texto da política. */
+const UPDATED_AT = new Date('2026-07-23T00:00:00Z')
+
+export default async function PlatformPrivacyPage() {
+  const tp = await getTranslations('platform.pages')
   return (
     <article className="mx-auto max-w-3xl px-6 py-16 text-sm leading-7 text-texto-suave md:py-24">
       <h1 className="font-heading text-4xl text-foreground">
@@ -42,7 +47,14 @@ export default function PlatformPrivacyPage() {
       <div className="mt-10">
         <PrivacyChoices />
       </div>
-      <p className="mt-8 text-xs">Última atualização: 23 de julho de 2026.</p>
+      <p className="mt-8 text-xs">
+        {tp('privacyUpdated', {
+          /* A DATA é dado: formatada no idioma de quem lê. Ver a vitrine. */
+          date: new Intl.DateTimeFormat(await getLocale(), {
+            dateStyle: 'long',
+          }).format(UPDATED_AT),
+        })}
+      </p>
     </article>
   )
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { Labels } from '@/lib/i18n/server-labels'
+import type { SignupLabels } from '@/lib/i18n/signup-labels'
 import { CheckCircle2, LoaderCircle, Store } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/utils/format'
@@ -66,6 +67,8 @@ interface StoreSignupFormProps {
    * bundle público (ver `lib/i18n/server-labels`).
    */
   personalityLabels: Labels<StorePersonality>
+  /** Idem para os textos do formulário — ver `SignupLabels`. */
+  labels: SignupLabels
 }
 
 /**
@@ -78,6 +81,7 @@ export function StoreSignupForm({
   prices,
   freeMaxProducts,
   personalityLabels,
+  labels,
 }: StoreSignupFormProps) {
   const [form, setForm] = useState<FormState>(EMPTY)
   const [plan, setPlan] = useState<PlanChoice>('free')
@@ -89,7 +93,8 @@ export function StoreSignupForm({
   useEffect(() => {
     function onSelect(e: Event) {
       const detail = (e as CustomEvent<PlanChoice>).detail
-      if (['free', 'essential', 'pro', 'complete'].includes(detail)) setPlan(detail)
+      if (['free', 'essential', 'pro', 'complete'].includes(detail))
+        setPlan(detail)
     }
     window.addEventListener(PLAN_SELECT_EVENT, onSelect)
     return () => window.removeEventListener(PLAN_SELECT_EVENT, onSelect)
@@ -97,7 +102,8 @@ export function StoreSignupForm({
 
   const referralCode = useRef('')
   useEffect(() => {
-    referralCode.current = new URLSearchParams(window.location.search).get('ref') ?? ''
+    referralCode.current =
+      new URLSearchParams(window.location.search).get('ref') ?? ''
   }, [])
 
   function patch(patchValues: Partial<FormState>) {
@@ -119,16 +125,18 @@ export function StoreSignupForm({
           email: form.email.trim(),
           password: form.password,
           ...(form.personality ? { personality: form.personality } : {}),
-          ...(referralCode.current ? { referralCode: referralCode.current } : {}),
+          ...(referralCode.current
+            ? { referralCode: referralCode.current }
+            : {}),
         }),
       })
       const data = await res.json()
       if (!res.ok) {
-        throw new Error(data.error ?? 'Não foi possível criar a loja.')
+        throw new Error(data.error ?? labels.failed)
       }
       setCreatedSlug(data.tenant.slug)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro inesperado.')
+      setError(err instanceof Error ? err.message : labels.unexpected)
     } finally {
       setLoading(false)
     }
@@ -139,10 +147,10 @@ export function StoreSignupForm({
     return (
       <div className="rounded-xl border border-border bg-card p-8 text-center">
         <CheckCircle2 className="mx-auto size-12 text-green-600" />
-        <h2 className="mt-4 font-heading text-2xl text-vinho">Loja criada! 🌸</h2>
-        <p className="mt-2 text-sm text-texto-suave">
-          Sua floricultura já está no ar em:
-        </p>
+        <h2 className="mt-4 font-heading text-2xl text-vinho">
+          {labels.created}
+        </h2>
+        <p className="mt-2 text-sm text-texto-suave">{labels.createdOnline}</p>
         <a
           href={storeUrl}
           className="mt-1 block font-medium text-vinho underline underline-offset-4"
@@ -150,20 +158,19 @@ export function StoreSignupForm({
           {createdSlug}.{platformDomain}
         </a>
         {plan !== 'free' ? (
-          <p className="mt-4 text-sm text-texto-suave">
-            Para ativar o plano escolhido, entre no painel
-            com seu email e senha e conclua a assinatura na página{' '}
-            <strong>Plano</strong> — leva menos de um minuto.
-          </p>
+          <p className="mt-4 text-sm text-texto-suave">{labels.activateHint}</p>
         ) : (
-          <p className="mt-4 text-sm text-texto-suave">
-            Acesse o painel administrativo com o email e a senha cadastrados
-            para configurar cores, produtos e formas de entrega.
-          </p>
+          <p className="mt-4 text-sm text-texto-suave">{labels.freeHelp}</p>
         )}
         <Button asChild className="mt-6">
-          <a href={plan !== 'free' ? `${storeUrl}/admin/plano?plan=${plan}` : `${storeUrl}/admin/login`}>
-            {plan !== 'free' ? 'Entrar e ativar o plano' : 'Ir para o painel'}
+          <a
+            href={
+              plan !== 'free'
+                ? `${storeUrl}/admin/plano?plan=${plan}`
+                : `${storeUrl}/admin/login`
+            }
+          >
+            {plan !== 'free' ? labels.goActivate : labels.goPanel}
           </a>
         </Button>
       </div>
@@ -177,19 +184,25 @@ export function StoreSignupForm({
     >
       <div className="flex items-center gap-2">
         <Store className="size-5 text-vinho" />
-        <h2 className="font-heading text-xl text-vinho">Criar minha loja</h2>
+        <h2 className="font-heading text-xl text-vinho">{labels.title}</h2>
       </div>
 
       {/* ─── Plano ─── */}
       <div>
-        <Label>Plano</Label>
-        <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Plano">
-          {([
-            ['free', 'Grátis', `R$ 0 · ${freeMaxProducts} produtos`],
-            ['essential', 'Essencial', `${formatCurrency(prices.essential)}/mês`],
-            ['pro', 'Profissional', `${formatCurrency(prices.pro)}/mês`],
-            ['complete', 'Completo', `${formatCurrency(prices.complete)}/mês`],
-          ] as const).map(([value, label, hint]) => (
+        <Label>{labels.plan}</Label>
+        <div
+          className="mt-1 grid grid-cols-2 gap-2"
+          role="radiogroup"
+          aria-label={labels.plan}
+        >
+          {(
+            [
+              ['free', labels.freeHint(freeMaxProducts)],
+              ['essential', labels.paidHint(formatCurrency(prices.essential))],
+              ['pro', labels.paidHint(formatCurrency(prices.pro))],
+              ['complete', labels.paidHint(formatCurrency(prices.complete))],
+            ] as const
+          ).map(([value, hint]) => (
             <button
               key={value}
               type="button"
@@ -203,7 +216,9 @@ export function StoreSignupForm({
                   : 'border-border hover:border-vinho/50',
               )}
             >
-              <span className="text-sm font-medium text-foreground">{label}</span>
+              <span className="text-sm font-medium text-foreground">
+                {labels.planNames[value]}
+              </span>
               <span className="text-xs text-texto-suave">{hint}</span>
             </button>
           ))}
@@ -217,17 +232,19 @@ export function StoreSignupForm({
       </div>
 
       <div>
-        <Label htmlFor="storeName">Nome da floricultura</Label>
+        <Label htmlFor="storeName">{labels.storeName}</Label>
         <Input
           id="storeName"
           value={form.storeName}
           onChange={(e) =>
             patch({
               storeName: e.target.value,
-              ...(form.slugTouched ? {} : { slug: suggestSlug(e.target.value) }),
+              ...(form.slugTouched
+                ? {}
+                : { slug: suggestSlug(e.target.value) }),
             })
           }
-          placeholder="Jardim Secreto"
+          placeholder={labels.storeNamePlaceholder}
           required
           minLength={2}
           maxLength={80}
@@ -235,7 +252,7 @@ export function StoreSignupForm({
       </div>
 
       <div>
-        <Label htmlFor="slug">Endereço da loja</Label>
+        <Label htmlFor="slug">{labels.address}</Label>
         <div className="flex items-center gap-2">
           <Input
             id="slug"
@@ -243,7 +260,7 @@ export function StoreSignupForm({
             onChange={(e) =>
               patch({ slug: suggestSlug(e.target.value), slugTouched: true })
             }
-            placeholder="jardim-secreto"
+            placeholder={labels.addressPlaceholder}
             required
             className="flex-1"
           />
@@ -252,9 +269,10 @@ export function StoreSignupForm({
       </div>
 
       <div>
-        <Label>Estilo da sua loja (opcional)</Label>
+        <Label>{labels.style}</Label>
         <p className="mb-1.5 text-xs text-texto-suave">
-          Já começamos a deixar sua loja com a sua cara — dá para ajustar tudo depois.
+          Já começamos a deixar sua loja com a sua cara — dá para ajustar tudo
+          depois.
         </p>
         <div className="flex flex-wrap gap-2">
           {STORE_PERSONALITIES.map((p) => (
@@ -279,10 +297,12 @@ export function StoreSignupForm({
       </div>
 
       <div className="border-t border-border pt-4">
-        <h3 className="mb-3 text-sm font-medium text-foreground">Seus dados de acesso</h3>
+        <h3 className="mb-3 text-sm font-medium text-foreground">
+          {labels.credentials}
+        </h3>
         <div className="space-y-4">
           <div>
-            <Label htmlFor="adminName">Seu nome</Label>
+            <Label htmlFor="adminName">{labels.name}</Label>
             <Input
               id="adminName"
               name="name"
@@ -295,7 +315,7 @@ export function StoreSignupForm({
             />
           </div>
           <div>
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{labels.email}</Label>
             <Input
               id="email"
               name="email"
@@ -307,7 +327,7 @@ export function StoreSignupForm({
             />
           </div>
           <div>
-            <Label htmlFor="password">Senha (mínimo 12 caracteres)</Label>
+            <Label htmlFor="password">{labels.password}</Label>
             <Input
               id="password"
               name="password"
@@ -331,7 +351,7 @@ export function StoreSignupForm({
 
       <Button type="submit" disabled={loading} className="w-full">
         {loading && <LoaderCircle className="size-4 animate-spin" />}
-        {plan !== 'free' ? 'Criar loja e ativar o plano' : 'Criar minha loja grátis'}
+        {plan !== 'free' ? labels.submitPaid : labels.submitFree}
       </Button>
       <p className="text-center text-xs text-texto-suave">
         Sem cartão de crédito para começar. Cancele quando quiser.

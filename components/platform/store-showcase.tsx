@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
+import type { ReactNode } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { SmartImage } from '@/components/ui/smart-image'
 import type { ShowcaseItem } from '@/types/showcase'
@@ -10,7 +11,19 @@ import type { ShowcaseItem } from '@/types/showcase'
  * de lojas criadas antes de assinar. Curado pelo superadmin. Rola por
  * scroll-snap; as setas empurram uma "página".
  */
-export function StoreShowcase({ items }: { items: ShowcaseItem[] }) {
+export function StoreShowcase({
+  items,
+  labels,
+}: {
+  items: ShowcaseItem[]
+  /** Resolvidos no servidor — este componente é client (rolagem com setas). */
+  labels: {
+    title: string
+    heading: ReactNode
+    previous: string
+    next: string
+  }
+}) {
   const trackRef = useRef<HTMLUListElement>(null)
 
   function scrollByPage(dir: -1 | 1) {
@@ -26,17 +39,16 @@ export function StoreShowcase({ items }: { items: ShowcaseItem[] }) {
       <div className="mx-auto max-w-7xl px-6 md:px-12">
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="flex flex-col gap-4">
-            <span className="eyebrow text-vinho">Lojas na plataforma</span>
+            <span className="eyebrow text-vinho">{labels.title}</span>
             <h2 className="font-heading text-[clamp(2rem,4.5vw,3rem)] font-light text-texto text-balance">
-              Veja floriculturas que já estão{' '}
-              <em className="italic text-vinho">no ar</em>
+              {labels.heading}
             </h2>
           </div>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => scrollByPage(-1)}
-              aria-label="Anterior"
+              aria-label={labels.previous}
               className="grid size-10 place-items-center rounded-full border border-border text-texto transition-colors hover:border-vinho hover:text-vinho"
             >
               <ArrowLeft className="size-4" />
@@ -44,7 +56,7 @@ export function StoreShowcase({ items }: { items: ShowcaseItem[] }) {
             <button
               type="button"
               onClick={() => scrollByPage(1)}
-              aria-label="Próxima"
+              aria-label={labels.next}
               className="grid size-10 place-items-center rounded-full border border-border text-texto transition-colors hover:border-vinho hover:text-vinho"
             >
               <ArrowRight className="size-4" />

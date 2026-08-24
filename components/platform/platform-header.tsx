@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import type { Labels } from '@/lib/i18n/server-labels'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 
@@ -10,17 +11,28 @@ import { cn } from '@/lib/utils'
  * raiz, e linkar o caminho interno vazaria o prefixo na barra do navegador.
  */
 const LINKS = [
-  { href: '/templates', label: 'Templates' },
-  { href: '/precos', label: 'Preços' },
-  { href: '/cadastro', label: 'Criar loja' },
-]
+  { href: '/templates', key: 'templates' },
+  { href: '/precos', key: 'pricing' },
+  { href: '/cadastro', key: 'signUp' },
+] as const
 
 /**
  * `base` vem do servidor porque `PLATFORM_ROOT_ENABLED` não é uma env pública.
  * Vazio quando a raiz já é a plataforma; "/plataforma" enquanto a virada não
  * foi ligada — senão os links levariam a 404 na raiz.
  */
-export function PlatformHeader({ base = '' }: { base?: string }) {
+export function PlatformHeader({
+  base = '',
+  labels,
+}: {
+  base?: string
+  /**
+   * Resolvidos no servidor pelo layout. Este componente é client (destaca o
+   * link ativo pelo pathname), e um `useTranslations` aqui traria o runtime
+   * ICU para a primeira página que um lojista em potencial abre — ADR-0010.
+   */
+  labels: Labels<'templates' | 'pricing' | 'signUp' | 'main'>
+}) {
   const pathname = usePathname()
 
   return (
@@ -35,7 +47,7 @@ export function PlatformHeader({ base = '' }: { base?: string }) {
           </span>
         </Link>
 
-        <nav className="flex items-center gap-8" aria-label="Principal">
+        <nav className="flex items-center gap-8" aria-label={labels.main}>
           {LINKS.map((link) => {
             // O pathname aqui é o INTERNO (/plataforma/precos), porque o
             // usePathname enxerga o destino do rewrite.
@@ -50,7 +62,7 @@ export function PlatformHeader({ base = '' }: { base?: string }) {
                   active && 'text-vinho',
                 )}
               >
-                {link.label}
+                {labels[link.key]}
               </Link>
             )
           })}

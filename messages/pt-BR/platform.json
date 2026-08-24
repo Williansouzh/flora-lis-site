@@ -1,0 +1,126 @@
+{
+  "features": {
+    "title": "Tudo o que uma floricultura precisa para vender online",
+    "whiteLabel": {
+      "title": "A loja é sua, não nossa",
+      "description": "Suas cores, seu logo, seu endereço. O cliente vê a sua floricultura — em nenhum canto aparece que é uma plataforma."
+    },
+    "payment": {
+      "title": "O dinheiro cai na sua conta",
+      "description": "O Pix é gerado com a SUA chave. Não passa por nós, não fica retido, não tem repasse em 30 dias."
+    },
+    "delivery": {
+      "title": "Pare de combinar frete no WhatsApp",
+      "description": "Cada bairro com o seu valor e a hora limite para entregar hoje. O cliente já vê quanto custa antes de perguntar."
+    },
+    "stock": {
+      "title": "Enxergue a flor antes de ela murchar",
+      "description": "Controle por lote com aviso de vencimento. Flor parada vira prejuízo que você descobre a tempo de promover."
+    },
+    "events": {
+      "title": "Encha suas oficinas",
+      "description": "Publique workshops e datas especiais com inscrição pela própria loja, sem planilha e sem lista no caderno."
+    },
+    "whatsapp": {
+      "title": "O pedido chega escrito",
+      "description": "Botão de WhatsApp com o resumo pronto. Acabou o vaivém de perguntar endereço, cartão e horário."
+    }
+  },
+  "steps": {
+    "title": "Do cadastro à primeira venda",
+    "create": {
+      "title": "Crie sua loja",
+      "description": "Dois minutos, sem cartão de crédito e sem instalar nada."
+    },
+    "setup": {
+      "title": "Monte a vitrine",
+      "description": "Suba as fotos, defina preços e as regiões que você entrega."
+    },
+    "sell": {
+      "title": "Receba pedidos",
+      "description": "Pix na sua conta e o pedido inteiro no seu WhatsApp."
+    }
+  },
+  "plans": {
+    "title": "Planos simples, sem surpresa",
+    "subtitle": "Comece grátis e faça upgrade quando a loja crescer. Sem fidelidade."
+  },
+  "faq": {
+    "title": "Perguntas frequentes",
+    "tech": {
+      "q": "Preciso saber mexer com tecnologia?",
+      "a": "Não. Você cadastra os produtos como cadastraria num caderno: nome, foto, preço. O resto a plataforma resolve."
+    },
+    "domain": {
+      "q": "Posso usar meu próprio domínio?",
+      "a": "Sim, a partir do plano Essencial você aponta www.sualoja.com.br para a sua loja. No Grátis, ela fica em sualoja.{domain}."
+    },
+    "money": {
+      "q": "O dinheiro das vendas passa por vocês?",
+      "a": "Não. O Pix é gerado com a SUA chave e o pagamento cai direto na sua conta. A plataforma cobra apenas a assinatura."
+    },
+    "cancel": {
+      "q": "Posso cancelar quando quiser?",
+      "a": "Sim, pelo próprio painel. A loja volta ao plano Grátis e nenhum dado é apagado."
+    }
+  },
+  "cta": {
+    "title": "Sua floricultura online <em>hoje</em>",
+    "subtitle": "Grátis para começar, sem cartão de crédito. Em dois minutos a loja está no ar com o seu endereço.",
+    "action": "Criar minha loja"
+  },
+  "nav": {
+    "templates": "Templates",
+    "pricing": "Preços",
+    "signUp": "Criar loja",
+    "main": "Principal"
+  },
+  "footer": {
+    "platform": "Plataforma",
+    "home": "Início",
+    "pricing": "Preços",
+    "signUp": "Criar minha loja",
+    "privacy": "Privacidade",
+    "yourStore": "Sua loja",
+    "signIn": "Entrar no painel",
+    "recover": "Recuperar senha"
+  },
+  "showcase": {
+    "title": "Lojas na plataforma",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "heading": "Veja floriculturas que já estão <em>no ar</em>"
+  },
+  "pages": {
+    "home": "Para floriculturas",
+    "pricing": "Planos",
+    "templates": "Galeria pública",
+    "signUp": "Criar loja",
+    "privacyUpdated": "Última atualização: {date}."
+  },
+  "signup": {
+    "title": "Criar minha loja",
+    "plan": "Plano",
+    "freeHint": "R$ 0 · {max} produtos",
+    "paidHint": "{price}/mês",
+    "storeName": "Nome da floricultura",
+    "storeNamePlaceholder": "Jardim Secreto",
+    "address": "Endereço da loja",
+    "addressPlaceholder": "jardim-secreto",
+    "style": "Estilo da sua loja (opcional)",
+    "credentials": "Seus dados de acesso",
+    "name": "Seu nome",
+    "email": "Email",
+    "password": "Senha (mínimo 12 caracteres)",
+    "submitPaid": "Criar loja e ativar o plano",
+    "submitFree": "Criar minha loja grátis",
+    "created": "Loja criada! 🌸",
+    "createdOnline": "Sua floricultura já está no ar em:",
+    "activateHint": "Para ativar o plano escolhido, entre no painel com seu email e senha e conclua a assinatura na página <b>Plano</b> — leva menos de um minuto.",
+    "freeHelp": "Acesse o painel administrativo com o email e a senha cadastrados para configurar cores, produtos e formas de entrega.",
+    "goActivate": "Entrar e ativar o plano",
+    "goPanel": "Ir para o painel",
+    "failed": "Não foi possível criar a loja.",
+    "unexpected": "Erro inesperado."
+  }
+}

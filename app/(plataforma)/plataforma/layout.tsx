@@ -1,4 +1,8 @@
 import type { Metadata } from 'next'
+import { serverLabels } from '@/lib/i18n/server-labels'
+
+/** Textos do header — ele é client e não pode resolvê-los. */
+const NAV_KEYS = ['templates', 'pricing', 'signUp', 'main'] as const
 import type { ReactNode } from 'react'
 import { PlatformFooter } from '@/components/platform/platform-footer'
 import { PlatformHeader } from '@/components/platform/platform-header'
@@ -26,7 +30,12 @@ export const metadata: Metadata = {
     'Monte a loja virtual da sua floricultura: catálogo, pedidos com Pix, entrega por CEP e painel completo. Grátis para começar.',
 }
 
-export default function PlatformLayout({ children }: { children: ReactNode }) {
+export default async function PlatformLayout({
+  children,
+}: {
+  children: ReactNode
+}) {
+  const navLabels = await serverLabels('platform.nav', NAV_KEYS)
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -35,7 +44,7 @@ export default function PlatformLayout({ children }: { children: ReactNode }) {
       >
         Ir para o conteúdo
       </a>
-      <PlatformHeader base={PLATFORM_BASE} />
+      <PlatformHeader base={PLATFORM_BASE} labels={navLabels} />
       <main id="conteudo" className="flex-1 pt-24">
         {children}
       </main>
