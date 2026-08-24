@@ -1,1 +1,10 @@
-{}
+{
+  "isEmail": "Correo inválido.",
+  "isString": "Valor inválido.",
+  "isNotEmpty": "Campo obligatorio.",
+  "minLength": "Usa al menos {min, plural, one {# carácter} other {# caracteres}}.",
+  "maxLength": "Usa como máximo {max, plural, one {# carácter} other {# caracteres}}.",
+  "min": "El valor mínimo es {min}.",
+  "max": "El valor máximo es {max}.",
+  "matches": "Formato inválido."
+}

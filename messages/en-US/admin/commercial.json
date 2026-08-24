@@ -1,1 +1,35 @@
-{}
+{
+  "title": "Subscriptions and proposals",
+  "eyebrow": "Recurring revenue and high-ticket sales",
+  "description": "Recurring flower plans and event quotes with locked-in costs.",
+  "plan": {
+    "new": "New plan",
+    "sectionTitle": "Subscription plans",
+    "name": "Plan name",
+    "includes": "What the customer receives",
+    "monthlyPrice": "Monthly price in R$",
+    "subscribers": "Subscribers",
+    "weekly": "Weekly",
+    "biweekly": "Every two weeks",
+    "monthly": "Monthly",
+    "dialogTitle": "New recurring plan"
+  },
+  "proposal": {
+    "new": "New proposal",
+    "sectionTitle": "Event proposals",
+    "label": "Proposal",
+    "eventTitle": "Event title",
+    "customer": "Customer",
+    "email": "Email",
+    "venue": "Venue",
+    "item": "Floral item/service",
+    "sale": "Sale R$",
+    "cost": "Cost R$",
+    "margin": "Margin",
+    "dialogTitle": "New event proposal"
+  },
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel"
+  }
+}

@@ -1,1 +1,100 @@
-{}
+{
+  "title": "Orders",
+  "exportCsv": "Export orders CSV",
+  "empty": {
+    "none": "No orders yet",
+    "noneDescription": "When someone buys from your store, the order appears here with the items, the address and the delivery status.",
+    "filtered": "No orders match this filter",
+    "filteredDescription": "Try another status or clear the search to see every order.",
+    "short": "No orders."
+  },
+  "filters": {
+    "searchLabel": "Search by customer",
+    "searchPlaceholder": "Search by customer or phone…",
+    "statusLabel": "Filter by status",
+    "allStatuses": "All statuses",
+    "minLabel": "Minimum amount",
+    "minPlaceholder": "R$ min",
+    "maxLabel": "Maximum amount",
+    "maxPlaceholder": "R$ max",
+    "viewLabel": "Display mode",
+    "viewCards": "View as cards",
+    "viewList": "View as list"
+  },
+  "item": {
+    "showDetails": "View details",
+    "hideDetails": "Close details",
+    "itemCount": "{count, plural, one {# item} other {# items}}",
+    "deliveryOn": " · delivery {date}",
+    "noDate": "no date",
+    "pickupSuffix": " · pickup"
+  },
+  "details": {
+    "items": "Items",
+    "delivery": "Delivery",
+    "pickup": "Pickup",
+    "phone": "Phone:",
+    "zipCode": "Postal code",
+    "giftCard": "🎁 Card: “{message}”",
+    "giftCardTo": " — for {name}",
+    "giftCardFrom": ", from {name}",
+    "printReceipt": "Print receipt",
+    "changeStatus": "Change status manually"
+  },
+  "actions": {
+    "pendente": "Confirm",
+    "confirmado": "Mark in preparation",
+    "em_preparo": "Out for delivery",
+    "em_entrega": "Mark delivered"
+  },
+  "cancel": {
+    "withRefund": "Cancel {customer}’s order? A full refund will be requested from Mercado Pago. Stock returns only after the gateway confirms.",
+    "plain": "Cancel {customer}’s order? The items’ stock goes back to the catalog."
+  },
+  "reconciliation": {
+    "approved_after_order_cancelled": "Payment approved after cancellation. Choose “Canceled” again to request the refund.",
+    "payment_failed_after_fulfillment_started": "The payment failed after fulfillment had advanced. Stop the delivery and check the gateway.",
+    "refund_failed": "The refund failed and the order was not canceled. Choose “Canceled” again to retry safely.",
+    "refund_completed_order_not_cancelled": "The gateway confirmed the refund, but the local cancellation did not finish. Choose “Canceled” again.",
+    "payment_initialization_failed": "The charge has not been created yet. An automatic retry is scheduled; do not advance fulfillment until the payment instruction appears.",
+    "refundPending": "Refund in progress. Fulfillment is blocked until it is confirmed.",
+    "fallback": "There is a financial discrepancy that needs review."
+  },
+  "resolution": {
+    "title": "Refund and replacement",
+    "refunded": "Already refunded:",
+    "registerRefund": "Record a refund",
+    "replaceItem": "Replace item",
+    "refundOnlyApproved": "Refunds are available only for orders with approved payment.",
+    "refundAmount": "Amount to refund (R$)",
+    "reason": "Reason",
+    "reasonPlaceholder": "e.g. flower arrived wilted, customer unhappy…",
+    "restock": "Return to stock (optional)",
+    "itemToReplace": "Item to replace",
+    "replacementPlaceholder": "e.g. red rose sold out, swapped for a rosé rose…",
+    "cancel": "Cancel"
+  },
+  "fiscal": {
+    "danfe": "DANFE",
+    "cancelDocument": "Cancel document",
+    "notFiscal": "Not a tax invoice",
+    "pending": "Issuing pending",
+    "cancelPrompt": "Reason for canceling the tax document (minimum 15 characters):",
+    "cancelFailed": "The tax document could not be canceled.",
+    "nao_fiscal": "Not a tax invoice",
+    "pendente": "Issuing pending",
+    "autorizada": "Authorized",
+    "rejeitada": "Rejected",
+    "cancelada": "Canceled"
+  },
+  "receipt": {
+    "close": "Close",
+    "print": "Print"
+  },
+  "substitution": {
+    "replaceWith": "Replace with",
+    "selectProduct": "Select a product…",
+    "quantity": "Quantity",
+    "restockOriginal": "Return the original item to stock"
+  }
+}

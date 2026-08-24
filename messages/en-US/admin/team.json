@@ -1,1 +1,38 @@
-{}
+{
+  "roles": {
+    "master": "Owner",
+    "gerente": "Manager",
+    "caixa": "Cashier (counter)"
+  },
+  "add": {
+    "title": "Add to the team",
+    "name": "Name",
+    "email": "Email",
+    "password": "Initial password",
+    "role": "Role"
+  },
+  "myPassword": {
+    "title": "My password",
+    "current": "Current password",
+    "new": "New password",
+    "helper": "At least 8 characters."
+  },
+  "row": {
+    "newPassword": "New password (min. 8)",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "title": "Team",
+  "description": "Who can access your store panel, and with which role.",
+  "name": "Name",
+  "email": "Email",
+  "role": "Role",
+  "myLocale": {
+    "title": "Panel language",
+    "hint": "Applies only to you. Each team member chooses their own.",
+    "label": "Language",
+    "auto": "Automatic (browser language)",
+    "saved": "Language changed.",
+    "failed": "The language could not be changed."
+  }
+}

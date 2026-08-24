@@ -1,1 +1,36 @@
-{}
+{
+  "title": "Discount coupons",
+  "new": "New coupon",
+  "create": "Create coupon",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "empty": {
+    "title": "No coupons yet",
+    "description": "Coupons give a discount by code at checkout — useful for special dates or to win back someone who bought once.",
+    "action": "Create the first coupon"
+  },
+  "form": {
+    "type": "Discount type",
+    "code": "Code",
+    "codeHelper": "The customer types this at checkout.",
+    "codePlaceholder": "FLOWERS10",
+    "minOrder": "Minimum order",
+    "minOrderHelper": "Blank = no minimum.",
+    "maxUses": "Max. uses",
+    "maxUsesHelper": "Blank = unlimited.",
+    "expiresAt": "Expires on",
+    "expiresHelper": "Optional."
+  },
+  "card": {
+    "unlimited": "Unlimited",
+    "savings": "The customer saves",
+    "noExpiry": " · no expiry date",
+    "freeShipping": "Free delivery"
+  },
+  "preview": {
+    "savings": "The customer saves <b>{discount}</b> {condition, select, min {on orders above {minOrder}} other {on any order}}.",
+    "uses": "{maxUses, plural, =0 {No usage limit} other {Valid for up to # uses}}",
+    "expiry": "{hasExpiry, select, yes { · expires on {date}} other { · no expiry date}}"
+  },
+  "delete_": "Delete coupon “{code}”?"
+}

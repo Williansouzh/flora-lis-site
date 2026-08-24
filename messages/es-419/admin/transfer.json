@@ -1,1 +1,26 @@
-{}
+{
+  "exportCsv": "Exportar CSV",
+  "importCsv": "Importar CSV",
+  "template": "Descargar plantilla",
+  "preview": "Previsualizar importación",
+  "close": "Cerrar",
+  "cancel": "Cancelar",
+  "columns": {
+    "row": "Fila",
+    "product": "Producto",
+    "category": "Categoría",
+    "price": "Precio",
+    "stock": "Stock",
+    "validation": "Validación"
+  },
+  "errors": {
+    "name": "Nombre obligatorio",
+    "category": "Categoría inválida",
+    "price": "Precio inválido",
+    "stock": "Stock inválido",
+    "ncm": "NCM inválido",
+    "cest": "CEST inválido",
+    "origem": "Origen inválido",
+    "cfop": "CFOP inválido"
+  }
+}

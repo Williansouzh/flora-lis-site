@@ -1,1 +1,31 @@
-{}
+{
+  "open": {
+    "title": "Open the register",
+    "hint": "Enter the change float the drawer starts the shift with.",
+    "float": "Change float (R$)"
+  },
+  "opened": {
+    "title": "Register open",
+    "expectedInDrawer": "Expected in the drawer",
+    "withdrawal": "Cash drop",
+    "supply": "Cash add",
+    "reinforce": "Add (R$)",
+    "reason": "Reason (optional)",
+    "reasonPlaceholder": "e.g. change, supplier payment…",
+    "register": "Record",
+    "cancel": "Cancel",
+    "close": "Close the register",
+    "countedCash": "Counted cash (R$)",
+    "withdraw": "Withdraw (R$)",
+    "movementLabel": "{type, select, sangria {Cash drop} other {Cash add}}{reason}"
+  },
+  "closed": {
+    "title": "Register closed",
+    "expected": "Expected",
+    "counted": "Counted",
+    "recent": "Recent closings",
+    "operator": "Operator",
+    "closedAt": "Closed at",
+    "difference": "Difference"
+  }
+}

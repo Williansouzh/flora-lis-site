@@ -1,1 +1,118 @@
-{}
+{
+  "title": "Products",
+  "new": "New product",
+  "search": "Search product",
+  "searchPlaceholder": "Search by name…",
+  "alerts": {
+    "lowStock": "{count, plural, one {# product with <b>low stock</b>} other {# products with <b>low stock</b>}} — review restocking.",
+    "expiring": "{units, plural, one {# unit} other {# units}} in {lots, plural, one {# lot} other {# lots}} <b>expire in the next 7 days</b> — {names}"
+  },
+  "table": {
+    "price": "Price",
+    "actions": "Actions",
+    "noCost": "No cost recorded — enter the cost under Stock to track margin.",
+    "product": "Product",
+    "category": "Category",
+    "margin": "Margin",
+    "stock": "Stock",
+    "status": "Status"
+  },
+  "form": {
+    "basics": {
+      "title": "Basic information",
+      "description": "Product name, description and category.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Garden of Lilies Bouquet",
+      "description_": "Full description",
+      "descriptionPlaceholder": "e.g. Red roses with premium foliage",
+      "barcode": "Barcode (EAN/GTIN)",
+      "barcodeHelper": "For the POS scanner, optional.",
+      "category": "Category"
+    },
+    "pricing": {
+      "title": "Prices and stock",
+      "description": "Type just the numbers — currency formatting is automatic.",
+      "price": "Price",
+      "discountPrice": "Sale price",
+      "discountHelper": "Leave blank when there is no promotion.",
+      "cost": "Unit cost",
+      "costHelper": "Used to calculate margin — the customer does not see it.",
+      "stock": "Stock",
+      "sku": "Internal SKU",
+      "skuHelper": "Your own tracking code, optional.",
+      "skuPlaceholder": "BUQ-001",
+      "lowStockThreshold": "Low stock alert (≤)",
+      "lowStockHelper": "Warns when stock drops to this level."
+    },
+    "variants": {
+      "title": "Variants",
+      "description": "Sizes or colors, each with its own price. Stock is shared between them.",
+      "add": "Add",
+      "empty": "No variants — the product uses a single price.",
+      "label": "Variant {index} name",
+      "labelPlaceholder": "Name (e.g. M)",
+      "sku": "Variant {index} SKU",
+      "skuPlaceholder": "Optional (e.g. BUQ-001-M)",
+      "price": "Variant {index} price",
+      "remove": "Remove variant {index}"
+    },
+    "images": {
+      "title": "Images",
+      "description": "The first photo is the cover — it appears in the catalog and the cart."
+    },
+    "visibility": {
+      "title": "Visibility",
+      "active": "Active",
+      "activeDescription": "Product visible and purchasable in the store.",
+      "featured": "Featured",
+      "featuredDescription": "Appears in the featured showcase on the home page."
+    },
+    "fiscal": {
+      "title": "Tax classification",
+      "description": "Fill this in with guidance from your accountant. Incomplete fields block transmission, but not saving.",
+      "ncm": "NCM (8 digits)",
+      "cest": "CEST",
+      "origem": "Origin (0–8)",
+      "cfop": "CFOP",
+      "csosn": "CSOSN",
+      "cst": "CST",
+      "unidade": "Unit"
+    },
+    "preview": "How it looks in the store",
+    "draftSaved": "Draft saved at {time}",
+    "previewNamePlaceholder": "Product name"
+  },
+  "stock": {
+    "history": "History",
+    "loading": "Loading…",
+    "activeLots": "Active lots (FEFO)",
+    "noLots": "No active lots. Record an entry with an expiry date to track perishability.",
+    "noMovements": "No movements yet.",
+    "noExpiry": "No expiry",
+    "expired": "Expired",
+    "operation": "Operation",
+    "entry": "Entry (restock)",
+    "loss": "Loss / discard",
+    "adjust": "Adjustment (±)",
+    "count": "Inventory count",
+    "variation": "Change (±)",
+    "unitCost": "Unit cost (cents)",
+    "unitCostPlaceholder": "e.g. 1500",
+    "lotExpiry": "Lot expiry date",
+    "note": "Note (optional)",
+    "current": "Current stock"
+  },
+  "images": {
+    "title": "Product photos",
+    "single": "Product image",
+    "cover": "Cover",
+    "firstIsCover": "The first photo is the",
+    "add": "Add",
+    "placeholder": "/images/products/example.png",
+    "formats": "JPG, PNG, WebP, AVIF or GIF — up to 5 MB each; safe conversion.",
+    "formatsSingle": "JPG, PNG, WebP, AVIF or GIF — up to 5 MB; safely converted.",
+    "urlHint": "or enter a URL: /images/example.png"
+  },
+  "summary": "Summary",
+  "summaryHint": "Appears on the store’s product cards."
+}

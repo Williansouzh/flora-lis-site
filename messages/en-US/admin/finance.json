@@ -1,1 +1,73 @@
-{}
+{
+  "title": "Finance",
+  "operational": "Operational finance",
+  "description": "Accounts, purchasing and cash projection without replacing your accounting.",
+  "exportCsv": "Export CSV",
+  "summary": {
+    "receivable": "Receivable",
+    "payable": "Payable",
+    "overdue": "Overdue"
+  },
+  "entry": {
+    "new": "New entry",
+    "type": "Type",
+    "payable": "Account payable",
+    "receivable": "Account receivable",
+    "description": "Description",
+    "counterparty": "Supplier/customer",
+    "amount": "Amount R$",
+    "dueDate": "Due date",
+    "value": "Amount",
+    "open": "Open",
+    "status": "Status",
+    "settle": "Settle",
+    "confirmSettle": "Confirm settlement",
+    "uncategorized": "Uncategorized",
+    "save": "Save",
+    "cancel": "Cancel",
+    "payShort": "Pay",
+    "receiveShort": "Receive"
+  },
+  "supplier": {
+    "new": "New supplier",
+    "label": "Supplier",
+    "inactive": "Inactive",
+    "name": "Name",
+    "document": "Tax ID",
+    "email": "Email",
+    "phone": "Phone",
+    "contact": "Contact",
+    "noDocument": "No tax ID",
+    "noPhone": "No phone"
+  },
+  "purchase": {
+    "new": "New purchase",
+    "product": "Product",
+    "cost": "Cost R$",
+    "addItem": "Add item",
+    "create": "Create purchase",
+    "confirm": "Confirm purchase",
+    "receiveAll": "Receive all",
+    "paymentTerms": "Payment terms",
+    "itemCount": "{count, plural, one {# item} other {# items}}"
+  },
+  "account": {
+    "label": "Account",
+    "pix": "Pix",
+    "cash": "Cash",
+    "transfer": "Transfer",
+    "card": "Card",
+    "other": "Other"
+  },
+  "status": {
+    "scheduled": "Scheduled",
+    "partial": "Partial",
+    "settled": "Settled",
+    "overdue": "Overdue",
+    "canceled": "Canceled",
+    "draft": "Draft",
+    "ordered": "Ordered",
+    "partially_received": "Partially received",
+    "received": "Received"
+  }
+}

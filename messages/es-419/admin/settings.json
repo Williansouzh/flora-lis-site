@@ -1,1 +1,59 @@
-{}
+{
+  "pix": {
+    "title": "Tu clave Pix",
+    "description": "El pago de tus pedidos cae directo en tu cuenta. El código “copia y pega” del checkout se genera con esta clave.",
+    "missingWarning": "Sin la clave Pix, tus pedidos <b>no generan código de pago</b> — tendrás que acordar el pago con el cliente por WhatsApp.",
+    "key": "Clave Pix",
+    "keyHelper": "CPF/CNPJ, correo, teléfono o clave aleatoria.",
+    "keyPlaceholder": "tu@correo.com o 12.345.678/0001-90",
+    "receiver": "Nombre del beneficiario",
+    "receiverHelper": "Como aparece en la app del banco del cliente (máx. 25 caracteres).",
+    "receiverPlaceholder": "Floristería Jardín Secreto",
+    "city": "Ciudad",
+    "cityHelper": "Máx. 15 caracteres.",
+    "cityPlaceholder": "SAO PAULO"
+  },
+  "gateway": {
+    "title": "Confirmación automática (opcional)",
+    "label": "Pasarela de pago",
+    "helper": "Ninguna: flujo por WhatsApp (confirmación manual). Mercado Pago: Pix y tarjeta con confirmación automática por webhook.",
+    "none": "Ninguna (WhatsApp)",
+    "mercadopago": "Mercado Pago",
+    "accessToken": "Access Token de Mercado Pago",
+    "tokenStored": "Token guardado con cifrado. Escribe otro solo para reemplazarlo.",
+    "tokenWillBeRemoved": "El token se eliminará al guardar.",
+    "allowOfflinePix": "Permitir Pix directo como contingencia",
+    "allowOfflinePixHelper": "Si Mercado Pago falla, el pedido usará la clave Pix de la tienda y requerirá confirmación manual. Se avisará al cliente y al panel.",
+    "needsPixKey": "Configura la clave Pix de la tienda para habilitar esta contingencia."
+  },
+  "giftCard": {
+    "title": "Tarjeta con mensaje",
+    "description": "Cargo adicional cuando el cliente pide una tarjeta personalizada. Actual: <b>{price}</b>.",
+    "price": "Precio (R$)"
+  },
+  "delivery": {
+    "title": "Entrega",
+    "fee": "Costo de envío",
+    "feeHelper": "R$ 0,00 = envío gratis.",
+    "cutoff": "Hora de corte (0–23 h)",
+    "cutoffHelper": "Después de esta hora, el cliente no puede elegir entrega el mismo día."
+  },
+  "dailyPick": {
+    "label": "Arreglo del día",
+    "helper": "Destacado arriba del sitio con cuenta regresiva hasta la hora de corte. Elección manual — sin producto elegido, la sección no aparece.",
+    "none": "Ninguno (ocultar la sección)",
+    "inactive": "El producto seleccionado ya no está activo — la sección está oculta en el sitio."
+  },
+  "whatsapp": {
+    "title": "WhatsApp",
+    "number": "Número de la tienda",
+    "numberHelper": "Formato internacional, solo dígitos. Se muestra en el botón flotante del sitio y en los enlaces de confirmación. Ej.: 5511999999999",
+    "numberPlaceholder": "5511999999999"
+  },
+  "title": "Configuración",
+  "description": "Ajustes generales de la tienda.",
+  "stockAlerts": "Alertas de stock",
+  "alertEmails": "Correos para alertas de stock",
+  "alertEmailsPlaceholder": "admin@floraelis.com.br, gerente@floraelis.com.br",
+  "saved": "Guardado con éxito."
+}

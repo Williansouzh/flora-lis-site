@@ -1,1 +1,38 @@
-{}
+{
+  "search": {
+    "label": "Buscar producto",
+    "placeholder": "Buscar producto…",
+    "empty": "No se encontraron productos."
+  },
+  "form": {
+    "identity": "Identidad",
+    "name": "Nombre de la campaña",
+    "namePlaceholder": "Día de la Madre 2026",
+    "start": "Inicio",
+    "end": "Fin",
+    "accentColor": "Color de acento",
+    "heroTitle": "Título del hero",
+    "heroSubtitle": "Subtítulo del hero",
+    "heroImage": "Imagen del hero",
+    "ctaLabel": "Texto del botón",
+    "ctaHref": "Enlace del botón",
+    "ctaHrefHelper": "Opcional.",
+    "ctaHrefPlaceholder": "/produtos",
+    "bannerAndCollection": "Franja y colección",
+    "announcement": "Franja de anuncio",
+    "announcementPlaceholder": "Se acerca el Día de la Madre 🌷 encarga con anticipación.",
+    "showCountdown": "Mostrar cuenta regresiva hasta el fin",
+    "collectionTitle": "Título de la colección en el inicio",
+    "collectionTitlePlaceholder": "Regalos para el Día de la Madre",
+    "publish": "Publicar (queda en línea durante el rango de fechas)",
+    "publishHelper": "Un borrador nunca aparece en la vitrina, aunque esté dentro de las fechas.",
+    "presetHint": "Empezar desde una fecha especial",
+    "cancel": "Cancelar",
+    "accentHelper": "Sustituye el acento del tema mientras la campaña está en línea.",
+    "heroImageHelper": "Foto de fondo del banner de la campaña."
+  },
+  "title": "Campañas",
+  "description": "Viste tu vitrina para fechas especiales — hero, franja y colección.",
+  "new": "Nueva campaña",
+  "edit": "Editar"
+}

@@ -1,1 +1,28 @@
-{}
+{
+  "openMenu": "Open menu",
+  "closeMenu": "Close menu",
+  "impersonating": "Support mode: you are browsing as this store.",
+  "exitImpersonation": "Exit support mode",
+  "goLive": {
+    "live": "Store is live",
+    "liveHint": "Your storefront is published and visible to customers.",
+    "publish": "Publish your store",
+    "publishHint": "Complete the required steps to enable publishing.",
+    "resolve": "Resolve"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "nextSteps": {
+    "hide": "Hide next steps",
+    "hint": "Your store is looking good! Just a few steps left before you can sell"
+  },
+  "upgrade": {
+    "title": "Feature available on another plan",
+    "action": "See plans and upgrade"
+  },
+  "planLimit": "You are approaching the Free plan limit.",
+  "loadingChart": "Loading the revenue chart"
+}

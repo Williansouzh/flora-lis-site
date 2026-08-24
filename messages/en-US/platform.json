@@ -1,0 +1,126 @@
+{
+  "features": {
+    "title": "Everything a flower shop needs to sell online",
+    "whiteLabel": {
+      "title": "The store is yours, not ours",
+      "description": "Your colors, your logo, your address. The customer sees your flower shop — nowhere does it say this is a platform."
+    },
+    "payment": {
+      "title": "The money lands in your account",
+      "description": "The Pix is generated with YOUR key. It does not pass through us, it is not held, there is no 30-day payout."
+    },
+    "delivery": {
+      "title": "Stop negotiating delivery on WhatsApp",
+      "description": "Each neighborhood with its own price and the cutoff time for same-day delivery. The customer sees the cost before asking."
+    },
+    "stock": {
+      "title": "See the flower before it wilts",
+      "description": "Batch tracking with expiry alerts. Idle stock becomes a loss you find in time to run a promotion."
+    },
+    "events": {
+      "title": "Fill your workshops",
+      "description": "Publish workshops and special dates with sign-up through your own store — no spreadsheet, no list in a notebook."
+    },
+    "whatsapp": {
+      "title": "The order arrives written down",
+      "description": "A WhatsApp button with the summary ready. No more back-and-forth asking for address, card and time."
+    }
+  },
+  "steps": {
+    "title": "From sign-up to your first sale",
+    "create": {
+      "title": "Create your store",
+      "description": "Two minutes, no credit card and nothing to install."
+    },
+    "setup": {
+      "title": "Set up the storefront",
+      "description": "Upload the photos, set prices and the areas you deliver to."
+    },
+    "sell": {
+      "title": "Receive orders",
+      "description": "Pix in your account and the whole order on your WhatsApp."
+    }
+  },
+  "plans": {
+    "title": "Simple plans, no surprises",
+    "subtitle": "Start free and upgrade when the store grows. No lock-in."
+  },
+  "faq": {
+    "title": "Frequently asked questions",
+    "tech": {
+      "q": "Do I need to be tech-savvy?",
+      "a": "No. You add products the way you would write them in a notebook: name, photo, price. The platform handles the rest."
+    },
+    "domain": {
+      "q": "Can I use my own domain?",
+      "a": "Yes — from the Essential plan you point www.yourstore.com to your store. On Free, it lives at yourstore.{domain}."
+    },
+    "money": {
+      "q": "Does the sales money pass through you?",
+      "a": "No. The Pix is generated with YOUR key and the payment goes straight to your account. The platform only charges the subscription."
+    },
+    "cancel": {
+      "q": "Can I cancel whenever I want?",
+      "a": "Yes, from the panel itself. The store returns to the Free plan and no data is deleted."
+    }
+  },
+  "cta": {
+    "title": "Your flower shop online <em>today</em>",
+    "subtitle": "Free to start, no credit card. In two minutes the store is live at your address.",
+    "action": "Create my store"
+  },
+  "nav": {
+    "templates": "Templates",
+    "pricing": "Pricing",
+    "signUp": "Create store",
+    "main": "Main"
+  },
+  "footer": {
+    "platform": "Platform",
+    "home": "Home",
+    "pricing": "Pricing",
+    "signUp": "Create my store",
+    "privacy": "Privacy",
+    "yourStore": "Your store",
+    "signIn": "Sign in to the panel",
+    "recover": "Reset password"
+  },
+  "showcase": {
+    "title": "Stores on the platform",
+    "previous": "Previous",
+    "next": "Next",
+    "heading": "See flower shops that are already <em>live</em>"
+  },
+  "pages": {
+    "home": "For flower shops",
+    "pricing": "Plans",
+    "templates": "Public gallery",
+    "signUp": "Create store",
+    "privacyUpdated": "Last updated: {date}."
+  },
+  "signup": {
+    "title": "Create my store",
+    "plan": "Plan",
+    "freeHint": "$0 · {max} products",
+    "paidHint": "{price}/month",
+    "storeName": "Flower shop name",
+    "storeNamePlaceholder": "Secret Garden",
+    "address": "Store address",
+    "addressPlaceholder": "secret-garden",
+    "style": "Your store style (optional)",
+    "credentials": "Your sign-in details",
+    "name": "Your name",
+    "email": "Email",
+    "password": "Password (minimum 12 characters)",
+    "submitPaid": "Create store and activate the plan",
+    "submitFree": "Create my store for free",
+    "created": "Store created! 🌸",
+    "createdOnline": "Your flower shop is already live at:",
+    "activateHint": "To activate the plan you chose, sign in to the panel with your email and password and complete the subscription on the <b>Plan</b> page — it takes less than a minute.",
+    "freeHelp": "Sign in to the admin panel with the email and password you registered to set up colors, products and delivery options.",
+    "goActivate": "Sign in and activate the plan",
+    "goPanel": "Go to the panel",
+    "failed": "The store could not be created.",
+    "unexpected": "Unexpected error."
+  }
+}

@@ -1,1 +1,76 @@
-{}
+{
+  "title": "POS",
+  "subtitle": "Fast checkout with real-time stock deduction.",
+  "search": {
+    "label": "Search product",
+    "placeholder": "Search product or code #123",
+    "clear": "Clear search"
+  },
+  "catalog": {
+    "categories": "Categories",
+    "all": "All",
+    "pagination": "Product pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "empty": "No products found. Try another search.",
+    "add": "Add",
+    "soldOutBadge": "SOLD OUT",
+    "soldOut": "Sold out",
+    "lastUnits": "Last units",
+    "available": "Available",
+    "stockDetail": "{state, select, out {Sold out} last {Last units · {stock} in stock} other {Available · {stock} in stock}}",
+    "addProduct": "Add {product}, {variant}"
+  },
+  "order": {
+    "title": "Ticket",
+    "empty": "No items on the ticket",
+    "emptyHint": "Search for a product or press 1–9 to add",
+    "viewMode": "Ticket display mode",
+    "viewList": "List view",
+    "viewListShort": "List",
+    "viewBasket": "Basket view",
+    "viewBasketShort": "Basket",
+    "notePlaceholder": "e.g. swap the ribbon for rose gold satin, deliver after 2pm…",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "total": "Total",
+    "applyDiscount": "Apply discount",
+    "closeDiscount": "Close discount",
+    "customValue": "Custom amount",
+    "amountReceived": "Amount received",
+    "settled": "Settled",
+    "payment": "Payment",
+    "close": "Close",
+    "processing": "Processing…",
+    "completed": "Sale completed!",
+    "itemCount": "{count, plural, one {# item} other {# items}}",
+    "finalize": "Complete sale · {total}",
+    "missingFields": "Fill in to complete: {fields}."
+  },
+  "terminal": {
+    "shortcuts": "Keyboard shortcuts",
+    "showShortcuts": "View keyboard shortcuts",
+    "closeShortcuts": "Close shortcuts",
+    "close": "Close",
+    "editLastItem": "Edit last item",
+    "registerClosed": "Register closed",
+    "registerClosedHint": "Open the register before starting a sale. That keeps cash, change and the shift count correct.",
+    "openRegister": "Open the register to sell",
+    "issueInvoice": "Issue a tax invoice for this sale",
+    "buyerTaxId": "Buyer CNPJ (optional)",
+    "buyerTaxIdHelper": "14 digits · generates an NF-e",
+    "saleFailed": "The sale could not be completed.",
+    "shortcutList": {
+      "focusSearch": "Focus search",
+      "addProduct": "Add product",
+      "editLastItem": "Edit last item",
+      "applyDiscount": "Apply discount",
+      "finalize": "Complete sale",
+      "clearOrClose": "Clear or close"
+    }
+  },
+  "upsell": {
+    "title": "Goes well with this order",
+    "dismiss": "Dismiss suggestions"
+  }
+}

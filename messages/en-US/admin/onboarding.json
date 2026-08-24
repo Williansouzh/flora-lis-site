@@ -1,1 +1,29 @@
-{}
+{
+  "colors": {
+    "primary": "Main",
+    "primaryHint": "Buttons and headings.",
+    "accent": "Accent",
+    "accentHint": "Details.",
+    "background": "Background",
+    "backgroundHint": "Site background."
+  },
+  "logo": "Logo (optional)",
+  "logoHint": "Without a logo, we use the store name as text.",
+  "tagline": "Brand statement",
+  "heroTitle": "Banner title",
+  "heroSubtitle": "Banner subtitle",
+  "occasionsHint": "Choose as many as you like. This adjusts the sections shown on the home page.",
+  "region": "Service area",
+  "regionHint": "Appears in your store footer. You can adjust it later.",
+  "regionPlaceholder": "e.g. São Paulo — South Zone",
+  "whatsapp": "Store WhatsApp",
+  "whatsappHint": "Used on the contact button. Leave blank if you prefer to set it up later.",
+  "preview": "Preview",
+  "previewCta": "Buy now",
+  "wizard": {
+    "skip": "Skip for now",
+    "back": "Back",
+    "next": "Continue",
+    "finish": "Finish and see my store"
+  }
+}

@@ -1,1 +1,31 @@
-{}
+{
+  "open": {
+    "title": "Abrir caja",
+    "hint": "Indica el fondo de cambio con el que la caja empieza el turno.",
+    "float": "Fondo de cambio (R$)"
+  },
+  "opened": {
+    "title": "Caja abierta",
+    "expectedInDrawer": "Esperado en la caja",
+    "withdrawal": "Retiro",
+    "supply": "Ingreso",
+    "reinforce": "Reforzar (R$)",
+    "reason": "Motivo (opcional)",
+    "reasonPlaceholder": "Ej.: cambio, pago a proveedor…",
+    "register": "Registrar",
+    "cancel": "Cancelar",
+    "close": "Cerrar caja",
+    "countedCash": "Efectivo contado (R$)",
+    "withdraw": "Retirar (R$)",
+    "movementLabel": "{type, select, sangria {Retiro} other {Ingreso}}{reason}"
+  },
+  "closed": {
+    "title": "Caja cerrada",
+    "expected": "Esperado",
+    "counted": "Contado",
+    "recent": "Cierres recientes",
+    "operator": "Operador",
+    "closedAt": "Cerrada el",
+    "difference": "Diferencia"
+  }
+}

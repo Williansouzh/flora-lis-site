@@ -1,1 +1,10 @@
-{}
+{
+  "isEmail": "Invalid email.",
+  "isString": "Invalid value.",
+  "isNotEmpty": "Required field.",
+  "minLength": "Use at least {min, plural, one {# character} other {# characters}}.",
+  "maxLength": "Use at most {max, plural, one {# character} other {# characters}}.",
+  "min": "The minimum value is {min}.",
+  "max": "The maximum value is {max}.",
+  "matches": "Invalid format."
+}

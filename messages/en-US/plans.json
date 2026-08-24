@@ -1,1 +1,38 @@
-{}
+{
+  "free": "Free",
+  "essential": "Essential",
+  "pro": "Professional",
+  "complete": "Complete",
+  "features": {
+    "free": {
+      "limits": "Up to {max} products",
+      "orders": "30 orders per month",
+      "quota": "1 user and 250 MB",
+      "subdomain": "Store on a subdomain",
+      "basics": "Orders, manual Pix and basic stock"
+    },
+    "essential": {
+      "limits": "Up to 150 products and 300 orders/month",
+      "domain": "Custom domain and store without platform branding",
+      "payment": "Mercado Pago and automatic Pix",
+      "marketing": "Campaigns, coupons, reviews and deliveries",
+      "quota": "2 users and 1 GB of files"
+    },
+    "pro": {
+      "inherits": "Everything in Essential",
+      "pos": "POS, cash register and thermal receipts",
+      "finance": "Finance, purchasing and suppliers",
+      "crm": "CRM, LTV and advanced reports",
+      "subscriptions": "Subscriptions and event proposals",
+      "quota": "5 users and 5 GB of files"
+    },
+    "complete": {
+      "inherits": "Everything in Professional",
+      "fiscal": "NF-e and NFC-e tax invoicing",
+      "api": "API, webhooks and catalog feeds",
+      "accounting": "Accounting export and advanced audit trail",
+      "limits": "Up to 5,000 orders/month",
+      "quota": "15 users and 20 GB of files"
+    }
+  }
+}

@@ -1,1 +1,28 @@
-{}
+{
+  "openMenu": "Abrir menú",
+  "closeMenu": "Cerrar menú",
+  "impersonating": "Modo soporte: estás navegando como esta tienda.",
+  "exitImpersonation": "Salir del modo soporte",
+  "goLive": {
+    "live": "Tienda en línea",
+    "liveHint": "Tu vitrina está publicada y visible para los clientes.",
+    "publish": "Publica tu tienda",
+    "publishHint": "Completa los pasos obligatorios para habilitar la publicación.",
+    "resolve": "Resolver"
+  },
+  "pagination": {
+    "label": "Paginación",
+    "previous": "Página anterior",
+    "next": "Página siguiente"
+  },
+  "nextSteps": {
+    "hide": "Ocultar próximos pasos",
+    "hint": "¡Tu tienda ya tiene su cara! Faltan pocos pasos para vender"
+  },
+  "upgrade": {
+    "title": "Función disponible en otro plan",
+    "action": "Ver planes y mejorar"
+  },
+  "planLimit": "Estás llegando al límite del plan Gratis.",
+  "loadingChart": "Cargando el gráfico de facturación"
+}

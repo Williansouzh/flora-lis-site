@@ -1,1 +1,25 @@
-{}
+{
+  "title": "Plan",
+  "currentPlan": "Your store is on the plan",
+  "trial": "You are trying Professional",
+  "trialRemaining": "Remaining",
+  "renewalFailed": "We could not renew your subscription",
+  "noAutoBilling": "Automatic subscriptions unavailable — contact support for a manual change.",
+  "feature": "Feature",
+  "history": "Billing history",
+  "limits": {
+    "ordersPerMonth": "Orders per month",
+    "users": "Users",
+    "domainAndPayment": "Domain and automatic payment"
+  },
+  "changeFailed": "The plan could not be changed.",
+  "cancelConfirm": "Cancel the subscription and return to the Free plan?",
+  "cancelFailed": "Could not cancel right now.",
+  "event": {
+    "subscription_activated": "Plan activated or changed",
+    "payment_recovered": "Payment recovered",
+    "payment_failed": "Charge failed",
+    "subscription_canceled": "Subscription canceled",
+    "downgraded": "Downgraded to Free"
+  }
+}

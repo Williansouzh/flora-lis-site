@@ -1,1 +1,12 @@
-{}
+{
+  "title": "Platform showcase",
+  "description": "Example stores in the landing page carousel (/plataforma).",
+  "add": "Add showcase entry",
+  "image": "Showcase image",
+  "imageHint": "Screenshot of the store home (4:3 works best).",
+  "storeName": "Store name",
+  "storeNamePlaceholder": "Secret Garden Flowers",
+  "storeLink": "Store link",
+  "storeLinkHint": "Optional.",
+  "order": "Order"
+}

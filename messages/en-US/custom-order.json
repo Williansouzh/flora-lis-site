@@ -1,1 +1,71 @@
-{}
+{
+  "occasion": {
+    "aniversario": "Birthday",
+    "romance": "Romance",
+    "luto": "Bereavement",
+    "agradecimento": "Thank you",
+    "nascimento": "New baby",
+    "casamento": "Wedding",
+    "outro": "Another occasion"
+  },
+  "container": {
+    "cesta_vime": "Wicker basket",
+    "caixa": "Box",
+    "vaso": "Vase",
+    "buque_papel": "Paper-wrapped bouquet",
+    "outro": "Other"
+  },
+  "size": {
+    "pequeno": "Small",
+    "medio": "Medium",
+    "grande": "Large"
+  },
+  "colorPalette": {
+    "brancas": "Whites",
+    "rosa_pastel": "Pink/pastel",
+    "vermelhas_vibrantes": "Reds/vibrant",
+    "tons_outono": "Autumn tones",
+    "mix_colorido": "Colorful mix"
+  },
+  "flowerPreference": {
+    "rosas": "Roses",
+    "girassois": "Sunflowers",
+    "lirios": "Lilies",
+    "orquideas": "Orchids",
+    "hortensias": "Hydrangeas",
+    "sem_preferencia": "No preference — surprise me"
+  },
+  "budget": {
+    "ate_100": "Up to R$ 100",
+    "acima_350": "Over R$ 350",
+    "sem_preferencia": "Not sure, suggest something"
+  },
+  "status": {
+    "pending": "Awaiting quote",
+    "quoted": "Quoted",
+    "approved": "Approved",
+    "rejected": "Declined"
+  },
+  "form": {
+    "success": "We got your idea! 🌸",
+    "title": "Build your basket",
+    "name": "Your name",
+    "phone": "WhatsApp/phone",
+    "phonePlaceholder": "(11) 99999-9999",
+    "email": "Email (optional)",
+    "occasion": "Occasion",
+    "occasionNone": "Prefer not to say",
+    "container": "Container",
+    "choose": "Choose",
+    "size": "Size",
+    "palette": "Color palette (optional)",
+    "flowers": "Preferred flowers (optional)",
+    "ribbon": "Ribbon/bow (optional)",
+    "ribbonPlaceholder": "e.g. rose gold satin",
+    "budget": "Approximate budget",
+    "budgetUnknown": "Not sure yet",
+    "date": "Preferred date (optional)",
+    "cardMessage": "Card message (optional)",
+    "notes": "Other notes (optional)"
+  }
+}

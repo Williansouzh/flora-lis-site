@@ -1,1 +1,31 @@
-{}
+{
+  "title": "Pedidos personalizados",
+  "description": "Canastas y arreglos que el cliente armó en el configurador del sitio. Envía el presupuesto y confirma.",
+  "empty": {
+    "title": "Nada por aquí",
+    "description": "Las solicitudes de pedido personalizado enviadas desde el sitio aparecen en esta lista."
+  },
+  "fields": {
+    "container": "Recipiente",
+    "size": "Tamaño",
+    "occasion": "Ocasión",
+    "budget": "Presupuesto del cliente",
+    "desiredDate": "Fecha deseada",
+    "ribbon": "Cinta/moño",
+    "colors": "Colores:",
+    "flowers": "Flores:",
+    "card": "Tarjeta:",
+    "notes": "Observaciones:"
+  },
+  "quote": {
+    "amount": "Monto del presupuesto",
+    "send": "Enviar presupuesto",
+    "quoted": "Presupuestados"
+  },
+  "actions": {
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "approveConfirm": "Aprobar solicitud",
+    "rejectConfirm": "Rechazar solicitud"
+  }
+}

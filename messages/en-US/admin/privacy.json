@@ -1,1 +1,14 @@
-{}
+{
+  "export": {
+    "title": "Export a data subject’s records",
+    "email": "Email",
+    "emailPlaceholder": "customer@example.com",
+    "phone": "Phone",
+    "download": "Download file (JSON)"
+  },
+  "delete": {
+    "title": "Delete a data subject’s records",
+    "action": "Delete data",
+    "confirm": "Confirm data deletion"
+  }
+}

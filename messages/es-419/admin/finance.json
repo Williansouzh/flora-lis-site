@@ -1,1 +1,73 @@
-{}
+{
+  "title": "Finanzas",
+  "operational": "Finanzas operativas",
+  "description": "Cuentas, compras y proyección de caja sin reemplazar la contabilidad.",
+  "exportCsv": "Exportar CSV",
+  "summary": {
+    "receivable": "Por cobrar",
+    "payable": "Por pagar",
+    "overdue": "Vencido"
+  },
+  "entry": {
+    "new": "Nuevo movimiento",
+    "type": "Tipo",
+    "payable": "Cuenta por pagar",
+    "receivable": "Cuenta por cobrar",
+    "description": "Descripción",
+    "counterparty": "Proveedor/cliente",
+    "amount": "Monto R$",
+    "dueDate": "Vencimiento",
+    "value": "Monto",
+    "open": "Pendiente",
+    "status": "Situación",
+    "settle": "Registrar pago",
+    "confirmSettle": "Confirmar el pago",
+    "uncategorized": "Sin categoría",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "payShort": "Pagar",
+    "receiveShort": "Cobrar"
+  },
+  "supplier": {
+    "new": "Nuevo proveedor",
+    "label": "Proveedor",
+    "inactive": "Inactivo",
+    "name": "Nombre",
+    "document": "CPF/CNPJ",
+    "email": "Correo",
+    "phone": "Teléfono",
+    "contact": "Contacto",
+    "noDocument": "Sin documento",
+    "noPhone": "Sin teléfono"
+  },
+  "purchase": {
+    "new": "Nueva compra",
+    "product": "Producto",
+    "cost": "Costo R$",
+    "addItem": "Agregar ítem",
+    "create": "Crear compra",
+    "confirm": "Confirmar compra",
+    "receiveAll": "Recibir todo",
+    "paymentTerms": "Condición de pago",
+    "itemCount": "{count, plural, one {# ítem} other {# ítems}}"
+  },
+  "account": {
+    "label": "Cuenta",
+    "pix": "Pix",
+    "cash": "Efectivo",
+    "transfer": "Transferencia",
+    "card": "Tarjeta",
+    "other": "Otro"
+  },
+  "status": {
+    "scheduled": "Previsto",
+    "partial": "Parcial",
+    "settled": "Liquidado",
+    "overdue": "Vencido",
+    "canceled": "Cancelado",
+    "draft": "Borrador",
+    "ordered": "Pedido",
+    "partially_received": "Recibido parcialmente",
+    "received": "Recibido"
+  }
+}

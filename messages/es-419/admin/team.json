@@ -1,1 +1,38 @@
-{}
+{
+  "roles": {
+    "master": "Propietario",
+    "gerente": "Gerente",
+    "caixa": "Cajero (mostrador)"
+  },
+  "add": {
+    "title": "Agregar al equipo",
+    "name": "Nombre",
+    "email": "Correo",
+    "password": "Contraseña inicial",
+    "role": "Rol"
+  },
+  "myPassword": {
+    "title": "Mi contraseña",
+    "current": "Contraseña actual",
+    "new": "Nueva contraseña",
+    "helper": "Mínimo 8 caracteres."
+  },
+  "row": {
+    "newPassword": "Nueva contraseña (mín. 8)",
+    "save": "Guardar",
+    "cancel": "Cancelar"
+  },
+  "title": "Equipo",
+  "description": "Quién accede al panel de tu tienda y con qué rol.",
+  "name": "Nombre",
+  "email": "Correo",
+  "role": "Rol",
+  "myLocale": {
+    "title": "Idioma del panel",
+    "hint": "Aplica solo para ti. Cada persona del equipo elige el suyo.",
+    "label": "Idioma",
+    "auto": "Automático (idioma del navegador)",
+    "saved": "Idioma cambiado.",
+    "failed": "No se pudo cambiar el idioma."
+  }
+}

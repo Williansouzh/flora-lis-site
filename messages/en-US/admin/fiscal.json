@@ -1,1 +1,60 @@
-{}
+{
+  "data": {
+    "title": "Tax details",
+    "description": "Issuing environment and how the store identifies itself to the tax authority.",
+    "environment": "Environment",
+    "homologation": "Sandbox",
+    "production": "Production",
+    "regime": "Tax regime",
+    "simples": "Simples Nacional",
+    "mei": "MEI",
+    "normal": "Standard regime",
+    "taxId": "CNPJ (digits only)",
+    "legalName": "Legal name",
+    "stateRegistration": "State registration",
+    "cscId": "CSC ID"
+  },
+  "address": {
+    "title": "Tax address",
+    "description": "The postal code fills in street, neighborhood, city and state automatically.",
+    "zipCode": "Postal code",
+    "street": "Street",
+    "number": "Number",
+    "complement": "Unit",
+    "complementHelper": "Optional.",
+    "district": "Neighborhood",
+    "city": "City",
+    "state": "State"
+  },
+  "credentials": {
+    "title": "Protected credentials",
+    "description": "Existing values are never displayed. Upload again only to replace them.",
+    "certificate": "A1 certificate (.pfx in base64)",
+    "certificateStored": "Certificate already saved",
+    "password": "Certificate password",
+    "passwordStored": "Password already saved",
+    "csc": "CSC / Token",
+    "cscStored": "CSC already saved"
+  },
+  "mode": {
+    "title": "Operating mode",
+    "draft": "Draft mode",
+    "draftHelper": "Does not transmit to the tax authority.",
+    "defaultInPos": "Tax invoice by default at the POS",
+    "defaultInPosHelper": "Every counter sale starts marked for an invoice.",
+    "enable": "Enable tax invoicing",
+    "enableHelper": "Turns on real issuing.",
+    "ready": "Configuration ready for the selected mode."
+  },
+  "upsell": {
+    "title": "Tax invoicing is exclusive to the Professional plan",
+    "description": "Upgrade to configure NFC-e, NF-e and documents for your accountant.",
+    "action": "See the Professional plan"
+  },
+  "notice": {
+    "accountant": "Confirm with your accountant.",
+    "noAutoRules": "The system does not set NCM, CFOP or tax rates automatically."
+  },
+  "saved": "Tax settings saved.",
+  "saveFailed": "Could not save."
+}

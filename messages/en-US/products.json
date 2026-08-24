@@ -1,1 +1,45 @@
-{}
+{
+  "categories": {
+    "romance": "Romance",
+    "buques": "Bouquets",
+    "eventos": "Events",
+    "presentes": "Gifts",
+    "cartoes": "Cards"
+  },
+  "card": {
+    "featured": "Featured",
+    "details": "View details",
+    "add": "Add",
+    "soldOut": "Sold out",
+    "from": "from"
+  },
+  "grid": {
+    "empty": "No products found",
+    "emptyHint": "Try adjusting the filters or come back later.",
+    "loading": "Loading products"
+  },
+  "filters": {
+    "searchPlaceholder": "Search flowers, bouquets, gifts…",
+    "search": "Search products",
+    "categories": "Categories",
+    "min": "Minimum",
+    "max": "Maximum"
+  },
+  "pagination": {
+    "label": "Product pagination",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "purchase": {
+    "options": "Options",
+    "variant": "Variant",
+    "quantity": "Quantity",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity",
+    "addToCart": "Add to cart",
+    "added": "Added",
+    "soldOut": "Sold out",
+    "soldOutAria": "Product sold out",
+    "closeQuickView": "Close quick view"
+  }
+}

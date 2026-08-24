@@ -1,1 +1,10 @@
-{}
+{
+  "pt-BR": "Portugués (Brasil)",
+  "en-US": "Inglés (EE. UU.)",
+  "es-419": "Español (América Latina)",
+  "short": {
+    "pt-BR": "PT",
+    "en-US": "EN",
+    "es-419": "ES"
+  }
+}

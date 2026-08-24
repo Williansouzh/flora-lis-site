@@ -1,1 +1,20 @@
-{}
+{
+  "orders": {
+    "filename": "orders",
+    "columns": {
+      "id": "ID",
+      "date": "Date",
+      "customer": "Customer",
+      "phone": "Phone",
+      "origin": "Source",
+      "delivery": "Delivery",
+      "payment": "Payment",
+      "status": "Status",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "refund": "Refund",
+      "netTotal": "Net total",
+      "products": "Products"
+    }
+  }
+}

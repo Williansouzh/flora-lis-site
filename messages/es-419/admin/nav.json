@@ -1,1 +1,43 @@
-{}
+{
+  "label": "Navegación del panel",
+  "subtitle": "Panel administrativo",
+  "signedIn": "Conectada",
+  "signOut": "Salir",
+  "groups": {
+    "daily": "Día a día",
+    "store": "Tu tienda",
+    "account": "Cuenta",
+    "platform": "Plataforma",
+    "counter": "Mostrador"
+  },
+  "links": {
+    "dashboard": "Vista general",
+    "pdv": "Punto de venta (Mostrador)",
+    "caixa": "Caja",
+    "metricas": "Métricas",
+    "financeiro": "Finanzas",
+    "pedidos": "Pedidos",
+    "pedidosPersonalizados": "Pedidos personalizados",
+    "produtos": "Productos",
+    "avaliacoes": "Reseñas",
+    "crm": "CRM y recordatorios",
+    "aparencia": "Apariencia",
+    "campanhas": "Campañas",
+    "eventos": "Eventos",
+    "comercial": "Suscripciones y propuestas",
+    "cupons": "Cupones",
+    "entregas": "Zonas de entrega",
+    "retirada": "Puntos de retiro",
+    "fiscal": "Fiscal",
+    "integracoes": "Integraciones",
+    "configuracoes": "Configuración",
+    "equipe": "Equipo",
+    "auditoria": "Auditoría",
+    "plano": "Plan",
+    "indicacoes": "Referidos",
+    "ajuda": "Centro de ayuda",
+    "privacidade": "Privacidad (LGPD)",
+    "plataforma": "Tiendas",
+    "traducoes": "Traducciones"
+  }
+}

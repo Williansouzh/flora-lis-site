@@ -1,1 +1,60 @@
-{}
+{
+  "data": {
+    "title": "Datos fiscales",
+    "description": "Ambiente de emisión e identificación de la tienda ante la autoridad fiscal.",
+    "environment": "Ambiente",
+    "homologation": "Homologación",
+    "production": "Producción",
+    "regime": "Régimen",
+    "simples": "Simples Nacional",
+    "mei": "MEI",
+    "normal": "Régimen normal",
+    "taxId": "CNPJ (solo números)",
+    "legalName": "Razón social",
+    "stateRegistration": "Inscripción estatal",
+    "cscId": "ID del CSC"
+  },
+  "address": {
+    "title": "Dirección fiscal",
+    "description": "El código postal completa calle, barrio, ciudad y estado automáticamente.",
+    "zipCode": "Código postal",
+    "street": "Calle",
+    "number": "Número",
+    "complement": "Depto./Interior",
+    "complementHelper": "Opcional.",
+    "district": "Barrio",
+    "city": "Ciudad",
+    "state": "Estado"
+  },
+  "credentials": {
+    "title": "Credenciales protegidas",
+    "description": "Los valores existentes nunca se muestran. Envíalos de nuevo solo para reemplazarlos.",
+    "certificate": "Certificado A1 (.pfx en base64)",
+    "certificateStored": "Certificado ya registrado",
+    "password": "Contraseña del certificado",
+    "passwordStored": "Contraseña ya registrada",
+    "csc": "CSC / Token",
+    "cscStored": "CSC ya registrado"
+  },
+  "mode": {
+    "title": "Modo de operación",
+    "draft": "Modo borrador",
+    "draftHelper": "No transmite a la autoridad fiscal.",
+    "defaultInPos": "Fiscal por defecto en el punto de venta",
+    "defaultInPosHelper": "Toda venta de mostrador nace marcada para factura.",
+    "enable": "Activar emisión fiscal",
+    "enableHelper": "Enciende la emisión real.",
+    "ready": "Configuración lista para el modo seleccionado."
+  },
+  "upsell": {
+    "title": "Lo fiscal es exclusivo del plan Profesional",
+    "description": "Mejora tu plan para configurar NFC-e, NF-e y documentos para la contabilidad.",
+    "action": "Ver el plan Profesional"
+  },
+  "notice": {
+    "accountant": "Valídalo con tu contador.",
+    "noAutoRules": "El sistema no define NCM, CFOP ni alícuotas automáticamente."
+  },
+  "saved": "Configuración fiscal guardada.",
+  "saveFailed": "No se pudo guardar."
+}

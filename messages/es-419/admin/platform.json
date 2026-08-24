@@ -1,1 +1,80 @@
-{}
+{
+  "title": "Plataforma",
+  "description": "Gestión de las tiendas, usuarios y planes del SaaS.",
+  "metrics": {
+    "mrr": "MRR estimado",
+    "stores": "Tiendas",
+    "onPro": "En Profesional",
+    "onTrial": "En prueba gratuita",
+    "new30d": "Nuevas (30 días)",
+    "pastDue": "Morosas",
+    "ordersMonth": "Pedidos (mes)",
+    "ordersAll": "Pedidos (todas)"
+  },
+  "table": {
+    "store": "Tienda",
+    "plan": "Plan",
+    "status": "Estado",
+    "products": "Productos",
+    "orders": "Pedidos",
+    "createdAt": "Creada el",
+    "loading": "Cargando tiendas…",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "page": "Página {page} de {pages} · {total, plural, one {# tienda} other {# tiendas}}"
+  },
+  "row": {
+    "updating": "Actualizando tienda",
+    "impersonate": "Entrar como tienda",
+    "plan": "Plan",
+    "free": "Gratis",
+    "reactivate": "Reactivar tienda",
+    "suspend": "Suspender tienda",
+    "delete": "Eliminar definitivamente",
+    "userCount": "{count, plural, one {# usuario} other {# usuarios}}",
+    "onboardingState": "{done, select, yes {onboarding completo} other {en onboarding}}"
+  },
+  "users": {
+    "title": "Usuarios del panel",
+    "loading": "Cargando…",
+    "empty": "Ningún usuario.",
+    "resetPassword": "Restablecer contraseña",
+    "newPassword": "Nueva contraseña (mín. 8)",
+    "passwordTooShort": "La nueva contraseña debe tener al menos 8 caracteres.",
+    "save": "Guardar",
+    "cancel": "Cancelar"
+  },
+  "delete": {
+    "title": "Eliminar la tienda definitivamente",
+    "cancel": "Cancelar"
+  },
+  "deleteWarning": "Esto borra",
+  "deleteType": "Escribe",
+  "translations": {
+    "title": "Traducciones",
+    "description": "Publica el texto de la interfaz y de los correos en otros idiomas. Los cambios entran en línea sin deploy.",
+    "language": "Idioma",
+    "namespace": "Sección",
+    "allNamespaces": "Todas las secciones",
+    "search": "Buscar por clave o texto",
+    "onlyMissing": "Solo lo que falta traducir",
+    "onlyStale": "Solo las que envejecieron",
+    "coverage": "{translated} de {total} traducidas",
+    "baseline": "Original (pt-BR)",
+    "translation": "Traducción",
+    "empty": "Ninguna clave con ese filtro.",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "reset": "Volver al valor por defecto",
+    "stale": "El texto original cambió después de esta traducción — revisa si sigue teniendo sentido.",
+    "staleBadge": "El original cambió",
+    "untranslated": "Sin traducción",
+    "placeholderHint": "Mantén los valores entre llaves: {names}",
+    "placeholderMissing": "Faltan los valores: {names}",
+    "placeholderUnexpected": "Valores que no existen en el original: {names}",
+    "icuInvalid": "Las llaves '{' '}' no están balanceadas.",
+    "saveFailed": "No se pudo guardar.",
+    "emailBadge": "Correo",
+    "tagNotSupported": "En los correos, la única marcación aceptada es <b>negrita</b>."
+  }
+}

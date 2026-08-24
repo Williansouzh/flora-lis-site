@@ -1,1 +1,25 @@
-{}
+{
+  "title": "Plan",
+  "currentPlan": "Tu tienda está en el plan",
+  "trial": "Estás probando el Profesional",
+  "trialRemaining": "Faltan",
+  "renewalFailed": "No pudimos renovar tu suscripción",
+  "noAutoBilling": "Suscripciones automáticas no disponibles — contacta a soporte para un cambio manual.",
+  "feature": "Función",
+  "history": "Historial de cobros",
+  "limits": {
+    "ordersPerMonth": "Pedidos por mes",
+    "users": "Usuarios",
+    "domainAndPayment": "Dominio y pago automático"
+  },
+  "changeFailed": "No se pudo cambiar el plan.",
+  "cancelConfirm": "¿Cancelar la suscripción y volver al plan Gratis?",
+  "cancelFailed": "No se pudo cancelar ahora.",
+  "event": {
+    "subscription_activated": "Plan activado o modificado",
+    "payment_recovered": "Pago regularizado",
+    "payment_failed": "El cobro falló",
+    "subscription_canceled": "Suscripción cancelada",
+    "downgraded": "Bajado al plan Gratis"
+  }
+}

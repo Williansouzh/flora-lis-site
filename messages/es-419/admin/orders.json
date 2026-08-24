@@ -1,1 +1,100 @@
-{}
+{
+  "title": "Pedidos",
+  "exportCsv": "Exportar pedidos CSV",
+  "empty": {
+    "none": "Ningún pedido todavía",
+    "noneDescription": "Cuando alguien compre en tu tienda, el pedido aparece aquí con los ítems, la dirección y el estado de la entrega.",
+    "filtered": "Ningún pedido con ese filtro",
+    "filteredDescription": "Prueba otro estado o limpia la búsqueda para ver todos los pedidos.",
+    "short": "Ningún pedido."
+  },
+  "filters": {
+    "searchLabel": "Buscar por cliente",
+    "searchPlaceholder": "Buscar por cliente o teléfono…",
+    "statusLabel": "Filtrar por estado",
+    "allStatuses": "Todos los estados",
+    "minLabel": "Monto mínimo",
+    "minPlaceholder": "R$ mín",
+    "maxLabel": "Monto máximo",
+    "maxPlaceholder": "R$ máx",
+    "viewLabel": "Modo de visualización",
+    "viewCards": "Ver como tarjetas",
+    "viewList": "Ver como lista"
+  },
+  "item": {
+    "showDetails": "Ver detalles",
+    "hideDetails": "Cerrar detalles",
+    "itemCount": "{count, plural, one {# ítem} other {# ítems}}",
+    "deliveryOn": " · entrega {date}",
+    "noDate": "sin fecha",
+    "pickupSuffix": " · retiro"
+  },
+  "details": {
+    "items": "Ítems",
+    "delivery": "Entrega",
+    "pickup": "Retiro",
+    "phone": "Tel.:",
+    "zipCode": "Código postal",
+    "giftCard": "🎁 Tarjeta: “{message}”",
+    "giftCardTo": " — para {name}",
+    "giftCardFrom": ", de {name}",
+    "printReceipt": "Imprimir recibo",
+    "changeStatus": "Cambiar el estado manualmente"
+  },
+  "actions": {
+    "pendente": "Confirmar",
+    "confirmado": "Marcar en preparación",
+    "em_preparo": "Salió para entrega",
+    "em_entrega": "Marcar entregado"
+  },
+  "cancel": {
+    "withRefund": "¿Cancelar el pedido de {customer}? Se pedirá el reembolso total a Mercado Pago. El stock vuelve solo después de la confirmación de la pasarela.",
+    "plain": "¿Cancelar el pedido de {customer}? El stock de los ítems vuelve al catálogo."
+  },
+  "reconciliation": {
+    "approved_after_order_cancelled": "Pago aprobado después de la cancelación. Elige “Cancelado” de nuevo para pedir el reembolso.",
+    "payment_failed_after_fulfillment_started": "El pago falló después de que la preparación avanzó. Detén la entrega y revisa la pasarela.",
+    "refund_failed": "El reembolso falló y el pedido no se canceló. Elige “Cancelado” de nuevo para reintentar con seguridad.",
+    "refund_completed_order_not_cancelled": "La pasarela confirmó el reembolso, pero la cancelación local no terminó. Elige “Cancelado” de nuevo.",
+    "payment_initialization_failed": "El cobro todavía no se creó. El reintento automático está agendado; no avances la preparación hasta que aparezca la instrucción de pago.",
+    "refundPending": "Reembolso en proceso. La preparación está bloqueada hasta la confirmación.",
+    "fallback": "Hay una discrepancia financiera que necesita revisión."
+  },
+  "resolution": {
+    "title": "Devolución y sustitución",
+    "refunded": "Ya reembolsado:",
+    "registerRefund": "Registrar devolución",
+    "replaceItem": "Sustituir ítem",
+    "refundOnlyApproved": "La devolución está disponible solo para pedidos con pago aprobado.",
+    "refundAmount": "Monto a reembolsar (R$)",
+    "reason": "Motivo",
+    "reasonPlaceholder": "Ej.: la flor llegó marchita, cliente insatisfecho…",
+    "restock": "Devolver al stock (opcional)",
+    "itemToReplace": "Ítem a sustituir",
+    "replacementPlaceholder": "Ej.: rosa roja agotada, la cambié por rosa rosé…",
+    "cancel": "Cancelar"
+  },
+  "fiscal": {
+    "danfe": "DANFE",
+    "cancelDocument": "Cancelar documento",
+    "notFiscal": "No fiscal",
+    "pending": "Emisión pendiente",
+    "cancelPrompt": "Motivo de la cancelación fiscal (mínimo 15 caracteres):",
+    "cancelFailed": "No se pudo cancelar el documento fiscal.",
+    "nao_fiscal": "No fiscal",
+    "pendente": "Emisión pendiente",
+    "autorizada": "Autorizada",
+    "rejeitada": "Rechazada",
+    "cancelada": "Cancelada"
+  },
+  "receipt": {
+    "close": "Cerrar",
+    "print": "Imprimir"
+  },
+  "substitution": {
+    "replaceWith": "Sustituir por",
+    "selectProduct": "Selecciona un producto…",
+    "quantity": "Cantidad",
+    "restockOriginal": "Devolver el ítem original al stock"
+  }
+}

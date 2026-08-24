@@ -1,1 +1,38 @@
-{}
+{
+  "search": {
+    "label": "Search product",
+    "placeholder": "Search product…",
+    "empty": "No products found."
+  },
+  "form": {
+    "identity": "Identity",
+    "name": "Campaign name",
+    "namePlaceholder": "Mother’s Day 2026",
+    "start": "Start",
+    "end": "End",
+    "accentColor": "Accent color",
+    "heroTitle": "Hero title",
+    "heroSubtitle": "Hero subtitle",
+    "heroImage": "Hero image",
+    "ctaLabel": "Button text",
+    "ctaHref": "Button link",
+    "ctaHrefHelper": "Optional.",
+    "ctaHrefPlaceholder": "/produtos",
+    "bannerAndCollection": "Banner and collection",
+    "announcement": "Announcement bar",
+    "announcementPlaceholder": "Mother’s Day is coming 🌷 order ahead.",
+    "showCountdown": "Show a countdown to the end date",
+    "collectionTitle": "Collection title on the home page",
+    "collectionTitlePlaceholder": "Mother’s Day gifts",
+    "publish": "Publish (stays live during the date window)",
+    "publishHelper": "A draft never appears on the storefront, even within the dates.",
+    "presetHint": "Start from a special date",
+    "cancel": "Cancel",
+    "accentHelper": "Overrides the theme accent while the campaign is live.",
+    "heroImageHelper": "Background photo for the campaign banner."
+  },
+  "title": "Campaigns",
+  "description": "Dress your storefront for special dates — hero, banner and collection.",
+  "new": "New campaign",
+  "edit": "Edit"
+}

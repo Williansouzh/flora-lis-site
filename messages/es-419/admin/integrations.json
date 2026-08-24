@@ -1,1 +1,132 @@
-{}
+{
+  "webhooks": {
+    "title": "Webhooks",
+    "endpoint": "Endpoint HTTPS",
+    "active": "Activo",
+    "events": "Eventos enviados",
+    "saveFailed": "No se pudo guardar.",
+    "event": {
+      "order": {
+        "created": "Pedido creado",
+        "placed": "Pedido realizado (snapshot v1)",
+        "status_changed": "Estado modificado",
+        "state-transitioned": "Transición de estado (v1)"
+      },
+      "catalog": {
+        "variant": {
+          "created": "Variante creada",
+          "updated": "Variante actualizada",
+          "disabled": "Variante desactivada",
+          "inventory-linked": "Variante vinculada al inventario"
+        }
+      },
+      "inventory": {
+        "item": {
+          "created": "Ítem de inventario creado",
+          "updated": "Ítem de inventario actualizado",
+          "disabled": "Ítem de inventario desactivado"
+        },
+        "balance": {
+          "changed": "Saldo de stock modificado"
+        },
+        "reconciliation": {
+          "completed": "Conteo de stock completado"
+        },
+        "discrepancy": {
+          "detected": "Discrepancia de stock detectada"
+        },
+        "reservation": {
+          "created": "Reserva de stock creada",
+          "committed": "Reserva de stock consumida",
+          "released": "Reserva de stock liberada",
+          "expired": "Reserva de stock vencida"
+        },
+        "lot": {
+          "consumed": "Lote consumido (FEFO)"
+        },
+        "allocation": {
+          "failed": "Asignación de lote sin cobertura"
+        }
+      },
+      "payment": {
+        "intent": {
+          "created": "Cobro abierto"
+        },
+        "pending": "Cobro esperando pago",
+        "paid": "Pago confirmado",
+        "failed": "Pago rechazado",
+        "confirmed-manually": "Pix confirmado manualmente",
+        "reconciliation-required": "El pago requiere conciliación"
+      },
+      "refund": {
+        "requested": "Devolución solicitada",
+        "completed": "Devolución completada",
+        "failed": "Devolución rechazada"
+      },
+      "delivery": {
+        "slot": {
+          "reserved": "Cupo de entrega reservado",
+          "released": "Cupo de entrega liberado",
+          "capacity-changed": "Capacidad de entrega modificada"
+        },
+        "blackout": {
+          "created": "Fecha de entrega bloqueada"
+        },
+        "promise": {
+          "quoted": "Entrega cotizada",
+          "accepted": "Entrega prometida al cliente",
+          "expired": "Cotización de entrega vencida"
+        }
+      },
+      "availability": {
+        "quote": {
+          "failed": "Cotización sin material disponible"
+        }
+      },
+      "checkout": {
+        "started": "Checkout iniciado",
+        "completed": "Checkout completado",
+        "failed": "Checkout interrumpido"
+      },
+      "fulfillment": {
+        "created": "Ejecución creada",
+        "scheduled": "Ejecución agendada",
+        "dispatched": "Salió para entrega",
+        "delivered": "Entrega completada",
+        "failed": "La entrega falló",
+        "cancelled": "Ejecución cancelada"
+      },
+      "assembly": {
+        "planned": "Armado planificado",
+        "allocated": "Material separado",
+        "started": "Armado iniciado",
+        "ready": "Armado listo",
+        "blocked": "Armado bloqueado",
+        "cancelled": "Armado cancelado",
+        "yield-calculated": "Rendimiento del armado calculado"
+      },
+      "material": {
+        "consumed": "Material consumido"
+      },
+      "waste": {
+        "recorded": "Merma registrada"
+      },
+      "substitution": {
+        "proposed": "Sustitución propuesta",
+        "approved": "Sustitución aprobada",
+        "rejected": "Sustitución rechazada",
+        "applied": "Sustitución aplicada"
+      },
+      "custom-quote": {
+        "published": "Presupuesto enviado",
+        "accepted": "Presupuesto aceptado",
+        "rejected": "Presupuesto rechazado",
+        "expired": "Presupuesto vencido",
+        "converted": "El presupuesto se volvió pedido"
+      }
+    },
+    "description": "POST JSON firmado en <code>x-flora-signature</code>, con reintento exponencial.",
+    "lastDelivery": "Última entrega: {date}",
+    "lastError": "Último error: {error}"
+  }
+}

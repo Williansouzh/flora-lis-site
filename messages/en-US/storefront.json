@@ -1,1 +1,216 @@
-{}
+{
+  "products": {
+    "eyebrow": "Our shop",
+    "allTitle": "All products",
+    "description": "Every piece is arranged by hand on the day of delivery, with garden-fresh flowers chosen by our team."
+  },
+  "nav": {
+    "home": "Home",
+    "products": "Collections",
+    "customOrder": "Build your basket",
+    "events": "Events",
+    "about": "About",
+    "account": "My account"
+  },
+  "header": {
+    "mainNav": "Main",
+    "mobileNav": "Mobile navigation",
+    "skipToContent": "Skip to content",
+    "search": "Search products",
+    "openCart": "Open cart",
+    "openCartOne": "Open cart (# item)",
+    "openCartOther": "Open cart (# items)",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "language": "Language"
+  },
+  "footer": {
+    "nav": "Footer — navigation",
+    "navTitle": "Navigation",
+    "catalog": "Catalog",
+    "events": "Events",
+    "about": "About us",
+    "orders": "My orders",
+    "contactTitle": "Contact",
+    "contactFallback": "Reach us on WhatsApp.",
+    "hoursTitle": "Hours",
+    "hoursFallback": "Mon to Fri: 8am to 7pm\nSaturday: 8am to 2pm",
+    "tagline": "Flowers that speak from the heart. Bouquets, arrangements and gifts made by hand, with care and devotion.",
+    "privacy": "Privacy",
+    "copyright": "© {year} {store}. Made with love among flowers."
+  },
+  "home": {
+    "collections": {
+      "explore": "Explore",
+      "romance": {
+        "label": "Romance",
+        "description": "Roses, peonies and lisianthus for declarations that will not fit on a card."
+      },
+      "minimal": {
+        "label": "Minimal",
+        "description": "Clean lines and few species. For those who say a lot with a little."
+      },
+      "events": {
+        "label": "Events",
+        "description": "Large-scale compositions for weddings, halls and ceremonies."
+      }
+    },
+    "hero": {
+      "title": "Flowers that say what words cannot reach",
+      "subtitle": "Bouquets, arrangements and gifts created by hand. We deliver emotion, same day, across the city.",
+      "imageAlt": "Floral arrangements from the shop",
+      "imageAltWithStore": "Floral arrangements from {store}",
+      "cta": "Explore the collection",
+      "secondaryCta": "Events & workshops"
+    },
+    "manifesto": {
+      "text": "We do not sell flowers. We translate what will not fit into words — and deliver it to the door of whoever needs to hear it."
+    },
+    "process": {
+      "eyebrow": "How we work",
+      "title": "From the field to your door in <em>one day</em>",
+      "intro": "A short process on purpose: the less time between the cut and the delivery, the longer the flower lasts in the home of whoever receives it.",
+      "selection": {
+        "title": "Selection",
+        "description": "Flowers chosen by hand on assembly day, straight from local growers. No sitting inventory."
+      },
+      "creation": {
+        "title": "Creation",
+        "description": "Arrangements built by hand by our florists, one at a time. Every piece is born unique."
+      },
+      "care": {
+        "title": "Care",
+        "description": "Hydration, thermal packaging and protection so the flower arrives as it left the studio."
+      },
+      "delivery": {
+        "title": "Delivery",
+        "description": "Our own transport across the city, with a time window agreed at checkout."
+      }
+    },
+    "stats": {
+      "eyebrow": "By the numbers",
+      "eyebrowWithStore": "{store} by the numbers"
+    },
+    "featured": {
+      "eyebrow": "Our shop",
+      "title": "Handpicked <em>bouquets</em>",
+      "subtitle": "Arranged by hand on delivery day, with flowers chosen the morning of your order.",
+      "seeAll": "See all"
+    },
+    "dailyPick": {
+      "eyebrow": "Arrangement of the day"
+    },
+    "campaign": {
+      "eyebrow": "Campaign",
+      "imageAlt": "Campaign collection"
+    },
+    "events": {
+      "eyebrow": "Live the experience",
+      "title": "Events & workshops",
+      "subtitle": "Learn the floral craft with our team or join special dates at the studio.",
+      "seeAgenda": "See the full schedule"
+    },
+    "stories": {
+      "eyebrow": "Stories that bloom",
+      "title": "Moments we delivered",
+      "titleWithStore": "Moments delivered by {store}",
+      "description": "Every arrangement carries a story. Here are some of the moments we had the honor of making more beautiful.",
+      "carousel": "Customer stories",
+      "previous": "Previous",
+      "next": "Next",
+      "proposal": {
+        "title": "Marriage proposal",
+        "description": "A hundred red roses for an unforgettable yes."
+      },
+      "newMother": {
+        "title": "New mother",
+        "description": "Pastel tones to celebrate the arrival of Alice."
+      },
+      "birthday": {
+        "title": "80th birthday",
+        "description": "Vivid colors for a life full of stories."
+      },
+      "memorial": {
+        "title": "A serene tribute",
+        "description": "A farewell with delicacy and respect."
+      },
+      "justBecause": {
+        "title": "Just because",
+        "description": "White lilies to brighten a Wednesday."
+      }
+    },
+    "testimonials": {
+      "quote": "I ordered an arrangement at the last minute, on a Saturday, and they still delivered the same day. My mother was moved — and the flowers lasted two weeks.",
+      "author": "Mariana Costa",
+      "role": "Customer since 2021",
+      "rating": "Rating: 5 out of 5 stars"
+    },
+    "cta": {
+      "title": "Make today <em>unforgettable</em>",
+      "subtitle": "Pick the arrangement, write the card and give us the address. We handle the rest — {store} delivers the same day.",
+      "storeFallback": "the shop",
+      "primary": "Choose a bouquet",
+      "secondary": "Get to know the shop"
+    }
+  },
+  "reviews": {
+    "title": "Reviews",
+    "yours": "Your review",
+    "rating": "Rating",
+    "name": "Your name",
+    "namePlaceholder": "What should we call you",
+    "comment": "Comment (optional)",
+    "commentPlaceholder": "Tell us about your experience…",
+    "photoAlt": "Review photo"
+  },
+  "whatsapp": {
+    "label": "Message the shop on WhatsApp"
+  },
+  "pages": {
+    "home": {
+      "appearance": "Appearance",
+      "artisan": "Artisan florist",
+      "verified": "Verified customer"
+    },
+    "account": {
+      "title": "My account",
+      "signIn": "Sign in or create your account",
+      "signInHelp": "Track your orders and speed up checkout. Signing in is optional.",
+      "orders": "My orders",
+      "greeting": "Hello, {name}",
+      "signOut": "Sign out"
+    },
+    "customOrder": {
+      "eyebrow": "Made to order",
+      "title": "Build your custom basket",
+      "description": "Every custom order is arranged by hand by our team. Tell us how you picture it and we will send a quote — no commitment."
+    },
+    "events": {
+      "title": "Events & Workshops",
+      "description": "Gatherings to learn, create and celebrate with flowers. Limited spots — save yours.",
+      "investment": "Price"
+    },
+    "about": {
+      "eyebrow": "Our story",
+      "title": "Artisan flowers made with affection",
+      "cta": "Get to know the shop",
+      "imageAlt": "A florist arranging flowers in the studio"
+    },
+    "privacy": {
+      "updated": "Last updated: {date}."
+    },
+    "review": {
+      "eyebrow": "Review",
+      "description": "Your opinion helps whoever is choosing right now — and earns points in your wallet."
+    },
+    "product": {
+      "breadcrumb": "Breadcrumb",
+      "offer": "Sale",
+      "sameDay": "Same-day delivery for orders placed by 3pm",
+      "fresh": "Garden-fresh flowers arranged by hand",
+      "card": "Personalized card included",
+      "relatedEyebrow": "You will love these too",
+      "related": "Related products"
+    }
+  }
+}

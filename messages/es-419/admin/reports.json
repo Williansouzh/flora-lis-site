@@ -1,1 +1,22 @@
-{}
+{
+  "byChannel": "Ventas por canal",
+  "byPayment": "Ventas por medio de pago",
+  "exportCsv": "Exportar informe CSV",
+  "topProducts": "Productos con mayor ingreso",
+  "product": "Producto",
+  "units": "Unidades",
+  "revenue": "Ingresos",
+  "grossProfit": "Ganancia bruta",
+  "netRevenue": "Ingresos netos",
+  "averageTicket": "Ticket promedio",
+  "deducted": "deducidos de los ingresos netos",
+  "emptyPaid": "Sin ventas pagadas en el período.",
+  "empty": "Sin datos en el período.",
+  "channel": {
+    "pdv": "Punto de venta / Mostrador",
+    "cartao": "Tarjeta",
+    "debito": "Débito",
+    "credito": "Crédito",
+    "multiplo": "Múltiple"
+  }
+}

@@ -1,1 +1,12 @@
-{}
+{
+  "title": "Vitrina de la plataforma",
+  "description": "Tiendas de ejemplo en el carrusel de la landing (/plataforma).",
+  "add": "Agregar vitrina",
+  "image": "Imagen de la vitrina",
+  "imageHint": "Captura del inicio de la tienda (la proporción 4:3 queda mejor).",
+  "storeName": "Nombre de la tienda",
+  "storeNamePlaceholder": "Floristería Jardín Secreto",
+  "storeLink": "Enlace de la tienda",
+  "storeLinkHint": "Opcional.",
+  "order": "Orden"
+}

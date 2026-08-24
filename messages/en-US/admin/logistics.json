@@ -1,1 +1,36 @@
-{}
+{
+  "pickup": {
+    "title": "Pickup locations",
+    "new": "New location",
+    "empty": "No pickup locations",
+    "save": "Save changes",
+    "name": "Location name",
+    "zipCode": "Postal code",
+    "zipHelper": "Fills in street, neighborhood, city and state.",
+    "street": "Street",
+    "number": "Number",
+    "complement": "Unit",
+    "complementHelper": "Optional.",
+    "district": "Neighborhood",
+    "city": "City",
+    "state": "State",
+    "hours": "Hours",
+    "hoursPlaceholder": "Mon–Fri 9am–6pm",
+    "active": "Active",
+    "activeHelper": "Shown as a pickup option at checkout."
+  },
+  "zones": {
+    "title": "Delivery zones",
+    "empty": "No delivery zones",
+    "name": "Name",
+    "namePlaceholder": "Downtown",
+    "zipStart": "Starting postal code",
+    "zipEnd": "Ending postal code",
+    "fee": "Fee",
+    "active": "Zone active",
+    "activeHelper": "Inactive zones are left out of the delivery quote.",
+    "cancelEdit": "Cancel editing",
+    "range": "Postal code range",
+    "status": "Status"
+  }
+}

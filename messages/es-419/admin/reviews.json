@@ -1,1 +1,12 @@
-{}
+{
+  "title": "Reseñas",
+  "description": "Gestiona las reseñas enviadas por los clientes.",
+  "pending": "Pendientes",
+  "approved": "Aprobadas",
+  "approve": "Aprobar reseña",
+  "remove": "Quitar reseña",
+  "removeConfirm": "¿Quitar la reseña?",
+  "emptyPending": "Las reseñas nuevas llegan aquí antes de aparecer en el sitio. Ninguna en espera por ahora.",
+  "emptyApproved": "Ninguna reseña aprobada",
+  "emptyApprovedHint": "Las reseñas que apruebes aparecen aquí y en la página del producto."
+}

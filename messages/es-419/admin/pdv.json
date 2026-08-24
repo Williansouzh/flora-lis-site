@@ -1,1 +1,76 @@
-{}
+{
+  "title": "Punto de venta",
+  "subtitle": "Venta rápida y descuento de stock en tiempo real.",
+  "search": {
+    "label": "Buscar producto",
+    "placeholder": "Buscar producto o código #123",
+    "clear": "Limpiar búsqueda"
+  },
+  "catalog": {
+    "categories": "Categorías",
+    "all": "Todos",
+    "pagination": "Paginación de productos",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "empty": "No se encontraron productos. Prueba otra búsqueda.",
+    "add": "Agregar",
+    "soldOutBadge": "AGOTADO",
+    "soldOut": "Agotado",
+    "lastUnits": "Últimas unidades",
+    "available": "Disponible",
+    "stockDetail": "{state, select, out {Agotado} last {Últimas unidades · {stock} en stock} other {Disponible · {stock} en stock}}",
+    "addProduct": "Agregar {product}, {variant}"
+  },
+  "order": {
+    "title": "Comanda",
+    "empty": "Ningún ítem en la comanda",
+    "emptyHint": "Busca un producto o presiona 1–9 para agregar",
+    "viewMode": "Modo de visualización de la comanda",
+    "viewList": "Vista en lista",
+    "viewListShort": "Lista",
+    "viewBasket": "Vista en canasta",
+    "viewBasketShort": "Canasta",
+    "notePlaceholder": "Ej.: cambiar la cinta por satén rosé, entregar después de las 14 h…",
+    "subtotal": "Subtotal",
+    "discount": "Descuento",
+    "total": "Total",
+    "applyDiscount": "Aplicar descuento",
+    "closeDiscount": "Cerrar descuento",
+    "customValue": "Monto personalizado",
+    "amountReceived": "Monto recibido",
+    "settled": "Saldado",
+    "payment": "Pago",
+    "close": "Cerrar",
+    "processing": "Procesando…",
+    "completed": "¡Venta finalizada!",
+    "itemCount": "{count, plural, one {# ítem} other {# ítems}}",
+    "finalize": "Finalizar venta · {total}",
+    "missingFields": "Completa para finalizar: {fields}."
+  },
+  "terminal": {
+    "shortcuts": "Atajos de teclado",
+    "showShortcuts": "Ver atajos de teclado",
+    "closeShortcuts": "Cerrar atajos",
+    "close": "Cerrar",
+    "editLastItem": "Cambiar el último ítem",
+    "registerClosed": "Caja cerrada",
+    "registerClosedHint": "Abre la caja antes de iniciar una venta. Así el efectivo, el cambio y el arqueo del turno quedan correctos.",
+    "openRegister": "Abrir caja para vender",
+    "issueInvoice": "Emitir factura en esta venta",
+    "buyerTaxId": "CNPJ del comprador (opcional)",
+    "buyerTaxIdHelper": "14 dígitos · genera NF-e",
+    "saleFailed": "No se pudo completar la venta.",
+    "shortcutList": {
+      "focusSearch": "Enfocar la búsqueda",
+      "addProduct": "Agregar producto",
+      "editLastItem": "Cambiar el último ítem",
+      "applyDiscount": "Aplicar descuento",
+      "finalize": "Finalizar venta",
+      "clearOrClose": "Limpiar o cerrar"
+    }
+  },
+  "upsell": {
+    "title": "Combina con el pedido",
+    "dismiss": "Descartar sugerencias"
+  }
+}

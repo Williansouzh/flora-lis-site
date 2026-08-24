@@ -1,1 +1,36 @@
-{}
+{
+  "title": "Cupones de descuento",
+  "new": "Nuevo cupón",
+  "create": "Crear cupón",
+  "cancel": "Cancelar",
+  "delete": "Eliminar",
+  "empty": {
+    "title": "Ningún cupón por ahora",
+    "description": "Los cupones dan descuento por código al pagar — útiles para fechas especiales o para reactivar a quien compró una vez.",
+    "action": "Crear el primer cupón"
+  },
+  "form": {
+    "type": "Tipo de descuento",
+    "code": "Código",
+    "codeHelper": "El cliente lo escribe al pagar.",
+    "codePlaceholder": "FLORES10",
+    "minOrder": "Pedido mínimo",
+    "minOrderHelper": "En blanco = sin mínimo.",
+    "maxUses": "Máx. de usos",
+    "maxUsesHelper": "En blanco = ilimitado.",
+    "expiresAt": "Vence el",
+    "expiresHelper": "Opcional."
+  },
+  "card": {
+    "unlimited": "Ilimitado",
+    "savings": "El cliente ahorra",
+    "noExpiry": " · sin fecha de vencimiento",
+    "freeShipping": "Envío gratis"
+  },
+  "preview": {
+    "savings": "El cliente ahorra <b>{discount}</b> {condition, select, min {en compras superiores a {minOrder}} other {en cualquier compra}}.",
+    "uses": "{maxUses, plural, =0 {Sin límite de usos} other {Válido para hasta # usos}}",
+    "expiry": "{hasExpiry, select, yes { · vence el {date}} other { · sin fecha de vencimiento}}"
+  },
+  "delete_": "¿Eliminar el cupón “{code}”?"
+}

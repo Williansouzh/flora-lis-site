@@ -1,1 +1,59 @@
-{}
+{
+  "pix": {
+    "title": "Your Pix key",
+    "description": "Payments for your orders go straight to your account. The “copy and paste” code at checkout is generated with this key.",
+    "missingWarning": "Without a Pix key, your orders <b>do not generate a payment code</b> — you will have to arrange payment with the customer on WhatsApp.",
+    "key": "Pix key",
+    "keyHelper": "Tax ID, email, phone or random key.",
+    "keyPlaceholder": "you@email.com or 12.345.678/0001-90",
+    "receiver": "Recipient name",
+    "receiverHelper": "As it appears in the customer’s banking app (max. 25 characters).",
+    "receiverPlaceholder": "Secret Garden Flowers",
+    "city": "City",
+    "cityHelper": "Max. 15 characters.",
+    "cityPlaceholder": "SAO PAULO"
+  },
+  "gateway": {
+    "title": "Automatic confirmation (optional)",
+    "label": "Payment gateway",
+    "helper": "None: WhatsApp flow (manual confirmation). Mercado Pago: Pix and card with automatic confirmation via webhook.",
+    "none": "None (WhatsApp)",
+    "mercadopago": "Mercado Pago",
+    "accessToken": "Mercado Pago access token",
+    "tokenStored": "Token stored encrypted. Enter another only to replace it.",
+    "tokenWillBeRemoved": "The token will be removed when you save.",
+    "allowOfflinePix": "Allow direct Pix as a fallback",
+    "allowOfflinePixHelper": "If Mercado Pago fails, the order will use the store’s Pix key and require manual confirmation. The customer and the panel will be notified.",
+    "needsPixKey": "Set the store’s Pix key to enable this fallback."
+  },
+  "giftCard": {
+    "title": "Card with a message",
+    "description": "Extra charge when the customer requests a personalized card. Current: <b>{price}</b>.",
+    "price": "Price (R$)"
+  },
+  "delivery": {
+    "title": "Delivery",
+    "fee": "Delivery fee",
+    "feeHelper": "R$ 0.00 = free delivery.",
+    "cutoff": "Cutoff time (0–23h)",
+    "cutoffHelper": "After this time, the customer cannot choose same-day delivery."
+  },
+  "dailyPick": {
+    "label": "Arrangement of the day",
+    "helper": "Highlighted at the top of the site with a countdown to the cutoff time. Chosen manually — with no product selected, the section does not appear.",
+    "none": "None (hide the section)",
+    "inactive": "The selected product is no longer active — the section is hidden on the site."
+  },
+  "whatsapp": {
+    "title": "WhatsApp",
+    "number": "Store number",
+    "numberHelper": "International format, digits only. Shown on the site’s floating button and in confirmation links. E.g. 5511999999999",
+    "numberPlaceholder": "5511999999999"
+  },
+  "title": "Settings",
+  "description": "General store settings.",
+  "stockAlerts": "Stock alerts",
+  "alertEmails": "Emails for stock alerts",
+  "alertEmailsPlaceholder": "admin@floraelis.com.br, manager@floraelis.com.br",
+  "saved": "Saved successfully."
+}

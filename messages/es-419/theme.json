@@ -1,1 +1,252 @@
-{}
+{
+  "fontPreset": {
+    "romantico": "Romántico",
+    "elegante": "Elegante",
+    "moderno": "Moderno",
+    "classico": "Clásico",
+    "contemporaneo": "Contemporáneo",
+    "editorial": "Editorial",
+    "urbano": "Urbano"
+  },
+  "cornerStyle": {
+    "romantico": "Redondeado",
+    "suave": "Suave",
+    "reto": "Recto (editorial)"
+  },
+  "heroStyle": {
+    "padrao": "Estándar",
+    "padrao_invertido": "Estándar invertido",
+    "imersivo": "Inmersivo",
+    "minimal": "Minimal",
+    "lateral_duplo": "Doble franja lateral",
+    "split_sangrado": "Split a sangre",
+    "faixa_compacta": "Franja compacta",
+    "moldura": "Marco sobre la foto"
+  },
+  "heroStyleHint": {
+    "padrao": "Texto a la izquierda, foto a la derecha.",
+    "padrao_invertido": "Foto a la izquierda, texto a la derecha.",
+    "imersivo": "Foto a pantalla completa con texto centrado encima.",
+    "minimal": "Solo texto sobre el color principal — sin foto.",
+    "lateral_duplo": "Texto centrado entre dos franjas laterales.",
+    "split_sangrado": "Mitad y mitad, foto pegada al borde y a altura completa.",
+    "faixa_compacta": "Banner bajo — los productos suben a la primera pantalla.",
+    "moldura": "Foto a sangre con el texto dentro de un marco."
+  },
+  "heroAlign": {
+    "auto": "Predeterminado del diseño",
+    "esquerda": "A la izquierda",
+    "centro": "Centrado",
+    "direita": "A la derecha"
+  },
+  "heroVerticalAlign": {
+    "auto": "Predeterminado del diseño",
+    "topo": "Arriba",
+    "meio": "Al medio",
+    "base": "Abajo"
+  },
+  "heroHeight": {
+    "auto": "Predeterminado del diseño",
+    "compacto": "Compacta",
+    "medio": "Media",
+    "cheio": "Pantalla completa"
+  },
+  "heroOverlay": {
+    "nenhum": "Sin velo",
+    "leve": "Ligero",
+    "medio": "Medio",
+    "forte": "Fuerte"
+  },
+  "heroFontPreset": {
+    "herdar": "La misma del sitio",
+    "romantico": "Romántico",
+    "elegante": "Elegante",
+    "moderno": "Moderno",
+    "classico": "Clásico",
+    "contemporaneo": "Contemporáneo",
+    "editorial": "Editorial",
+    "urbano": "Urbano"
+  },
+  "heroTitleAccent": {
+    "on": "Resaltar el final",
+    "off": "Todo el título igual"
+  },
+  "productGridColumn": {
+    "2": "2 columnas",
+    "3": "3 columnas",
+    "4": "4 columnas"
+  },
+  "productGridColumnHint": {
+    "2": "Fotos grandes, catálogo corto.",
+    "3": "Equilibrio entre foto y cantidad.",
+    "4": "Vitrina densa, para catálogos extensos."
+  },
+  "headerLogoPosition": {
+    "left": "Logo a la izquierda",
+    "center": "Logo centrado"
+  },
+  "headerStyle": {
+    "transparent": "Transparente sobre el banner",
+    "solid": "Siempre sólido"
+  },
+  "productCardStyle": {
+    "clean": "Limpio",
+    "border": "Con marco",
+    "shadow": "Con sombra",
+    "editorial": "Editorial"
+  },
+  "productCardStyleHint": {
+    "clean": "Sin marco: solo foto y texto.",
+    "border": "Contorno fino de 1px alrededor de la tarjeta.",
+    "shadow": "Tarjeta elevada, que sube al pasar el mouse.",
+    "editorial": "Línea superior de acento y texto con sangría."
+  },
+  "contentDensity": {
+    "airy": "Aireado",
+    "balanced": "Equilibrado",
+    "compact": "Compacto"
+  },
+  "contentDensityHint": {
+    "airy": "Espaciado generoso, ritmo de revista.",
+    "balanced": "El respiro estándar de la vitrina.",
+    "compact": "Secciones más juntas, catálogo denso."
+  },
+  "productImageRatio": {
+    "square": "1:1 cuadrada",
+    "portrait45": "4:5 vertical",
+    "portrait34": "3:4 retrato",
+    "landscape": "16:9 panorámica"
+  },
+  "productImageRatioHint": {
+    "square": "Equilibrada, buena para composiciones variadas.",
+    "portrait45": "Vertical editorial — ideal para ramos.",
+    "portrait34": "Retrato clásico, un poco más alto.",
+    "landscape": "Panorámica, destaca arreglos anchos."
+  },
+  "stickyHeader": {
+    "on": "Fija arriba",
+    "off": "Se desplaza con la página"
+  },
+  "stickyHeaderHint": {
+    "on": "La barra acompaña el desplazamiento y gana fondo difuminado.",
+    "off": "La barra queda arriba y desaparece a medida que la página baja."
+  },
+  "cardHover": {
+    "zoom": "Zoom suave",
+    "swap": "Cambio de foto",
+    "overlay": "Superposición",
+    "none": "Sin efecto"
+  },
+  "cardHoverHint": {
+    "zoom": "La foto se amplía levemente al pasar el mouse.",
+    "swap": "Muestra la 2.ª foto del producto (usa el zoom si no hay).",
+    "overlay": "Oscurece la foto y muestra “Ver detalles”.",
+    "none": "Tarjeta estática, sin reacción al mouse."
+  },
+  "storiesLayout": {
+    "carousel": "Carrusel",
+    "marquee": "Cinta continua"
+  },
+  "storiesLayoutHint": {
+    "carousel": "Desplazamiento manual con flechas — el visitante controla.",
+    "marquee": "Flujo continuo y lento; se pausa al pasar el mouse."
+  },
+  "collectionsLayout": {
+    "grid": "Cuadrícula",
+    "accordion": "Acordeón"
+  },
+  "collectionsLayoutHint": {
+    "grid": "Tres columnas iguales, lado a lado.",
+    "accordion": "La columna bajo el mouse se expande; las otras se retraen."
+  },
+  "storeOccasion": {
+    "diaADia": "Ramos del día a día",
+    "casamentos": "Bodas y eventos",
+    "presentes": "Regalos y fechas especiales",
+    "corporativo": "Corporativo y suscripciones"
+  },
+  "storeGoal": {
+    "venderEntregar": "Vender y entregar en línea",
+    "vitrineWhatsapp": "Ser vitrina y cerrar por WhatsApp",
+    "agendaEventos": "Difundir la agenda de eventos"
+  },
+  "homeSection": {
+    "hero": "Banner principal",
+    "dailyPick": "Arreglo del día",
+    "manifesto": "Frase de marca",
+    "collections": "Colecciones",
+    "stats": "Números de la tienda",
+    "featured": "Productos destacados",
+    "process": "Cómo lo hacemos",
+    "stories": "Historias",
+    "events": "Eventos y talleres",
+    "testimonials": "Testimonios",
+    "cta": "Llamada final"
+  },
+  "loaderStyle": {
+    "petala": "Pétalo",
+    "floral": "Botón floral",
+    "pulso": "Pulso",
+    "linha": "Línea",
+    "ponto": "Punto",
+    "shimmer": "Destello"
+  },
+  "loaderStyleHint": {
+    "petala": "Tres pétalos finos girando despacio.",
+    "floral": "Una flor que se dibuja trazo a trazo.",
+    "pulso": "Círculo que respira — discreto y neutro.",
+    "linha": "Filete horizontal que recorre el ancho.",
+    "ponto": "Un único punto pulsando. El más sobrio.",
+    "shimmer": "Franja de luz deslizándose sobre la barra."
+  },
+  "loaderColorSource": {
+    "primary": "Color principal",
+    "accent": "Color de acento",
+    "custom": "Color personalizado"
+  },
+  "loaderSpeed": {
+    "slow": "Lenta",
+    "normal": "Normal",
+    "fast": "Rápida"
+  },
+  "loaderSpeedHint": {
+    "slow": "1,5 s por ciclo — combina con romántico y lujo.",
+    "normal": "1 s por ciclo — el ritmo estándar.",
+    "fast": "0,6 s por ciclo — para operación y mayoreo."
+  },
+  "skeletonTint": {
+    "background": "Fondo de la tienda, un tono más abajo",
+    "primary": "Color principal muy diluido",
+    "custom": "Color personalizado"
+  },
+  "buttonLoaderStyle": {
+    "spinner": "Círculo girando",
+    "dots": "Tres puntos",
+    "text": "Solo el texto de espera",
+    "none": "Nada (el botón solo se desactiva)"
+  },
+  "motionLevel": {
+    "full": "Completas",
+    "subtle": "Discretas",
+    "off": "Desactivadas"
+  },
+  "motionLevelHint": {
+    "full": "Entradas, revelaciones al desplazar y efectos en las tarjetas.",
+    "subtle": "Solo lo esencial, más rápido y sin desplazamiento.",
+    "off": "Ninguna animación — la página aparece lista."
+  },
+  "brandTonePart": {
+    "colors": "Colores",
+    "typography": "Tipografía y esquinas",
+    "motion": "Animaciones",
+    "layout": "Densidad y tarjetas",
+    "texts": "Textos del inicio"
+  },
+  "storePersonality": {
+    "romantica": "Romántica",
+    "sofisticada": "Sofisticada",
+    "natural": "Natural",
+    "moderna": "Moderna",
+    "vibrante": "Vibrante"
+  }
+}

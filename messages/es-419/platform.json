@@ -1,0 +1,126 @@
+{
+  "features": {
+    "title": "Todo lo que una floristería necesita para vender en línea",
+    "whiteLabel": {
+      "title": "La tienda es tuya, no nuestra",
+      "description": "Tus colores, tu logo, tu dirección. El cliente ve tu floristería — en ningún lado aparece que es una plataforma."
+    },
+    "payment": {
+      "title": "El dinero cae en tu cuenta",
+      "description": "El Pix se genera con TU clave. No pasa por nosotros, no queda retenido, no hay pago a 30 días."
+    },
+    "delivery": {
+      "title": "Deja de negociar el envío por WhatsApp",
+      "description": "Cada barrio con su valor y la hora límite para entregar hoy. El cliente ve cuánto cuesta antes de preguntar."
+    },
+    "stock": {
+      "title": "Mira la flor antes de que se marchite",
+      "description": "Control por lote con aviso de vencimiento. La flor parada se vuelve una pérdida que descubres a tiempo de promocionar."
+    },
+    "events": {
+      "title": "Llena tus talleres",
+      "description": "Publica talleres y fechas especiales con inscripción desde tu propia tienda, sin planilla y sin lista en un cuaderno."
+    },
+    "whatsapp": {
+      "title": "El pedido llega escrito",
+      "description": "Botón de WhatsApp con el resumen listo. Se acabó el ida y vuelta preguntando dirección, tarjeta y horario."
+    }
+  },
+  "steps": {
+    "title": "Del registro a la primera venta",
+    "create": {
+      "title": "Crea tu tienda",
+      "description": "Dos minutos, sin tarjeta de crédito y sin instalar nada."
+    },
+    "setup": {
+      "title": "Arma la vitrina",
+      "description": "Sube las fotos, define precios y las zonas a las que entregas."
+    },
+    "sell": {
+      "title": "Recibe pedidos",
+      "description": "Pix en tu cuenta y el pedido completo en tu WhatsApp."
+    }
+  },
+  "plans": {
+    "title": "Planes simples, sin sorpresas",
+    "subtitle": "Empieza gratis y sube de plan cuando la tienda crezca. Sin permanencia."
+  },
+  "faq": {
+    "title": "Preguntas frecuentes",
+    "tech": {
+      "q": "¿Necesito saber de tecnología?",
+      "a": "No. Cargas los productos como los anotarías en un cuaderno: nombre, foto, precio. Del resto se encarga la plataforma."
+    },
+    "domain": {
+      "q": "¿Puedo usar mi propio dominio?",
+      "a": "Sí, desde el plan Esencial apuntas www.tutienda.com a tu tienda. En el Gratis, queda en tutienda.{domain}."
+    },
+    "money": {
+      "q": "¿El dinero de las ventas pasa por ustedes?",
+      "a": "No. El Pix se genera con TU clave y el pago cae directo en tu cuenta. La plataforma solo cobra la suscripción."
+    },
+    "cancel": {
+      "q": "¿Puedo cancelar cuando quiera?",
+      "a": "Sí, desde el propio panel. La tienda vuelve al plan Gratis y no se borra ningún dato."
+    }
+  },
+  "cta": {
+    "title": "Tu floristería en línea <em>hoy</em>",
+    "subtitle": "Gratis para empezar, sin tarjeta de crédito. En dos minutos la tienda está en línea con tu dirección.",
+    "action": "Crear mi tienda"
+  },
+  "nav": {
+    "templates": "Plantillas",
+    "pricing": "Precios",
+    "signUp": "Crear tienda",
+    "main": "Principal"
+  },
+  "footer": {
+    "platform": "Plataforma",
+    "home": "Inicio",
+    "pricing": "Precios",
+    "signUp": "Crear mi tienda",
+    "privacy": "Privacidad",
+    "yourStore": "Tu tienda",
+    "signIn": "Entrar al panel",
+    "recover": "Recuperar contraseña"
+  },
+  "showcase": {
+    "title": "Tiendas en la plataforma",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "heading": "Mira floristerías que ya están <em>en línea</em>"
+  },
+  "pages": {
+    "home": "Para floristerías",
+    "pricing": "Planes",
+    "templates": "Galería pública",
+    "signUp": "Crear tienda",
+    "privacyUpdated": "Última actualización: {date}."
+  },
+  "signup": {
+    "title": "Crear mi tienda",
+    "plan": "Plan",
+    "freeHint": "$0 · {max} productos",
+    "paidHint": "{price}/mes",
+    "storeName": "Nombre de la floristería",
+    "storeNamePlaceholder": "Jardín Secreto",
+    "address": "Dirección de la tienda",
+    "addressPlaceholder": "jardin-secreto",
+    "style": "Estilo de tu tienda (opcional)",
+    "credentials": "Tus datos de acceso",
+    "name": "Tu nombre",
+    "email": "Correo",
+    "password": "Contraseña (mínimo 12 caracteres)",
+    "submitPaid": "Crear tienda y activar el plan",
+    "submitFree": "Crear mi tienda gratis",
+    "created": "¡Tienda creada! 🌸",
+    "createdOnline": "Tu floristería ya está en línea en:",
+    "activateHint": "Para activar el plan elegido, entra al panel con tu correo y contraseña y completa la suscripción en la página <b>Plan</b> — toma menos de un minuto.",
+    "freeHelp": "Entra al panel administrativo con el correo y la contraseña registrados para configurar colores, productos y formas de entrega.",
+    "goActivate": "Entrar y activar el plan",
+    "goPanel": "Ir al panel",
+    "failed": "No se pudo crear la tienda.",
+    "unexpected": "Error inesperado."
+  }
+}

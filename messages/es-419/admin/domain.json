@@ -1,1 +1,13 @@
-{}
+{
+  "title": "Dominio propio",
+  "address": "Dirección",
+  "addressPlaceholder": "www.misflores.com",
+  "verified": "Tu tienda responde en esta dirección con certificado de seguridad.",
+  "remove": "Quitar",
+  "change": "Cambiar dominio",
+  "dnsHint": "Crea estos dos registros en tu proveedor de dominio",
+  "removed": "Dominio eliminado.",
+  "failed": "No se pudo completar.",
+  "verifiedToast": "¡Dominio verificado! El certificado se emite en unas horas.",
+  "registered": "Dominio registrado. Configura el DNS de abajo y haz clic en Verificar."
+}

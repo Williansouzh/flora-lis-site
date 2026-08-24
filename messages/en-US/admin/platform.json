@@ -1,1 +1,80 @@
-{}
+{
+  "title": "Platform",
+  "description": "Managing the SaaS stores, users and plans.",
+  "metrics": {
+    "mrr": "Estimated MRR",
+    "stores": "Stores",
+    "onPro": "On Professional",
+    "onTrial": "On free trial",
+    "new30d": "New (30 days)",
+    "pastDue": "Past due",
+    "ordersMonth": "Orders (month)",
+    "ordersAll": "Orders (all)"
+  },
+  "table": {
+    "store": "Store",
+    "plan": "Plan",
+    "status": "Status",
+    "products": "Products",
+    "orders": "Orders",
+    "createdAt": "Created on",
+    "loading": "Loading stores…",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {pages} · {total, plural, one {# store} other {# stores}}"
+  },
+  "row": {
+    "updating": "Updating store",
+    "impersonate": "Sign in as store",
+    "plan": "Plan",
+    "free": "Free",
+    "reactivate": "Reactivate store",
+    "suspend": "Suspend store",
+    "delete": "Delete permanently",
+    "userCount": "{count, plural, one {# user} other {# users}}",
+    "onboardingState": "{done, select, yes {onboarding complete} other {in onboarding}}"
+  },
+  "users": {
+    "title": "Panel users",
+    "loading": "Loading…",
+    "empty": "No users.",
+    "resetPassword": "Reset password",
+    "newPassword": "New password (min. 8)",
+    "passwordTooShort": "The new password must be at least 8 characters.",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "delete": {
+    "title": "Delete store permanently",
+    "cancel": "Cancel"
+  },
+  "deleteWarning": "This deletes",
+  "deleteType": "Type",
+  "translations": {
+    "title": "Translations",
+    "description": "Publish the interface and email text in other languages. Changes go live without a deploy.",
+    "language": "Language",
+    "namespace": "Section",
+    "allNamespaces": "All sections",
+    "search": "Search by key or text",
+    "onlyMissing": "Only what needs translating",
+    "onlyStale": "Only the stale ones",
+    "coverage": "{translated} of {total} translated",
+    "baseline": "Original (pt-BR)",
+    "translation": "Translation",
+    "empty": "No keys match this filter.",
+    "save": "Save",
+    "saving": "Saving…",
+    "reset": "Back to default",
+    "stale": "The original text changed after this translation — check whether it still makes sense.",
+    "staleBadge": "Original changed",
+    "untranslated": "Not translated",
+    "placeholderHint": "Keep the values in braces: {names}",
+    "placeholderMissing": "Missing values: {names}",
+    "placeholderUnexpected": "Values that do not exist in the original: {names}",
+    "icuInvalid": "The '{' '}' braces are unbalanced.",
+    "saveFailed": "Could not save.",
+    "emailBadge": "Email",
+    "tagNotSupported": "In emails, the only markup allowed is <b>bold</b>."
+  }
+}

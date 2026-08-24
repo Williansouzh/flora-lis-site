@@ -1,1 +1,36 @@
-{}
+{
+  "pickup": {
+    "title": "Puntos de retiro",
+    "new": "Nuevo punto",
+    "empty": "Ningún punto de retiro",
+    "save": "Guardar cambios",
+    "name": "Nombre del punto",
+    "zipCode": "Código postal",
+    "zipHelper": "Completa calle, barrio, ciudad y estado.",
+    "street": "Calle",
+    "number": "Número",
+    "complement": "Depto./Interior",
+    "complementHelper": "Opcional.",
+    "district": "Barrio",
+    "city": "Ciudad",
+    "state": "Estado",
+    "hours": "Horario",
+    "hoursPlaceholder": "Lun–Vie 9–18 h",
+    "active": "Activo",
+    "activeHelper": "Se muestra como opción de retiro al pagar."
+  },
+  "zones": {
+    "title": "Zonas de entrega",
+    "empty": "Ninguna zona de entrega",
+    "name": "Nombre",
+    "namePlaceholder": "Centro",
+    "zipStart": "Código postal inicial",
+    "zipEnd": "Código postal final",
+    "fee": "Tarifa",
+    "active": "Zona activa",
+    "activeHelper": "Las zonas inactivas no entran en la cotización de envío.",
+    "cancelEdit": "Cancelar edición",
+    "range": "Rango de código postal",
+    "status": "Estado"
+  }
+}

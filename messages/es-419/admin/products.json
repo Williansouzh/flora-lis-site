@@ -1,1 +1,118 @@
-{}
+{
+  "title": "Productos",
+  "new": "Nuevo producto",
+  "search": "Buscar producto",
+  "searchPlaceholder": "Buscar por nombre…",
+  "alerts": {
+    "lowStock": "{count, plural, one {# producto con <b>stock bajo</b>} other {# productos con <b>stock bajo</b>}} — revisa la reposición.",
+    "expiring": "{units, plural, one {# unidad} other {# unidades}} en {lots, plural, one {# lote} other {# lotes}} <b>vencen en los próximos 7 días</b> — {names}"
+  },
+  "table": {
+    "price": "Precio",
+    "actions": "Acciones",
+    "noCost": "Sin costo registrado — indica el costo en Stock para seguir el margen.",
+    "product": "Producto",
+    "category": "Categoría",
+    "margin": "Margen",
+    "stock": "Stock",
+    "status": "Estado"
+  },
+  "form": {
+    "basics": {
+      "title": "Información básica",
+      "description": "Nombre, descripción y categoría del producto.",
+      "name": "Nombre",
+      "namePlaceholder": "Ej.: Ramo Jardín de Lirios",
+      "description_": "Descripción completa",
+      "descriptionPlaceholder": "Ej.: Rosas rojas con follaje noble",
+      "barcode": "Código de barras (EAN/GTIN)",
+      "barcodeHelper": "Para el lector del punto de venta, opcional.",
+      "category": "Categoría"
+    },
+    "pricing": {
+      "title": "Precios y stock",
+      "description": "Escribe solo los números — el formato en moneda es automático.",
+      "price": "Precio",
+      "discountPrice": "Precio promocional",
+      "discountHelper": "En blanco cuando no hay promoción.",
+      "cost": "Costo unitario",
+      "costHelper": "Para calcular el margen — el cliente no lo ve.",
+      "stock": "Stock",
+      "sku": "SKU interno",
+      "skuHelper": "Tu propio código de control, opcional.",
+      "skuPlaceholder": "BUQ-001",
+      "lowStockThreshold": "Alerta de stock bajo (≤)",
+      "lowStockHelper": "Avisa cuando el stock baje a este nivel."
+    },
+    "variants": {
+      "title": "Variantes",
+      "description": "Tamaños o colores, cada uno con su precio. El stock se comparte entre ellas.",
+      "add": "Agregar",
+      "empty": "Sin variantes — el producto usa un precio único.",
+      "label": "Nombre de la variante {index}",
+      "labelPlaceholder": "Nombre (ej.: M)",
+      "sku": "SKU de la variante {index}",
+      "skuPlaceholder": "Opcional (ej.: BUQ-001-M)",
+      "price": "Precio de la variante {index}",
+      "remove": "Quitar la variante {index}"
+    },
+    "images": {
+      "title": "Imágenes",
+      "description": "La primera foto es la portada — aparece en el catálogo y en el carrito."
+    },
+    "visibility": {
+      "title": "Visibilidad",
+      "active": "Activo",
+      "activeDescription": "Producto visible y comprable en la tienda.",
+      "featured": "Destacado",
+      "featuredDescription": "Aparece en la vitrina de destacados del inicio."
+    },
+    "fiscal": {
+      "title": "Tributación fiscal",
+      "description": "Complétalo con la orientación de tu contador. Los campos incompletos impiden la transmisión, pero no el registro.",
+      "ncm": "NCM (8 dígitos)",
+      "cest": "CEST",
+      "origem": "Origen (0–8)",
+      "cfop": "CFOP",
+      "csosn": "CSOSN",
+      "cst": "CST",
+      "unidade": "Unidad"
+    },
+    "preview": "Cómo se ve en la tienda",
+    "draftSaved": "Borrador guardado a las {time}",
+    "previewNamePlaceholder": "Nombre del producto"
+  },
+  "stock": {
+    "history": "Historial",
+    "loading": "Cargando…",
+    "activeLots": "Lotes activos (FEFO)",
+    "noLots": "Ningún lote activo. Registra una entrada con vencimiento para rastrear la perecibilidad.",
+    "noMovements": "Ningún movimiento todavía.",
+    "noExpiry": "Sin vencimiento",
+    "expired": "Vencido",
+    "operation": "Operación",
+    "entry": "Entrada (reposición)",
+    "loss": "Merma / descarte",
+    "adjust": "Ajuste (±)",
+    "count": "Conteo de inventario",
+    "variation": "Variación (±)",
+    "unitCost": "Costo unit. (centavos)",
+    "unitCostPlaceholder": "ej.: 1500",
+    "lotExpiry": "Vencimiento del lote",
+    "note": "Observación (opcional)",
+    "current": "Stock actual"
+  },
+  "images": {
+    "title": "Fotos del producto",
+    "single": "Imagen del producto",
+    "cover": "Portada",
+    "firstIsCover": "La primera foto es la",
+    "add": "Agregar",
+    "placeholder": "/images/products/ejemplo.png",
+    "formats": "JPG, PNG, WebP, AVIF o GIF — hasta 5 MB cada una; conversión segura.",
+    "formatsSingle": "JPG, PNG, WebP, AVIF o GIF — hasta 5 MB; convertido con seguridad.",
+    "urlHint": "o indica una URL: /images/ejemplo.png"
+  },
+  "summary": "Resumen",
+  "summaryHint": "Aparece en las tarjetas de producto de la tienda."
+}

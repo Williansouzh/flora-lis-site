@@ -1,1 +1,22 @@
-{}
+{
+  "byChannel": "Sales by channel",
+  "byPayment": "Sales by payment method",
+  "exportCsv": "Export CSV report",
+  "topProducts": "Highest-revenue products",
+  "product": "Product",
+  "units": "Units",
+  "revenue": "Revenue",
+  "grossProfit": "Gross profit",
+  "netRevenue": "Net revenue",
+  "averageTicket": "Average order value",
+  "deducted": "deducted from net revenue",
+  "emptyPaid": "No paid sales in the period.",
+  "empty": "No data in the period.",
+  "channel": {
+    "pdv": "POS / Counter",
+    "cartao": "Card",
+    "debito": "Debit",
+    "credito": "Credit",
+    "multiplo": "Split"
+  }
+}

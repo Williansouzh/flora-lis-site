@@ -1,1 +1,12 @@
-{}
+{
+  "title": "Reviews",
+  "description": "Manage the reviews submitted by customers.",
+  "pending": "Pending",
+  "approved": "Approved",
+  "approve": "Approve review",
+  "remove": "Remove review",
+  "removeConfirm": "Remove review?",
+  "emptyPending": "New reviews land here before they appear on the site. None waiting right now.",
+  "emptyApproved": "No approved reviews",
+  "emptyApprovedHint": "Reviews you approve appear here and on the product page."
+}

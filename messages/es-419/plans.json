@@ -1,1 +1,38 @@
-{}
+{
+  "free": "Gratis",
+  "essential": "Esencial",
+  "pro": "Profesional",
+  "complete": "Completo",
+  "features": {
+    "free": {
+      "limits": "Hasta {max} productos",
+      "orders": "30 pedidos por mes",
+      "quota": "1 usuario y 250 MB",
+      "subdomain": "Tienda en subdominio",
+      "basics": "Pedidos, Pix manual y stock básico"
+    },
+    "essential": {
+      "limits": "Hasta 150 productos y 300 pedidos/mes",
+      "domain": "Dominio propio y tienda sin marca de la plataforma",
+      "payment": "Mercado Pago y Pix automático",
+      "marketing": "Campañas, cupones, reseñas y entregas",
+      "quota": "2 usuarios y 1 GB de archivos"
+    },
+    "pro": {
+      "inherits": "Todo lo del Esencial",
+      "pos": "Punto de venta, caja y recibo térmico",
+      "finance": "Finanzas, compras y proveedores",
+      "crm": "CRM, LTV e informes avanzados",
+      "subscriptions": "Suscripciones y propuestas de eventos",
+      "quota": "5 usuarios y 5 GB de archivos"
+    },
+    "complete": {
+      "inherits": "Todo lo del Profesional",
+      "fiscal": "Emisión fiscal NF-e y NFC-e",
+      "api": "API, webhooks y feeds de catálogo",
+      "accounting": "Exportación contable y auditoría avanzada",
+      "limits": "Hasta 5.000 pedidos/mes",
+      "quota": "15 usuarios y 20 GB de archivos"
+    }
+  }
+}

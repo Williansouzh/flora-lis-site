@@ -1,1 +1,32 @@
-{}
+{
+  "title": "CRM de la floristería",
+  "eyebrow": "Relacionamiento",
+  "description": "Historial, valor del cliente y las fechas que generan recompra.",
+  "reminder": {
+    "new": "Nuevo recordatorio",
+    "newDate": "Nueva fecha importante",
+    "complete": "Completar recordatorio",
+    "create": "Crear recordatorio",
+    "cancel": "Cancelar",
+    "customerName": "Nombre del cliente",
+    "email": "Correo",
+    "phone": "Teléfono",
+    "phoneHelper": "Opcional.",
+    "occasion": "Ocasión",
+    "date": "Fecha",
+    "notes": "Preferencias y observaciones",
+    "upcoming": "Próximas fechas",
+    "empty": "Ninguna fecha registrada."
+  },
+  "occasions": {
+    "aniversario": "Cumpleaños",
+    "dia_das_maes": "Día de la Madre"
+  },
+  "topCustomers": {
+    "title": "Clientes por valor",
+    "customer": "Cliente",
+    "orders": "Pedidos",
+    "total": "Valor total",
+    "lastPurchase": "Última compra"
+  }
+}

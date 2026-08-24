@@ -1,1 +1,71 @@
-{}
+{
+  "occasion": {
+    "aniversario": "Cumpleaños",
+    "romance": "Romance",
+    "luto": "Duelo",
+    "agradecimento": "Agradecimiento",
+    "nascimento": "Nacimiento",
+    "casamento": "Boda",
+    "outro": "Otra ocasión"
+  },
+  "container": {
+    "cesta_vime": "Canasta de mimbre",
+    "caixa": "Caja",
+    "vaso": "Florero",
+    "buque_papel": "Ramo en papel",
+    "outro": "Otro"
+  },
+  "size": {
+    "pequeno": "Pequeño",
+    "medio": "Mediano",
+    "grande": "Grande"
+  },
+  "colorPalette": {
+    "brancas": "Blancas",
+    "rosa_pastel": "Rosa/pastel",
+    "vermelhas_vibrantes": "Rojas/vibrantes",
+    "tons_outono": "Tonos de otoño",
+    "mix_colorido": "Mezcla colorida"
+  },
+  "flowerPreference": {
+    "rosas": "Rosas",
+    "girassois": "Girasoles",
+    "lirios": "Lirios",
+    "orquideas": "Orquídeas",
+    "hortensias": "Hortensias",
+    "sem_preferencia": "Sin preferencia — sorpréndanme"
+  },
+  "budget": {
+    "ate_100": "Hasta R$ 100",
+    "acima_350": "Más de R$ 350",
+    "sem_preferencia": "No sé, sugiéranme"
+  },
+  "status": {
+    "pending": "Esperando presupuesto",
+    "quoted": "Presupuestado",
+    "approved": "Aprobado",
+    "rejected": "Rechazado"
+  },
+  "form": {
+    "success": "¡Recibimos tu idea! 🌸",
+    "title": "Arma tu canasta",
+    "name": "Tu nombre",
+    "phone": "WhatsApp/teléfono",
+    "phonePlaceholder": "(11) 99999-9999",
+    "email": "Correo (opcional)",
+    "occasion": "Ocasión",
+    "occasionNone": "Prefiero no decir",
+    "container": "Recipiente",
+    "choose": "Elige",
+    "size": "Tamaño",
+    "palette": "Paleta de colores (opcional)",
+    "flowers": "Flores preferidas (opcional)",
+    "ribbon": "Cinta/moño (opcional)",
+    "ribbonPlaceholder": "Ej.: satén rosé",
+    "budget": "Presupuesto aproximado",
+    "budgetUnknown": "Todavía no sé",
+    "date": "Fecha deseada (opcional)",
+    "cardMessage": "Mensaje de la tarjeta (opcional)",
+    "notes": "Otras observaciones (opcional)"
+  }
+}

@@ -1,1 +1,22 @@
-{}
+{
+  "info": "Event information",
+  "title": "Events",
+  "summary": "Summary",
+  "description": "Full description",
+  "datetime": "Date and time",
+  "venue": "Venue",
+  "pricing": "Price and capacity",
+  "price": "Price",
+  "priceHelper": "R$ 0.00 = free.",
+  "capacity": "Capacity",
+  "media": "Image and visibility",
+  "active": "Active",
+  "activeHelper": "Visible on the site.",
+  "save": "Save changes",
+  "new": "New event",
+  "event": "Event",
+  "date": "Date",
+  "subscribers": "Registrations",
+  "status": "Status",
+  "actions": "Actions"
+}

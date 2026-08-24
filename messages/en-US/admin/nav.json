@@ -1,1 +1,43 @@
-{}
+{
+  "label": "Panel navigation",
+  "subtitle": "Admin panel",
+  "signedIn": "Signed in",
+  "signOut": "Sign out",
+  "groups": {
+    "daily": "Day to day",
+    "store": "Your store",
+    "account": "Account",
+    "platform": "Platform",
+    "counter": "Counter"
+  },
+  "links": {
+    "dashboard": "Overview",
+    "pdv": "POS (Counter)",
+    "caixa": "Cash register",
+    "metricas": "Metrics",
+    "financeiro": "Finance",
+    "pedidos": "Orders",
+    "pedidosPersonalizados": "Custom orders",
+    "produtos": "Products",
+    "avaliacoes": "Reviews",
+    "crm": "CRM and reminders",
+    "aparencia": "Appearance",
+    "campanhas": "Campaigns",
+    "eventos": "Events",
+    "comercial": "Subscriptions and proposals",
+    "cupons": "Coupons",
+    "entregas": "Delivery zones",
+    "retirada": "Pickup locations",
+    "fiscal": "Tax",
+    "integracoes": "Integrations",
+    "configuracoes": "Settings",
+    "equipe": "Team",
+    "auditoria": "Audit log",
+    "plano": "Plan",
+    "indicacoes": "Referrals",
+    "ajuda": "Help center",
+    "privacidade": "Privacy (LGPD)",
+    "plataforma": "Stores",
+    "traducoes": "Translations"
+  }
+}

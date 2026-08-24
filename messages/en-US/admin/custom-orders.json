@@ -1,1 +1,31 @@
-{}
+{
+  "title": "Custom orders",
+  "description": "Baskets and arrangements the customer built in the site configurator. Send the quote and confirm.",
+  "empty": {
+    "title": "Nothing here",
+    "description": "Custom order requests submitted through the site appear in this list."
+  },
+  "fields": {
+    "container": "Container",
+    "size": "Size",
+    "occasion": "Occasion",
+    "budget": "Customer budget",
+    "desiredDate": "Preferred date",
+    "ribbon": "Ribbon/bow",
+    "colors": "Colors:",
+    "flowers": "Flowers:",
+    "card": "Card:",
+    "notes": "Notes:"
+  },
+  "quote": {
+    "amount": "Quote amount",
+    "send": "Send quote",
+    "quoted": "Quoted"
+  },
+  "actions": {
+    "approve": "Approve",
+    "reject": "Decline",
+    "approveConfirm": "Approve request",
+    "rejectConfirm": "Decline request"
+  }
+}

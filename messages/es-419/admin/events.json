@@ -1,1 +1,22 @@
-{}
+{
+  "info": "Información del evento",
+  "title": "Eventos",
+  "summary": "Resumen",
+  "description": "Descripción completa",
+  "datetime": "Fecha y hora",
+  "venue": "Lugar",
+  "pricing": "Precio y capacidad",
+  "price": "Precio",
+  "priceHelper": "R$ 0,00 = gratuito.",
+  "capacity": "Capacidad",
+  "media": "Imagen y visibilidad",
+  "active": "Activo",
+  "activeHelper": "Visible en el sitio.",
+  "save": "Guardar cambios",
+  "new": "Nuevo evento",
+  "event": "Evento",
+  "date": "Fecha",
+  "subscribers": "Inscritos",
+  "status": "Estado",
+  "actions": "Acciones"
+}

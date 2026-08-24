@@ -1,1 +1,45 @@
-{}
+{
+  "categories": {
+    "romance": "Romance",
+    "buques": "Ramos",
+    "eventos": "Eventos",
+    "presentes": "Regalos",
+    "cartoes": "Tarjetas"
+  },
+  "card": {
+    "featured": "Destacado",
+    "details": "Ver detalles",
+    "add": "Agregar",
+    "soldOut": "Agotado",
+    "from": "desde"
+  },
+  "grid": {
+    "empty": "No se encontraron productos",
+    "emptyHint": "Prueba ajustar los filtros o vuelve más tarde.",
+    "loading": "Cargando productos"
+  },
+  "filters": {
+    "searchPlaceholder": "Buscar flores, ramos, regalos…",
+    "search": "Buscar productos",
+    "categories": "Categorías",
+    "min": "Mínimo",
+    "max": "Máximo"
+  },
+  "pagination": {
+    "label": "Paginación de productos",
+    "previous": "Página anterior",
+    "next": "Página siguiente"
+  },
+  "purchase": {
+    "options": "Opciones",
+    "variant": "Variante",
+    "quantity": "Cantidad",
+    "decrease": "Reducir cantidad",
+    "increase": "Aumentar cantidad",
+    "addToCart": "Agregar al carrito",
+    "added": "Agregado",
+    "soldOut": "Agotado",
+    "soldOutAria": "Producto agotado",
+    "closeQuickView": "Cerrar vista rápida"
+  }
+}

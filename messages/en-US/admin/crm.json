@@ -1,1 +1,32 @@
-{}
+{
+  "title": "Flower shop CRM",
+  "eyebrow": "Relationships",
+  "description": "History, customer value and the dates that drive repeat orders.",
+  "reminder": {
+    "new": "New reminder",
+    "newDate": "New important date",
+    "complete": "Complete reminder",
+    "create": "Create reminder",
+    "cancel": "Cancel",
+    "customerName": "Customer name",
+    "email": "Email",
+    "phone": "Phone",
+    "phoneHelper": "Optional.",
+    "occasion": "Occasion",
+    "date": "Date",
+    "notes": "Preferences and notes",
+    "upcoming": "Upcoming dates",
+    "empty": "No dates saved."
+  },
+  "occasions": {
+    "aniversario": "Birthday",
+    "dia_das_maes": "Mother’s Day"
+  },
+  "topCustomers": {
+    "title": "Customers by value",
+    "customer": "Customer",
+    "orders": "Orders",
+    "total": "Total value",
+    "lastPurchase": "Last purchase"
+  }
+}

@@ -1,1 +1,132 @@
-{}
+{
+  "webhooks": {
+    "title": "Webhooks",
+    "endpoint": "HTTPS endpoint",
+    "active": "Active",
+    "events": "Events sent",
+    "saveFailed": "Could not save.",
+    "event": {
+      "order": {
+        "created": "Order created",
+        "placed": "Order placed (snapshot v1)",
+        "status_changed": "Status changed",
+        "state-transitioned": "State transition (v1)"
+      },
+      "catalog": {
+        "variant": {
+          "created": "Variant created",
+          "updated": "Variant updated",
+          "disabled": "Variant disabled",
+          "inventory-linked": "Variant linked to inventory"
+        }
+      },
+      "inventory": {
+        "item": {
+          "created": "Inventory item created",
+          "updated": "Inventory item updated",
+          "disabled": "Inventory item disabled"
+        },
+        "balance": {
+          "changed": "Stock balance changed"
+        },
+        "reconciliation": {
+          "completed": "Stock count completed"
+        },
+        "discrepancy": {
+          "detected": "Stock discrepancy detected"
+        },
+        "reservation": {
+          "created": "Stock reservation created",
+          "committed": "Stock reservation consumed",
+          "released": "Stock reservation released",
+          "expired": "Stock reservation expired"
+        },
+        "lot": {
+          "consumed": "Lot consumed (FEFO)"
+        },
+        "allocation": {
+          "failed": "Lot allocation without coverage"
+        }
+      },
+      "payment": {
+        "intent": {
+          "created": "Charge opened"
+        },
+        "pending": "Charge awaiting payment",
+        "paid": "Payment confirmed",
+        "failed": "Payment declined",
+        "confirmed-manually": "Pix confirmed manually",
+        "reconciliation-required": "Payment requires reconciliation"
+      },
+      "refund": {
+        "requested": "Refund requested",
+        "completed": "Refund completed",
+        "failed": "Refund declined"
+      },
+      "delivery": {
+        "slot": {
+          "reserved": "Delivery slot reserved",
+          "released": "Delivery slot released",
+          "capacity-changed": "Delivery capacity changed"
+        },
+        "blackout": {
+          "created": "Delivery date blocked"
+        },
+        "promise": {
+          "quoted": "Delivery quoted",
+          "accepted": "Delivery promised to the customer",
+          "expired": "Delivery quote expired"
+        }
+      },
+      "availability": {
+        "quote": {
+          "failed": "Quote without available material"
+        }
+      },
+      "checkout": {
+        "started": "Checkout started",
+        "completed": "Checkout completed",
+        "failed": "Checkout interrupted"
+      },
+      "fulfillment": {
+        "created": "Fulfillment created",
+        "scheduled": "Fulfillment scheduled",
+        "dispatched": "Out for delivery",
+        "delivered": "Delivery completed",
+        "failed": "Delivery failed",
+        "cancelled": "Fulfillment canceled"
+      },
+      "assembly": {
+        "planned": "Assembly planned",
+        "allocated": "Material picked",
+        "started": "Assembly started",
+        "ready": "Assembly ready",
+        "blocked": "Assembly blocked",
+        "cancelled": "Assembly canceled",
+        "yield-calculated": "Assembly yield calculated"
+      },
+      "material": {
+        "consumed": "Material consumed"
+      },
+      "waste": {
+        "recorded": "Waste recorded"
+      },
+      "substitution": {
+        "proposed": "Substitution proposed",
+        "approved": "Substitution approved",
+        "rejected": "Substitution declined",
+        "applied": "Substitution applied"
+      },
+      "custom-quote": {
+        "published": "Quote sent",
+        "accepted": "Quote accepted",
+        "rejected": "Quote declined",
+        "expired": "Quote expired",
+        "converted": "Quote became an order"
+      }
+    },
+    "description": "Signed JSON POST in <code>x-flora-signature</code>, with exponential retry.",
+    "lastDelivery": "Last delivery: {date}",
+    "lastError": "Last error: {error}"
+  }
+}

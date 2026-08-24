@@ -1,1 +1,121 @@
-{}
+{
+  "status": {
+    "pendente": "Pendiente",
+    "confirmado": "Confirmado",
+    "em_preparo": "En preparación",
+    "em_entrega": "En camino",
+    "entregue": "Entregado",
+    "cancelado": "Cancelado"
+  },
+  "deliveryWindow": {
+    "manha": "Mañana (8–12 h)",
+    "tarde": "Tarde (12–18 h)",
+    "noite": "Noche (18–22 h)"
+  },
+  "payment": {
+    "dinheiro": "Efectivo",
+    "pix": "Pix",
+    "cartao_debito": "Tarjeta de débito",
+    "cartao_credito": "Tarjeta de crédito",
+    "outro": "Otro"
+  },
+  "noDate": "sin fecha",
+  "cart": {
+    "title": "Carrito de compras",
+    "close": "Cerrar carrito",
+    "empty": "Tu carrito está vacío",
+    "emptyHint": "¿Qué tal elegir un arreglo hecho con cariño?",
+    "browse": "Ver catálogo",
+    "subtotal": "Subtotal",
+    "checkout": "Finalizar pedido",
+    "paymentNote": "Pago por Pix · Confirmación por WhatsApp",
+    "decrease": "Reducir cantidad",
+    "increase": "Aumentar cantidad"
+  },
+  "checkout": {
+    "title": "Finalizar pedido",
+    "subtitle": "Elige envío o retiro. El pago se hace por Pix y la confirmación llega por WhatsApp.",
+    "customer": {
+      "legend": "Tus datos",
+      "name": "Nombre completo",
+      "phone": "WhatsApp / Teléfono",
+      "phonePlaceholder": "(11) 99999-9999",
+      "email": "Correo (opcional)",
+      "emailPlaceholder": "tu@correo.com",
+      "emailHelp": "Para qué sirve el correo",
+      "emailTooltip": "Enviamos la confirmación y el seguimiento del pedido por correo. Sin correo, lo sigues por WhatsApp.",
+      "date": "Fecha deseada",
+      "window": "Horario de entrega",
+      "anyWindow": "Cualquier horario"
+    },
+    "fulfillment": {
+      "legend": "¿Cómo prefieres recibirlo?",
+      "delivery": "Envío a domicilio",
+      "deliveryFee": "Costo de envío: {fee}",
+      "freeDelivery": "Envío gratis",
+      "pickup": "Retirar en un punto",
+      "pickupFree": "Sin costo de envío.",
+      "pickupUnavailable": "No disponible por ahora.",
+      "pickupLegend": "Punto de retiro",
+      "pickupChoose": "Elige el lugar",
+      "pickupPlaceholder": "Selecciona un punto…"
+    },
+    "address": {
+      "legend": "Dirección de entrega",
+      "recipient": "Quién lo recibe",
+      "zipPlaceholder": "00000-000",
+      "zipLoading": "Consultando código postal",
+      "street": "Calle",
+      "number": "Número",
+      "complement": "Depto./Interior (opcional)",
+      "district": "Barrio",
+      "city": "Ciudad",
+      "notes": "Indicaciones para la entrega (opcional)",
+      "notesPlaceholder": "Punto de referencia, horario, etc."
+    },
+    "coupon": {
+      "legend": "Cupón de descuento",
+      "remove": "Quitar cupón",
+      "label": "Código del cupón",
+      "placeholder": "CÓDIGO DEL CUPÓN",
+      "applied": "¡Cupón <b>{code}</b> aplicado!"
+    },
+    "wallet": {
+      "legend": "Mi billetera",
+      "balance": "Saldo de la billetera"
+    },
+    "giftCard": {
+      "legend": "Tarjeta con mensaje",
+      "message": "Mensaje",
+      "messagePlaceholder": "Escribe un mensaje con cariño…",
+      "from": "De (opcional)",
+      "to": "Para (opcional)",
+      "description": "Un mensaje escrito a mano, entregado junto con el arreglo.",
+      "preview": "Para: {name}."
+    },
+    "summary": {
+      "empty": "Tu carrito está vacío.",
+      "subtotal": "Subtotal",
+      "giftCard": "Tarjeta con mensaje",
+      "deliveryFee": "Costo de envío"
+    },
+    "payment": {
+      "generating": "Generando tu Pix…",
+      "pix": "Pago por Pix",
+      "noCard": "No se pide ninguna tarjeta",
+      "whatsapp": "Confirmación por WhatsApp",
+      "total": "Total",
+      "continue": "Seguir comprando",
+      "submit": "Revisar y generar Pix"
+    }
+  },
+  "tracker": {
+    "discount": "Descuento",
+    "delivery": "Envío",
+    "total": "Total",
+    "deliveryDate": "Fecha de entrega",
+    "deliveryAddress": "Dirección de entrega",
+    "pickupAt": "Retiro en",
+    "continue": "Seguir comprando"
+  }
+}

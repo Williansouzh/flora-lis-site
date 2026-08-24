@@ -1,1 +1,13 @@
-{}
+{
+  "title": "Custom domain",
+  "address": "Address",
+  "addressPlaceholder": "www.myflowers.com",
+  "verified": "Your store answers at this address with a security certificate.",
+  "remove": "Remove",
+  "change": "Change domain",
+  "dnsHint": "Create these two records with your domain provider",
+  "removed": "Domain removed.",
+  "failed": "Could not complete.",
+  "verifiedToast": "Domain verified! The certificate is issued within a few hours.",
+  "registered": "Domain registered. Configure the DNS below and click Verify."
+}
