@@ -17,3 +17,41 @@ export function isSupportedLocale(value: unknown): value is Locale {
     (SUPPORTED_LOCALES as readonly string[]).includes(value)
   )
 }
+
+/**
+ * Idiomas EM QUE UMA LOJA responde.
+ *
+ * Não confundir com `SUPPORTED_LOCALES`, que é o que a PLATAFORMA sabe falar.
+ * Uma loja monolíngue tem um item aqui, e é isso que esconde o seletor de
+ * idioma da vitrine e suprime o `hreflang` — anunciar um alternativo que serve
+ * o mesmo português conta como conteúdo duplicado para o Google.
+ */
+export interface StoreLocales {
+  default: Locale
+  supported: Locale[]
+}
+
+/**
+ * Normaliza os idiomas de uma loja, com fallback monolíngue.
+ *
+ * Vive aqui, e não no repositório, porque o repositório é `server-only` e o
+ * seletor de idioma é um client component — precisa do tipo e do fallback do
+ * outro lado da fronteira.
+ *
+ * O fallback não é zelo: a API antiga não devolvia este campo, e uma vitrine
+ * que quebrasse por causa disso ficaria fora do ar por uma questão de idioma.
+ * Sem informação, a loja é o que sempre foi — só português.
+ */
+export function normalizeStoreLocales(value: unknown): StoreLocales {
+  const raw = value as Partial<StoreLocales> | null | undefined
+  const fallback = isSupportedLocale(raw?.default)
+    ? raw.default
+    : DEFAULT_LOCALE
+  const supported = (raw?.supported ?? []).filter(isSupportedLocale)
+  return {
+    default: fallback,
+    supported: supported.includes(fallback)
+      ? supported
+      : [fallback, ...supported],
+  }
+}

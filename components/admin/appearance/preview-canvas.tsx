@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { storiesLabelsFrom } from '@/lib/i18n/stories-labels'
 import { useTranslations } from 'next-intl'
 import type { FloriEvent } from '@/types/event'
 import type { Product } from '@/types/product'
@@ -15,6 +16,10 @@ import {
 import { loadingValue } from '@/types/loading'
 import { StoreThemeStyle } from '@/components/site/store-theme-style'
 import { SiteHeader } from '@/components/layout/site-header'
+import {
+  useSiteFooterLabels,
+  useSiteHeaderLabels,
+} from '@/components/layout/use-site-header-labels'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { Hero } from '@/components/home/hero'
 import { Manifesto } from '@/components/home/manifesto'
@@ -100,7 +105,10 @@ export function PreviewCanvas({
     }
 
     const announce = () =>
-      window.parent?.postMessage({ type: PREVIEW_READY }, window.location.origin)
+      window.parent?.postMessage(
+        { type: PREVIEW_READY },
+        window.location.origin,
+      )
 
     window.addEventListener('message', onMessage)
     announce()
@@ -120,7 +128,14 @@ export function PreviewCanvas({
     )
   }
 
-  return <PreviewHome draft={draft} storeName={storeName} products={products} events={events} />
+  return (
+    <PreviewHome
+      draft={draft}
+      storeName={storeName}
+      products={products}
+      events={events}
+    />
+  )
 }
 
 function PreviewHome({
@@ -135,6 +150,9 @@ function PreviewHome({
   events: FloriEvent[]
 }) {
   const ta = useTranslations('admin.appearance')
+  const headerLabels = useSiteHeaderLabels()
+  const footerLabels = useSiteFooterLabels(storeName)
+  const th = useTranslations('storefront.home')
   const { theme } = draft
   const sections = mergeHomeSections(draft.sections)
   const isDarkHero = HERO_STYLE_UNDER_HEADER[theme.heroStyle] ?? false
@@ -167,29 +185,57 @@ function PreviewHome({
         titleAccent={layoutValue(theme, 'heroTitleAccent')}
       />
     ),
-    dailyPick: () => <Placeholder label={ta('preview.dailyPick')} note="usa o produto que você destacar" />,
-    manifesto: () => <Manifesto quote={theme.manifestoText} author={storeName} />,
-    collections: () => <Collections layout={layoutValue(theme, 'collectionsLayout')} images={theme.collectionImages} />,
-    stats: () => <Placeholder label={ta('preview.stats')} note="usa os seus dados reais" />,
+    dailyPick: () => (
+      <Placeholder
+        label={ta('preview.dailyPick')}
+        note="usa o produto que você destacar"
+      />
+    ),
+    manifesto: () => (
+      <Manifesto quote={theme.manifestoText} author={storeName} />
+    ),
+    collections: () => (
+      <Collections
+        layout={layoutValue(theme, 'collectionsLayout')}
+        images={theme.collectionImages}
+      />
+    ),
+    stats: () => (
+      <Placeholder label={ta('preview.stats')} note="usa os seus dados reais" />
+    ),
     featured: () =>
       products.length > 0 ? (
         <FeaturedProducts products={products.slice(0, featuredCount)} />
       ) : (
-        <Placeholder label={ta('preview.featured')} note="marque produtos como destaque" />
+        <Placeholder
+          label={ta('preview.featured')}
+          note="marque produtos como destaque"
+        />
       ),
     process: () => <Process />,
     stories: () => (
-      <StoriesCarousel storeName={storeName} layout={layoutValue(theme, 'storiesLayout')} images={theme.storyImages} />
+      <StoriesCarousel
+        labels={storiesLabelsFrom(th, storeName)}
+        layout={layoutValue(theme, 'storiesLayout')}
+        images={theme.storyImages}
+      />
     ),
     events: () =>
       events.length > 0 ? (
         <EventsTeaser events={events} />
       ) : (
-        <Placeholder label={ta('preview.events')} note="cadastre um evento para aparecer" />
+        <Placeholder
+          label={ta('preview.events')}
+          note="cadastre um evento para aparecer"
+        />
       ),
     testimonials: () => <Testimonials />,
     cta: () => (
-      <HomeCta storeName={storeName} title={theme.ctaTitle} subtitle={theme.ctaSubtitle} />
+      <HomeCta
+        storeName={storeName}
+        title={theme.ctaTitle}
+        subtitle={theme.ctaSubtitle}
+      />
     ),
   }
 
@@ -207,6 +253,7 @@ function PreviewHome({
     >
       <StoreThemeStyle theme={theme} />
       <SiteHeader
+        labels={headerLabels}
         storeName={storeName}
         logoUrl={theme.logoUrl}
         tagline={theme.tagline}
@@ -223,6 +270,7 @@ function PreviewHome({
           ))}
       </main>
       <SiteFooter
+        labels={footerLabels}
         storeName={storeName}
         tagline={theme.tagline}
         instagramUrl={theme.instagramUrl}

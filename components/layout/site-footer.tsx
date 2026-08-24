@@ -1,6 +1,6 @@
-import Link from 'next/link'
 // lucide não distribui mais ícones de marca — ThumbsUp representa o Facebook.
 import { Camera, ThumbsUp } from 'lucide-react'
+import { LocaleLink } from '@/components/i18n/locale-link'
 import { STORE_NAME } from '@/lib/constants'
 
 interface SiteFooterProps {
@@ -13,6 +13,7 @@ interface SiteFooterProps {
   hours?: string
   address?: string
   verified?: boolean
+  labels: SiteFooterLabels
 }
 
 /** Formata 5511999999999 → (11) 99999-9999 para exibição. */
@@ -26,22 +27,35 @@ function formatPhone(raw?: string): string | null {
   return `(${ddd}) ${number.slice(0, split)}-${number.slice(split)}`
 }
 
+/*
+ * Rótulo virou CHAVE — a vitrine não monta o provider do next-intl (ADR-0010),
+ * então o texto chega resolvido do servidor em `labels`.
+ */
 const NAV_COLUMN = [
-  { href: '/produtos', label: 'Catálogo' },
-  { href: '/eventos', label: 'Eventos' },
-  { href: '/sobre', label: 'Sobre nós' },
-  { href: '/conta', label: 'Meus pedidos' },
-]
+  { href: '/produtos', key: 'catalog' },
+  { href: '/eventos', key: 'events' },
+  { href: '/sobre', key: 'about' },
+  { href: '/conta', key: 'orders' },
+] as const
+
+export type { SiteFooterLabels } from '@/lib/i18n/header-keys'
+import type { SiteFooterLabels } from '@/lib/i18n/header-keys'
 
 /** Link do rodapé: sublinhado dourado que cresce da esquerda no hover. */
-function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
+function FooterLink({
+  href,
+  children,
+}: {
+  href: string
+  children: React.ReactNode
+}) {
   return (
-    <Link
+    <LocaleLink
       href={href}
       className="link-underline text-xs font-light text-creme/70 transition-colors duration-300 ease-editorial hover:text-creme"
     >
       {children}
-    </Link>
+    </LocaleLink>
   )
 }
 
@@ -62,8 +76,8 @@ export function SiteFooter({
   hours,
   address,
   verified = false,
+  labels,
 }: SiteFooterProps) {
-  const year = new Date().getFullYear()
   const phone = formatPhone(whatsappNumber)
 
   return (
@@ -82,28 +96,27 @@ export function SiteFooter({
             </p>
           )}
           <p className="mt-6 max-w-xs text-xs leading-[1.8] text-creme/65">
-            {tagline?.trim() ||
-              'Flores que falam pelo coração. Buquês, arranjos e presentes feitos à mão, com carinho e dedicação.'}
+            {tagline?.trim() || labels.tagline}
           </p>
         </div>
 
-        <nav aria-label="Rodapé — navegação">
-          <ColumnTitle>Navegação</ColumnTitle>
+        <nav aria-label={labels.nav}>
+          <ColumnTitle>{labels.navTitle}</ColumnTitle>
           <ul className="flex flex-col gap-3">
             {NAV_COLUMN.map((link) => (
               <li key={link.href}>
-                <FooterLink href={link.href}>{link.label}</FooterLink>
+                <FooterLink href={link.href}>{labels[link.key]}</FooterLink>
               </li>
             ))}
           </ul>
         </nav>
 
         <div>
-          <ColumnTitle>Contato</ColumnTitle>
+          <ColumnTitle>{labels.contactTitle}</ColumnTitle>
           <ul className="flex flex-col gap-3 text-xs font-light text-creme/70">
             {phone && <li>{phone}</li>}
             {address?.trim() && <li className="leading-[1.8]">{address}</li>}
-            {!phone && !address?.trim() && <li>Fale conosco pelo WhatsApp.</li>}
+            {!phone && !address?.trim() && <li>{labels.contactFallback}</li>}
           </ul>
 
           {(instagramUrl || facebookUrl) && (
@@ -114,7 +127,7 @@ export function SiteFooter({
                     href={instagramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`${storeName} no Instagram`}
+                    aria-label={`${storeName} — Instagram`}
                     className="inline-flex text-creme/50 transition-colors duration-300 ease-editorial hover:text-dourado-claro"
                   >
                     <Camera className="size-4" strokeWidth={1.5} />
@@ -127,7 +140,7 @@ export function SiteFooter({
                     href={facebookUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`${storeName} no Facebook`}
+                    aria-label={`${storeName} — Facebook`}
                     className="inline-flex text-creme/50 transition-colors duration-300 ease-editorial hover:text-dourado-claro"
                   >
                     <ThumbsUp className="size-4" strokeWidth={1.5} />
@@ -139,19 +152,17 @@ export function SiteFooter({
         </div>
 
         <div>
-          <ColumnTitle>Horários</ColumnTitle>
+          <ColumnTitle>{labels.hoursTitle}</ColumnTitle>
           <p className="whitespace-pre-line text-xs font-light leading-[1.8] text-creme/70">
-            {hours?.trim() || 'Seg a Sex: 8h às 19h\nSábado: 8h às 14h'}
+            {hours?.trim() || labels.hoursFallback}
           </p>
         </div>
       </div>
 
       <div className="border-t border-creme/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-8 text-[0.625rem] text-creme/55 md:flex-row md:items-center md:justify-between md:px-12">
-          <p>
-            {`© ${year} ${storeName}. Feito com carinho entre flores.`}
-          </p>
-          <FooterLink href="/privacidade">Privacidade</FooterLink>
+          <p>{labels.copyright}</p>
+          <FooterLink href="/privacidade">{labels.privacy}</FooterLink>
           {/*
             Nada de "Crie a loja da sua floricultura" nem "Área administrativa"
             aqui. O primeiro anunciava a PLATAFORMA no rodapé de toda loja

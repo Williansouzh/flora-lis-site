@@ -48,8 +48,9 @@ describe('baselineNamespaces', () => {
 
 describe('icuPlaceholders', () => {
   it('extrai apenas o nível 1', () => {
-    expect([...icuPlaceholders('{count, plural, one {# item} other {# itens}}')])
-      .toEqual(['count'])
+    expect([
+      ...icuPlaceholders('{count, plural, one {# item} other {# itens}}'),
+    ]).toEqual(['count'])
   })
 
   it('concorda com o parser da API sobre o catálogo real', () => {

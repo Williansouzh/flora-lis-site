@@ -1,6 +1,7 @@
 import { apiFetch } from '@/lib/api/client'
 import { cachedGet, storeTag } from '@/lib/api/public-cache'
 import type { StoreProfile } from '@/types/settings'
+import { normalizeStoreLocales, type StoreLocales } from '@/types/i18n'
 
 /** Textos do banner gerados pela IA no onboarding. */
 export interface StoreCopy {
@@ -17,6 +18,8 @@ export interface StoreInfo {
   live: boolean
   /** Domínio próprio comprovado, loja publicada e recebimento ativo. */
   verified: boolean
+  /** Idiomas EM QUE ESTA LOJA responde — ver `StoreLocales`. */
+  locales: StoreLocales
 }
 
 import type { TenantPlan } from '@/types/plan'
@@ -153,7 +156,12 @@ export interface PlatformTenant {
   planActivatedAt: string | null
   onboardingCompleted: boolean
   createdAt: string
-  stats: { products: number; orders: number; admins: number; ordersThisMonth: number }
+  stats: {
+    products: number
+    orders: number
+    admins: number
+    ordersThisMonth: number
+  }
 }
 
 export interface PaginatedPlatformTenants {
@@ -201,18 +209,29 @@ export interface ImpersonateResult {
   storeUrl: string
 }
 
+/*
+ * A normalização acontece na BORDA, uma vez, e não em cada tela que lê a loja.
+ * Espalhada, bastaria um consumidor esquecer o fallback para a vitrine quebrar
+ * por uma questão de idioma.
+ */
+function withLocales(store: StoreInfo): StoreInfo {
+  return { ...store, locales: normalizeStoreLocales(store.locales) }
+}
+
 export class ApiTenantRepository {
   publicStats(): Promise<{ liveStores: number }> {
     return apiFetch('/tenants/public-stats')
   }
   /** Loja atual pelo host — usado pelo storefront (nome, slug). */
-  current(): Promise<StoreInfo> {
-    return apiFetch<StoreInfo>('/tenants/current')
+  async current(): Promise<StoreInfo> {
+    return withLocales(await apiFetch<StoreInfo>('/tenants/current'))
   }
 
   /** Loja atual, cacheada por tenant (storefront). */
-  currentCached(host: string): Promise<StoreInfo> {
-    return cachedGet<StoreInfo>('/tenants/current', host, storeTag(host))
+  async currentCached(host: string): Promise<StoreInfo> {
+    return withLocales(
+      await cachedGet<StoreInfo>('/tenants/current', host, storeTag(host)),
+    )
   }
 
   /** Superadmin: obtém um token de suporte para entrar como uma loja. */
@@ -315,12 +334,17 @@ export class ApiTenantRepository {
   }
 
   /** Inicia o upgrade: retorna a URL do checkout de assinatura do MP. */
-  upgrade(plan: Exclude<TenantPlan, 'free'>): Promise<{ checkoutUrl?: string; changed?: boolean }> {
-    return apiFetch<{ checkoutUrl?: string; changed?: boolean }>('/billing/upgrade', {
-      method: 'POST',
-      body: { plan },
-      auth: 'admin',
-    })
+  upgrade(
+    plan: Exclude<TenantPlan, 'free'>,
+  ): Promise<{ checkoutUrl?: string; changed?: boolean }> {
+    return apiFetch<{ checkoutUrl?: string; changed?: boolean }>(
+      '/billing/upgrade',
+      {
+        method: 'POST',
+        body: { plan },
+        auth: 'admin',
+      },
+    )
   }
 
   /** Cancela a assinatura Profissional (downgrade imediato). */
@@ -330,14 +354,20 @@ export class ApiTenantRepository {
 
   // ——— Plataforma (superadmin) ———
 
-  listTenantsPaginated(page = 1, limit = 20): Promise<PaginatedPlatformTenants> {
+  listTenantsPaginated(
+    page = 1,
+    limit = 20,
+  ): Promise<PaginatedPlatformTenants> {
     return apiFetch<PaginatedPlatformTenants>('/tenants', {
       auth: 'admin',
       query: { page, limit },
     })
   }
 
-  updateTenant(id: string, patch: PlatformTenantPatch): Promise<PlatformTenant> {
+  updateTenant(
+    id: string,
+    patch: PlatformTenantPatch,
+  ): Promise<PlatformTenant> {
     return apiFetch<PlatformTenant>(`/tenants/${id}`, {
       method: 'PATCH',
       body: patch,

@@ -1,5 +1,13 @@
 import 'server-only'
 import { getTranslations } from 'next-intl/server'
+import type { Locale } from '@/types/i18n'
+import {
+  FOOTER_KEYS,
+  HEADER_NAV_KEYS,
+  HEADER_TEXT_KEYS,
+  type SiteFooterLabels,
+  type SiteHeaderLabels,
+} from './header-keys'
 import type {
   CustomOrderBudgetRange,
   CustomOrderColorPalette,
@@ -56,7 +64,32 @@ export async function serverLabels<K extends string>(
  * dos sete de uma vez: sete props separadas seriam ruído no call site sem
  * ganho nenhum.
  */
+/** Textos do FORMULÁRIO, ao lado dos rótulos dos enums. */
+export const CUSTOM_ORDER_FORM_KEYS = [
+  'success',
+  'title',
+  'name',
+  'phone',
+  'phonePlaceholder',
+  'email',
+  'occasion',
+  'occasionNone',
+  'container',
+  'choose',
+  'size',
+  'palette',
+  'flowers',
+  'ribbon',
+  'ribbonPlaceholder',
+  'budget',
+  'budgetUnknown',
+  'date',
+  'cardMessage',
+  'notes',
+] as const
+
 export interface CustomOrderLabels {
+  form: Labels<(typeof CUSTOM_ORDER_FORM_KEYS)[number]>
   occasion: Labels<CustomOrderOccasion>
   container: Labels<CustomOrderContainer>
   size: Labels<CustomOrderSize>
@@ -75,15 +108,74 @@ export async function customOrderLabels(keys: {
   budget: readonly CustomOrderBudgetRange[]
   status: readonly CustomOrderStatus[]
 }): Promise<CustomOrderLabels> {
-  const [occasion, container, size, colorPalette, flowerPreference, budget, status] =
-    await Promise.all([
-      serverLabels('customOrder.occasion', keys.occasion),
-      serverLabels('customOrder.container', keys.container),
-      serverLabels('customOrder.size', keys.size),
-      serverLabels('customOrder.colorPalette', keys.colorPalette),
-      serverLabels('customOrder.flowerPreference', keys.flowerPreference),
-      serverLabels('customOrder.budget', keys.budget),
-      serverLabels('customOrder.status', keys.status),
-    ])
-  return { occasion, container, size, colorPalette, flowerPreference, budget, status }
+  const [
+    form,
+    occasion,
+    container,
+    size,
+    colorPalette,
+    flowerPreference,
+    budget,
+    status,
+  ] = await Promise.all([
+    serverLabels('customOrder.form', CUSTOM_ORDER_FORM_KEYS),
+    serverLabels('customOrder.occasion', keys.occasion),
+    serverLabels('customOrder.container', keys.container),
+    serverLabels('customOrder.size', keys.size),
+    serverLabels('customOrder.colorPalette', keys.colorPalette),
+    serverLabels('customOrder.flowerPreference', keys.flowerPreference),
+    serverLabels('customOrder.budget', keys.budget),
+    serverLabels('customOrder.status', keys.status),
+  ])
+  return {
+    form,
+    occasion,
+    container,
+    size,
+    colorPalette,
+    flowerPreference,
+    budget,
+    status,
+  }
+}
+
+/**
+ * Textos do header da vitrine.
+ *
+ * Os nomes dos idiomas entram na forma CURTA (`PT`, `EN`, `ES`): o seletor
+ * fica no header, ao lado do carrinho e da busca, e "Português (Brasil)" ali
+ * empurraria a navegação para fora da tela no celular.
+ */
+export async function siteHeaderLabels(
+  locales: readonly Locale[],
+): Promise<SiteHeaderLabels> {
+  const [nav, text, localeNames] = await Promise.all([
+    serverLabels('storefront.nav', HEADER_NAV_KEYS),
+    serverLabels('storefront.header', HEADER_TEXT_KEYS),
+    serverLabels('locales.short', locales),
+  ])
+  return { nav, ...text, localeNames }
+}
+
+/**
+ * Textos do rodapé da vitrine.
+ *
+ * O aviso de copyright chega FORMATADO: ano e nome da loja só existem em
+ * runtime, e mandar os dois ao cliente para montar a frase lá devolveria a
+ * ordem das palavras ao código — que é exatamente o que o catálogo tira dele.
+ */
+export async function siteFooterLabels(
+  storeName: string,
+): Promise<SiteFooterLabels> {
+  const [text, t] = await Promise.all([
+    serverLabels('storefront.footer', FOOTER_KEYS),
+    getTranslations('storefront.footer'),
+  ])
+  return {
+    ...text,
+    copyright: (t as unknown as (key: string, params: object) => string)(
+      'copyright',
+      { year: new Date().getFullYear(), store: storeName },
+    ),
+  }
 }

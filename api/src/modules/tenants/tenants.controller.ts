@@ -13,10 +13,7 @@ import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { currentTenant } from 'src/common/tenant-context';
 import { ProductsRepository } from '../products/products.repository';
-import {
-  StoreProfileDto,
-  UpdateMyTenantDto,
-} from './dto/update-tenant.dto';
+import { StoreProfileDto, UpdateMyTenantDto } from './dto/update-tenant.dto';
 import { AiCopyService } from './ai-copy.service';
 import { GoLiveService } from './go-live.service';
 import { PLAN_LABELS } from './plans';
@@ -44,14 +41,35 @@ export class TenantsController {
     // `live` diz à vitrine se deve renderizar a loja ou a tela "em preparação":
     // uma loja em rascunho (ainda não publicada) não aparece ao cliente.
     const goLive = await this.goLive.status(tenant);
-    const paymentReady = goLive.items.find((item) => item.key === 'payment')?.done ?? false;
+    const paymentReady =
+      goLive.items.find((item) => item.key === 'payment')?.done ?? false;
     return {
       name: tenant.name,
       slug: tenant.slug,
       live: tenant.isLive,
-      verified: tenant.isLive &&
+      verified:
+        tenant.isLive &&
         tenant.customDomainStatus === 'verified' &&
         paymentReady,
+      /*
+       * Idiomas da vitrine. A loja monolíngue (quase todas) devolve um só, e é
+       * isso que diz ao storefront para NÃO mostrar o seletor de idioma nem
+       * anunciar `hreflang` — anunciar um alternativo que serve o mesmo
+       * português conta como conteúdo duplicado para o Google.
+       *
+       * `defaultLocale` entra na lista mesmo se o lojista o tiver retirado por
+       * engano: é o idioma em que a vitrine responde sem prefixo, então ele
+       * existe como URL de qualquer forma.
+       */
+      locales: {
+        default: tenant.defaultLocale,
+        supported: [
+          tenant.defaultLocale,
+          ...tenant.supportedLocales.filter(
+            (locale) => locale !== tenant.defaultLocale,
+          ),
+        ],
+      },
     };
   }
 

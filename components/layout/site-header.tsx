@@ -1,11 +1,15 @@
 'use client'
 
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Menu, Search, ShoppingBag, User, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { STORE_NAME } from '@/lib/constants'
+import { splitLocalePath } from '@/lib/i18n/locale-path'
+import { plural } from '@/lib/i18n/plural'
+import { useLocale } from '@/components/i18n/locale-context'
+import { LocaleLink } from '@/components/i18n/locale-link'
+import { LocaleSwitcher } from '@/components/i18n/locale-switcher'
 import { SmartImage } from '@/components/ui/smart-image'
 import { selectTotalItems, useCartStore } from '@/store/cart-store'
 import type {
@@ -14,13 +18,23 @@ import type {
   StickyHeaderMode,
 } from '@/types/settings'
 
+/*
+ * O rótulo virou CHAVE. O texto chega resolvido do servidor em `labels` — a
+ * vitrine não monta o provider do next-intl (ADR-0010), então nenhum
+ * componente de cliente daqui pode chamar `useTranslations`.
+ */
 const NAV_LINKS = [
-  { href: '/', label: 'Início' },
-  { href: '/produtos', label: 'Coleções' },
-  { href: '/pedido-personalizado', label: 'Monte sua cesta' },
-  { href: '/eventos', label: 'Eventos' },
-  { href: '/sobre', label: 'Sobre' },
-]
+  { href: '/', key: 'home' },
+  { href: '/produtos', key: 'products' },
+  { href: '/pedido-personalizado', key: 'customOrder' },
+  { href: '/eventos', key: 'events' },
+  { href: '/sobre', key: 'about' },
+] as const
+
+export type NavKey = (typeof NAV_LINKS)[number]['key'] | 'account'
+
+export type { SiteHeaderLabels } from '@/lib/i18n/header-keys'
+import type { SiteHeaderLabels } from '@/lib/i18n/header-keys'
 
 /** Distância (px) a partir da qual a barra ganha fundo e encolhe. */
 const SCROLL_THRESHOLD = 80
@@ -62,6 +76,8 @@ interface SiteHeaderProps {
    * é sempre sólida (não há foto atrás para justificar a transparência).
    */
   sticky?: StickyHeaderMode
+  /** Textos já traduzidos. Obrigatório: sem eles o header não teria o que dizer. */
+  labels: SiteHeaderLabels
 }
 
 export function SiteHeader({
@@ -72,8 +88,16 @@ export function SiteHeader({
   logoPosition = 'left',
   headerStyle = 'transparent',
   sticky = 'on',
+  labels,
 }: SiteHeaderProps) {
-  const pathname = usePathname()
+  const rawPathname = usePathname()
+  const { locale } = useLocale()
+  /*
+   * O prefixo de idioma sai antes de qualquer comparação de rota. Sem isso, a
+   * home em inglês (`/en`) não seria reconhecida como home, e a barra
+   * transparente sobre o banner escuro simplesmente não aconteceria lá.
+   */
+  const pathname = splitLocalePath(rawPathname).pathname
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const mounted = useMounted()
@@ -138,7 +162,7 @@ export function SiteHeader({
         )}
       >
         {logoUrl ? (
-          <Link
+          <LocaleLink
             href="/"
             className={cn(
               'relative block h-11 w-36',
@@ -156,13 +180,14 @@ export function SiteHeader({
                 centered ? 'object-center' : 'object-left',
               )}
             />
-          </Link>
+          </LocaleLink>
         ) : (
-          <Link
+          <LocaleLink
             href="/"
             className={cn(
               'flex flex-col gap-1 leading-none',
-              centered && 'order-2 items-center justify-self-center text-center',
+              centered &&
+                'order-2 items-center justify-self-center text-center',
             )}
           >
             <span
@@ -181,7 +206,7 @@ export function SiteHeader({
             >
               {tagline?.trim() || 'Floricultura artesanal'}
             </span>
-          </Link>
+          </LocaleLink>
         )}
 
         <nav
@@ -189,13 +214,15 @@ export function SiteHeader({
             'hidden items-center gap-10 md:flex',
             centered && 'order-1 justify-self-start',
           )}
-          aria-label="Principal"
+          aria-label={labels.mainNav}
         >
           {NAV_LINKS.map((link) => {
             const active =
-              link.href === '/' ? pathname === '/' : pathname.startsWith(link.href)
+              link.href === '/'
+                ? pathname === '/'
+                : pathname.startsWith(link.href)
             return (
-              <Link
+              <LocaleLink
                 key={link.href}
                 href={link.href}
                 aria-current={active ? 'page' : undefined}
@@ -207,8 +234,8 @@ export function SiteHeader({
                   active && (solid ? 'text-vinho' : 'text-creme'),
                 )}
               >
-                {link.label}
-              </Link>
+                {labels.nav[link.key]}
+              </LocaleLink>
             )
           })}
         </nav>
@@ -220,28 +247,37 @@ export function SiteHeader({
             centered && 'order-3 justify-self-end',
           )}
         >
-          <Link
+          {/*
+            Some sozinho na loja monolíngue — ver `LocaleSwitcher`. Fica antes
+            da busca porque é escolha de contexto, não ação: quem troca de
+            idioma faz isso uma vez, ao chegar, e depois nunca mais olha aqui.
+          */}
+          <LocaleSwitcher labels={labels.localeNames} className="mr-1" />
+          <LocaleLink
             href="/produtos"
             className="inline-flex size-11 items-center justify-center transition-opacity duration-300 ease-editorial hover:opacity-60"
-            aria-label="Buscar produtos"
+            aria-label={labels.search}
           >
             <Search className="size-[1.125rem]" strokeWidth={1.5} />
-          </Link>
-          <Link
+          </LocaleLink>
+          <LocaleLink
             href="/conta"
             className="inline-flex size-11 items-center justify-center transition-opacity duration-300 ease-editorial hover:opacity-60"
-            aria-label="Minha conta"
+            aria-label={labels.nav.account}
           >
             <User className="size-[1.125rem]" strokeWidth={1.5} />
-          </Link>
+          </LocaleLink>
           <button
             type="button"
             onClick={openCart}
             className="relative inline-flex size-11 items-center justify-center transition-opacity duration-300 ease-editorial hover:opacity-60"
             aria-label={
               mounted && totalItems > 0
-                ? `Abrir carrinho (${totalItems} ${totalItems === 1 ? 'item' : 'itens'})`
-                : 'Abrir carrinho'
+                ? plural(locale, totalItems, {
+                    one: labels.openCartOne,
+                    other: labels.openCartOther,
+                  })
+                : labels.openCart
             }
           >
             <ShoppingBag className="size-[1.125rem]" strokeWidth={1.5} />
@@ -257,7 +293,7 @@ export function SiteHeader({
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
             className="inline-flex size-11 items-center justify-center transition-opacity duration-300 ease-editorial hover:opacity-60 md:hidden"
-            aria-label={mobileOpen ? 'Fechar menu' : 'Abrir menu'}
+            aria-label={mobileOpen ? labels.closeMenu : labels.openMenu}
             aria-expanded={mobileOpen}
           >
             {mobileOpen ? (
@@ -272,19 +308,21 @@ export function SiteHeader({
       {mobileOpen && (
         <nav
           className="border-t border-border bg-creme md:hidden"
-          aria-label="Navegação mobile"
+          aria-label={labels.mobileNav}
         >
           <ul className="mx-auto flex max-w-7xl flex-col px-6 py-4">
-            {[...NAV_LINKS, { href: '/conta', label: 'Minha conta' }].map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className="block py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-texto transition-colors duration-300 ease-editorial hover:text-vinho"
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
+            {[...NAV_LINKS, { href: '/conta', key: 'account' as const }].map(
+              (link) => (
+                <li key={link.href}>
+                  <LocaleLink
+                    href={link.href}
+                    className="block py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-texto transition-colors duration-300 ease-editorial hover:text-vinho"
+                  >
+                    {labels.nav[link.key]}
+                  </LocaleLink>
+                </li>
+              ),
+            )}
           </ul>
         </nav>
       )}
