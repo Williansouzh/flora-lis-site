@@ -15,9 +15,12 @@ import type { ProductCategory } from '@/types/product'
  */
 export function ProductFilters({
   categoryLabels,
+  labels,
 }: {
   /* Resolvidos no servidor — ver `lib/i18n/server-labels`. */
   categoryLabels: Labels<ProductCategory>
+  /** Idem: este é um client component e não pode chamar `useTranslations`. */
+  labels: Labels<'searchPlaceholder' | 'search' | 'categories' | 'min' | 'max'>
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -64,14 +67,18 @@ export function ProductFilters({
         <input
           type="search"
           defaultValue={activeSearch}
-          placeholder="Buscar flores, buquês, presentes..."
-          aria-label="Buscar produtos"
+          placeholder={labels.searchPlaceholder}
+          aria-label={labels.search}
           onChange={(e) => setParam('busca', e.target.value)}
           className="h-11 w-full rounded-full border border-input bg-card pl-10 pr-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Categorias">
+      <div
+        className="flex flex-wrap gap-2"
+        role="tablist"
+        aria-label={labels.categories}
+      >
         <CategoryChip
           label="Todos"
           active={activeCategory === ''}
@@ -92,14 +99,14 @@ export function ProductFilters({
           Faixa de preço
         </legend>
         <PriceInput
-          label="Mínimo"
+          label={labels.min}
           value={minPrice}
           onChange={setMinPrice}
           placeholder="0"
         />
         <span className="pb-2 text-muted-foreground">—</span>
         <PriceInput
-          label="Máximo"
+          label={labels.max}
           value={maxPrice}
           onChange={setMaxPrice}
           placeholder="500"

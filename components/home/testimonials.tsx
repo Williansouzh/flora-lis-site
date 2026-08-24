@@ -1,4 +1,5 @@
 import { Star } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
 
 /**
@@ -14,22 +15,12 @@ interface TestimonialsProps {
   location?: string
 }
 
-const DEFAULT_QUOTE =
-  'Encomendei um arranjo de última hora, num sábado, e mesmo assim entregaram no mesmo dia. Minha mãe se emocionou — e as flores duraram duas semanas.'
-
-export function Testimonials({
-  quote,
-  author = 'Mariana Costa',
-  location = 'Cliente desde 2021',
-}: TestimonialsProps) {
+export function Testimonials({ quote, author, location }: TestimonialsProps) {
+  const t = useTranslations('storefront.home.testimonials')
   return (
     <section className="section-py bg-creme-escuro">
       <ScrollReveal className="mx-auto flex max-w-3xl flex-col items-center px-6 text-center md:px-12">
-        <div
-          className="flex gap-1.5"
-          role="img"
-          aria-label="Avaliação: 5 de 5 estrelas"
-        >
+        <div className="flex gap-1.5" role="img" aria-label={t('rating')}>
           {Array.from({ length: 5 }, (_, i) => (
             <Star
               key={i}
@@ -41,13 +32,16 @@ export function Testimonials({
         </div>
 
         <blockquote className="mt-10 font-heading text-[clamp(1.375rem,3vw,2rem)] font-light italic leading-[1.45] text-texto text-balance">
-          {quote?.trim() || DEFAULT_QUOTE}
+          {quote?.trim() || t('quote')}
         </blockquote>
 
         <footer className="mt-10 text-[0.6875rem] font-medium uppercase tracking-[0.15em] text-texto">
-          {author}
-          {location && (
-            <span className="font-normal text-texto-suave"> · {location}</span>
+          {author || t('author')}
+          {(location || t('role')) && (
+            <span className="font-normal text-texto-suave">
+              {' · '}
+              {location || t('role')}
+            </span>
           )}
         </footer>
       </ScrollReveal>

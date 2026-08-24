@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
+import { LocaleLink } from '@/components/i18n/locale-link'
 import { headers } from 'next/headers'
 import { safeJsonForScript } from '@/lib/security/safe-json'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
 import { productRepository } from '@/lib/repositories'
@@ -10,6 +10,20 @@ import { ProductGallery } from '@/components/products/product-gallery'
 import { getBaseUrl } from '@/lib/utils/base-url'
 import { Badge } from '@/components/ui/badge'
 import { ProductPurchase } from '@/components/products/product-purchase'
+import { purchaseLabelsFrom } from '@/lib/i18n/purchase-labels'
+import { serverLabels } from '@/lib/i18n/server-labels'
+
+/** Textos das avaliações — o componente é client. */
+const REVIEW_KEYS = [
+  'title',
+  'yours',
+  'rating',
+  'name',
+  'namePlaceholder',
+  'comment',
+  'commentPlaceholder',
+  'photoAlt',
+] as const
 import { ProductGrid } from '@/components/products/product-grid'
 import { SectionHeading } from '@/components/shared/section-heading'
 import { ProductReviews } from '@/components/site/product-reviews'
@@ -33,18 +47,24 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function ProdutoPage({ params }: Params) {
   const tc = await getTranslations('products')
+  const tp = await getTranslations('products.purchase')
+  const reviewLabels = await serverLabels('storefront.reviews', REVIEW_KEYS)
+  const tpg = await getTranslations('storefront.pages.product')
   const { slug } = await params
   const product = await productRepository.findBySlug(slug)
   if (!product || !product.isActive) notFound()
 
   const related = (
-    await productRepository.findAll({ onlyActive: true, category: product.category }).catch(() => [])
+    await productRepository
+      .findAll({ onlyActive: true, category: product.category })
+      .catch(() => [])
   )
     .filter((p) => p.id !== product.id)
     .slice(0, 4)
 
   const hasDiscount =
-    typeof product.discountPrice === 'number' && product.discountPrice < product.price
+    typeof product.discountPrice === 'number' &&
+    product.discountPrice < product.price
 
   // URL da loja que atende a request (multi-tenant), não da plataforma.
   const baseUrl = await getBaseUrl()
@@ -78,10 +98,17 @@ export default async function ProdutoPage({ params }: Params) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonForScript(jsonLd) }}
       />
-      <nav aria-label="Trilha de navegação" className="mb-6 flex items-center gap-1 text-sm text-muted-foreground">
-        <Link href="/" className="hover:text-foreground">Início</Link>
+      <nav
+        aria-label={tpg('breadcrumb')}
+        className="mb-6 flex items-center gap-1 text-sm text-muted-foreground"
+      >
+        <LocaleLink href="/" className="hover:text-foreground">
+          Início
+        </LocaleLink>
         <ChevronRight className="size-3.5" />
-        <Link href="/produtos" className="hover:text-foreground">Produtos</Link>
+        <LocaleLink href="/produtos" className="hover:text-foreground">
+          Produtos
+        </LocaleLink>
         <ChevronRight className="size-3.5" />
         <span className="text-foreground">{product.name}</span>
       </nav>
@@ -105,14 +132,16 @@ export default async function ProdutoPage({ params }: Params) {
 
           <div className="flex items-end gap-3">
             <span className="font-serif text-3xl text-foreground">
-              {formatCurrency(hasDiscount ? product.discountPrice! : product.price)}
+              {formatCurrency(
+                hasDiscount ? product.discountPrice! : product.price,
+              )}
             </span>
             {hasDiscount && (
               <>
                 <span className="text-lg text-muted-foreground line-through">
                   {formatCurrency(product.price)}
                 </span>
-                <Badge variant="dourado">Oferta</Badge>
+                <Badge variant="dourado">{tpg('offer')}</Badge>
               </>
             )}
           </div>
@@ -122,22 +151,29 @@ export default async function ProdutoPage({ params }: Params) {
           </p>
 
           <div className="mt-2">
-            <ProductPurchase product={product} />
+            <ProductPurchase
+              product={product}
+              labels={purchaseLabelsFrom(tp)}
+            />
           </div>
 
           <ul className="mt-2 flex flex-col gap-2 border-t border-border pt-5 text-sm text-muted-foreground">
-            <li>Entrega no mesmo dia para pedidos até as 15h</li>
-            <li>Flores fresquíssimas montadas à mão</li>
-            <li>Cartão personalizado incluso</li>
+            <li>{tpg('sameDay')}</li>
+            <li>{tpg('fresh')}</li>
+            <li>{tpg('card')}</li>
           </ul>
         </div>
       </div>
 
-      <ProductReviews productId={product.id} />
+      <ProductReviews productId={product.id} labels={reviewLabels} />
 
       {related.length > 0 && (
         <section className="mt-20">
-          <SectionHeading align="left" eyebrow="Você também vai amar" title="Produtos relacionados" />
+          <SectionHeading
+            align="left"
+            eyebrow={tpg('relatedEyebrow')}
+            title={tpg('related')}
+          />
           <div className="mt-8">
             <ProductGrid products={related} />
           </div>

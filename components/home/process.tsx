@@ -1,53 +1,39 @@
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
+import { useTranslations } from 'next-intl'
 
 /**
  * Como a loja trabalha, em quatro passos. Seção escura: quebra o pergaminho
  * contínuo e separa o catálogo (acima) da prova social (abaixo).
  */
-const STEPS = [
-  {
-    number: '01',
-    title: 'Seleção',
-    description:
-      'Flores escolhidas manualmente no dia da montagem, direto de produtores locais. Nada de estoque parado.',
-  },
-  {
-    number: '02',
-    title: 'Criação',
-    description:
-      'Arranjos montados à mão por nossos floristas, um a um. Cada peça nasce única.',
-  },
-  {
-    number: '03',
-    title: 'Cuidado',
-    description:
-      'Hidratação, embalagem térmica e proteção para que a flor chegue como saiu do ateliê.',
-  },
-  {
-    number: '04',
-    title: 'Entrega',
-    description:
-      'Transporte próprio em toda a cidade, com janela de horário combinada no pedido.',
-  },
-]
+/* A numeração é do layout, não do texto: não muda com o idioma. */
+const STEP_KEYS = ['selection', 'creation', 'care', 'delivery'] as const
 
 export function Process() {
+  const t = useTranslations('storefront.home.process')
+  const steps = STEP_KEYS.map((key, index) => ({
+    number: String(index + 1).padStart(2, '0'),
+    title: t(`${key}.title`),
+    description: t(`${key}.description`),
+  }))
   return (
     <section className="section-py bg-tinta text-creme">
       <div className="mx-auto max-w-7xl px-6 md:px-12">
         <ScrollReveal className="flex max-w-2xl flex-col gap-5">
-          <span className="eyebrow text-dourado-claro">Como fazemos</span>
+          <span className="eyebrow text-dourado-claro">{t('eyebrow')}</span>
           <h2 className="font-heading text-[clamp(2rem,4.5vw,3.25rem)] font-light text-creme text-balance">
-            Do campo à sua porta em <em className="italic text-dourado-claro">um dia</em>
+            {t.rich('title', {
+              em: (chunks) => (
+                <em className="italic text-dourado-claro">{chunks}</em>
+              ),
+            })}
           </h2>
           <p className="text-sm leading-[1.8] text-creme/70 text-pretty">
-            Um processo curto de propósito: quanto menos tempo entre o corte e a
-            entrega, mais tempo a flor dura na casa de quem recebe.
+            {t('intro')}
           </p>
         </ScrollReveal>
 
         <ol className="mt-16 grid gap-12 md:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map((step, index) => (
+          {steps.map((step, index) => (
             <ScrollReveal as="li" key={step.number} delay={index * 120}>
               <span
                 aria-hidden

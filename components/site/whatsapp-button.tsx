@@ -17,7 +17,14 @@ function WhatsAppIcon() {
   )
 }
 
-export function WhatsAppButton({ number }: { number?: string }) {
+export function WhatsAppButton({
+  number,
+  label,
+}: {
+  number?: string
+  /** Resolvido no servidor pelo layout — ver `lib/i18n/server-labels`. */
+  label: string
+}) {
   const phone = (number ?? '').replace(/\D/g, '')
   if (!phone) return null
 
@@ -26,7 +33,7 @@ export function WhatsAppButton({ number }: { number?: string }) {
       href={`https://wa.me/${phone}`}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Falar com a loja no WhatsApp"
+      aria-label={label}
       className="group fixed bottom-4 right-4 z-40 flex items-center gap-3 md:bottom-8 md:right-8"
     >
       {/* Rótulo que desliza à esquerda no hover/foco. */}

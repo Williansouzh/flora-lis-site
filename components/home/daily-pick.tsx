@@ -1,5 +1,6 @@
-import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { LocaleLink } from '@/components/i18n/locale-link'
 import { formatCurrency } from '@/lib/utils/format'
 import { SmartImage } from '@/components/ui/smart-image'
 import type { DailyPickResponse } from '@/lib/repositories/product.repository.api'
@@ -15,6 +16,7 @@ import { DailyPickCountdown } from './daily-pick-countdown'
  * vez de reiniciar um contador que não significa nada.
  */
 export function DailyPick({ pick }: { pick: DailyPickResponse }) {
+  const t = useTranslations('storefront.home.dailyPick')
   const { product, availableUntil } = pick
   if (!product || !availableUntil) return null
 
@@ -23,7 +25,7 @@ export function DailyPick({ pick }: { pick: DailyPickResponse }) {
   return (
     <section className="border-y border-border bg-creme-escuro">
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-6 py-6 md:flex-row md:items-center md:gap-10 md:px-12">
-        <Link
+        <LocaleLink
           href={`/produtos/${product.slug}`}
           className="group flex flex-1 items-center gap-5"
         >
@@ -38,7 +40,7 @@ export function DailyPick({ pick }: { pick: DailyPickResponse }) {
           </span>
 
           <span className="flex min-w-0 flex-col gap-1">
-            <span className="eyebrow text-vinho">Arranjo do dia</span>
+            <span className="eyebrow text-vinho">{t('eyebrow')}</span>
             <span className="font-heading text-xl text-texto md:text-2xl">
               {product.name}
             </span>
@@ -46,12 +48,12 @@ export function DailyPick({ pick }: { pick: DailyPickResponse }) {
               {product.shortDescription}
             </span>
           </span>
-        </Link>
+        </LocaleLink>
 
         <div className="flex items-center gap-8 md:gap-10">
           <DailyPickCountdown until={availableUntil} />
 
-          <Link
+          <LocaleLink
             href={`/produtos/${product.slug}`}
             style={{ '--fill': 'var(--vinho-escuro)' } as React.CSSProperties}
             className="btn-fill group inline-flex shrink-0 items-center gap-3 bg-vinho px-7 py-3.5 text-[0.6875rem] uppercase tracking-[0.15em] text-primary-foreground transition-colors duration-500 ease-editorial"
@@ -61,7 +63,7 @@ export function DailyPick({ pick }: { pick: DailyPickResponse }) {
               className="size-3.5 transition-transform duration-300 ease-editorial group-hover:translate-x-1"
               strokeWidth={1.5}
             />
-          </Link>
+          </LocaleLink>
         </div>
       </div>
     </section>

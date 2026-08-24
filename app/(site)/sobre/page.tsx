@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
+import { LocaleLink } from '@/components/i18n/locale-link'
 import { SectionHeading } from '@/components/shared/section-heading'
 import { Button } from '@/components/ui/button'
 import { SmartImage } from '@/components/ui/smart-image'
@@ -29,15 +30,16 @@ const values = [
   },
 ]
 
-export default function SobrePage() {
+export default async function SobrePage() {
+  const tp = await getTranslations('storefront.pages.about')
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-16">
       <div className="grid items-center gap-10 md:grid-cols-2">
         <div className="flex flex-col gap-5">
           <SectionHeading
             align="left"
-            eyebrow="Nossa história"
-            title="Floricultura artesanal feita com afeto"
+            eyebrow={tp('eyebrow')}
+            title={tp('title')}
           />
           <p className="text-pretty leading-relaxed text-muted-foreground">
             A Flora &amp; Lis nasceu do desejo de transformar momentos comuns em
@@ -51,7 +53,7 @@ export default function SobrePage() {
           </p>
           <div>
             <Button asChild size="lg">
-              <Link href="/produtos">Conhecer a loja</Link>
+              <LocaleLink href="/produtos">{tp('cta')}</LocaleLink>
             </Button>
           </div>
         </div>
@@ -62,7 +64,7 @@ export default function SobrePage() {
         >
           <SmartImage
             src="/images/sobre.png"
-            alt="Florista montando um arranjo no ateliê"
+            alt={tp('imageAlt')}
             fill
             sizes="(max-width: 768px) 100vw, 50vw"
             className="parallax-media object-cover"
@@ -73,7 +75,9 @@ export default function SobrePage() {
       <div className="mt-20 grid gap-6 md:grid-cols-3">
         {values.map((value) => (
           <div key={value.title} className="border border-border bg-card p-6">
-            <h3 className="font-serif text-xl text-foreground">{value.title}</h3>
+            <h3 className="font-serif text-xl text-foreground">
+              {value.title}
+            </h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {value.description}
             </p>

@@ -27,7 +27,14 @@ export const metadata: Metadata = {
  */
 const STATUS_VARIANT: Record<
   OrderStatus,
-  'rosa' | 'dourado' | 'vinho' | 'neutral' | 'esgotado' | 'sucesso' | 'alerta' | 'perigo'
+  | 'rosa'
+  | 'dourado'
+  | 'vinho'
+  | 'neutral'
+  | 'esgotado'
+  | 'sucesso'
+  | 'alerta'
+  | 'perigo'
 > = {
   pendente: 'alerta',
   confirmado: 'rosa',
@@ -55,15 +62,16 @@ export default async function ContaPage({
 }) {
   const session = await getCustomerSession()
   const t = await getTranslations('orders')
+  const tp = await getTranslations('storefront.pages.account')
   const { excluida } = await searchParams
 
   if (!session) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-16">
         <SectionHeading
-          eyebrow="Minha conta"
-          title="Entre ou crie sua conta"
-          description="Acompanhe seus pedidos e agilize o checkout. O login é opcional."
+          eyebrow={tp('title')}
+          title={tp('signIn')}
+          description={tp('signInHelp')}
         />
         {excluida && (
           <p
@@ -94,20 +102,20 @@ export default async function ContaPage({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <SectionHeading
           align="left"
-          eyebrow="Minha conta"
-          title={`Olá, ${session.name.split(' ')[0]}`}
+          eyebrow={tp('title')}
+          title={tp('greeting', { name: session.name.split(' ')[0] })}
           description={session.email}
         />
         <form action={customerLogoutAction}>
           <Button type="submit" variant="outline" size="sm">
             <LogOut className="size-4" />
-            Sair
+            {tp('signOut')}
           </Button>
         </form>
       </div>
 
       <section className="mt-8">
-        <h2 className="font-serif text-xl text-vinho">Meus pedidos</h2>
+        <h2 className="font-serif text-xl text-vinho">{tp('orders')}</h2>
         {orders.length === 0 ? (
           <p className="mt-4 rounded-xl border border-dashed border-border py-12 text-center text-texto-suave">
             Você ainda não fez pedidos por aqui.
@@ -121,10 +129,13 @@ export default async function ContaPage({
               >
                 <div>
                   <p className="text-sm text-texto-suave">
-                    {formatDateTime(order.createdAt)} · {order.items.length} item(ns)
+                    {formatDateTime(order.createdAt)} · {order.items.length}{' '}
+                    item(ns)
                   </p>
                   <p className="font-medium text-foreground">
-                    {order.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
+                    {order.items
+                      .map((i) => `${i.quantity}× ${i.name}`)
+                      .join(', ')}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">

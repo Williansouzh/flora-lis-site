@@ -1,9 +1,13 @@
 'use client'
 
 import { useEffect, useMemo } from 'react'
+import type { CheckoutLabels } from '@/lib/i18n/checkout-labels'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { checkoutSchemaFor, type CheckoutFormValues } from '@/lib/validations/checkout'
+import {
+  checkoutSchemaFor,
+  type CheckoutFormValues,
+} from '@/lib/validations/checkout'
 import type { OrderFieldConfig } from '@/types/order-fields'
 import type { ButtonLoaderStyle } from '@/types/loading'
 import { DynamicOrderFields } from '@/components/order-fields/dynamic-order-fields'
@@ -35,6 +39,7 @@ export function CheckoutForm({
   orderFields,
   buttonLoaderStyle,
   deliveryWindowLabels,
+  labels,
 }: {
   pickupPoints: PickupPoint[]
   giftCardPrice: number
@@ -46,6 +51,8 @@ export function CheckoutForm({
   deliveryWindowLabels: DeliveryWindowLabels
   /** Estilo de espera dos botões (Aparência → Carregamento). */
   buttonLoaderStyle?: ButtonLoaderStyle
+  /** Textos do checkout, resolvidos no servidor — ver `CheckoutLabels`. */
+  labels: CheckoutLabels
 }) {
   const subtotal = useCartStore(selectSubtotal)
   const setGiftCardEnabled = useCheckoutUiStore((s) => s.setGiftCardEnabled)
@@ -122,7 +129,10 @@ export function CheckoutForm({
   )
 
   // Min delivery date: today if before cutoff, tomorrow otherwise
-  const minDeliveryDate = minimumDeliveryDate(new Date(), deliveryTimeCutoffHour)
+  const minDeliveryDate = minimumDeliveryDate(
+    new Date(),
+    deliveryTimeCutoffHour,
+  )
 
   // Cupom — ver hooks/use-coupon (publica o desconto no store da UI).
   const {
@@ -142,7 +152,10 @@ export function CheckoutForm({
    */
   const payable = Math.max(
     0,
-    subtotal - couponDiscount + deliveryFee + (giftCardEnabled ? giftCardPrice : 0),
+    subtotal -
+      couponDiscount +
+      deliveryFee +
+      (giftCardEnabled ? giftCardPrice : 0),
   )
   const cashback = useCashback(payable)
   const onSubmit = useCheckoutSubmission(setError, appliedCode)
@@ -156,10 +169,11 @@ export function CheckoutForm({
       noValidate
     >
       <CheckoutCustomerSection
-          deliveryWindowLabels={deliveryWindowLabels}
+        deliveryWindowLabels={deliveryWindowLabels}
         register={register}
         errors={errors}
         minDeliveryDate={minDeliveryDate}
+        labels={labels}
       />
 
       <CheckoutFulfillmentSection
@@ -173,6 +187,7 @@ export function CheckoutForm({
         cepLoading={cepLoading}
         cepError={cepError}
         lookupCep={lookupCep}
+        labels={labels}
       />
 
       {/*
@@ -190,6 +205,7 @@ export function CheckoutForm({
       />
 
       <CheckoutCouponSection
+        labels={labels}
         input={couponInput}
         setInput={setCouponInput}
         status={couponStatus}
@@ -201,6 +217,7 @@ export function CheckoutForm({
 
       {cashback.canUse && cashback.wallet && (
         <CheckoutCashbackSection
+          labels={labels}
           balance={cashback.wallet.cashbackBalance}
           usable={cashback.usable}
           tierName={cashback.wallet.tierName}
@@ -210,6 +227,7 @@ export function CheckoutForm({
       )}
 
       <CheckoutGiftCardSection
+        labels={labels}
         enabled={!!giftCardEnabled}
         price={giftCardPrice}
         message={giftMessage}
@@ -219,7 +237,10 @@ export function CheckoutForm({
       />
 
       {errors.root && (
-        <p role="alert" className="rounded-md bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-md bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        >
           {errors.root.message}
         </p>
       )}
@@ -231,7 +252,11 @@ export function CheckoutForm({
         No desktop fica no fluxo; no mobile, uma cópia FIXA no rodapé o mantém
         sempre ao alcance (`safe-area-inset-bottom` respeita o notch/gesto).
       */}
-      <CheckoutActions loading={isSubmitting} buttonLoaderStyle={buttonLoaderStyle} />
+      <CheckoutActions
+        labels={labels}
+        loading={isSubmitting}
+        buttonLoaderStyle={buttonLoaderStyle}
+      />
     </form>
   )
 }

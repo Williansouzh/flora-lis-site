@@ -1,5 +1,6 @@
-import Link from 'next/link'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
+import { useTranslations } from 'next-intl'
+import { LocaleLink } from '@/components/i18n/locale-link'
 import { Magnetic } from '@/components/ui/magnetic'
 
 /**
@@ -16,6 +17,7 @@ export function HomeCta({
   title?: string
   subtitle?: string
 }) {
+  const t = useTranslations('storefront.home.cta')
   const customTitle = title?.trim()
   const customSubtitle = subtitle?.trim()
   return (
@@ -27,36 +29,34 @@ export function HomeCta({
 
       <ScrollReveal className="relative mx-auto flex max-w-2xl flex-col items-center px-6 text-center md:px-12">
         <h2 className="font-heading text-[clamp(2rem,5vw,3.25rem)] font-light text-creme text-balance">
-          {customTitle ?? (
-            <>
-              Faça de hoje um dia{' '}
-              <em className="italic text-dourado-claro">inesquecível</em>
-            </>
-          )}
+          {customTitle ??
+            t.rich('title', {
+              em: (chunks) => (
+                <em className="italic text-dourado-claro">{chunks}</em>
+              ),
+            })}
         </h2>
         <p className="mt-6 max-w-[30rem] text-sm leading-[1.8] text-creme/70 text-pretty">
           {customSubtitle ??
-            `Escolha o arranjo, escreva o cartão e diga o endereço. Do resto cuidamos nós — ${
-              storeName ? `a ${storeName}` : 'a loja'
-            } entrega no mesmo dia.`}
+            t('subtitle', { store: storeName ?? t('storeFallback') })}
         </p>
 
         <div className="mt-12 flex w-full flex-col items-center gap-4 sm:w-auto sm:flex-row">
           <Magnetic className="w-full sm:w-auto">
-            <Link
+            <LocaleLink
               href="/produtos"
               style={{ '--fill': 'var(--vinho)' } as React.CSSProperties}
               className="btn-fill block w-full bg-creme px-10 py-4 text-center text-[0.6875rem] uppercase tracking-[0.15em] text-tinta transition-colors duration-500 ease-editorial hover:text-creme sm:w-auto"
             >
-              Escolher um buquê
-            </Link>
+              {t('primary')}
+            </LocaleLink>
           </Magnetic>
-          <Link
+          <LocaleLink
             href="/sobre"
             className="w-full px-10 py-4 text-center text-[0.6875rem] uppercase tracking-[0.15em] text-creme/80 ring-1 ring-inset ring-creme/35 transition-colors duration-500 ease-editorial hover:text-dourado-claro hover:ring-dourado-claro sm:w-auto"
           >
-            Conhecer a loja
-          </Link>
+            {t('secondary')}
+          </LocaleLink>
         </div>
       </ScrollReveal>
     </section>

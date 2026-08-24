@@ -1,7 +1,8 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useRef } from 'react'
+import type { CartLabels } from '@/lib/i18n/cart-labels'
+import { LocaleLink } from '@/components/i18n/locale-link'
 import { ShoppingBag, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/utils/format'
@@ -12,7 +13,7 @@ import {
 } from '@/store/cart-store'
 import { CartItem } from './cart-item'
 
-export function CartDrawer() {
+export function CartDrawer({ labels }: { labels: CartLabels }) {
   const isOpen = useCartStore((s) => s.isOpen)
   const closeCart = useCartStore((s) => s.closeCart)
   const items = useCartStore((s) => s.items)
@@ -41,8 +42,7 @@ export function CartDrawer() {
       }
       if (event.key !== 'Tab') return
 
-      const items =
-        drawerRef.current?.querySelectorAll<HTMLElement>(focusable)
+      const items = drawerRef.current?.querySelectorAll<HTMLElement>(focusable)
       if (!items?.length) return
       const first = items[0]
       const last = items[items.length - 1]
@@ -79,7 +79,7 @@ export function CartDrawer() {
         ref={drawerRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Carrinho de compras"
+        aria-label={labels.title}
         aria-hidden={!isOpen}
         inert={!isOpen}
         className={cn(
@@ -100,7 +100,7 @@ export function CartDrawer() {
             type="button"
             onClick={closeCart}
             className="inline-flex size-9 items-center justify-center rounded-full text-vinho hover:bg-rosa-suave"
-            aria-label="Fechar carrinho"
+            aria-label={labels.close}
           >
             <X className="size-5" />
           </button>
@@ -112,20 +112,18 @@ export function CartDrawer() {
               <ShoppingBag className="size-7 text-vinho" />
             </div>
             <div>
-              <p className="font-heading text-lg text-vinho">
-                Seu carrinho está vazio
-              </p>
+              <p className="font-heading text-lg text-vinho">{labels.empty}</p>
               <p className="mt-1 text-sm text-texto-suave">
-                Que tal escolher um arranjo cheio de carinho?
+                {labels.emptyHint}
               </p>
             </div>
-            <Link
+            <LocaleLink
               href="/produtos"
               onClick={closeCart}
               className="mt-2 inline-flex h-11 items-center justify-center rounded-full bg-vinho px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-vinho-escuro"
             >
-              Ver catálogo
-            </Link>
+              {labels.browse}
+            </LocaleLink>
           </div>
         ) : (
           <>
@@ -134,26 +132,29 @@ export function CartDrawer() {
                 <CartItem
                   key={`${item.productId}:${item.variantLabel ?? ''}`}
                   item={item}
+                  labels={labels}
                 />
               ))}
             </ul>
 
             <div className="border-t border-border bg-card px-5 py-5">
               <div className="mb-4 flex items-center justify-between">
-                <span className="text-sm text-texto-suave">Subtotal</span>
+                <span className="text-sm text-texto-suave">
+                  {labels.subtotal}
+                </span>
                 <span className="font-heading text-xl font-semibold text-vinho">
                   {formatCurrency(subtotal)}
                 </span>
               </div>
-              <Link
+              <LocaleLink
                 href="/checkout"
                 onClick={closeCart}
                 className="flex h-12 w-full items-center justify-center rounded-full bg-vinho text-sm font-medium text-primary-foreground transition-colors hover:bg-vinho-escuro"
               >
-                Finalizar pedido
-              </Link>
+                {labels.checkout}
+              </LocaleLink>
               <p className="mt-3 text-center text-xs text-texto-suave">
-                Pagamento via Pix · Confirmação pelo WhatsApp
+                {labels.paymentNote}
               </p>
             </div>
           </>

@@ -1,8 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { PurchaseLabels } from '@/lib/i18n/purchase-labels'
+import { LocaleLink } from '@/components/i18n/locale-link'
 import { createPortal } from 'react-dom'
-import Link from 'next/link'
 import { ArrowRight, Eye, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/utils/format'
@@ -32,10 +33,13 @@ const FOCUSABLE =
 export function QuickView({
   product,
   categoryLabel,
+  labels,
 }: {
   product: Product
   /** Resolvido no servidor pelo card — ver `lib/i18n/server-labels`. */
   categoryLabel: string
+  /** Idem: este é um client component e não pode chamar `useTranslations`. */
+  labels: PurchaseLabels
 }) {
   const [state, setState] = useState<DialogState>('closed')
   const [activeImage, setActiveImage] = useState(0)
@@ -161,7 +165,9 @@ export function QuickView({
               onClick={close}
               className={cn(
                 'absolute inset-0 cursor-default bg-tinta/70 backdrop-blur-md',
-                state === 'open' ? 'animate-quickview-backdrop-in' : 'animate-quickview-backdrop-out',
+                state === 'open'
+                  ? 'animate-quickview-backdrop-in'
+                  : 'animate-quickview-backdrop-out',
               )}
             />
 
@@ -172,13 +178,15 @@ export function QuickView({
               aria-labelledby={`qv-title-${product.id}`}
               className={cn(
                 'relative grid max-h-[90dvh] w-full max-w-4xl overflow-y-auto bg-background shadow-2xl md:grid-cols-2',
-                state === 'open' ? 'animate-quickview-in' : 'animate-quickview-out',
+                state === 'open'
+                  ? 'animate-quickview-in'
+                  : 'animate-quickview-out',
               )}
             >
               <button
                 type="button"
                 onClick={close}
-                aria-label="Fechar visualização"
+                aria-label={labels.closeQuickView}
                 className="absolute right-0 top-0 z-10 inline-flex size-12 items-center justify-center text-texto transition-colors duration-300 ease-editorial hover:text-vinho"
               >
                 <X className="size-5" strokeWidth={1.5} />
@@ -255,15 +263,15 @@ export function QuickView({
                   {product.description || product.shortDescription}
                 </p>
 
-                <ProductPurchase product={product} />
+                <ProductPurchase product={product} labels={labels} />
 
-                <Link
+                <LocaleLink
                   href={`/produtos/${product.slug}`}
                   className="link-underline mt-auto inline-flex w-fit items-center gap-2 pt-2 text-[0.6875rem] uppercase tracking-[0.15em] text-texto transition-colors duration-300 ease-editorial hover:text-vinho"
                 >
                   Ver página completa
                   <ArrowRight className="size-3.5" strokeWidth={1.5} />
-                </Link>
+                </LocaleLink>
               </div>
             </div>
           </div>,

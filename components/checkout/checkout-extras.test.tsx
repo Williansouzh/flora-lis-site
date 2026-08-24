@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { CHECKOUT_LABELS_FIXTURE } from '@/lib/i18n/checkout-labels.fixture'
 import { describe, expect, it, vi } from 'vitest'
 import type { UseFormRegister } from 'react-hook-form'
 import type { CheckoutFormValues } from '@/lib/validations/checkout'
@@ -22,6 +23,7 @@ describe('CheckoutCouponSection', () => {
     const apply = vi.fn()
     render(
       <CheckoutCouponSection
+        labels={CHECKOUT_LABELS_FIXTURE}
         input="flora"
         setInput={setInput}
         status="error"
@@ -32,7 +34,9 @@ describe('CheckoutCouponSection', () => {
       />,
     )
 
-    fireEvent.change(screen.getByLabelText('Código do cupom'), { target: { value: 'novo10' } })
+    fireEvent.change(screen.getByLabelText('Código do cupom'), {
+      target: { value: 'novo10' },
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
 
     expect(setInput).toHaveBeenCalledWith('NOVO10')
@@ -44,6 +48,7 @@ describe('CheckoutCouponSection', () => {
     const remove = vi.fn()
     render(
       <CheckoutCouponSection
+        labels={CHECKOUT_LABELS_FIXTURE}
         input=""
         setInput={vi.fn()}
         status="applied"
@@ -62,16 +67,28 @@ describe('CheckoutCouponSection', () => {
   it('disables empty and loading submissions', () => {
     const { rerender } = render(
       <CheckoutCouponSection
-        input=" " setInput={vi.fn()} status="idle" error={null}
-        appliedCode={null} apply={vi.fn()} remove={vi.fn()}
+        labels={CHECKOUT_LABELS_FIXTURE}
+        input=" "
+        setInput={vi.fn()}
+        status="idle"
+        error={null}
+        appliedCode={null}
+        apply={vi.fn()}
+        remove={vi.fn()}
       />,
     )
     expect(screen.getByRole('button', { name: 'Aplicar' })).toBeDisabled()
 
     rerender(
       <CheckoutCouponSection
-        input="FLORA" setInput={vi.fn()} status="loading" error={null}
-        appliedCode={null} apply={vi.fn()} remove={vi.fn()}
+        labels={CHECKOUT_LABELS_FIXTURE}
+        input="FLORA"
+        setInput={vi.fn()}
+        status="loading"
+        error={null}
+        appliedCode={null}
+        apply={vi.fn()}
+        remove={vi.fn()}
       />,
     )
     expect(screen.getByRole('button')).toBeDisabled()
@@ -82,8 +99,13 @@ describe('CheckoutGiftCardSection', () => {
   it('keeps conditional fields unmounted while disabled', () => {
     render(
       <CheckoutGiftCardSection
-        enabled={false} price={500} message="" recipient=""
-        register={register} errors={{}}
+        labels={CHECKOUT_LABELS_FIXTURE}
+        enabled={false}
+        price={500}
+        message=""
+        recipient=""
+        register={register}
+        errors={{}}
       />,
     )
     expect(screen.queryByLabelText('Mensagem')).not.toBeInTheDocument()
@@ -93,9 +115,17 @@ describe('CheckoutGiftCardSection', () => {
   it('renders counter, validation and an exact recipient preview', () => {
     render(
       <CheckoutGiftCardSection
-        enabled price={500} message="Com carinho" recipient=" Ana "
+        labels={CHECKOUT_LABELS_FIXTURE}
+        enabled
+        price={500}
+        message="Com carinho"
+        recipient=" Ana "
         register={register}
-        errors={{ giftCard: { message: { type: 'custom', message: 'Mensagem obrigatória.' } } }}
+        errors={{
+          giftCard: {
+            message: { type: 'custom', message: 'Mensagem obrigatória.' },
+          },
+        }}
       />,
     )
     expect(screen.getByText('11/300')).toBeInTheDocument()
@@ -106,14 +136,25 @@ describe('CheckoutGiftCardSection', () => {
 
 describe('checkout support presentation', () => {
   const point = {
-    id: 'point-1', name: 'Loja Centro', street: 'Rua A', number: '10',
-    complement: 'Sala 2', neighborhood: 'Centro', city: 'Fortaleza', state: 'CE',
-    zipCode: '60000-000', hours: '9h–18h', isActive: true,
-    createdAt: '2026-08-03T00:00:00.000Z', updatedAt: '2026-08-03T00:00:00.000Z',
+    id: 'point-1',
+    name: 'Loja Centro',
+    street: 'Rua A',
+    number: '10',
+    complement: 'Sala 2',
+    neighborhood: 'Centro',
+    city: 'Fortaleza',
+    state: 'CE',
+    zipCode: '60000-000',
+    hours: '9h–18h',
+    isActive: true,
+    createdAt: '2026-08-03T00:00:00.000Z',
+    updatedAt: '2026-08-03T00:00:00.000Z',
   }
 
   it('shows only the selected pickup point details', () => {
-    const { rerender } = render(<PickupDetails points={[point]} selectedId="missing" />)
+    const { rerender } = render(
+      <PickupDetails points={[point]} selectedId="missing" />,
+    )
     expect(screen.queryByText('Loja Centro')).not.toBeInTheDocument()
 
     rerender(<PickupDetails points={[point]} selectedId="point-1" />)
@@ -123,15 +164,19 @@ describe('checkout support presentation', () => {
   })
 
   it('mostra o rótulo normal nas duas superfícies quando ocioso', () => {
-    render(<CheckoutActions loading={false} />)
-    const buttons = screen.getAllByRole('button', { name: /Revisar e gerar Pix/ })
+    render(<CheckoutActions loading={false} labels={CHECKOUT_LABELS_FIXTURE} />)
+    const buttons = screen.getAllByRole('button', {
+      name: /Revisar e gerar Pix/,
+    })
     expect(buttons).toHaveLength(2)
-    expect(buttons.every((button) => button.hasAttribute('disabled'))).toBe(false)
+    expect(buttons.every((button) => button.hasAttribute('disabled'))).toBe(
+      false,
+    )
     expect(screen.getByText('Nenhum cartão é solicitado')).toBeInTheDocument()
   })
 
   it('desabilita e ANUNCIA a espera nas duas superfícies ao enviar', () => {
-    render(<CheckoutActions loading />)
+    render(<CheckoutActions loading labels={CHECKOUT_LABELS_FIXTURE} />)
     /*
      * O nome acessível passa a ser o texto de espera: o rótulo original
      * continua no DOM apenas para segurar a largura do botão, com
@@ -141,7 +186,9 @@ describe('checkout support presentation', () => {
      */
     const buttons = screen.getAllByRole('button', { name: /Gerando o seu Pix/ })
     expect(buttons).toHaveLength(2)
-    expect(buttons.every((button) => button.hasAttribute('disabled'))).toBe(true)
+    expect(buttons.every((button) => button.hasAttribute('disabled'))).toBe(
+      true,
+    )
     expect(screen.getAllByRole('status')).toHaveLength(2)
   })
 })

@@ -1,4 +1,6 @@
 import { notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
+import { checkoutLabelsFrom } from '@/lib/i18n/checkout-labels-resolve'
 import type { Metadata } from 'next'
 import {
   orderRepository,
@@ -41,6 +43,7 @@ export default async function CheckoutSuccessPage({
 
   return (
     <OrderConfirmation
+      labels={checkoutLabelsFrom(await getTranslations('orders.checkout'))}
       order={order}
       store={{
         storeName: store?.name ?? STORE_NAME,

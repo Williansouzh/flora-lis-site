@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
 import { eventRepository } from '@/lib/repositories'
 import { EventCard } from '@/components/events/event-card'
 import { SectionHeading } from '@/components/shared/section-heading'
@@ -10,14 +11,15 @@ export const metadata: Metadata = {
 }
 
 export default async function EventsPage() {
+  const tp = await getTranslations('storefront.pages.events')
   const events = await eventRepository.findAll(true).catch(() => [])
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
       <SectionHeading
         eyebrow="Agenda"
-        title="Eventos & Workshops"
-        description="Encontros para aprender, criar e celebrar com flores. Vagas limitadas — garanta a sua."
+        title={tp('title')}
+        description={tp('description')}
       />
 
       {events.length === 0 ? (

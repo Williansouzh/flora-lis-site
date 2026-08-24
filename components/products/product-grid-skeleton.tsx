@@ -1,4 +1,5 @@
 import { Skeleton, SkeletonGroup } from '@/components/ui/skeleton'
+import { useTranslations } from 'next-intl'
 
 /**
  * Esqueleto da vitrine, no formato exato do `ProductCard`.
@@ -10,8 +11,12 @@ import { Skeleton, SkeletonGroup } from '@/components/ui/skeleton'
  * produz um salto quando o conteúdo chega.
  */
 export function ProductGridSkeleton({ count = 6 }: { count?: number }) {
+  const t = useTranslations('products.grid')
   return (
-    <SkeletonGroup label="Carregando produtos" className="product-grid gap-x-4 gap-y-8">
+    <SkeletonGroup
+      label={t('loading')}
+      className="product-grid gap-x-4 gap-y-8"
+    >
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className="flex flex-col gap-3">
           <Skeleton className="product-card__media w-full" />

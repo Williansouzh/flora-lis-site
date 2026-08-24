@@ -1,12 +1,19 @@
 'use client'
 
 import { SmartImage } from '@/components/ui/smart-image'
+import type { CartLabels } from '@/lib/i18n/cart-labels'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import type { CartItem as CartItemType } from '@/types/cart'
 import { formatCurrency } from '@/lib/utils/format'
 import { useCartStore } from '@/store/cart-store'
 
-export function CartItem({ item }: { item: CartItemType }) {
+export function CartItem({
+  item,
+  labels,
+}: {
+  item: CartItemType
+  labels: CartLabels
+}) {
   const updateQuantity = useCartStore((s) => s.updateQuantity)
   const removeItem = useCartStore((s) => s.removeItem)
 
@@ -49,24 +56,35 @@ export function CartItem({ item }: { item: CartItemType }) {
             <button
               type="button"
               onClick={() =>
-                updateQuantity(item.productId, item.variantLabel, item.quantity - 1)
+                updateQuantity(
+                  item.productId,
+                  item.variantLabel,
+                  item.quantity - 1,
+                )
               }
               className="inline-flex size-8 items-center justify-center rounded-full text-vinho hover:bg-rosa-suave"
-              aria-label="Diminuir quantidade"
+              aria-label={labels.decrease}
             >
               <Minus className="size-3.5" />
             </button>
-            <span className="w-8 text-center text-sm font-medium" aria-live="polite">
+            <span
+              className="w-8 text-center text-sm font-medium"
+              aria-live="polite"
+            >
               {item.quantity}
             </span>
             <button
               type="button"
               onClick={() =>
-                updateQuantity(item.productId, item.variantLabel, item.quantity + 1)
+                updateQuantity(
+                  item.productId,
+                  item.variantLabel,
+                  item.quantity + 1,
+                )
               }
               disabled={item.quantity >= item.stock}
               className="inline-flex size-8 items-center justify-center rounded-full text-vinho hover:bg-rosa-suave disabled:opacity-40"
-              aria-label="Aumentar quantidade"
+              aria-label={labels.increase}
             >
               <Plus className="size-3.5" />
             </button>

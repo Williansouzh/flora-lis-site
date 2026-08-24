@@ -212,10 +212,8 @@ export type HeroFontPreset = (typeof HERO_FONT_PRESETS)[number]
  * de ser indexável. O `satisfies` abaixo garante que as duas listas não se
  * separem em silêncio.
  */
-const _heroFontPresetsCoverFontPresets = FONT_PRESETS satisfies readonly Exclude<
-  HeroFontPreset,
-  'herdar'
->[]
+const _heroFontPresetsCoverFontPresets =
+  FONT_PRESETS satisfies readonly Exclude<HeroFontPreset, 'herdar'>[]
 void _heroFontPresetsCoverFontPresets
 
 /** Liga/desliga do grifo itálico nas últimas palavras do título. */
@@ -231,10 +229,14 @@ export type HeroSecondaryCta = (typeof HERO_SECONDARY_CTAS)[number]
  * embutidos no componente, porque o painel precisa mostrá-los como placeholder
  * — o lojista tem de conseguir ver o que está no ar antes de trocar.
  */
+/*
+ * Só os DESTINOS. Os rótulos saíram daqui para o catálogo
+ * (`storefront.home.hero`): eram os únicos campos deste arquivo que mudam com
+ * o idioma, e um texto em português cravado num módulo de tipos não teria como
+ * ser traduzido pelo painel.
+ */
 export const HERO_CTA_DEFAULTS = {
-  ctaLabel: 'Explorar coleção',
   ctaHref: '/produtos',
-  secondaryLabel: 'Eventos & workshops',
   secondaryHref: '/eventos',
 } as const
 
@@ -261,7 +263,12 @@ export const HEADER_STYLES = ['transparent', 'solid'] as const
 export type HeaderStyle = (typeof HEADER_STYLES)[number]
 
 /** Acabamento dos cards de produto na vitrine. */
-export const PRODUCT_CARD_STYLES = ['clean', 'border', 'shadow', 'editorial'] as const
+export const PRODUCT_CARD_STYLES = [
+  'clean',
+  'border',
+  'shadow',
+  'editorial',
+] as const
 export type ProductCardStyle = (typeof PRODUCT_CARD_STYLES)[number]
 
 /** Respiro vertical das seções de conteúdo da home. */
@@ -574,7 +581,10 @@ export interface ThemePresetDefinition {
   homeSections: HomeSectionKey[]
 }
 
-export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition> = {
+export const THEME_PRESET_DEFINITIONS: Record<
+  ThemePreset,
+  ThemePresetDefinition
+> = {
   // Default histórico do sistema (marca Flora & Lis): pergaminho/vinho/dourado.
   editorial: {
     id: 'editorial',
@@ -644,7 +654,8 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
       manifestoText:
         'Feito à mão, com o cuidado de quem entende que flores dizem o que as palavras não alcançam.',
       ctaTitle: 'Celebre quem você ama',
-      ctaSubtitle: 'Buquês e arranjos para pedidos, casamentos e datas especiais.',
+      ctaSubtitle:
+        'Buquês e arranjos para pedidos, casamentos e datas especiais.',
       announcementText: 'Frete grátis nos buquês acima de R$ 150 🌸',
     },
     homeSections: [
@@ -728,7 +739,14 @@ export const THEME_PRESET_DEFINITIONS: Record<ThemePreset, ThemePresetDefinition
       ctaSubtitle: 'Escolha, finalize e receba no mesmo dia.',
       announcementText: 'Entrega no mesmo dia para pedidos até 16h ⚡',
     },
-    homeSections: ['hero', 'featured', 'collections', 'stats', 'dailyPick', 'cta'],
+    homeSections: [
+      'hero',
+      'featured',
+      'collections',
+      'stats',
+      'dailyPick',
+      'cta',
+    ],
   },
   vibrante: {
     id: 'vibrante',
@@ -877,7 +895,11 @@ export const STORE_OCCASIONS = [
 ] as const
 export type StoreOccasion = (typeof STORE_OCCASIONS)[number]
 
-export const STORE_GOALS = ['venderEntregar', 'vitrineWhatsapp', 'agendaEventos'] as const
+export const STORE_GOALS = [
+  'venderEntregar',
+  'vitrineWhatsapp',
+  'agendaEventos',
+] as const
 export type StoreGoal = (typeof STORE_GOALS)[number]
 
 export interface StoreProfile {

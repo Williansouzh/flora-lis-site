@@ -5,5 +5,41 @@
     "eventos": "Eventos",
     "presentes": "Presentes",
     "cartoes": "Cartões"
+  },
+  "card": {
+    "featured": "Destaque",
+    "details": "Ver detalhes",
+    "add": "Adicionar",
+    "soldOut": "Esgotado",
+    "from": "a partir de"
+  },
+  "grid": {
+    "empty": "Nenhum produto encontrado",
+    "emptyHint": "Tente ajustar os filtros ou volte mais tarde.",
+    "loading": "Carregando produtos"
+  },
+  "filters": {
+    "searchPlaceholder": "Buscar flores, buquês, presentes...",
+    "search": "Buscar produtos",
+    "categories": "Categorias",
+    "min": "Mínimo",
+    "max": "Máximo"
+  },
+  "pagination": {
+    "label": "Paginação de produtos",
+    "previous": "Página anterior",
+    "next": "Próxima página"
+  },
+  "purchase": {
+    "options": "Opções",
+    "variant": "Variação",
+    "quantity": "Quantidade",
+    "decrease": "Diminuir quantidade",
+    "increase": "Aumentar quantidade",
+    "addToCart": "Adicionar ao carrinho",
+    "added": "Adicionado",
+    "soldOut": "Esgotado",
+    "soldOutAria": "Produto esgotado",
+    "closeQuickView": "Fechar visualização"
   }
 }

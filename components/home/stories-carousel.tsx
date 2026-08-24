@@ -1,10 +1,11 @@
-"use client"
+'use client'
 
-import { useRef } from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
-import { SectionHeading } from "@/components/shared/section-heading"
-import { SmartImage } from "@/components/ui/smart-image"
-import type { StoriesLayout } from "@/types/settings"
+import { useRef } from 'react'
+import { STORY_KEYS, type StoriesLabels } from '@/lib/i18n/stories-labels'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { SectionHeading } from '@/components/shared/section-heading'
+import { SmartImage } from '@/components/ui/smart-image'
+import type { StoriesLayout } from '@/types/settings'
 
 interface Story {
   id: string
@@ -13,49 +14,31 @@ interface Story {
   caption: string
 }
 
-const STORIES: Story[] = [
-  {
-    id: "1",
-    title: "Pedido de casamento",
-    image: "/images/products/romance-eterno.png",
-    caption: "Cem rosas vermelhas para um sim inesquecível.",
-  },
-  {
-    id: "2",
-    title: "Nova mamãe",
-    image: "/images/products/arranjo-aurora.png",
-    caption: "Tons pastel para celebrar a chegada da Alice.",
-  },
-  {
-    id: "3",
-    title: "Aniversário de 80 anos",
-    image: "/images/products/buque-primavera.png",
-    caption: "Cores vivas para uma vida cheia de histórias.",
-  },
-  {
-    id: "4",
-    title: "Homenagem serena",
-    image: "/images/products/coroa-serena.png",
-    caption: "Despedida com delicadeza e respeito.",
-  },
-  {
-    id: "5",
-    title: "Só porque sim",
-    image: "/images/products/jardim-de-lis.png",
-    caption: "Lírios brancos para alegrar uma quarta-feira.",
-  },
+/* Só a foto padrão fica aqui — título e legenda vêm do catálogo. */
+const STORY_IMAGES = [
+  '/images/products/romance-eterno.png',
+  '/images/products/arranjo-aurora.png',
+  '/images/products/buque-primavera.png',
+  '/images/products/coroa-serena.png',
+  '/images/products/jardim-de-lis.png',
 ]
 
 /** Um card de história — reusado pelo carrossel e pela esteira. */
-function StoryFigure({ story, hidden = false }: { story: Story; hidden?: boolean }) {
+function StoryFigure({
+  story,
+  hidden = false,
+}: {
+  story: Story
+  hidden?: boolean
+}) {
   return (
     <figure
       aria-hidden={hidden || undefined}
       className="relative aspect-[3/4] w-64 flex-none snap-start overflow-hidden rounded-xl"
     >
       <SmartImage
-        src={story.image || "/placeholder.svg"}
-        alt={hidden ? "" : story.title}
+        src={story.image || '/placeholder.svg'}
+        alt={hidden ? '' : story.title}
         fill
         sizes="256px"
         className="object-cover"
@@ -77,26 +60,31 @@ function StoryFigure({ story, hidden = false }: { story: Story; hidden?: boolean
  * esteira duplica os itens para o loop não "pular"; a 2ª cópia é aria-hidden.
  */
 export function StoriesCarousel({
-  storeName,
-  layout = "carousel",
+  layout = 'carousel',
   images = [],
+  labels,
 }: {
-  storeName?: string
+  labels: StoriesLabels
   layout?: StoriesLayout
   images?: string[]
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
-  const isMarquee = layout === "marquee"
-  const stories = STORIES.map((story, index) => ({
-    ...story,
-    image: images[index] || story.image,
+  const isMarquee = layout === 'marquee'
+  const stories: Story[] = STORY_KEYS.map((key, index) => ({
+    id: key,
+    image: images[index] || STORY_IMAGES[index],
+    title: labels.items[key].title,
+    caption: labels.items[key].description,
   }))
 
-  const scroll = (direction: "left" | "right") => {
+  const scroll = (direction: 'left' | 'right') => {
     const el = scrollRef.current
     if (!el) return
     const amount = el.clientWidth * 0.8
-    el.scrollBy({ left: direction === "left" ? -amount : amount, behavior: "smooth" })
+    el.scrollBy({
+      left: direction === 'left' ? -amount : amount,
+      behavior: 'smooth',
+    })
   }
 
   return (
@@ -105,24 +93,24 @@ export function StoriesCarousel({
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeading
             align="left"
-            eyebrow="Histórias que florescem"
-            title={storeName ? `Momentos entregues pela ${storeName}` : "Momentos que entregamos"}
-            description="Cada arranjo carrega uma história. Veja alguns dos momentos que tivemos a honra de tornar mais bonitos."
+            eyebrow={labels.eyebrow}
+            title={labels.title}
+            description={labels.description}
           />
           {!isMarquee && (
             <div className="hidden gap-2 md:flex">
               <button
                 type="button"
-                onClick={() => scroll("left")}
-                aria-label="Anterior"
+                onClick={() => scroll('left')}
+                aria-label={labels.previous}
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-secondary"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
               <button
                 type="button"
-                onClick={() => scroll("right")}
-                aria-label="Próximo"
+                onClick={() => scroll('right')}
+                aria-label={labels.next}
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-secondary"
               >
                 <ChevronRight className="h-5 w-5" />
@@ -136,7 +124,7 @@ export function StoriesCarousel({
         <div
           className="stories-marquee mt-8 overflow-hidden"
           role="region"
-          aria-label="Histórias de clientes"
+          aria-label={labels.carousel}
         >
           <div className="stories-marquee__track flex w-max gap-4 pl-4">
             {stories.map((story) => (
@@ -153,7 +141,7 @@ export function StoriesCarousel({
             ref={scrollRef}
             tabIndex={0}
             role="region"
-            aria-label="Histórias de clientes"
+            aria-label={labels.carousel}
             className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {stories.map((story) => (

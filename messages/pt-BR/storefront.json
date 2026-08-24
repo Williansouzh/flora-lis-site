@@ -3,5 +3,214 @@
     "eyebrow": "Nossa loja",
     "allTitle": "Todos os produtos",
     "description": "Cada peça é montada à mão no dia da entrega, com flores fresquíssimas selecionadas pela nossa equipe."
+  },
+  "nav": {
+    "home": "Início",
+    "products": "Coleções",
+    "customOrder": "Monte sua cesta",
+    "events": "Eventos",
+    "about": "Sobre",
+    "account": "Minha conta"
+  },
+  "header": {
+    "mainNav": "Principal",
+    "mobileNav": "Navegação mobile",
+    "skipToContent": "Pular para o conteúdo",
+    "search": "Buscar produtos",
+    "openCart": "Abrir carrinho",
+    "openCartOne": "Abrir carrinho (# item)",
+    "openCartOther": "Abrir carrinho (# itens)",
+    "openMenu": "Abrir menu",
+    "closeMenu": "Fechar menu",
+    "language": "Idioma"
+  },
+  "footer": {
+    "nav": "Rodapé — navegação",
+    "navTitle": "Navegação",
+    "catalog": "Catálogo",
+    "events": "Eventos",
+    "about": "Sobre nós",
+    "orders": "Meus pedidos",
+    "contactTitle": "Contato",
+    "contactFallback": "Fale conosco pelo WhatsApp.",
+    "hoursTitle": "Horários",
+    "hoursFallback": "Seg a Sex: 8h às 19h\nSábado: 8h às 14h",
+    "tagline": "Flores que falam pelo coração. Buquês, arranjos e presentes feitos à mão, com carinho e dedicação.",
+    "privacy": "Privacidade",
+    "copyright": "© {year} {store}. Feito com carinho entre flores."
+  },
+  "home": {
+    "collections": {
+      "explore": "Explorar",
+      "romance": {
+        "label": "Romance",
+        "description": "Rosas, peônias e lisianthus para declarações que não cabem em bilhete."
+      },
+      "minimal": {
+        "label": "Minimal",
+        "description": "Linhas limpas e poucas espécies. Para quem diz muito com pouco."
+      },
+      "events": {
+        "label": "Eventos",
+        "description": "Composições de grande porte para casamentos, salões e cerimônias."
+      }
+    },
+    "hero": {
+      "title": "Flores que traduzem o que as palavras não alcançam",
+      "subtitle": "Buquês, arranjos e presentes criados à mão. Entregamos emoção com entrega no mesmo dia em toda a cidade.",
+      "imageAlt": "Arranjos florais da loja",
+      "imageAltWithStore": "Arranjos florais da {store}",
+      "cta": "Explorar coleção",
+      "secondaryCta": "Eventos & workshops"
+    },
+    "manifesto": {
+      "text": "Não vendemos flores. Traduzimos o que não cabe em palavras — e entregamos na porta de quem precisa ouvir."
+    },
+    "process": {
+      "eyebrow": "Como fazemos",
+      "title": "Do campo à sua porta em <em>um dia</em>",
+      "intro": "Um processo curto de propósito: quanto menos tempo entre o corte e a entrega, mais tempo a flor dura na casa de quem recebe.",
+      "selection": {
+        "title": "Seleção",
+        "description": "Flores escolhidas manualmente no dia da montagem, direto de produtores locais. Nada de estoque parado."
+      },
+      "creation": {
+        "title": "Criação",
+        "description": "Arranjos montados à mão por nossos floristas, um a um. Cada peça nasce única."
+      },
+      "care": {
+        "title": "Cuidado",
+        "description": "Hidratação, embalagem térmica e proteção para que a flor chegue como saiu do ateliê."
+      },
+      "delivery": {
+        "title": "Entrega",
+        "description": "Transporte próprio em toda a cidade, com janela de horário combinada no pedido."
+      }
+    },
+    "stats": {
+      "eyebrow": "Em números",
+      "eyebrowWithStore": "A {store} em números"
+    },
+    "featured": {
+      "eyebrow": "Nossa loja",
+      "title": "Buquês <em>selecionados</em>",
+      "subtitle": "Montados à mão no dia da entrega, com flores escolhidas na manhã do pedido.",
+      "seeAll": "Ver todos"
+    },
+    "dailyPick": {
+      "eyebrow": "Arranjo do dia"
+    },
+    "campaign": {
+      "eyebrow": "Campanha",
+      "imageAlt": "Coleção da campanha"
+    },
+    "events": {
+      "eyebrow": "Viva a experiência",
+      "title": "Eventos & workshops",
+      "subtitle": "Aprenda a arte floral com a nossa equipe ou participe de datas especiais no atelier.",
+      "seeAgenda": "Ver agenda completa"
+    },
+    "stories": {
+      "eyebrow": "Histórias que florescem",
+      "title": "Momentos que entregamos",
+      "titleWithStore": "Momentos entregues pela {store}",
+      "description": "Cada arranjo carrega uma história. Veja alguns dos momentos que tivemos a honra de tornar mais bonitos.",
+      "carousel": "Histórias de clientes",
+      "previous": "Anterior",
+      "next": "Próximo",
+      "proposal": {
+        "title": "Pedido de casamento",
+        "description": "Cem rosas vermelhas para um sim inesquecível."
+      },
+      "newMother": {
+        "title": "Nova mamãe",
+        "description": "Tons pastel para celebrar a chegada da Alice."
+      },
+      "birthday": {
+        "title": "Aniversário de 80 anos",
+        "description": "Cores vivas para uma vida cheia de histórias."
+      },
+      "memorial": {
+        "title": "Homenagem serena",
+        "description": "Despedida com delicadeza e respeito."
+      },
+      "justBecause": {
+        "title": "Só porque sim",
+        "description": "Lírios brancos para alegrar uma quarta-feira."
+      }
+    },
+    "testimonials": {
+      "quote": "Encomendei um arranjo de última hora, num sábado, e mesmo assim entregaram no mesmo dia. Minha mãe se emocionou — e as flores duraram duas semanas.",
+      "author": "Mariana Costa",
+      "role": "Cliente desde 2021",
+      "rating": "Avaliação: 5 de 5 estrelas"
+    },
+    "cta": {
+      "title": "Faça de hoje um dia <em>inesquecível</em>",
+      "subtitle": "Escolha o arranjo, escreva o cartão e diga o endereço. Do resto cuidamos nós — {store} entrega no mesmo dia.",
+      "storeFallback": "a loja",
+      "primary": "Escolher um buquê",
+      "secondary": "Conhecer a loja"
+    }
+  },
+  "reviews": {
+    "title": "Avaliações",
+    "yours": "Sua avaliação",
+    "rating": "Nota",
+    "name": "Seu nome",
+    "namePlaceholder": "Como você quer ser chamado(a)",
+    "comment": "Comentário (opcional)",
+    "commentPlaceholder": "Conte sua experiência…",
+    "photoAlt": "Foto da avaliação"
+  },
+  "whatsapp": {
+    "label": "Falar com a loja no WhatsApp"
+  },
+  "pages": {
+    "home": {
+      "appearance": "Aparência",
+      "artisan": "Floricultura artesanal",
+      "verified": "Cliente verificado"
+    },
+    "account": {
+      "title": "Minha conta",
+      "signIn": "Entre ou crie sua conta",
+      "signInHelp": "Acompanhe seus pedidos e agilize o checkout. O login é opcional.",
+      "orders": "Meus pedidos",
+      "greeting": "Olá, {name}",
+      "signOut": "Sair"
+    },
+    "customOrder": {
+      "eyebrow": "Sob medida",
+      "title": "Monte sua cesta personalizada",
+      "description": "Cada pedido personalizado é montado à mão pela nossa equipe. Conte como você imagina e enviamos um orçamento — sem compromisso."
+    },
+    "events": {
+      "title": "Eventos & Workshops",
+      "description": "Encontros para aprender, criar e celebrar com flores. Vagas limitadas — garanta a sua.",
+      "investment": "Investimento"
+    },
+    "about": {
+      "eyebrow": "Nossa história",
+      "title": "Floricultura artesanal feita com afeto",
+      "cta": "Conhecer a loja",
+      "imageAlt": "Florista montando um arranjo no ateliê"
+    },
+    "privacy": {
+      "updated": "Última atualização: {date}."
+    },
+    "review": {
+      "eyebrow": "Avaliação",
+      "description": "Sua opinião ajuda quem está escolhendo agora — e rende pontos na sua carteira."
+    },
+    "product": {
+      "breadcrumb": "Trilha de navegação",
+      "offer": "Oferta",
+      "sameDay": "Entrega no mesmo dia para pedidos até as 15h",
+      "fresh": "Flores fresquíssimas montadas à mão",
+      "card": "Cartão personalizado incluso",
+      "relatedEyebrow": "Você também vai amar",
+      "related": "Produtos relacionados"
+    }
   }
 }

@@ -1,4 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
+import { storiesLabelsFrom } from '@/lib/i18n/stories-labels'
+import { getTranslations } from 'next-intl/server'
 import {
   campaignRepository,
   eventRepository,
@@ -8,7 +10,11 @@ import {
   settingsRepository,
   tenantRepository,
 } from '@/lib/repositories'
-import { layoutValue, mergeHomeSections, type HomeSectionKey } from '@/types/settings'
+import {
+  layoutValue,
+  mergeHomeSections,
+  type HomeSectionKey,
+} from '@/types/settings'
 import { getTenantHost } from '@/lib/api/public-cache'
 import { STORE_NAME } from '@/lib/constants'
 import { Hero } from '@/components/home/hero'
@@ -25,20 +31,32 @@ import { Testimonials } from '@/components/home/testimonials'
 import { HomeCta } from '@/components/home/cta'
 
 export default async function HomePage() {
+  const tp = await getTranslations('storefront.pages.home')
+  const th = await getTranslations('storefront.home')
   const host = await getTenantHost()
-  const [featured, allEvents, settings, store, stats, dailyPick, active, review] =
-    await Promise.all([
-      productRepository.findAll({ onlyActive: true, onlyFeatured: true }).catch(() => []),
-      eventRepository.findAll(true).catch(() => []),
-      settingsRepository.getCached(host).catch(() => null),
-      tenantRepository.currentCached(host).catch(() => null),
-      // Números da loja: falha aqui não pode derrubar a home — a seção some.
-      metricsRepository.getStorefrontStats().catch(() => null),
-      productRepository.dailyPick().catch(() => null),
-      campaignRepository.activeCached(host).catch(() => null),
-      // Depoimento: a melhor avaliação real da loja. Sem nenhuma, cai no modelo.
-      reviewRepository.getFeaturedCached(host).catch(() => null),
-    ])
+  const [
+    featured,
+    allEvents,
+    settings,
+    store,
+    stats,
+    dailyPick,
+    active,
+    review,
+  ] = await Promise.all([
+    productRepository
+      .findAll({ onlyActive: true, onlyFeatured: true })
+      .catch(() => []),
+    eventRepository.findAll(true).catch(() => []),
+    settingsRepository.getCached(host).catch(() => null),
+    tenantRepository.currentCached(host).catch(() => null),
+    // Números da loja: falha aqui não pode derrubar a home — a seção some.
+    metricsRepository.getStorefrontStats().catch(() => null),
+    productRepository.dailyPick().catch(() => null),
+    campaignRepository.activeCached(host).catch(() => null),
+    // Depoimento: a melhor avaliação real da loja. Sem nenhuma, cai no modelo.
+    reviewRepository.getFeaturedCached(host).catch(() => null),
+  ])
   const events = allEvents.slice(0, 3)
   const theme = settings?.theme
   const storeName = store?.name ?? STORE_NAME
@@ -96,13 +114,26 @@ export default async function HomePage() {
       </>
     ),
     dailyPick: () => (dailyPick ? <DailyPick pick={dailyPick} /> : null),
-    manifesto: () => <Manifesto quote={theme?.manifestoText} author={storeName} />,
-    collections: () => <Collections layout={layoutValue(theme, 'collectionsLayout')} images={theme?.collectionImages} />,
+    manifesto: () => (
+      <Manifesto quote={theme?.manifestoText} author={storeName} />
+    ),
+    collections: () => (
+      <Collections
+        layout={layoutValue(theme, 'collectionsLayout')}
+        images={theme?.collectionImages}
+      />
+    ),
     stats: () => (stats ? <Stats stats={stats} storeName={storeName} /> : null),
-    featured: () => <FeaturedProducts products={featured.slice(0, featuredCount)} />,
+    featured: () => (
+      <FeaturedProducts products={featured.slice(0, featuredCount)} />
+    ),
     process: () => <Process />,
     stories: () => (
-      <StoriesCarousel storeName={storeName} layout={layoutValue(theme, 'storiesLayout')} images={theme?.storyImages} />
+      <StoriesCarousel
+        labels={storiesLabelsFrom(th, storeName)}
+        layout={layoutValue(theme, 'storiesLayout')}
+        images={theme?.storyImages}
+      />
     ),
     events: () => <EventsTeaser events={events} />,
     testimonials: () =>
@@ -110,7 +141,7 @@ export default async function HomePage() {
         <Testimonials
           quote={review.text}
           author={review.customerName}
-          location="Cliente verificado"
+          location={tp('verified')}
         />
       ) : (
         <Testimonials />

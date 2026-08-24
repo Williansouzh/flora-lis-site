@@ -1,10 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import type { CheckoutLabels } from '@/lib/i18n/checkout-labels'
+import { LocaleLink } from '@/components/i18n/locale-link'
 import { Check, Copy, MessageCircle } from 'lucide-react'
 import type { Order } from '@/types/order'
-import { buildWhatsAppUrl, type StoreContact } from '@/lib/services/whatsapp.service'
+import {
+  buildWhatsAppUrl,
+  type StoreContact,
+} from '@/lib/services/whatsapp.service'
 import { formatCurrency } from '@/lib/utils/format'
 import { useCartStore } from '@/store/cart-store'
 import { Button } from '@/components/ui/button'
@@ -18,9 +22,12 @@ import { ConfettiBurst } from './confetti-burst'
 export function OrderConfirmation({
   order,
   store,
+  labels,
 }: {
   order: Order
   store: StoreContact
+  /** Textos resolvidos no servidor — ver `CheckoutLabels`. */
+  labels: CheckoutLabels
 }) {
   const clear = useCartStore((s) => s.clear)
   const [copied, setCopied] = useState<'brcode' | 'key' | null>(null)
@@ -32,8 +39,7 @@ export function OrderConfirmation({
 
   const whatsappUrl = buildWhatsAppUrl(order, store)
   const hasPix = Boolean(
-    order.pixCode ||
-      (order.paymentRail !== 'mercadopago' && store.pixKey),
+    order.pixCode || (order.paymentRail !== 'mercadopago' && store.pixKey),
   )
 
   function openWhatsApp() {
@@ -77,7 +83,9 @@ export function OrderConfirmation({
 
       {hasPix && (
         <section className="mt-8 rounded-xl border border-border bg-card p-6 text-left">
-          <h2 className="font-serif text-xl text-vinho">Pagamento via Pix</h2>
+          <h2 className="font-serif text-xl text-vinho">
+            {labels.payment.pix}
+          </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {order.paymentRail === 'mercadopago'
               ? 'Cobrança processada pelo Mercado Pago, com confirmação automática.'
@@ -113,7 +121,11 @@ export function OrderConfirmation({
                 className="mt-3"
                 onClick={() => copy(order.pixCode as string, 'brcode')}
               >
-                {copied === 'brcode' ? <Check className="size-4" /> : <Copy className="size-4" />}
+                {copied === 'brcode' ? (
+                  <Check className="size-4" />
+                ) : (
+                  <Copy className="size-4" />
+                )}
                 {copied === 'brcode' ? 'Copiado' : 'Copiar código Pix'}
               </Button>
             </div>
@@ -125,7 +137,9 @@ export function OrderConfirmation({
                 <p className="text-xs uppercase tracking-wide text-muted-foreground">
                   Chave Pix
                 </p>
-                <p className="truncate font-mono text-sm text-foreground">{store.pixKey}</p>
+                <p className="truncate font-mono text-sm text-foreground">
+                  {store.pixKey}
+                </p>
               </div>
               <Button
                 type="button"
@@ -133,14 +147,20 @@ export function OrderConfirmation({
                 size="sm"
                 onClick={() => copy(store.pixKey as string, 'key')}
               >
-                {copied === 'key' ? <Check className="size-4" /> : <Copy className="size-4" />}
+                {copied === 'key' ? (
+                  <Check className="size-4" />
+                ) : (
+                  <Copy className="size-4" />
+                )}
                 {copied === 'key' ? 'Copiado' : 'Copiar'}
               </Button>
             </div>
           )}
 
           <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
-            <span className="text-sm text-muted-foreground">Valor total</span>
+            <span className="text-sm text-muted-foreground">
+              {labels.payment.total}
+            </span>
             <span className="font-serif text-2xl text-vinho">
               {formatCurrency(order.total)}
             </span>
@@ -150,20 +170,27 @@ export function OrderConfirmation({
 
       <div className="mt-6 flex flex-col gap-3">
         {whatsappUrl && (
-          <Button type="button" size="lg" onClick={openWhatsApp} className="w-full">
+          <Button
+            type="button"
+            size="lg"
+            onClick={openWhatsApp}
+            className="w-full"
+          >
             <MessageCircle className="size-5" />
-            {hasPix ? 'Enviar comprovante pelo WhatsApp' : 'Falar com a loja no WhatsApp'}
+            {hasPix
+              ? 'Enviar comprovante pelo WhatsApp'
+              : 'Falar com a loja no WhatsApp'}
           </Button>
         )}
         <Button asChild variant="outline" className="w-full">
-          <Link
+          <LocaleLink
             href={`/meu-pedido/${order.id}?token=${encodeURIComponent(order.accessToken ?? '')}`}
           >
             Acompanhar meu pedido
-          </Link>
+          </LocaleLink>
         </Button>
         <Button asChild variant="ghost" className="w-full">
-          <Link href="/produtos">Continuar comprando</Link>
+          <LocaleLink href="/produtos">{labels.payment.continue}</LocaleLink>
         </Button>
       </div>
     </div>

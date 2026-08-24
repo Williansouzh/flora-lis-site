@@ -1,5 +1,6 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
+import { LocaleLink } from '@/components/i18n/locale-link'
 import type { Metadata } from 'next'
 import { CalendarDays, MapPin, Users } from 'lucide-react'
 import { SmartImage } from '@/components/ui/smart-image'
@@ -26,6 +27,7 @@ export default async function EventDetailPage({
 }: {
   params: Promise<{ slug: string }>
 }) {
+  const tp = await getTranslations('storefront.pages.events')
   const { slug } = await params
   const event = await eventRepository.findBySlug(slug)
 
@@ -38,12 +40,12 @@ export default async function EventDetailPage({
 
   return (
     <article className="mx-auto max-w-5xl px-4 py-10 sm:py-14">
-      <Link
+      <LocaleLink
         href="/eventos"
         className="text-sm text-muted-foreground hover:text-primary"
       >
         ← Voltar para eventos
-      </Link>
+      </LocaleLink>
 
       <div className="mt-6 grid gap-10 lg:grid-cols-[1.4fr_1fr]">
         <div>
@@ -84,7 +86,7 @@ export default async function EventDetailPage({
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-xl border border-border bg-secondary/60 p-6 text-center">
-            <p className="text-sm text-muted-foreground">Investimento</p>
+            <p className="text-sm text-muted-foreground">{tp('investment')}</p>
             <p className="mt-1 font-heading text-3xl text-vinho">
               {event.price === 0 ? 'Gratuito' : formatCurrency(event.price)}
             </p>

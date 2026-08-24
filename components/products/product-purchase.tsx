@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import type { PurchaseLabels } from '@/lib/i18n/purchase-labels'
 import { Minus, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/utils/format'
@@ -11,7 +12,14 @@ import { AddToCartButton } from './add-to-cart-button'
  * Seletor de variação (quando houver) + quantidade + botão de adicionar,
  * respeitando o estoque (compartilhado entre as variações).
  */
-export function ProductPurchase({ product }: { product: Product }) {
+export function ProductPurchase({
+  product,
+  labels,
+}: {
+  product: Product
+  /** Resolvidos no servidor pela página — ver `lib/i18n/server-labels`. */
+  labels: PurchaseLabels
+}) {
   const [quantity, setQuantity] = useState(1)
   const variants = (product.variants ?? []).filter(
     (variant) => variant.isActive !== false,
@@ -26,8 +34,14 @@ export function ProductPurchase({ product }: { product: Product }) {
     <div className="flex flex-col gap-4">
       {variants.length > 0 && !soldOut && (
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-foreground">Opções</span>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Variação">
+          <span className="text-sm font-medium text-foreground">
+            {labels.options}
+          </span>
+          <div
+            className="flex flex-wrap gap-2"
+            role="radiogroup"
+            aria-label={labels.variant}
+          >
             {variants.map((variant) => {
               const selected = selectedVariant?.label === variant.label
               return (
@@ -45,7 +59,12 @@ export function ProductPurchase({ product }: { product: Product }) {
                   )}
                 >
                   {variant.label}
-                  <span className={cn('ml-2 text-xs', selected ? 'opacity-80' : 'text-muted-foreground')}>
+                  <span
+                    className={cn(
+                      'ml-2 text-xs',
+                      selected ? 'opacity-80' : 'text-muted-foreground',
+                    )}
+                  >
                     {formatCurrency(variant.price)}
                   </span>
                 </button>
@@ -57,25 +76,30 @@ export function ProductPurchase({ product }: { product: Product }) {
 
       {!soldOut && (
         <div className="flex items-center gap-4">
-          <span className="text-sm font-medium text-foreground">Quantidade</span>
+          <span className="text-sm font-medium text-foreground">
+            {labels.quantity}
+          </span>
           <div className="inline-flex items-center rounded-full border border-border">
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
               disabled={quantity <= 1}
-              aria-label="Diminuir quantidade"
+              aria-label={labels.decrease}
               className="flex size-10 items-center justify-center rounded-full text-foreground disabled:opacity-40"
             >
               <Minus className="size-4" />
             </button>
-            <span className="w-8 text-center text-sm font-medium" aria-live="polite">
+            <span
+              className="w-8 text-center text-sm font-medium"
+              aria-live="polite"
+            >
               {quantity}
             </span>
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))}
               disabled={maxReached}
-              aria-label="Aumentar quantidade"
+              aria-label={labels.increase}
               className="flex size-10 items-center justify-center rounded-full text-foreground disabled:opacity-40"
             >
               <Plus className="size-4" />
@@ -92,6 +116,8 @@ export function ProductPurchase({ product }: { product: Product }) {
         quantity={quantity}
         selectedVariant={selectedVariant}
         className="w-full sm:w-auto"
+        label={labels.addToCart}
+        labels={labels}
       />
     </div>
   )

@@ -15,6 +15,15 @@ import { loaderText, loadingValue } from '@/types/loading'
 import { getTranslations } from 'next-intl/server'
 import { serverLabels } from '@/lib/i18n/server-labels'
 
+/** Textos dos filtros — o componente é client e não pode resolvê-los. */
+const FILTER_KEYS = [
+  'searchPlaceholder',
+  'search',
+  'categories',
+  'min',
+  'max',
+] as const
+
 export const metadata: Metadata = {
   title: 'Produtos',
   description:
@@ -50,9 +59,11 @@ export default async function ProdutosPage({
     max?: string
   }>
 }) {
-  const [ts, categoryLabels] = await Promise.all([
+  const [ts, categoryLabels, filterLabels, tg] = await Promise.all([
     getTranslations('storefront.products'),
     serverLabels('products.categories', PRODUCT_CATEGORIES),
+    serverLabels('products.filters', FILTER_KEYS),
+    getTranslations('products.grid'),
   ])
   const params = await searchParams
   const { categoria, colecao, busca, pagina, min, max } = params
@@ -81,16 +92,17 @@ export default async function ProdutosPage({
         align="left"
         eyebrow={ts('eyebrow')}
         title={
-          isCategory(categoria)
-            ? categoryLabels[categoria]
-            : ts('allTitle')
+          isCategory(categoria) ? categoryLabels[categoria] : ts('allTitle')
         }
         description={ts('description')}
       />
 
       <div className="mt-8">
         <Suspense fallback={null}>
-          <ProductFilters categoryLabels={categoryLabels} />
+          <ProductFilters
+            categoryLabels={categoryLabels}
+            labels={filterLabels}
+          />
         </Suspense>
       </div>
 
@@ -103,7 +115,9 @@ export default async function ProdutosPage({
       */}
       <Suspense
         key={JSON.stringify(params)}
-        fallback={<ProductsPending theme={theme} />}
+        fallback={
+          <ProductsPending theme={theme} loadingLabel={tg('loading')} />
+        }
       >
         <ProductResults
           categoria={categoria}
@@ -120,7 +134,13 @@ export default async function ProdutosPage({
 }
 
 /** Espera da vitrine: esqueleto da grade, ou o loader se a loja preferir. */
-function ProductsPending({ theme }: { theme?: StoreTheme }) {
+function ProductsPending({
+  theme,
+  loadingLabel,
+}: {
+  theme?: StoreTheme
+  loadingLabel: string
+}) {
   if (loadingValue(theme, 'skeletonEnabled') === 'on') {
     return (
       <div className="mt-12">
@@ -133,7 +153,7 @@ function ProductsPending({ theme }: { theme?: StoreTheme }) {
       <Loader
         style={loadingValue(theme, 'loaderStyle')}
         label={loaderText(theme)}
-        ariaLabel="Carregando produtos"
+        ariaLabel={loadingLabel}
       />
     </div>
   )
@@ -172,8 +192,7 @@ async function ProductResults({
   return (
     <>
       <p className="mt-6 text-sm text-muted-foreground" aria-live="polite">
-        {total}{' '}
-        {total === 1 ? 'produto encontrado' : 'produtos encontrados'}
+        {total} {total === 1 ? 'produto encontrado' : 'produtos encontrados'}
         {pages > 1 && (
           <span className="ml-1">
             — página {page} de {pages}
@@ -196,7 +215,11 @@ async function ProductResults({
         )}
       </div>
 
-      <ProductPagination page={page} pages={pages} searchParams={rawSearchParams} />
+      <ProductPagination
+        page={page}
+        pages={pages}
+        searchParams={rawSearchParams}
+      />
     </>
   )
 }

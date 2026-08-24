@@ -1,5 +1,6 @@
-import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { LocaleLink } from '@/components/i18n/locale-link'
 import { SmartImage } from '@/components/ui/smart-image'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
 import type { CollectionsLayout } from '@/types/settings'
@@ -13,34 +14,47 @@ import type { CollectionsLayout } from '@/types/settings'
  * `accordion` = sanfona horizontal (desktop) em que a coluna sob o mouse expande
  * e as outras recuam. No mobile a sanfona vira pilha — hover não existe no toque.
  */
+/*
+ * O que NÃO muda com o idioma: numeração, link e foto padrão. Rótulo e
+ * descrição vêm do catálogo.
+ */
 const COLLECTIONS = [
   {
+    key: 'romance',
     number: '01',
-    label: 'Romance',
-    description: 'Rosas, peônias e lisianthus para declarações que não cabem em bilhete.',
     href: '/produtos?categoria=buques',
     image: '/images/products/romance-eterno.png',
   },
   {
+    key: 'minimal',
     number: '02',
-    label: 'Minimal',
-    description: 'Linhas limpas e poucas espécies. Para quem diz muito com pouco.',
     href: '/produtos?categoria=arranjos',
     image: '/images/products/jardim-de-lis.png',
   },
   {
+    key: 'events',
     number: '03',
-    label: 'Eventos',
-    description: 'Composições de grande porte para casamentos, salões e cerimônias.',
     href: '/produtos?categoria=presentes',
     image: '/images/products/caixa-encanto.png',
   },
-]
+] as const
 
-type Collection = (typeof COLLECTIONS)[number]
+interface Collection {
+  number: string
+  href: string
+  image: string
+  label: string
+  description: string
+}
 
 /** Miolo do card (foto + gradiente + textos) — reusado por grade e sanfona. */
-function CollectionInner({ collection }: { collection: Collection }) {
+function CollectionInner({
+  collection,
+  explore,
+}: {
+  collection: Collection
+  explore: string
+}) {
   return (
     <>
       <SmartImage
@@ -66,7 +80,7 @@ function CollectionInner({ collection }: { collection: Collection }) {
             {collection.description}
           </p>
           <span className="mt-4 inline-flex items-center gap-2 text-[0.6875rem] uppercase tracking-[0.15em] text-creme">
-            Explorar
+            {explore}
             <ArrowRight className="size-3.5" strokeWidth={1.5} />
           </span>
         </div>
@@ -75,10 +89,21 @@ function CollectionInner({ collection }: { collection: Collection }) {
   )
 }
 
-export function Collections({ layout = 'grid', images = [] }: { layout?: CollectionsLayout; images?: string[] }) {
-  const collections = COLLECTIONS.map((collection, index) => ({
-    ...collection,
+export function Collections({
+  layout = 'grid',
+  images = [],
+}: {
+  layout?: CollectionsLayout
+  images?: string[]
+}) {
+  const t = useTranslations('storefront.home.collections')
+  const explore = t('explore')
+  const collections: Collection[] = COLLECTIONS.map((collection, index) => ({
+    number: collection.number,
+    href: collection.href,
     image: images[index] || collection.image,
+    label: t(`${collection.key}.label`),
+    description: t(`${collection.key}.description`),
   }))
   if (layout === 'accordion') {
     return (
@@ -86,13 +111,13 @@ export function Collections({ layout = 'grid', images = [] }: { layout?: Collect
         {/* Mobile: pilha (sem hover). Desktop: sanfona flex — display no globals. */}
         <div className="collections-accordion gap-px bg-border">
           {collections.map((collection) => (
-            <Link
+            <LocaleLink
               key={collection.label}
               href={collection.href}
               className="collections-accordion__item group relative flex aspect-[3/4] min-w-0 flex-col justify-end overflow-hidden bg-tinta md:aspect-auto"
             >
-              <CollectionInner collection={collection} />
-            </Link>
+              <CollectionInner collection={collection} explore={explore} />
+            </LocaleLink>
           ))}
         </div>
       </section>
@@ -103,13 +128,17 @@ export function Collections({ layout = 'grid', images = [] }: { layout?: Collect
     <section className="bg-background">
       <div className="grid gap-px bg-border md:grid-cols-3">
         {collections.map((collection, index) => (
-          <ScrollReveal key={collection.label} delay={index * 120} variant="clip">
-            <Link
+          <ScrollReveal
+            key={collection.label}
+            delay={index * 120}
+            variant="clip"
+          >
+            <LocaleLink
               href={collection.href}
               className="group relative flex aspect-[3/4] flex-col justify-end overflow-hidden bg-tinta"
             >
-              <CollectionInner collection={collection} />
-            </Link>
+              <CollectionInner collection={collection} explore={explore} />
+            </LocaleLink>
           </ScrollReveal>
         ))}
       </div>

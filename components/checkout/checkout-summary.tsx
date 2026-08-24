@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import type { CheckoutLabels } from '@/lib/i18n/checkout-labels'
 import { ChevronDown } from 'lucide-react'
 import { SmartImage } from '@/components/ui/smart-image'
 import { selectSubtotal, useCartStore } from '@/store/cart-store'
@@ -8,7 +9,7 @@ import { useCheckoutUiStore } from '@/store/checkout-ui-store'
 import { formatCurrency } from '@/lib/utils/format'
 import { cn } from '@/lib/utils'
 
-export function CheckoutSummary() {
+export function CheckoutSummary({ labels }: { labels: CheckoutLabels }) {
   const items = useCartStore((s) => s.items)
   const giftCardEnabled = useCheckoutUiStore((s) => s.giftCardEnabled)
   const giftCardPrice = useCheckoutUiStore((s) => s.giftCardPrice)
@@ -53,7 +54,10 @@ export function CheckoutSummary() {
             {formatCurrency(total)}
           </span>
           <ChevronDown
-            className={cn('size-4 text-texto-suave transition-transform', open && 'rotate-180')}
+            className={cn(
+              'size-4 text-texto-suave transition-transform',
+              open && 'rotate-180',
+            )}
             strokeWidth={1.5}
           />
         </span>
@@ -62,7 +66,10 @@ export function CheckoutSummary() {
       <div className={cn('px-6 pb-6', !open && 'hidden lg:block')}>
         <ul className="flex flex-col divide-y divide-[color:var(--creme-escuro)]">
           {items.map((item) => (
-            <li key={item.productId} className="flex items-center gap-3 py-3 first:pt-0">
+            <li
+              key={item.productId}
+              className="flex items-center gap-3 py-3 first:pt-0"
+            >
               {/* Foto reta (regra do design system); o wrapper não arredonda. */}
               <div className="relative size-14 shrink-0 overflow-hidden bg-secondary">
                 <SmartImage
@@ -74,7 +81,9 @@ export function CheckoutSummary() {
                 />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-foreground">{item.name}</p>
+                <p className="truncate text-sm font-medium text-foreground">
+                  {item.name}
+                </p>
                 <p className="checkout-tabular text-xs text-muted-foreground">
                   {item.quantity} × {formatCurrency(item.unitPrice)}
                 </p>
@@ -85,28 +94,46 @@ export function CheckoutSummary() {
             </li>
           ))}
           {items.length === 0 && (
-            <li className="py-3 text-sm text-muted-foreground">Seu carrinho está vazio.</li>
+            <li className="py-3 text-sm text-muted-foreground">
+              {labels.summary.empty}
+            </li>
           )}
         </ul>
 
         <dl className="mt-5 flex flex-col gap-2 border-t border-border pt-4 text-sm">
-          <Row label="Subtotal" value={formatCurrency(subtotal)} muted />
+          <Row
+            label={labels.summary.subtotal}
+            value={formatCurrency(subtotal)}
+            muted
+          />
           {giftCardFee > 0 && (
-            <Row label="Cartão com mensagem" value={formatCurrency(giftCardFee)} muted />
+            <Row
+              label={labels.summary.giftCard}
+              value={formatCurrency(giftCardFee)}
+              muted
+            />
           )}
           {deliveryFee > 0 && (
-            <Row label="Taxa de entrega" value={formatCurrency(deliveryFee)} muted />
+            <Row
+              label={labels.summary.deliveryFee}
+              value={formatCurrency(deliveryFee)}
+              muted
+            />
           )}
           {cashbackUsed > 0 && (
             <div className="flex items-baseline justify-between text-musgo">
-              <dt>Saldo da carteira</dt>
-              <dd className="checkout-tabular">- {formatCurrency(cashbackUsed)}</dd>
+              <dt>{labels.wallet.balance}</dt>
+              <dd className="checkout-tabular">
+                - {formatCurrency(cashbackUsed)}
+              </dd>
             </div>
           )}
           {couponDiscount > 0 && (
             <div className="flex justify-between text-dourado">
               <dt>Cupom {couponCode ? `(${couponCode})` : ''}</dt>
-              <dd className="checkout-tabular">- {formatCurrency(couponDiscount)}</dd>
+              <dd className="checkout-tabular">
+                - {formatCurrency(couponDiscount)}
+              </dd>
             </div>
           )}
           {/* Total: divisória mais pronunciada + destaque em vinho. */}
@@ -129,9 +156,19 @@ export function CheckoutSummary() {
   )
 }
 
-function Row({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
+function Row({
+  label,
+  value,
+  muted,
+}: {
+  label: string
+  value: string
+  muted?: boolean
+}) {
   return (
-    <div className={cn('flex justify-between', muted && 'text-muted-foreground')}>
+    <div
+      className={cn('flex justify-between', muted && 'text-muted-foreground')}
+    >
       <dt>{label}</dt>
       <dd className="checkout-tabular">{value}</dd>
     </div>

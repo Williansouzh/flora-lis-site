@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { PrivacyChoices } from '@/components/site/privacy-choices'
 
 export const metadata: Metadata = {
@@ -6,7 +7,11 @@ export const metadata: Metadata = {
   description: 'Como esta loja trata dados pessoais e preferências de cookies.',
 }
 
-export default function StorePrivacyPage() {
+/** Última revisão do texto da política. */
+const UPDATED_AT = new Date('2026-07-23T00:00:00Z')
+
+export default async function StorePrivacyPage() {
+  const tp = await getTranslations('storefront.pages.privacy')
   return (
     <article className="mx-auto max-w-3xl px-6 py-16 text-sm leading-7 text-texto-suave md:py-24">
       <h1 className="font-heading text-4xl text-foreground">
@@ -59,7 +64,19 @@ export default function StorePrivacyPage() {
       <div className="mt-10">
         <PrivacyChoices />
       </div>
-      <p className="mt-8 text-xs">Última atualização: 23 de julho de 2026.</p>
+      <p className="mt-8 text-xs">
+        {tp('updated', {
+          /*
+           * A DATA é dado, não texto: formatada no idioma de quem lê em vez de
+           * escrita por extenso no catálogo, senão cada tradução teria de
+           * reescrevê-la — e a próxima revisão da política deixaria três
+           * versões diferentes na tela.
+           */
+          date: new Intl.DateTimeFormat(await getLocale(), {
+            dateStyle: 'long',
+          }).format(UPDATED_AT),
+        })}
+      </p>
     </article>
   )
 }

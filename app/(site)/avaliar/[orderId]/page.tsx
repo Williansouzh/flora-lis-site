@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { apiFetch } from '@/lib/api/client'
 import { SectionHeading } from '@/components/shared/section-heading'
@@ -37,6 +38,7 @@ export default async function AvaliarPage({
   params: Promise<{ orderId: string }>
   searchParams: Promise<{ token?: string }>
 }) {
+  const tp = await getTranslations('storefront.pages.review')
   const { orderId } = await params
   const { token } = await searchParams
   if (!token) notFound()
@@ -54,9 +56,9 @@ export default async function AvaliarPage({
     <div className="mx-auto max-w-2xl px-4 py-12 md:px-6 md:py-16">
       <SectionHeading
         align="left"
-        eyebrow="Avaliação"
+        eyebrow={tp('eyebrow')}
         title={`Como foi, ${order.customerName.split(' ')[0]}?`}
-        description="Sua opinião ajuda quem está escolhendo agora — e rende pontos na sua carteira."
+        description={tp('description')}
       />
 
       {!order.deliverable ? (

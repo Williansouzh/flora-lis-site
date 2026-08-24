@@ -1,7 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import Link from 'next/link'
+import { LocaleLink } from '@/components/i18n/locale-link'
 import { Button } from '@/components/ui/button'
 import {
   CONSENT_STORAGE_KEY,
@@ -36,11 +36,14 @@ export function CookieConsent() {
     >
       <div className="mx-auto flex max-w-5xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-texto-suave">
-          Usamos cookies essenciais para o funcionamento do site. Ao continuar navegando,
-          você concorda com nossa{' '}
-          <Link href="/privacidade" className="underline underline-offset-2 hover:text-foreground">
+          Usamos cookies essenciais para o funcionamento do site. Ao continuar
+          navegando, você concorda com nossa{' '}
+          <LocaleLink
+            href="/privacidade"
+            className="underline underline-offset-2 hover:text-foreground"
+          >
             Política de Privacidade
-          </Link>
+          </LocaleLink>
           .
         </p>
         <div className="flex shrink-0 gap-2">

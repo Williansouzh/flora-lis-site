@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import type { PurchaseLabels } from '@/lib/i18n/purchase-labels'
+import { LocaleLink } from '@/components/i18n/locale-link'
 import { Check, ShoppingBag } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { Product, ProductVariant } from '@/types/product'
@@ -15,7 +16,16 @@ interface AddToCartButtonProps {
   selectedVariant?: ProductVariant | null
   className?: string
   variant?: 'solid' | 'soft' | 'quiet'
-  label?: string
+  /** Texto do botão. Já traduzido por quem renderiza — ver `labels`. */
+  label: string
+  /**
+   * Os estados do botão, resolvidos no SERVIDOR por quem o monta.
+   *
+   * Este é um client component: um `useTranslations` aqui arrastaria o runtime
+   * ICU para o bundle de todo visitante, e o card de produto aparece em toda
+   * página da vitrine (ADR-0010).
+   */
+  labels: PurchaseLabels
 }
 
 /** Preço efetivo (com desconto quando houver) em centavos. */
@@ -39,7 +49,8 @@ const buttonClasses = (
   cn(
     'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
     variant !== 'quiet' && 'h-11 px-5 text-sm',
-    variant === 'solid' && 'bg-vinho text-primary-foreground hover:bg-vinho-escuro',
+    variant === 'solid' &&
+      'bg-vinho text-primary-foreground hover:bg-vinho-escuro',
     variant === 'soft' && 'bg-rosa-suave text-vinho hover:bg-rosa',
     variant === 'quiet' &&
       'h-10 border border-border px-4 text-[0.6875rem] uppercase tracking-[0.15em] text-texto hover:border-vinho hover:text-vinho',
@@ -52,7 +63,8 @@ export function AddToCartButton({
   selectedVariant = null,
   className,
   variant = 'solid',
-  label = 'Adicionar ao carrinho',
+  label,
+  labels,
 }: AddToCartButtonProps) {
   const addItem = useCartStore((s) => s.addItem)
   const [added, setAdded] = useState(false)
@@ -63,14 +75,14 @@ export function AddToCartButton({
   // página do produto, onde a variação é escolhida.
   if (hasVariants && !selectedVariant && !soldOut) {
     return (
-      <Link
+      <LocaleLink
         href={`/produtos/${product.slug}`}
         className={buttonClasses(variant, className)}
         aria-label={`Escolher opções de ${product.name}`}
       >
         {variant !== 'quiet' && <ShoppingBag className="size-4" />}
         Escolher opções
-      </Link>
+      </LocaleLink>
     )
   }
 
@@ -99,16 +111,16 @@ export function AddToCartButton({
       onClick={handleClick}
       disabled={soldOut}
       className={buttonClasses(variant, className)}
-      aria-label={soldOut ? 'Produto esgotado' : `${label}: ${product.name}`}
+      aria-label={soldOut ? labels.soldOutAria : `${label}: ${product.name}`}
     >
       {added ? (
         <>
-          <Check className="size-4" /> Adicionado
+          <Check className="size-4" /> {labels.added}
         </>
       ) : (
         <>
           {variant !== 'quiet' && <ShoppingBag className="size-4" />}
-          {soldOut ? 'Esgotado' : label}
+          {soldOut ? labels.soldOut : label}
         </>
       )}
     </button>

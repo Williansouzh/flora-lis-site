@@ -1,5 +1,6 @@
-import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { LocaleLink } from '@/components/i18n/locale-link'
 import { cn } from '@/lib/utils'
 import { SmartImage } from '@/components/ui/smart-image'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
@@ -37,10 +38,6 @@ interface HeroProps {
   height?: HeroHeight
   titleAccent?: HeroTitleAccent
 }
-
-const DEFAULT_TITLE = 'Flores que traduzem o que as palavras não alcançam'
-const DEFAULT_SUBTITLE =
-  'Buquês, arranjos e presentes criados à mão. Entregamos emoção com entrega no mesmo dia em toda a cidade.'
 
 type SolidAlign = Exclude<HeroAlign, 'auto'>
 
@@ -125,10 +122,13 @@ export function Hero({
   height = 'auto',
   titleAccent = 'on',
 }: HeroProps) {
-  const heading = title?.trim() || DEFAULT_TITLE
-  const description = subtitle?.trim() || DEFAULT_SUBTITLE
+  const t = useTranslations('storefront.home.hero')
+  const heading = title?.trim() || t('title')
+  const description = subtitle?.trim() || t('subtitle')
   const heroImage = image?.trim() || '/images/hero.png'
-  const alt = storeName ? `Arranjos florais da ${storeName}` : 'Arranjos florais da loja'
+  const alt = storeName
+    ? t('imageAltWithStore', { store: storeName })
+    : t('imageAlt')
   const { head, tail } = splitTitle(heading, titleAccent)
 
   const solidAlign: SolidAlign = align === 'auto' ? NATURAL_ALIGN[style] : align
@@ -154,7 +154,12 @@ export function Hero({
   if (style === 'padrao' || style === 'padrao_invertido') {
     const inverted = style === 'padrao_invertido'
     return (
-      <section className={cn('hero-typeset border-b border-border bg-secondary', heightClass)}>
+      <section
+        className={cn(
+          'hero-typeset border-b border-border bg-secondary',
+          heightClass,
+        )}
+      >
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 py-24 md:grid-cols-2 md:px-12 md:py-32">
           <div className={cn(inverted && 'md:order-2')}>
             <HeroText {...text} tone="dark" />
@@ -213,7 +218,12 @@ export function Hero({
    */
   if (style === 'lateral_duplo') {
     return (
-      <section className={cn('hero-typeset border-b border-border bg-secondary', heightClass)}>
+      <section
+        className={cn(
+          'hero-typeset border-b border-border bg-secondary',
+          heightClass,
+        )}
+      >
         <div className="mx-auto grid max-w-7xl items-stretch gap-8 px-6 py-20 md:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)_minmax(0,1fr)] md:gap-10 md:px-12 md:py-28">
           <ScrollReveal
             variant="clip"
@@ -270,12 +280,17 @@ export function Hero({
   if (style === 'split_sangrado') {
     return (
       <section
-        className={cn('hero-typeset border-b border-border md:grid md:grid-cols-2', heightClass)}
+        className={cn(
+          'hero-typeset border-b border-border md:grid md:grid-cols-2',
+          heightClass,
+        )}
       >
         <div
           className={cn(
             'flex bg-secondary px-6 py-20 md:px-14 md:py-24',
-            verticalAlign === 'auto' ? 'items-center' : VERTICAL_CLASS[verticalAlign],
+            verticalAlign === 'auto'
+              ? 'items-center'
+              : VERTICAL_CLASS[verticalAlign],
           )}
         >
           <HeroText {...text} tone="dark" />
@@ -305,7 +320,9 @@ export function Hero({
         className={cn(
           'hero-typeset relative flex overflow-hidden border-b border-border bg-tinta',
           heightClass,
-          verticalAlign === 'auto' ? 'items-center' : VERTICAL_CLASS[verticalAlign],
+          verticalAlign === 'auto'
+            ? 'items-center'
+            : VERTICAL_CLASS[verticalAlign],
         )}
       >
         <HeroPhoto src={heroImage} alt={alt} />
@@ -327,7 +344,9 @@ export function Hero({
         className={cn(
           'hero-typeset hero-overlap relative -mt-24 flex overflow-hidden bg-tinta',
           heightClass,
-          verticalAlign === 'auto' ? 'items-center' : VERTICAL_CLASS[verticalAlign],
+          verticalAlign === 'auto'
+            ? 'items-center'
+            : VERTICAL_CLASS[verticalAlign],
         )}
       >
         <HeroPhoto src={heroImage} alt={alt} zoom />
@@ -347,7 +366,9 @@ export function Hero({
       className={cn(
         'vignette hero-typeset hero-overlap relative -mt-24 flex overflow-hidden bg-tinta',
         heightClass,
-        verticalAlign === 'auto' ? 'items-center' : VERTICAL_CLASS[verticalAlign],
+        verticalAlign === 'auto'
+          ? 'items-center'
+          : VERTICAL_CLASS[verticalAlign],
       )}
     >
       <HeroPhoto src={heroImage} alt={alt} grain zoom />
@@ -461,7 +482,9 @@ function HeroText({
     <div className={cn('flex flex-col gap-8', ALIGN_CLASS[align])}>
       {label && (
         <span
-          className={cls(cn('eyebrow', light ? 'text-dourado-claro' : 'text-vinho'))}
+          className={cls(
+            cn('eyebrow', light ? 'text-dourado-claro' : 'text-vinho'),
+          )}
           style={delay(300)}
         >
           {label}
@@ -482,7 +505,12 @@ function HeroText({
       >
         {head}{' '}
         {tail && (
-          <em className={cn('italic', light ? 'text-dourado-claro' : 'text-vinho')}>
+          <em
+            className={cn(
+              'italic',
+              light ? 'text-dourado-claro' : 'text-vinho',
+            )}
+          >
             {tail}
           </em>
         )}
@@ -539,11 +567,13 @@ function HeroCta({
   secondaryCtaLabel?: string
   secondaryCtaHref?: string
 }) {
+  const t = useTranslations('storefront.home.hero')
   const light = variant === 'light'
   const primaryHref = ctaHref?.trim() || HERO_CTA_DEFAULTS.ctaHref
-  const primaryLabel = ctaLabel?.trim() || HERO_CTA_DEFAULTS.ctaLabel
-  const secondaryHref = secondaryCtaHref?.trim() || HERO_CTA_DEFAULTS.secondaryHref
-  const secondaryLabel = secondaryCtaLabel?.trim() || HERO_CTA_DEFAULTS.secondaryLabel
+  const primaryLabel = ctaLabel?.trim() || t('cta')
+  const secondaryHref =
+    secondaryCtaHref?.trim() || HERO_CTA_DEFAULTS.secondaryHref
+  const secondaryLabel = secondaryCtaLabel?.trim() || t('secondaryCta')
 
   return (
     /*
@@ -562,7 +592,7 @@ function HeroCta({
       )}
     >
       <Magnetic>
-        <Link
+        <LocaleLink
           href={primaryHref}
           style={{ '--fill': 'var(--vinho)' } as React.CSSProperties}
           className={
@@ -576,11 +606,11 @@ function HeroCta({
             className="size-3.5 transition-transform duration-300 ease-editorial group-hover:translate-x-1"
             strokeWidth={1.5}
           />
-        </Link>
+        </LocaleLink>
       </Magnetic>
 
       {secondaryCta === 'on' && (
-        <Link
+        <LocaleLink
           href={secondaryHref}
           className={
             light
@@ -589,7 +619,7 @@ function HeroCta({
           }
         >
           {secondaryLabel}
-        </Link>
+        </LocaleLink>
       )}
     </div>
   )

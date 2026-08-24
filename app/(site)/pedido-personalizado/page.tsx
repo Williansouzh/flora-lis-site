@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
 import { customOrderLabels } from '@/lib/i18n/server-labels'
 import {
   CUSTOM_ORDER_BUDGET_RANGES,
@@ -21,6 +22,7 @@ export const metadata: Metadata = {
 }
 
 export default async function CustomOrderPage() {
+  const tp = await getTranslations('storefront.pages.customOrder')
   const host = await getTenantHost()
   const [settings, labels] = await Promise.all([
     settingsRepository.getCached(host).catch(() => null),
@@ -38,9 +40,9 @@ export default async function CustomOrderPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 sm:py-16">
       <SectionHeading
-        eyebrow="Sob medida"
-        title="Monte sua cesta personalizada"
-        description="Cada pedido personalizado é montado à mão pela nossa equipe. Conte como você imagina e enviamos um orçamento — sem compromisso."
+        eyebrow={tp('eyebrow')}
+        title={tp('title')}
+        description={tp('description')}
       />
 
       <div className="mt-10">

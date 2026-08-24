@@ -1,4 +1,5 @@
 import type { FieldErrors, UseFormRegister } from 'react-hook-form'
+import type { CheckoutLabels } from '@/lib/i18n/checkout-labels'
 import { HelpCircle, MapPin, Search, Store } from 'lucide-react'
 import type { CheckoutFormValues } from '@/lib/validations/checkout'
 import { BRAZILIAN_STATES } from '@/lib/constants'
@@ -32,54 +33,77 @@ export function CheckoutCustomerSection({
   errors,
   minDeliveryDate,
   deliveryWindowLabels,
+  labels,
 }: FormSectionProps & {
   minDeliveryDate: string
   deliveryWindowLabels: DeliveryWindowLabels
+  labels: CheckoutLabels
 }) {
   return (
     <fieldset className="flex flex-col gap-4">
-      <legend className="font-serif text-xl text-vinho">Seus dados</legend>
+      <legend className="font-serif text-xl text-vinho">
+        {labels.customer.legend}
+      </legend>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="customerName">Nome completo</Label>
-          <Input id="customerName" {...register('customerName')} aria-invalid={!!errors.customerName} />
+          <Label htmlFor="customerName">{labels.customer.name}</Label>
+          <Input
+            id="customerName"
+            {...register('customerName')}
+            aria-invalid={!!errors.customerName}
+          />
           <FieldError message={errors.customerName?.message} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="customerPhone">WhatsApp / Telefone</Label>
-          <Input id="customerPhone" placeholder="(11) 99999-9999" {...register('customerPhone')} aria-invalid={!!errors.customerPhone} />
+          <Label htmlFor="customerPhone">{labels.customer.phone}</Label>
+          <Input
+            id="customerPhone"
+            placeholder={labels.customer.phonePlaceholder}
+            {...register('customerPhone')}
+            aria-invalid={!!errors.customerPhone}
+          />
           <FieldError message={errors.customerPhone?.message} />
         </div>
       </div>
       <div className="flex flex-col gap-1.5 sm:max-w-sm">
         <span className="flex items-center gap-1.5">
-          <Label htmlFor="customerEmail">E-mail (opcional)</Label>
+          <Label htmlFor="customerEmail">{labels.customer.email}</Label>
           <span className="group relative inline-flex">
             <HelpCircle
               className="size-3.5 cursor-help text-texto-suave"
               strokeWidth={1.5}
               tabIndex={0}
-              aria-label="Para que serve o e-mail"
+              aria-label={labels.customer.emailHelp}
             />
             <span
               role="tooltip"
               className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 w-56 -translate-x-1/2 rounded-lg bg-tinta px-3 py-2 text-xs normal-case tracking-normal text-creme opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
             >
-              Enviamos a confirmação e o acompanhamento do pedido por e-mail.
-              Sem e-mail, você acompanha pelo WhatsApp.
+              {labels.customer.emailTooltip}
             </span>
           </span>
         </span>
-        <Input id="customerEmail" type="email" placeholder="seu@email.com" {...register('customerEmail')} aria-invalid={!!errors.customerEmail} />
+        <Input
+          id="customerEmail"
+          type="email"
+          placeholder={labels.customer.emailPlaceholder}
+          {...register('customerEmail')}
+          aria-invalid={!!errors.customerEmail}
+        />
         <FieldError message={errors.customerEmail?.message} />
       </div>
       <div className="grid gap-4 sm:max-w-sm sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="deliveryDate">Data desejada</Label>
-          <Input id="deliveryDate" type="date" min={minDeliveryDate} {...register('deliveryDate')} />
+          <Label htmlFor="deliveryDate">{labels.customer.date}</Label>
+          <Input
+            id="deliveryDate"
+            type="date"
+            min={minDeliveryDate}
+            {...register('deliveryDate')}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="deliveryTimeWindow">Horário de entrega</Label>
+          <Label htmlFor="deliveryTimeWindow">{labels.customer.window}</Label>
           <NativeSelect
             id="deliveryTimeWindow"
             aria-invalid={!!errors.deliveryTimeWindow}
@@ -87,7 +111,7 @@ export function CheckoutCustomerSection({
               setValueAs: (value) => (value === '' ? null : value),
             })}
           >
-            <option value="">Qualquer horário</option>
+            <option value="">{labels.customer.anyWindow}</option>
             {DELIVERY_TIME_WINDOWS.map((value) => (
               <option key={value} value={value}>
                 {deliveryWindowLabels[value]}
@@ -112,6 +136,7 @@ export function CheckoutFulfillmentSection({
   cepLoading,
   cepError,
   lookupCep,
+  labels,
 }: FormSectionProps & {
   pickupPoints: PickupPoint[]
   selectedPickupId?: string
@@ -121,6 +146,7 @@ export function CheckoutFulfillmentSection({
   cepLoading: boolean
   cepError: string | null
   lookupCep: (raw: string) => void | Promise<void>
+  labels: CheckoutLabels
 }) {
   const hasPickup = pickupPoints.length > 0
   const effectiveDeliveryFee = zoneQuote?.fee ?? initialDeliveryFee
@@ -128,37 +154,60 @@ export function CheckoutFulfillmentSection({
   return (
     <>
       <fieldset className="flex flex-col gap-4">
-        <legend className="font-serif text-xl text-vinho">Como você prefere receber?</legend>
+        <legend className="font-serif text-xl text-vinho">
+          {labels.fulfillment.legend}
+        </legend>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
-            !isPickup ? 'border-vinho bg-rosa-claro/40' : 'border-border'
-          }`}>
-            <input type="radio" value="entrega" {...register('deliveryMethod')} className="mt-1" />
+          <label
+            className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+              !isPickup ? 'border-vinho bg-rosa-claro/40' : 'border-border'
+            }`}
+          >
+            <input
+              type="radio"
+              value="entrega"
+              {...register('deliveryMethod')}
+              className="mt-1"
+            />
             <span>
               <span className="flex items-center gap-2 font-medium text-foreground">
-                <MapPin className="size-4" /> Entrega no endereço
+                <MapPin className="size-4" /> {labels.fulfillment.delivery}
               </span>
               <span className="mt-0.5 block text-sm text-muted-foreground">
                 {effectiveDeliveryFee > 0 ? (
-                  <>Taxa de entrega: {formatCurrency(effectiveDeliveryFee)}</>
+                  <>
+                    {labels.fulfillment.deliveryFee(
+                      formatCurrency(effectiveDeliveryFee),
+                    )}
+                  </>
                 ) : (
                   <span className="inline-flex items-center gap-1 rounded-md bg-musgo/12 px-2 py-0.5 text-xs font-medium text-musgo">
-                    Frete grátis
+                    {labels.fulfillment.freeDelivery}
                   </span>
                 )}
               </span>
             </span>
           </label>
-          <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
-            isPickup ? 'border-vinho bg-rosa-claro/40' : 'border-border'
-          } ${!hasPickup ? 'pointer-events-none opacity-50' : ''}`}>
-            <input type="radio" value="retirada" disabled={!hasPickup} {...register('deliveryMethod')} className="mt-1" />
+          <label
+            className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+              isPickup ? 'border-vinho bg-rosa-claro/40' : 'border-border'
+            } ${!hasPickup ? 'pointer-events-none opacity-50' : ''}`}
+          >
+            <input
+              type="radio"
+              value="retirada"
+              disabled={!hasPickup}
+              {...register('deliveryMethod')}
+              className="mt-1"
+            />
             <span>
               <span className="flex items-center gap-2 font-medium text-foreground">
-                <Store className="size-4" /> Retirar em um ponto
+                <Store className="size-4" /> {labels.fulfillment.pickup}
               </span>
               <span className="mt-0.5 block text-sm text-muted-foreground">
-                {hasPickup ? 'Sem custo de entrega.' : 'Indisponível no momento.'}
+                {hasPickup
+                  ? labels.fulfillment.pickupFree
+                  : labels.fulfillment.pickupUnavailable}
               </span>
             </span>
           </label>
@@ -167,11 +216,21 @@ export function CheckoutFulfillmentSection({
 
       {isPickup ? (
         <fieldset className="flex flex-col gap-4">
-          <legend className="font-serif text-xl text-vinho">Ponto de retirada</legend>
+          <legend className="font-serif text-xl text-vinho">
+            {labels.fulfillment.pickupLegend}
+          </legend>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="pickupPointId">Escolha o local</Label>
-            <NativeSelect id="pickupPointId" defaultValue="" {...register('pickupPointId')}>
-              <option value="" disabled>Selecione um ponto…</option>
+            <Label htmlFor="pickupPointId">
+              {labels.fulfillment.pickupChoose}
+            </Label>
+            <NativeSelect
+              id="pickupPointId"
+              defaultValue=""
+              {...register('pickupPointId')}
+            >
+              <option value="" disabled>
+                {labels.fulfillment.pickupPlaceholder}
+              </option>
               {pickupPoints.map((point) => (
                 <option key={point.id} value={point.id}>
                   {point.name} — {point.neighborhood}, {point.city}
@@ -190,6 +249,7 @@ export function CheckoutFulfillmentSection({
           cepLoading={cepLoading}
           cepError={cepError}
           lookupCep={lookupCep}
+          labels={labels}
         />
       )}
     </>
@@ -203,18 +263,26 @@ function CheckoutAddressSection({
   cepLoading,
   cepError,
   lookupCep,
+  labels,
 }: FormSectionProps & {
   zoneQuote: ZoneQuote | null
   cepLoading: boolean
   cepError: string | null
   lookupCep: (raw: string) => void | Promise<void>
+  labels: CheckoutLabels
 }) {
   return (
     <fieldset className="flex flex-col gap-4">
-      <legend className="font-serif text-xl text-vinho">Endereço de entrega</legend>
+      <legend className="font-serif text-xl text-vinho">
+        {labels.address.legend}
+      </legend>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="recipientName">Quem vai receber</Label>
-        <Input id="recipientName" {...register('address.recipientName')} aria-invalid={!!errors.address?.recipientName} />
+        <Label htmlFor="recipientName">{labels.address.recipient}</Label>
+        <Input
+          id="recipientName"
+          {...register('address.recipientName')}
+          aria-invalid={!!errors.address?.recipientName}
+        />
         <FieldError message={errors.address?.recipientName?.message} />
       </div>
       <div className="grid gap-4 sm:grid-cols-6">
@@ -226,7 +294,7 @@ function CheckoutAddressSection({
               return (
                 <Input
                   id="zipCode"
-                  placeholder="00000-000"
+                  placeholder={labels.address.zipPlaceholder}
                   {...zipCodeField}
                   onBlur={(event) => {
                     void zipCodeField.onBlur(event)
@@ -236,56 +304,88 @@ function CheckoutAddressSection({
                 />
               )
             })()}
-            {cepLoading && <Search aria-label="Consultando CEP" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-pulse text-texto-suave" />}
+            {cepLoading && (
+              <Search
+                aria-label={labels.address.zipLoading}
+                className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-pulse text-texto-suave"
+              />
+            )}
           </div>
           {cepError && <p className="text-xs text-destructive">{cepError}</p>}
           {zoneQuote?.zoneName && (
             <p className="text-xs text-texto-suave">
               Frete para {zoneQuote.zoneName}:{' '}
-              <strong>{zoneQuote.fee === 0 ? 'grátis' : formatCurrency(zoneQuote.fee)}</strong>
+              <strong>
+                {zoneQuote.fee === 0 ? 'grátis' : formatCurrency(zoneQuote.fee)}
+              </strong>
             </p>
           )}
           <FieldError message={errors.address?.zipCode?.message} />
         </div>
         <div className="flex flex-col gap-1.5 sm:col-span-3">
-          <Label htmlFor="street">Rua / Logradouro</Label>
-          <Input id="street" {...register('address.street')} aria-invalid={!!errors.address?.street} />
+          <Label htmlFor="street">{labels.address.street}</Label>
+          <Input
+            id="street"
+            {...register('address.street')}
+            aria-invalid={!!errors.address?.street}
+          />
           <FieldError message={errors.address?.street?.message} />
         </div>
         <div className="flex flex-col gap-1.5 sm:col-span-1">
-          <Label htmlFor="number">Número</Label>
-          <Input id="number" {...register('address.number')} aria-invalid={!!errors.address?.number} />
+          <Label htmlFor="number">{labels.address.number}</Label>
+          <Input
+            id="number"
+            {...register('address.number')}
+            aria-invalid={!!errors.address?.number}
+          />
           <FieldError message={errors.address?.number?.message} />
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="complement">Complemento (opcional)</Label>
+          <Label htmlFor="complement">{labels.address.complement}</Label>
           <Input id="complement" {...register('address.complement')} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="neighborhood">Bairro</Label>
-          <Input id="neighborhood" {...register('address.neighborhood')} aria-invalid={!!errors.address?.neighborhood} />
+          <Label htmlFor="neighborhood">{labels.address.district}</Label>
+          <Input
+            id="neighborhood"
+            {...register('address.neighborhood')}
+            aria-invalid={!!errors.address?.neighborhood}
+          />
           <FieldError message={errors.address?.neighborhood?.message} />
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-6">
         <div className="flex flex-col gap-1.5 sm:col-span-4">
-          <Label htmlFor="city">Cidade</Label>
-          <Input id="city" {...register('address.city')} aria-invalid={!!errors.address?.city} />
+          <Label htmlFor="city">{labels.address.city}</Label>
+          <Input
+            id="city"
+            {...register('address.city')}
+            aria-invalid={!!errors.address?.city}
+          />
           <FieldError message={errors.address?.city?.message} />
         </div>
         <div className="flex flex-col gap-1.5 sm:col-span-2">
           <Label htmlFor="state">UF</Label>
           <NativeSelect id="state" {...register('address.state')}>
-            {BRAZILIAN_STATES.map((state) => <option key={state} value={state}>{state}</option>)}
+            {BRAZILIAN_STATES.map((state) => (
+              <option key={state} value={state}>
+                {state}
+              </option>
+            ))}
           </NativeSelect>
           <FieldError message={errors.address?.state?.message} />
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="deliveryNotes">Observações para entrega (opcional)</Label>
-        <Textarea id="deliveryNotes" rows={3} placeholder="Ponto de referência, horário, etc." {...register('address.deliveryNotes')} />
+        <Label htmlFor="deliveryNotes">{labels.address.notes}</Label>
+        <Textarea
+          id="deliveryNotes"
+          rows={3}
+          placeholder={labels.address.notesPlaceholder}
+          {...register('address.deliveryNotes')}
+        />
       </div>
     </fieldset>
   )

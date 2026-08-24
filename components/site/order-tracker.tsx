@@ -1,7 +1,14 @@
 'use client'
 
-import Link from 'next/link'
-import { Check, Circle, Clock, MessageCircle, Package, Truck } from 'lucide-react'
+import {
+  Check,
+  Circle,
+  Clock,
+  MessageCircle,
+  Package,
+  Truck,
+} from 'lucide-react'
+import { LocaleLink } from '@/components/i18n/locale-link'
 
 import { formatCurrency, formatDate, formatDateTime } from '@/lib/utils/format'
 import { Button } from '@/components/ui/button'
@@ -39,12 +46,23 @@ export function OrderTracker({
   whatsappNumber,
   statusLabels,
   deliveryWindowLabels,
+  labels,
 }: {
   order: Order
   whatsappNumber?: string
   /* Resolvidos no servidor — ver `lib/i18n/server-labels`. */
   statusLabels: Labels<OrderStatus>
   deliveryWindowLabels: Labels<DeliveryTimeWindow>
+  /** Idem: este é um client component e não pode chamar `useTranslations`. */
+  labels: Labels<
+    | 'discount'
+    | 'delivery'
+    | 'total'
+    | 'deliveryDate'
+    | 'deliveryAddress'
+    | 'pickupAt'
+    | 'continue'
+  >
 }) {
   const isCancelled = order.status === 'cancelado'
   const currentIndex = isCancelled ? -1 : STATUS_ORDER.indexOf(order.status)
@@ -61,13 +79,19 @@ export function OrderTracker({
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
       <div className="mb-8">
-        <p className="text-sm text-texto-suave">Pedido #{order.id.slice(-6).toUpperCase()}</p>
-        <h1 className="mt-1 font-serif text-3xl text-vinho">Acompanhar entrega</h1>
+        <p className="text-sm text-texto-suave">
+          Pedido #{order.id.slice(-6).toUpperCase()}
+        </p>
+        <h1 className="mt-1 font-serif text-3xl text-vinho">
+          Acompanhar entrega
+        </h1>
       </div>
 
       {order.fiscal && order.fiscal.status !== 'nao_fiscal' && (
         <div className="mt-5 rounded-xl border border-border bg-background p-5">
-          <h2 className="font-heading text-lg text-foreground">Documento fiscal</h2>
+          <h2 className="font-heading text-lg text-foreground">
+            Documento fiscal
+          </h2>
           <p className="mt-1 text-sm text-texto-suave">
             {order.fiscal.status === 'autorizada'
               ? `${order.fiscal.docType === 'nfce' ? 'NFC-e' : 'NF-e'} autorizada${order.fiscal.numero ? ` · nº ${order.fiscal.numero}` : ''}.`
@@ -75,7 +99,16 @@ export function OrderTracker({
                 ? 'A loja está revisando a emissão deste documento.'
                 : 'Emissão em processamento.'}
           </p>
-          {order.fiscal.danfeUrl && <a href={order.fiscal.danfeUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-vinho px-4 text-sm font-semibold text-vinho">Baixar DANFE</a>}
+          {order.fiscal.danfeUrl && (
+            <a
+              href={order.fiscal.danfeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-vinho px-4 text-sm font-semibold text-vinho"
+            >
+              Baixar DANFE
+            </a>
+          )}
         </div>
       )}
 
@@ -87,7 +120,10 @@ export function OrderTracker({
             const active = index === currentIndex
             const Icon = STATUS_ICONS[status]
             return (
-              <li key={status} className="flex items-start gap-4 pb-6 last:pb-0">
+              <li
+                key={status}
+                className="flex items-start gap-4 pb-6 last:pb-0"
+              >
                 <div className="relative flex flex-col items-center">
                   <div
                     className={`flex size-9 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
@@ -149,12 +185,17 @@ export function OrderTracker({
       {/* Detalhes do pedido */}
       <div className="rounded-xl border border-border bg-background divide-y divide-border">
         <div className="px-5 py-4">
-          <h2 className="font-heading text-lg text-foreground">Detalhes do pedido</h2>
+          <h2 className="font-heading text-lg text-foreground">
+            Detalhes do pedido
+          </h2>
         </div>
 
         <ul className="divide-y divide-border px-5">
           {order.items.map((item, i) => (
-            <li key={i} className="flex items-center justify-between py-3 text-sm">
+            <li
+              key={i}
+              className="flex items-center justify-between py-3 text-sm"
+            >
               <span className="text-foreground">
                 {item.quantity}x {item.name}
                 {item.variantLabel ? ` (${item.variantLabel})` : ''}
@@ -169,25 +210,25 @@ export function OrderTracker({
         <div className="space-y-2 px-5 py-4 text-sm">
           {order.discount > 0 && (
             <div className="flex justify-between text-texto-suave">
-              <span>Desconto</span>
+              <span>{labels.discount}</span>
               <span>-{formatCurrency(order.discount)}</span>
             </div>
           )}
           {(order.deliveryFee ?? 0) > 0 && (
             <div className="flex justify-between text-texto-suave">
-              <span>Entrega</span>
+              <span>{labels.delivery}</span>
               <span>{formatCurrency(order.deliveryFee!)}</span>
             </div>
           )}
           <div className="flex justify-between font-medium text-foreground">
-            <span>Total</span>
+            <span>{labels.total}</span>
             <span>{formatCurrency(order.total)}</span>
           </div>
         </div>
 
         {order.deliveryDate && (
           <div className="px-5 py-4 text-sm">
-            <p className="text-texto-suave">Data de entrega</p>
+            <p className="text-texto-suave">{labels.deliveryDate}</p>
             <p className="font-medium text-foreground">
               {formatDate(order.deliveryDate)}
               {order.deliveryTimeWindow && (
@@ -199,20 +240,27 @@ export function OrderTracker({
 
         {order.address && (
           <div className="px-5 py-4 text-sm">
-            <p className="text-texto-suave">Endereço de entrega</p>
+            <p className="text-texto-suave">{labels.deliveryAddress}</p>
             <p className="font-medium text-foreground">
               {order.address.street}, {order.address.number}
-              {order.address.complement ? ` — ${order.address.complement}` : ''} · {order.address.neighborhood},{' '}
-              {order.address.city}/{order.address.state}
+              {order.address.complement
+                ? ` — ${order.address.complement}`
+                : ''}{' '}
+              · {order.address.neighborhood}, {order.address.city}/
+              {order.address.state}
             </p>
-            <p className="text-texto-suave">Para: {order.address.recipientName}</p>
+            <p className="text-texto-suave">
+              Para: {order.address.recipientName}
+            </p>
           </div>
         )}
 
         {order.pickupPoint && (
           <div className="px-5 py-4 text-sm">
-            <p className="text-texto-suave">Retirada em</p>
-            <p className="font-medium text-foreground">{order.pickupPoint.name}</p>
+            <p className="text-texto-suave">{labels.pickupAt}</p>
+            <p className="font-medium text-foreground">
+              {order.pickupPoint.name}
+            </p>
             <p className="text-texto-suave">{order.pickupPoint.address}</p>
           </div>
         )}
@@ -228,7 +276,7 @@ export function OrderTracker({
           </Button>
         )}
         <Button asChild variant="ghost" className="w-full">
-          <Link href="/produtos">Continuar comprando</Link>
+          <LocaleLink href="/produtos">{labels.continue}</LocaleLink>
         </Button>
       </div>
     </div>

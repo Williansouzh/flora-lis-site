@@ -1,5 +1,14 @@
 import type { FieldErrors, UseFormRegister } from 'react-hook-form'
-import { Gift, LoaderCircle, Lock, MessageCircle, ShieldCheck, Tag, X } from 'lucide-react'
+import type { CheckoutLabels } from '@/lib/i18n/checkout-labels'
+import {
+  Gift,
+  LoaderCircle,
+  Lock,
+  MessageCircle,
+  ShieldCheck,
+  Tag,
+  X,
+} from 'lucide-react'
 import { ButtonContent } from '@/components/ui/button-loader'
 import type { ButtonLoaderStyle } from '@/types/loading'
 import type { CheckoutFormValues } from '@/lib/validations/checkout'
@@ -20,6 +29,7 @@ export function CheckoutCouponSection({
   appliedCode,
   apply,
   remove,
+  labels,
 }: {
   input: string
   setInput: (value: string) => void
@@ -28,25 +38,33 @@ export function CheckoutCouponSection({
   appliedCode: string | null
   apply: () => void | Promise<void>
   remove: () => void
+  labels: CheckoutLabels
 }) {
   return (
     <fieldset className="flex flex-col gap-4">
-      <legend className="font-serif text-xl text-vinho">Cupom de desconto</legend>
+      <legend className="font-serif text-xl text-vinho">
+        {labels.coupon.legend}
+      </legend>
       {status === 'applied' ? (
         <div className="flex items-center gap-2 rounded-xl border border-dourado/50 bg-dourado/10 px-4 py-3">
           <Tag className="size-4 shrink-0 text-dourado" />
           <span className="flex-1 text-sm font-medium text-foreground">
-            Cupom <strong>{appliedCode}</strong> aplicado!
+            {labels.coupon.applied(appliedCode ?? '')}
           </span>
-          <button type="button" onClick={remove} aria-label="Remover cupom" className="text-muted-foreground hover:text-foreground">
+          <button
+            type="button"
+            onClick={remove}
+            aria-label={labels.coupon.remove}
+            className="text-muted-foreground hover:text-foreground"
+          >
             <X className="size-4" />
           </button>
         </div>
       ) : (
         <div className="flex gap-2 sm:max-w-sm">
           <Input
-            aria-label="Código do cupom"
-            placeholder="CÓDIGO DO CUPOM"
+            aria-label={labels.coupon.label}
+            placeholder={labels.coupon.placeholder}
             value={input}
             onChange={(event) => setInput(event.target.value.toUpperCase())}
             className="uppercase tracking-wider"
@@ -57,7 +75,11 @@ export function CheckoutCouponSection({
             onClick={() => void apply()}
             disabled={status === 'loading' || !input.trim()}
           >
-            {status === 'loading' ? <LoaderCircle className="size-4 animate-spin" /> : 'Aplicar'}
+            {status === 'loading' ? (
+              <LoaderCircle className="size-4 animate-spin" />
+            ) : (
+              'Aplicar'
+            )}
           </Button>
         </div>
       )}
@@ -81,16 +103,20 @@ export function CheckoutCashbackSection({
   tierName,
   enabled,
   setEnabled,
+  labels,
 }: {
   balance: number
   usable: number
   tierName: string | null
   enabled: boolean
   setEnabled: (value: boolean) => void
+  labels: CheckoutLabels
 }) {
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="font-serif text-xl text-vinho">Minha carteira</legend>
+      <legend className="font-serif text-xl text-vinho">
+        {labels.wallet.legend}
+      </legend>
       <label
         className={cn(
           'flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 transition-colors',
@@ -125,6 +151,7 @@ export function CheckoutGiftCardSection({
   recipient,
   register,
   errors,
+  labels,
 }: {
   enabled: boolean
   price: number
@@ -132,48 +159,69 @@ export function CheckoutGiftCardSection({
   recipient: string
   register: UseFormRegister<CheckoutFormValues>
   errors: FieldErrors<CheckoutFormValues>
+  labels: CheckoutLabels
 }) {
   return (
     <fieldset className="flex flex-col gap-4">
-      <legend className="font-serif text-xl text-vinho">Cartão com mensagem</legend>
-      <label className={cn(
-        'flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors',
-        enabled ? 'border-vinho bg-rosa-claro/40' : 'border-border',
-      )}>
-        <input type="checkbox" {...register('giftCardEnabled')} className="mt-1 size-4" />
+      <legend className="font-serif text-xl text-vinho">
+        {labels.giftCard.legend}
+      </legend>
+      <label
+        className={cn(
+          'flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors',
+          enabled ? 'border-vinho bg-rosa-claro/40' : 'border-border',
+        )}
+      >
+        <input
+          type="checkbox"
+          {...register('giftCardEnabled')}
+          className="mt-1 size-4"
+        />
         <span className="flex-1">
           <span className="flex items-center gap-2 font-medium text-foreground">
-            <Gift className="size-4" /> Cartão com mensagem
+            <Gift className="size-4" /> {labels.giftCard.legend}
           </span>
           <span className="mt-0.5 block text-sm text-muted-foreground">
-            Uma mensagem escrita à mão, entregue junto com o arranjo.
+            {labels.giftCard.description}
           </span>
         </span>
-        <span className="shrink-0 font-medium text-vinho">+ {formatCurrency(price)}</span>
+        <span className="shrink-0 font-medium text-vinho">
+          + {formatCurrency(price)}
+        </span>
       </label>
       {enabled && (
         <div className="flex flex-col gap-4 rounded-xl border border-border bg-rosa-claro/20 p-4">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-baseline justify-between gap-2">
-              <Label htmlFor="giftMessage">Mensagem</Label>
-              <span className="checkout-tabular text-xs text-muted-foreground">{message.length}/300</span>
+              <Label htmlFor="giftMessage">{labels.giftCard.message}</Label>
+              <span className="checkout-tabular text-xs text-muted-foreground">
+                {message.length}/300
+              </span>
             </div>
-            <Textarea id="giftMessage" rows={3} maxLength={300} placeholder="Escreva uma mensagem carinhosa…" {...register('giftCard.message')} />
+            <Textarea
+              id="giftMessage"
+              rows={3}
+              maxLength={300}
+              placeholder={labels.giftCard.messagePlaceholder}
+              {...register('giftCard.message')}
+            />
             <FieldError message={errors.giftCard?.message?.message} />
             {(recipient.trim() || message.trim()) && (
               <p className="mt-1 rounded-lg bg-rosa-claro/40 px-3 py-2 text-sm italic text-foreground">
-                {recipient.trim() && <>Para: {recipient.trim()}. </>}
+                {recipient.trim() && (
+                  <>{labels.giftCard.preview(recipient.trim())} </>
+                )}
                 {message.trim()}
               </p>
             )}
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="giftFrom">De (opcional)</Label>
+              <Label htmlFor="giftFrom">{labels.giftCard.from}</Label>
               <Input id="giftFrom" {...register('giftCard.from')} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="giftTo">Para (opcional)</Label>
+              <Label htmlFor="giftTo">{labels.giftCard.to}</Label>
               <Input id="giftTo" {...register('giftCard.to')} />
             </div>
           </div>
@@ -186,22 +234,32 @@ export function CheckoutGiftCardSection({
 export function CheckoutActions({
   loading,
   buttonLoaderStyle,
+  labels,
 }: {
   loading: boolean
   /** Estilo de espera escolhido pela loja (Aparência → Carregamento). */
   buttonLoaderStyle?: ButtonLoaderStyle
+  labels: CheckoutLabels
 }) {
   return (
     <>
       <div className="hidden flex-col gap-4 lg:flex">
-        <SubmitButton loading={loading} buttonLoaderStyle={buttonLoaderStyle} />
-        <TrustSignals />
+        <SubmitButton
+          loading={loading}
+          buttonLoaderStyle={buttonLoaderStyle}
+          labels={labels}
+        />
+        <TrustSignals labels={labels} />
       </div>
       <div
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 p-4 backdrop-blur-sm lg:hidden"
         style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
       >
-        <SubmitButton loading={loading} buttonLoaderStyle={buttonLoaderStyle} />
+        <SubmitButton
+          loading={loading}
+          buttonLoaderStyle={buttonLoaderStyle}
+          labels={labels}
+        />
       </div>
     </>
   )
@@ -210,9 +268,11 @@ export function CheckoutActions({
 function SubmitButton({
   loading,
   buttonLoaderStyle,
+  labels,
 }: {
   loading: boolean
   buttonLoaderStyle?: ButtonLoaderStyle
+  labels: CheckoutLabels
 }) {
   return (
     <button
@@ -224,25 +284,40 @@ function SubmitButton({
       <ButtonContent
         loading={loading}
         style={buttonLoaderStyle}
-        pendingLabel="Gerando o seu Pix…"
+        pendingLabel={labels.payment.generating}
       >
-        Revisar e gerar Pix
+        {labels.payment.submit}
       </ButtonContent>
     </button>
   )
 }
 
-function TrustSignals() {
+function TrustSignals({ labels }: { labels: CheckoutLabels }) {
   return (
     <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
-      <li className="flex items-center gap-1.5"><Lock className="size-3.5 shrink-0" strokeWidth={1.75} />Pagamento via Pix</li>
-      <li className="flex items-center gap-1.5"><ShieldCheck className="size-3.5 shrink-0" strokeWidth={1.75} />Nenhum cartão é solicitado</li>
-      <li className="flex items-center gap-1.5"><MessageCircle className="size-3.5 shrink-0" strokeWidth={1.75} />Confirmação pelo WhatsApp</li>
+      <li className="flex items-center gap-1.5">
+        <Lock className="size-3.5 shrink-0" strokeWidth={1.75} />
+        {labels.payment.pix}
+      </li>
+      <li className="flex items-center gap-1.5">
+        <ShieldCheck className="size-3.5 shrink-0" strokeWidth={1.75} />
+        {labels.payment.noCard}
+      </li>
+      <li className="flex items-center gap-1.5">
+        <MessageCircle className="size-3.5 shrink-0" strokeWidth={1.75} />
+        {labels.payment.whatsapp}
+      </li>
     </ul>
   )
 }
 
-export function PickupDetails({ points, selectedId }: { points: PickupPoint[]; selectedId?: string }) {
+export function PickupDetails({
+  points,
+  selectedId,
+}: {
+  points: PickupPoint[]
+  selectedId?: string
+}) {
   const point = points.find((candidate) => candidate.id === selectedId)
   if (!point) return null
   return (
@@ -250,7 +325,8 @@ export function PickupDetails({ points, selectedId }: { points: PickupPoint[]; s
       <p className="font-medium text-foreground">{point.name}</p>
       <p>
         {point.street}, {point.number}
-        {point.complement ? ` — ${point.complement}` : ''} · {point.neighborhood}, {point.city}/{point.state}
+        {point.complement ? ` — ${point.complement}` : ''} ·{' '}
+        {point.neighborhood}, {point.city}/{point.state}
       </p>
       {point.hours && <p className="mt-0.5">🕒 {point.hours}</p>}
     </div>

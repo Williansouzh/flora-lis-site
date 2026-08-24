@@ -1,5 +1,6 @@
-import Link from 'next/link'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { LocaleLink } from '@/components/i18n/locale-link'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -33,19 +34,24 @@ function getVisiblePages(page: number, pages: number): (number | '...')[] {
   return result
 }
 
-export function ProductPagination({ page, pages, searchParams }: ProductPaginationProps) {
+export function ProductPagination({
+  page,
+  pages,
+  searchParams,
+}: ProductPaginationProps) {
+  const t = useTranslations('products.pagination')
   if (pages <= 1) return null
 
   const visible = getVisiblePages(page, pages)
 
   return (
     <nav
-      aria-label="Paginação de produtos"
+      aria-label={t('label')}
       className="mt-12 flex items-center justify-center gap-1"
     >
-      <Link
+      <LocaleLink
         href={buildUrl(searchParams, page - 1)}
-        aria-label="Página anterior"
+        aria-label={t('previous')}
         aria-disabled={page <= 1}
         tabIndex={page <= 1 ? -1 : undefined}
         className={cn(
@@ -54,7 +60,7 @@ export function ProductPagination({ page, pages, searchParams }: ProductPaginati
         )}
       >
         <ChevronLeft className="h-4 w-4" />
-      </Link>
+      </LocaleLink>
 
       {visible.map((p, i) =>
         p === '...' ? (
@@ -62,7 +68,7 @@ export function ProductPagination({ page, pages, searchParams }: ProductPaginati
             …
           </span>
         ) : (
-          <Link
+          <LocaleLink
             key={p}
             href={buildUrl(searchParams, p)}
             className={buttonVariants({
@@ -73,13 +79,13 @@ export function ProductPagination({ page, pages, searchParams }: ProductPaginati
             aria-current={p === page ? 'page' : undefined}
           >
             {p}
-          </Link>
+          </LocaleLink>
         ),
       )}
 
-      <Link
+      <LocaleLink
         href={buildUrl(searchParams, page + 1)}
-        aria-label="Próxima página"
+        aria-label={t('next')}
         aria-disabled={page >= pages}
         tabIndex={page >= pages ? -1 : undefined}
         className={cn(
@@ -88,7 +94,7 @@ export function ProductPagination({ page, pages, searchParams }: ProductPaginati
         )}
       >
         <ChevronRight className="h-4 w-4" />
-      </Link>
+      </LocaleLink>
     </nav>
   )
 }

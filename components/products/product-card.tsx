@@ -1,5 +1,7 @@
-import Link from 'next/link'
 import type { Product } from '@/types/product'
+import { purchaseLabelsFrom } from '@/lib/i18n/purchase-labels'
+import { useTranslations } from 'next-intl'
+import { LocaleLink } from '@/components/i18n/locale-link'
 import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/utils/format'
 import { SmartImage } from '@/components/ui/smart-image'
@@ -27,6 +29,13 @@ export function ProductCard({
    */
   categoryLabel: string
 }) {
+  const t = useTranslations('products.card')
+  const tp = useTranslations('products.purchase')
+  /*
+   * Resolvido AQUI, uma vez, e repassado ao botão e à visualização rápida:
+   * este componente ainda roda no servidor, os dois filhos não.
+   */
+  const purchaseLabels = purchaseLabelsFrom(tp)
   const soldOut = product.stock === 0
   const price = product.discountPrice ?? product.price
   // Segunda foto do catálogo — habilita o cross-fade do modo "swap". Sem ela, o
@@ -42,11 +51,11 @@ export function ProductCard({
       )}
     >
       {/*
-        O gatilho da visualização rápida é irmão do <Link>, não filho: <button>
+        O gatilho da visualização rápida é irmão do <LocaleLink>, não filho: <button>
         dentro de <a> é HTML inválido e quebra a navegação por teclado.
       */}
       <div className="product-card__media relative overflow-hidden bg-secondary">
-        <Link
+        <LocaleLink
           href={`/produtos/${product.slug}`}
           className="absolute inset-0 block"
           aria-label={`Ver detalhes de ${product.name}`}
@@ -74,27 +83,31 @@ export function ProductCard({
 
           {/* Modo "overlay": véu + rótulo, revelado no hover. Decorativo. */}
           <span className="product-card__overlay" aria-hidden>
-            <span className="product-card__overlay-label">Ver detalhes</span>
+            <span className="product-card__overlay-label">{t('details')}</span>
           </span>
 
           {showFeaturedBadge && product.isFeatured && !soldOut && (
             <span className="absolute left-0 top-0 bg-creme px-3 py-1.5 text-[0.5rem] font-medium uppercase tracking-[0.2em] text-vinho">
-              Destaque
+              {t('featured')}
             </span>
           )}
           {soldOut && (
             <span className="absolute inset-0 flex items-center justify-center bg-creme/70">
               <span className="bg-tinta px-4 py-1.5 text-[0.5rem] font-medium uppercase tracking-[0.2em] text-creme">
-                Esgotado
+                {t('soldOut')}
               </span>
             </span>
           )}
-        </Link>
+        </LocaleLink>
 
         {/* Atalho para o carrinho sem sair da grade. O link acima continua
             existindo: é dele que vêm URL compartilhável e indexação. */}
         {!soldOut && (
-          <QuickView product={product} categoryLabel={categoryLabel} />
+          <QuickView
+            product={product}
+            categoryLabel={categoryLabel}
+            labels={purchaseLabels}
+          />
         )}
       </div>
 
@@ -103,12 +116,12 @@ export function ProductCard({
           {categoryLabel}
         </span>
         <h3 className="font-heading text-lg font-light leading-snug text-texto text-balance">
-          <Link
+          <LocaleLink
             href={`/produtos/${product.slug}`}
             className="link-underline transition-colors duration-300 ease-editorial hover:text-vinho"
           >
             {product.name}
-          </Link>
+          </LocaleLink>
         </h3>
         <p className="line-clamp-2 text-xs leading-[1.8] text-muted-foreground">
           {product.shortDescription}
@@ -117,7 +130,7 @@ export function ProductCard({
         <div className="mt-auto flex flex-col gap-3 pt-4">
           <p className="flex items-baseline gap-2">
             <span className="text-[0.625rem] uppercase tracking-[0.1em] text-texto-suave">
-              a partir de
+              {t('from')}
             </span>
             <span className="text-[0.8125rem] font-medium tracking-[0.05em] text-texto">
               {formatCurrency(price)}
@@ -126,8 +139,9 @@ export function ProductCard({
           <AddToCartButton
             product={product}
             variant="quiet"
-            label="Adicionar"
+            label={t('add')}
             className="w-full"
+            labels={purchaseLabels}
           />
         </div>
       </div>

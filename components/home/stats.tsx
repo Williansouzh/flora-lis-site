@@ -1,4 +1,5 @@
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
+import { useTranslations } from 'next-intl'
 import { CountUp } from '@/components/ui/count-up'
 import type { StorefrontStats } from '@/lib/repositories/metrics.repository.api'
 
@@ -21,7 +22,14 @@ interface Tile {
  *    "1 cliente atendido" ou "0 buquês entregues" é pior que silêncio: chama
  *    atenção justamente para o que a loja ainda não tem.
  */
-export function Stats({ stats, storeName }: { stats: StorefrontStats; storeName?: string }) {
+export function Stats({
+  stats,
+  storeName,
+}: {
+  stats: StorefrontStats
+  storeName?: string
+}) {
+  const t = useTranslations('storefront.home.stats')
   const tiles: Tile[] = []
 
   if (stats.deliveredOrders >= 10) {
@@ -49,7 +57,9 @@ export function Stats({ stats, storeName }: { stats: StorefrontStats; storeName?
     <section className="section-py border-y border-border bg-creme-escuro">
       <ScrollReveal className="mx-auto max-w-7xl px-6 md:px-12">
         <p className="eyebrow mb-14 text-center text-vinho">
-          {storeName ? `A ${storeName} em números` : 'Em números'}
+          {storeName
+            ? t('eyebrowWithStore', { store: storeName })
+            : t('eyebrow')}
         </p>
         {/*
           Flex e não grid de 4 colunas: o número de blocos VARIA conforme o

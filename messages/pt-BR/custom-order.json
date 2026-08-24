@@ -45,5 +45,27 @@
     "quoted": "Orçado",
     "approved": "Aprovado",
     "rejected": "Recusado"
+  },
+  "form": {
+    "success": "Recebemos sua ideia! 🌸",
+    "title": "Monte sua cesta",
+    "name": "Seu nome",
+    "phone": "WhatsApp/telefone",
+    "phonePlaceholder": "(11) 99999-9999",
+    "email": "E-mail (opcional)",
+    "occasion": "Ocasião",
+    "occasionNone": "Não informar",
+    "container": "Recipiente",
+    "choose": "Escolha",
+    "size": "Tamanho",
+    "palette": "Paleta de cores (opcional)",
+    "flowers": "Flores preferidas (opcional)",
+    "ribbon": "Fita/laço (opcional)",
+    "ribbonPlaceholder": "Ex.: cetim rosê",
+    "budget": "Orçamento aproximado",
+    "budgetUnknown": "Não sei ainda",
+    "date": "Data desejada (opcional)",
+    "cardMessage": "Mensagem do cartão (opcional)",
+    "notes": "Outras observações (opcional)"
   }
 }

@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
+import { LocaleLink } from '@/components/i18n/locale-link'
 import type { Product } from '@/types/product'
 import { ProductCard } from '@/components/products/product-card'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
@@ -19,8 +19,9 @@ export function CampaignCollection({
   href?: string
 }) {
   const tc = useTranslations('products')
+  const t = useTranslations('storefront.home.campaign')
   if (products.length === 0) return null
-  const heading = title.trim() || 'Coleção da campanha'
+  const heading = title.trim() || t('imageAlt')
 
   return (
     <section className="section-py bg-secondary">
@@ -34,19 +35,19 @@ export function CampaignCollection({
               10px sobre bg-secondary, fica abaixo de 4.5:1 — falha WCAG AA
               com QUALQUER accentColor de campanha, não só uma cor específica.
             */}
-            <span className="eyebrow text-vinho">Campanha</span>
+            <span className="eyebrow text-vinho">{t('eyebrow')}</span>
             <h2 className="font-heading text-[clamp(2rem,4.5vw,3.25rem)] font-light text-texto text-balance">
               {heading}
             </h2>
           </div>
           {href && (
-            <Link
+            <LocaleLink
               href={href}
               className="link-underline inline-flex shrink-0 items-center gap-2 self-start text-[0.6875rem] uppercase tracking-[0.15em] text-texto transition-colors duration-300 ease-editorial hover:text-vinho md:self-auto"
             >
               Ver a campanha
               <ArrowRight className="size-3.5" strokeWidth={1.5} />
-            </Link>
+            </LocaleLink>
           )}
         </ScrollReveal>
 
@@ -54,7 +55,11 @@ export function CampaignCollection({
           {products.map((product, index) => (
             <ScrollReveal as="li" key={product.id} delay={index * 100}>
               <ProductCard
-          categoryLabel={tc(`categories.${product.category}`)} product={product} priority={index < 2} showFeaturedBadge={false} />
+                categoryLabel={tc(`categories.${product.category}`)}
+                product={product}
+                priority={index < 2}
+                showFeaturedBadge={false}
+              />
             </ScrollReveal>
           ))}
         </ul>
