@@ -2,7 +2,7 @@ import { getRequestConfig } from 'next-intl/server'
 import { headers } from 'next/headers'
 import { IntlErrorCode } from 'next-intl'
 import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from '@/types/i18n'
-import { LOCALE_HEADER } from '@/lib/i18n/resolve-locale'
+import { LOCALE_HEADER, LOCALE_PINNED_HEADER } from '@/lib/i18n/resolve-locale'
 import { loadMessages } from '@/lib/i18n/load-messages'
 import { recordI18nError } from '@/lib/i18n/telemetry'
 import { getCurrentSession } from '@/lib/services/auth.service'
@@ -18,6 +18,20 @@ import { getCurrentSession } from '@/lib/services/auth.service'
 export default getRequestConfig(async () => {
   const requestHeaders = await headers()
 
+  const fromEdge = requestHeaders.get(LOCALE_HEADER)
+
+  /*
+   * Nível 1: o idioma veio do PREFIXO DA URL, e aí ninguém mais opina.
+   *
+   * Sem esta guarda, a preferência da conta venceria — e uma lojista com o
+   * painel em inglês abriria `/produtos` da própria vitrine em inglês,
+   * enquanto o cliente brasileiro vê português. A prévia mentiria justamente
+   * para quem precisa conferi-la. Pior: `/es/produtos` mandado a um cliente
+   * abriria no idioma de QUEM CLICOU, e o link deixaria de significar o que
+   * diz.
+   */
+  const pinned = requestHeaders.get(LOCALE_PINNED_HEADER) === '1'
+
   /*
    * Nível 2 da cadeia (ver `lib/i18n/resolve-locale`): a preferência da CONTA
    * vence o cookie e o Accept-Language que o edge resolveu. É escolha durável
@@ -26,9 +40,8 @@ export default getRequestConfig(async () => {
    * Vem do JWT, então não custa consulta ao banco. Sessão ausente (vitrine,
    * visitante) simplesmente cai no que o edge decidiu.
    */
-  const session = await getCurrentSession().catch(() => null)
+  const session = pinned ? null : await getCurrentSession().catch(() => null)
   const fromAccount = session?.locale
-  const fromEdge = requestHeaders.get(LOCALE_HEADER)
 
   const locale: Locale = isSupportedLocale(fromAccount)
     ? fromAccount

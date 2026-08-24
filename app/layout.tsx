@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { getLocale } from 'next-intl/server'
 import { ConsentAwareAnalytics } from '@/components/site/consent-aware-analytics'
 import { WebVitalsReporter } from '@/components/site/web-vitals-reporter'
 import {
@@ -154,13 +155,23 @@ export const viewport: Viewport = {
   themeColor: '#7a2e3d',
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  /*
+   * `lang` acompanha o idioma resolvido, e não fica cravado em pt-BR.
+   *
+   * Não é detalhe: é ele que diz ao leitor de tela qual voz usar, ao browser
+   * como hifenizar e ao Google em que idioma a página está. Uma vitrine em
+   * inglês servida com `lang="pt-BR"` é lida em voz portuguesa, palavra por
+   * palavra.
+   */
+  const locale = await getLocale()
+
   return (
-    <html lang="pt-BR" className={`${FONT_VARIABLES} bg-background`}>
+    <html lang={locale} className={`${FONT_VARIABLES} bg-background`}>
       <body className="font-sans antialiased">
         {children}
         <WebVitalsReporter />

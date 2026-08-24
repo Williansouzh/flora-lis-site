@@ -29,7 +29,10 @@ const LOADERS: Record<Locale, () => Promise<{ default: Messages }>> = {
  * é compartilhado entre requests, e escrever nele vazaria o override de um
  * locale para o processo inteiro.
  */
-function applyOverrides(base: Messages, overrides: Record<string, string>): Messages {
+function applyOverrides(
+  base: Messages,
+  overrides: Record<string, string>,
+): Messages {
   const merged: Messages = { ...base }
 
   for (const [path, value] of Object.entries(overrides)) {

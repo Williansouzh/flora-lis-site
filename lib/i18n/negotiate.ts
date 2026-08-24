@@ -70,9 +70,14 @@ export function negotiateAcceptLanguage(
     .slice(0, 20)
     .map((part) => {
       const [tag, ...params] = part.split(';')
-      const q = params.map((p) => /^\s*q=([\d.]+)\s*$/i.exec(p)).find(Boolean)?.[1]
+      const q = params
+        .map((p) => /^\s*q=([\d.]+)\s*$/i.exec(p))
+        .find(Boolean)?.[1]
       const quality = q === undefined ? 1 : Number.parseFloat(q)
-      return { tag: tag.trim(), quality: Number.isFinite(quality) ? quality : 0 }
+      return {
+        tag: tag.trim(),
+        quality: Number.isFinite(quality) ? quality : 0,
+      }
     })
     .filter((entry) => entry.tag && entry.quality > 0)
     .sort((a, b) => b.quality - a.quality)

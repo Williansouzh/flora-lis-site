@@ -25,8 +25,12 @@ import {
 } from '@/lib/security/content-security-policy'
 import {
   LOCALE_HEADER,
+  LOCALE_PINNED_HEADER,
+  PATHNAME_HEADER,
   resolveLocaleFromRequest,
 } from '@/lib/i18n/resolve-locale'
+import { splitLocalePath } from '@/lib/i18n/locale-path'
+import type { Locale } from '@/types/i18n'
 
 /**
  * Proxy (middleware) do Next.js 16. Duas responsabilidades:
@@ -40,10 +44,13 @@ import {
  * 2. PROTEÇÃO DO /admin. Verificação do JWT no edge com `jose`, antes de a
  *    página renderizar.
  *
- * 3. RESOLUÇÃO DE LOCALE. Só os níveis baratos da cadeia (cookie,
- *    Accept-Language); o resultado viaja em `x-fl-locale`. A preferência da
- *    conta e o idioma padrão da loja são refinados no servidor, onde sessão e
- *    tenant já estão carregados — aqui não se toca no banco.
+ * 3. RESOLUÇÃO DE LOCALE. O prefixo de idioma da vitrine (`/en/produtos`) é
+ *    retirado do caminho AQUI, antes de qualquer outra decisão de rota — o
+ *    roteamento por host e a guarda do /admin continuam vendo o caminho limpo,
+ *    sem saber que o prefixo existe. Fora isso, só os níveis baratos da cadeia
+ *    (cookie, Accept-Language); o resultado viaja em `x-fl-locale`. A
+ *    preferência da conta e o idioma padrão da loja são refinados no servidor,
+ *    onde sessão e tenant já estão carregados — aqui não se toca no banco.
  */
 
 const DEFAULT_STORE_SLUG = process.env.DEFAULT_TENANT_SLUG ?? 'flora-lis'
@@ -62,8 +69,49 @@ const CAIXA_ALLOWED: RegExp[] = [
   /^\/admin\/pedidos\/[^/]+\/recibo(\/|$)/,
 ]
 
+/**
+ * Caminhos onde o prefixo de idioma NÃO existe.
+ *
+ * O painel não é prefixado porque o idioma dele é da CONTA, não da URL: quem
+ * opera escolhe uma vez, em Configurações, e vale em qualquer tela e em
+ * qualquer dispositivo. Um `/en/admin/pedidos` seria uma segunda forma de
+ * dizer a mesma coisa, e a primeira a sair de sincronia.
+ *
+ * As rotas de API não são prefixadas porque não têm texto: devolvem `code` +
+ * `params`, e quem traduz é quem renderiza.
+ */
+function isUnprefixed(pathname: string): boolean {
+  return (
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/api/') ||
+    pathname.startsWith('/_next/')
+  )
+}
+
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl
+  const rawPathname = request.nextUrl.pathname
+  /*
+   * O prefixo sai do caminho antes de tudo. `localeFromPath` só é lido depois,
+   * na resolução do idioma — o resto do proxy trabalha com `pathname` limpo e
+   * não precisa saber que a vitrine é multi-idioma.
+   */
+  const split = isUnprefixed(rawPathname)
+    ? { locale: null, pathname: rawPathname }
+    : splitLocalePath(rawPathname)
+  const localeFromPath = split.locale
+  const pathname = split.pathname
+
+  /*
+   * `/en/admin/pedidos` existe como URL, mas não deve: o painel tem UMA forma
+   * canônica. Redireciona em vez de servir — servir daria ao painel um segundo
+   * endereço por idioma, e é o tipo de duplicata que vira link salvo, print em
+   * chamado de suporte e sessão perdida quando alguém a compartilha.
+   */
+  if (localeFromPath && isUnprefixed(pathname)) {
+    const url = request.nextUrl.clone()
+    url.pathname = pathname
+    return NextResponse.redirect(url, 308)
+  }
   const cspMode = configuredCspMode()
   const nonce = createCspNonce()
   /*
@@ -74,6 +122,12 @@ export async function proxy(request: NextRequest) {
   const framing = { allowSelfFraming: pathname.startsWith('/admin') }
   const policy = buildContentSecurityPolicy(nonce, framing)
   const requestHeaders = new Headers(request.headers)
+  // Preserve the original authority through rewrites. In Docker, the
+  // server-side runtime can otherwise see only the internal localhost host,
+  // making every storefront resolve as the same tenant.
+  const requestHost = request.headers.get('host')
+  requestHeaders.delete('x-forwarded-host')
+  if (requestHost) requestHeaders.set('x-forwarded-host', requestHost)
   requestHeaders.delete('x-nonce')
   requestHeaders.delete('content-security-policy')
   /*
@@ -84,7 +138,14 @@ export async function proxy(request: NextRequest) {
    * se aplica a `x-nonce` e `content-security-policy` acima.
    */
   requestHeaders.delete(LOCALE_HEADER)
-  requestHeaders.set(LOCALE_HEADER, resolveLocaleFromRequest(request))
+  requestHeaders.delete(LOCALE_PINNED_HEADER)
+  requestHeaders.set(
+    LOCALE_HEADER,
+    resolveLocaleFromRequest(request, localeFromPath),
+  )
+  if (localeFromPath) requestHeaders.set(LOCALE_PINNED_HEADER, '1')
+  requestHeaders.delete(PATHNAME_HEADER)
+  requestHeaders.set(PATHNAME_HEADER, pathname)
   if (cspMode !== 'off') {
     requestHeaders.set('x-nonce', nonce)
     // O Next extrai este nonce e o aplica aos scripts/styles que ele próprio
@@ -95,11 +156,25 @@ export async function proxy(request: NextRequest) {
   let response: NextResponse | null = null
 
   if (!isSharedPath(pathname)) {
-    response = routeByHost(request, pathname, requestHeaders)
+    response = routeByHost(request, pathname, requestHeaders, localeFromPath)
   }
 
   if (!response && pathname.startsWith('/admin')) {
     response = await guardAdmin(request, pathname, requestHeaders)
+  }
+
+  /*
+   * Nenhuma outra regra reclamou do caminho, mas o prefixo ainda está na URL —
+   * reescreve para a rota real. É rewrite e não redirect de propósito: a URL
+   * que o visitante vê (e compartilha, e o Google indexa) continua sendo a
+   * prefixada.
+   */
+  if (!response && localeFromPath) {
+    const url = request.nextUrl.clone()
+    url.pathname = pathname
+    response = NextResponse.rewrite(url, {
+      request: { headers: requestHeaders },
+    })
   }
 
   response ??= NextResponse.next({ request: { headers: requestHeaders } })
@@ -117,9 +192,32 @@ function routeByHost(
   request: NextRequest,
   pathname: string,
   requestHeaders: Headers,
+  localeFromPath: Locale | null,
 ): NextResponse | null {
   const host = request.headers.get('host')
   const onPlatform = isPlatformHost(host)
+
+  /*
+   * O site de vendas NÃO é prefixado por idioma, e `/en/precos` redireciona
+   * para `/precos`.
+   *
+   * A vitrine ganhou prefixo porque a loja vive de busca orgânica e precisa de
+   * uma URL por idioma para ser indexada nas três. O site da plataforma tem
+   * outro público — um lojista que chega por indicação ou anúncio — e o custo
+   * não se paga: o prefixo teria de atravessar o `PLATFORM_PREFIX`, que já é
+   * uma reescrita, e cada link do rodapé e do header viraria mais um lugar
+   * para esquecer. O texto continua traduzido; quem decide o idioma é o cookie
+   * e o `Accept-Language`.
+   *
+   * Redirecionar, e não servir, é o que evita o meio-termo: uma página em
+   * inglês numa URL sem `hreflang`, cujos links devolvem o visitante ao
+   * português no primeiro clique.
+   */
+  if (onPlatform && localeFromPath) {
+    const url = request.nextUrl.clone()
+    url.pathname = pathname
+    return NextResponse.redirect(url, 308)
+  }
   const isInternal =
     pathname === PLATFORM_PREFIX || pathname.startsWith(`${PLATFORM_PREFIX}/`)
 
@@ -197,7 +295,9 @@ async function guardAdmin(
     return NextResponse.next({ request: { headers: requestHeaders } })
   }
 
-  const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value)
+  const session = await verifySession(
+    request.cookies.get(SESSION_COOKIE)?.value,
+  )
   if (!session) {
     return NextResponse.redirect(new URL('/admin/login', request.url))
   }
