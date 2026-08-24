@@ -6,70 +6,124 @@
     "events": "Eventos enviados",
     "saveFailed": "Não foi possível salvar.",
     "event": {
-      "order.created": "Pedido criado",
-      "order.placed": "Pedido realizado (snapshot v1)",
-      "order.status_changed": "Status alterado",
-      "order.state-transitioned": "Transição de estado (v1)",
-      "catalog.variant.created": "Variação criada",
-      "catalog.variant.updated": "Variação atualizada",
-      "catalog.variant.disabled": "Variação desativada",
-      "catalog.variant.inventory-linked": "Variação vinculada ao inventário",
-      "inventory.item.created": "Item de inventário criado",
-      "inventory.item.updated": "Item de inventário atualizado",
-      "inventory.item.disabled": "Item de inventário desativado",
-      "payment.intent.created": "Cobrança aberta",
-      "payment.pending": "Cobrança aguardando pagamento",
-      "payment.paid": "Pagamento confirmado",
-      "payment.failed": "Pagamento recusado",
-      "refund.requested": "Devolução solicitada",
-      "refund.completed": "Devolução concluída",
-      "refund.failed": "Devolução recusada",
-      "payment.confirmed-manually": "Pix confirmado manualmente",
-      "payment.reconciliation-required": "Pagamento exige conciliação",
-      "inventory.balance.changed": "Saldo de estoque alterado",
-      "inventory.reconciliation.completed": "Conferência de estoque concluída",
-      "inventory.discrepancy.detected": "Divergência de estoque detectada",
-      "inventory.reservation.created": "Reserva de estoque criada",
-      "inventory.reservation.committed": "Reserva de estoque consumida",
-      "inventory.reservation.released": "Reserva de estoque liberada",
-      "inventory.reservation.expired": "Reserva de estoque expirada",
-      "inventory.lot.consumed": "Lote consumido (FEFO)",
-      "inventory.allocation.failed": "Alocação de lote sem cobertura",
-      "delivery.slot.reserved": "Vaga de entrega reservada",
-      "delivery.slot.released": "Vaga de entrega liberada",
-      "delivery.slot.capacity-changed": "Capacidade de entrega alterada",
-      "delivery.blackout.created": "Data de entrega bloqueada",
-      "delivery.promise.quoted": "Entrega cotada",
-      "delivery.promise.accepted": "Entrega prometida ao cliente",
-      "delivery.promise.expired": "Cotação de entrega expirada",
-      "availability.quote.failed": "Cotação sem material disponível",
-      "checkout.started": "Checkout iniciado",
-      "checkout.completed": "Checkout concluído",
-      "checkout.failed": "Checkout interrompido",
-      "fulfillment.created": "Execução criada",
-      "fulfillment.scheduled": "Execução agendada",
-      "fulfillment.dispatched": "Saiu para entrega",
-      "fulfillment.delivered": "Entrega concluída",
-      "fulfillment.failed": "Entrega falhou",
-      "fulfillment.cancelled": "Execução cancelada",
-      "assembly.planned": "Montagem planejada",
-      "assembly.allocated": "Material separado",
-      "assembly.started": "Montagem iniciada",
-      "assembly.ready": "Montagem pronta",
-      "assembly.blocked": "Montagem bloqueada",
-      "assembly.cancelled": "Montagem cancelada",
-      "material.consumed": "Material consumido",
-      "waste.recorded": "Perda registrada",
-      "assembly.yield-calculated": "Rendimento da montagem calculado",
-      "substitution.proposed": "Substituição proposta",
-      "substitution.approved": "Substituição aprovada",
-      "substitution.rejected": "Substituição recusada",
-      "substitution.applied": "Substituição aplicada",
-      "custom-quote.published": "Orçamento enviado",
-      "custom-quote.accepted": "Orçamento aceito",
-      "custom-quote.rejected": "Orçamento recusado",
-      "custom-quote.expired": "Orçamento vencido",
-      "custom-quote.converted": "Orçamento virou pedido"
+      "order": {
+        "created": "Pedido criado",
+        "placed": "Pedido realizado (snapshot v1)",
+        "status_changed": "Status alterado",
+        "state-transitioned": "Transição de estado (v1)"
+      },
+      "catalog": {
+        "variant": {
+          "created": "Variação criada",
+          "updated": "Variação atualizada",
+          "disabled": "Variação desativada",
+          "inventory-linked": "Variação vinculada ao inventário"
+        }
+      },
+      "inventory": {
+        "item": {
+          "created": "Item de inventário criado",
+          "updated": "Item de inventário atualizado",
+          "disabled": "Item de inventário desativado"
+        },
+        "balance": {
+          "changed": "Saldo de estoque alterado"
+        },
+        "reconciliation": {
+          "completed": "Conferência de estoque concluída"
+        },
+        "discrepancy": {
+          "detected": "Divergência de estoque detectada"
+        },
+        "reservation": {
+          "created": "Reserva de estoque criada",
+          "committed": "Reserva de estoque consumida",
+          "released": "Reserva de estoque liberada",
+          "expired": "Reserva de estoque expirada"
+        },
+        "lot": {
+          "consumed": "Lote consumido (FEFO)"
+        },
+        "allocation": {
+          "failed": "Alocação de lote sem cobertura"
+        }
+      },
+      "payment": {
+        "intent": {
+          "created": "Cobrança aberta"
+        },
+        "pending": "Cobrança aguardando pagamento",
+        "paid": "Pagamento confirmado",
+        "failed": "Pagamento recusado",
+        "confirmed-manually": "Pix confirmado manualmente",
+        "reconciliation-required": "Pagamento exige conciliação"
+      },
+      "refund": {
+        "requested": "Devolução solicitada",
+        "completed": "Devolução concluída",
+        "failed": "Devolução recusada"
+      },
+      "delivery": {
+        "slot": {
+          "reserved": "Vaga de entrega reservada",
+          "released": "Vaga de entrega liberada",
+          "capacity-changed": "Capacidade de entrega alterada"
+        },
+        "blackout": {
+          "created": "Data de entrega bloqueada"
+        },
+        "promise": {
+          "quoted": "Entrega cotada",
+          "accepted": "Entrega prometida ao cliente",
+          "expired": "Cotação de entrega expirada"
+        }
+      },
+      "availability": {
+        "quote": {
+          "failed": "Cotação sem material disponível"
+        }
+      },
+      "checkout": {
+        "started": "Checkout iniciado",
+        "completed": "Checkout concluído",
+        "failed": "Checkout interrompido"
+      },
+      "fulfillment": {
+        "created": "Execução criada",
+        "scheduled": "Execução agendada",
+        "dispatched": "Saiu para entrega",
+        "delivered": "Entrega concluída",
+        "failed": "Entrega falhou",
+        "cancelled": "Execução cancelada"
+      },
+      "assembly": {
+        "planned": "Montagem planejada",
+        "allocated": "Material separado",
+        "started": "Montagem iniciada",
+        "ready": "Montagem pronta",
+        "blocked": "Montagem bloqueada",
+        "cancelled": "Montagem cancelada",
+        "yield-calculated": "Rendimento da montagem calculado"
+      },
+      "material": {
+        "consumed": "Material consumido"
+      },
+      "waste": {
+        "recorded": "Perda registrada"
+      },
+      "substitution": {
+        "proposed": "Substituição proposta",
+        "approved": "Substituição aprovada",
+        "rejected": "Substituição recusada",
+        "applied": "Substituição aplicada"
+      },
+      "custom-quote": {
+        "published": "Orçamento enviado",
+        "accepted": "Orçamento aceito",
+        "rejected": "Orçamento recusado",
+        "expired": "Orçamento vencido",
+        "converted": "Orçamento virou pedido"
+      }
     },
     "description": "POST JSON assinado em <code>x-flora-signature</code>, com retentativa exponencial.",
     "lastDelivery": "Última entrega: {date}",

@@ -116,6 +116,18 @@ jobs:
       - name: Verifica catálogos de tradução
         run: pnpm i18n:check
 
+      # O prefixo de idioma é reescrito no proxy: para o Next, a rota é
+      # `/produtos`. Um `next/link` cru na vitrine devolve o visitante ao
+      # idioma padrão no primeiro clique, sem erro de tipo nem de lint.
+      - name: Verifica links da vitrine
+        run: pnpm i18n:links:check
+
+      # Client component resolvendo texto arrasta o runtime ICU (~11,7 KB) para
+      # o bundle público. Só aparece no orçamento, depois do build — aqui
+      # aparece na edição.
+      - name: Verifica i18n em componentes de cliente
+        run: pnpm i18n:client:check
+
       - name: Testes unitários e gate de cobertura
         run: pnpm test:coverage
 
