@@ -21,8 +21,9 @@
   "COUPON_CODE_TAKEN": "Já existe um cupom com o código {code}.",
   "I18N_UNSUPPORTED_LOCALE": "Idioma não suportado.",
   "I18N_UNKNOWN_KEY": "Esta chave não existe no catálogo base.",
-  "I18N_INVALID_ICU": "As chaves {'{'} {'}'} da mensagem não estão balanceadas.",
+  "I18N_INVALID_ICU": "As chaves '{' '}' da mensagem não estão balanceadas.",
   "I18N_PLACEHOLDER_MISMATCH": "Os valores entre chaves não batem com o texto original.",
   "I18N_HTML_NOT_ALLOWED": "Não use HTML com atributos na tradução.",
+  "I18N_TAG_NOT_SUPPORTED": "Nas mensagens de e-mail, a única marcação aceita é <b>negrito</b>.",
   "I18N_VALUE_TOO_LONG": "Mensagem longa demais (máximo {max} caracteres)."
 }

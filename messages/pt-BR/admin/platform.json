@@ -52,7 +52,7 @@
   "deleteType": "Digite",
   "translations": {
     "title": "Traduções",
-    "description": "Publique o texto da interface em outros idiomas. As mudanças entram no ar sem deploy.",
+    "description": "Publique o texto da interface e dos e-mails em outros idiomas. As mudanças entram no ar sem deploy.",
     "language": "Idioma",
     "namespace": "Seção",
     "allNamespaces": "Todas as seções",
@@ -72,7 +72,9 @@
     "placeholderHint": "Mantenha os valores entre chaves: {names}",
     "placeholderMissing": "Faltam os valores: {names}",
     "placeholderUnexpected": "Valores que não existem no original: {names}",
-    "icuInvalid": "As chaves { } não estão balanceadas.",
-    "saveFailed": "Não foi possível salvar."
+    "icuInvalid": "As chaves '{' '}' não estão balanceadas.",
+    "saveFailed": "Não foi possível salvar.",
+    "emailBadge": "E-mail",
+    "tagNotSupported": "Nos e-mails, a única marcação aceita é <b>negrito</b>."
   }
 }

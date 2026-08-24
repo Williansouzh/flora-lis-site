@@ -47,13 +47,23 @@ export function hashBaseline(text: string): string {
   return createHash('sha256').update(text).digest('hex').slice(0, 16)
 }
 
-/** Namespaces de primeiro e segundo nível, para a navegação do painel. */
-export function baselineNamespaces(): string[] {
+/**
+ * Namespaces de primeiro e segundo nível, para a navegação do painel.
+ *
+ * Aceita chaves de qualquer uma das duas fontes — a interface, em arquivo, e a
+ * API, buscada por HTTP. Os grupos `api.*` aparecem no mesmo `<select>`: para
+ * quem traduz, "o assunto do e-mail de OTP" não é uma categoria diferente de
+ * "o título da tela de pedidos".
+ */
+export function baselineNamespaces(extraKeys: Iterable<string> = []): string[] {
   const groups = new Set<string>()
-  for (const key of Object.keys(baselineMessages())) {
+  const keys = [...Object.keys(baselineMessages()), ...extraKeys]
+  for (const key of keys) {
     const parts = key.split('.')
-    if (parts.length >= 3 && parts[0] === 'admin') groups.add(`admin.${parts[1]}`)
-    else groups.add(parts[0])
+    // Dois níveis onde o primeiro sozinho seria genérico demais para navegar.
+    if (parts.length >= 3 && (parts[0] === 'admin' || parts[0] === 'api')) {
+      groups.add(`${parts[0]}.${parts[1]}`)
+    } else groups.add(parts[0])
   }
   return [...groups].sort()
 }

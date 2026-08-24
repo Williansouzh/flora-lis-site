@@ -1,5 +1,6 @@
 import type { Model } from 'mongoose';
 import type { CacheInvalidationBus } from 'src/common/redis/cache-invalidation.bus';
+import { setCatalogOverrides, translate } from 'src/common/i18n/catalog';
 import { TranslationsService } from './translations.service';
 import type { TranslationOverrideDocument } from './schemas/translation-override.schema';
 
@@ -40,7 +41,13 @@ function build(rows: Array<Record<string, unknown>> = []) {
     publish: jest.fn(),
   } as unknown as CacheInvalidationBus;
 
-  return { service: new TranslationsService(model, bus), model, bus, store, handlers };
+  return {
+    service: new TranslationsService(model, bus),
+    model,
+    bus,
+    store,
+    handlers,
+  };
 }
 
 describe('TranslationsService', () => {
@@ -146,5 +153,57 @@ describe('TranslationsService', () => {
     await service.remove('en-US', 'nao-existe');
 
     expect(service.forLocale('en-US')['a.b']).toBe('Old');
+  });
+});
+
+/*
+ * As duas metades do catálogo dividem uma coleção só. Estes testes fixam a
+ * fronteira: o que é da API não vaza para a tela, e o que é da tela não vira
+ * frase de e-mail.
+ */
+describe('fronteira entre o catálogo da tela e o da API', () => {
+  afterEach(() => setCatalogOverrides({}));
+
+  it('não devolve chaves da API para o frontend', async () => {
+    const { service } = build([
+      { locale: 'en-US', key: 'admin.orders.title', value: 'Orders' },
+      { locale: 'en-US', key: 'api.otp.subject', value: 'Your code' },
+    ]);
+    await service.onModuleInit();
+
+    expect(service.forLocale('en-US')).toEqual({
+      'admin.orders.title': 'Orders',
+    });
+  });
+
+  it('publica as chaves da API no catálogo dos templates, sem o prefixo', async () => {
+    const { service } = build([
+      {
+        locale: 'en-US',
+        key: 'api.orderConfirmation.total',
+        value: 'Amount due',
+      },
+      { locale: 'en-US', key: 'admin.orders.title', value: 'Orders' },
+    ]);
+    await service.onModuleInit();
+
+    expect(translate('en-US', 'orderConfirmation.total')).toBe('Amount due');
+    // A chave do frontend não vira mensagem de e-mail.
+    expect(translate('en-US', 'admin.orders.title')).toBe('admin.orders.title');
+  });
+
+  it('remover a tradução devolve o arquivo aos templates', async () => {
+    const { service } = build([
+      {
+        locale: 'en-US',
+        key: 'api.orderConfirmation.total',
+        value: 'Amount due',
+      },
+    ]);
+    await service.onModuleInit();
+    expect(translate('en-US', 'orderConfirmation.total')).toBe('Amount due');
+
+    await service.remove('en-US', 'api.orderConfirmation.total');
+    expect(translate('en-US', 'orderConfirmation.total')).toBe('Total');
   });
 });

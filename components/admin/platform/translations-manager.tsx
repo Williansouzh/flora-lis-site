@@ -34,11 +34,7 @@ const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
  * não estaria no tipo `Messages`, nenhum `t()` a referenciaria e o gate de CI
  * não teria como verificá-la.
  */
-export function TranslationsManager({
-  namespaces,
-}: {
-  namespaces: string[]
-}) {
+export function TranslationsManager({ namespaces }: { namespaces: string[] }) {
   const t = useTranslations('admin.platform.translations')
   const tl = useTranslations('locales')
 
@@ -84,11 +80,13 @@ export function TranslationsManager({
             onChange={(event) => setLocale(event.target.value as Locale)}
             className="w-56"
           >
-            {SUPPORTED_LOCALES.filter((code) => code !== 'pt-BR').map((code) => (
-              <option key={code} value={code}>
-                {tl(code)}
-              </option>
-            ))}
+            {SUPPORTED_LOCALES.filter((code) => code !== 'pt-BR').map(
+              (code) => (
+                <option key={code} value={code}>
+                  {tl(code)}
+                </option>
+              ),
+            )}
           </NativeSelect>
         </label>
 
@@ -178,6 +176,8 @@ function TranslationRow({
   onSaved: () => void
 }) {
   const t = useTranslations('admin.platform.translations')
+  /* `api.` = frase de e-mail, e não de tela. Ver `lib/i18n/api-baseline.ts`. */
+  const isEmailKey = entry.key.startsWith('api.')
   const [draft, setDraft] = useState(entry.value ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -189,6 +189,15 @@ function TranslationRow({
    */
   const warning = useMemo(() => {
     if (!draft.trim()) return null
+    /*
+     * O catálogo de e-mail formata UMA tag. As outras não têm handler, o
+     * formatjs recusa a mensagem inteira, e o e-mail sai com os
+     * `{placeholders}` crus. O BFF e a API repetem a regra; aqui ela aparece
+     * antes de quem edita clicar em salvar.
+     */
+    if (isEmailKey && /<(?!\/?b>)[a-zA-Z]/.test(draft)) {
+      return t('tagNotSupported')
+    }
     try {
       const { missing, unexpected } = placeholderDiff(entry.baseline, draft)
       if (missing.length) {
@@ -201,7 +210,7 @@ function TranslationRow({
       return t('icuInvalid')
     }
     return null
-  }, [draft, entry.baseline, t])
+  }, [draft, entry.baseline, isEmailKey, t])
 
   const dirty = draft !== (entry.value ?? '')
 
@@ -232,9 +241,16 @@ function TranslationRow({
   return (
     <li className="grid gap-3 p-4 lg:grid-cols-[1fr_1fr_auto]">
       <div className="min-w-0">
-        <code className="block truncate text-[0.6875rem] text-texto-suave">
-          {entry.key}
-        </code>
+        <div className="flex items-center gap-2">
+          {isEmailKey && (
+            <span className="shrink-0 rounded bg-bordo/10 px-1.5 py-0.5 text-[0.625rem] font-medium uppercase tracking-wide text-bordo">
+              {t('emailBadge')}
+            </span>
+          )}
+          <code className="min-w-0 truncate text-[0.6875rem] text-texto-suave">
+            {entry.key}
+          </code>
+        </div>
         <p className="mt-1 text-sm text-foreground">{entry.baseline}</p>
         {entry.stale && (
           <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-700">

@@ -2,7 +2,8 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { CacheInvalidationBus } from 'src/common/redis/cache-invalidation.bus';
-import type { Locale } from 'src/common/i18n/locales';
+import { setCatalogOverrides } from 'src/common/i18n/catalog';
+import { SUPPORTED_LOCALES, type Locale } from 'src/common/i18n/locales';
 import {
   TranslationOverride,
   TranslationOverrideDocument,
@@ -11,6 +12,16 @@ import { validateOverride } from './translations.validator';
 
 /** Canal de invalidação entre réplicas. */
 const CACHE_CHANNEL = 'i18n:overrides';
+
+/**
+ * Prefixo das chaves do catálogo da API (e-mail e notificação).
+ *
+ * Os dois catálogos dividem uma coleção só, e por isso precisam de espaços de
+ * nome separados: `errors.notFound` existe dos DOIS lados e quer dizer coisas
+ * diferentes. Prefixar aqui, e não nos arquivos, mantém o `api/src/messages/`
+ * legível — quem escreve o template pede `otp.subject`, não `api.otp.subject`.
+ */
+const API_PREFIX = 'api.';
 
 export interface StoredOverride {
   locale: Locale;
@@ -77,6 +88,7 @@ export class TranslationsService implements OnModuleInit {
         next.set(row.locale, bucket);
       }
       this.overrides = next;
+      this.publishToApiCatalog();
     } catch (error) {
       /*
        * Falha aqui NÃO derruba nada: o cache anterior segue valendo e, se
@@ -91,9 +103,42 @@ export class TranslationsService implements OnModuleInit {
     }
   }
 
-  /** Overrides de um locale, para o frontend mesclar sobre o baseline. */
+  /**
+   * Overrides de um locale, para o frontend mesclar sobre o baseline.
+   *
+   * As chaves da API ficam de fora: mescladas no catálogo do frontend, elas
+   * inventariam um namespace `api` que nenhum `t()` referencia e que o gate de
+   * CI acusaria como chave órfã.
+   */
   forLocale(locale: Locale): Record<string, string> {
-    return Object.fromEntries(this.overrides.get(locale) ?? []);
+    const entries = [...(this.overrides.get(locale) ?? [])].filter(
+      ([key]) => !key.startsWith(API_PREFIX),
+    );
+    return Object.fromEntries(entries);
+  }
+
+  /**
+   * Empurra as traduções da API para o catálogo em memória que os templates
+   * usam.
+   *
+   * Fica aqui, e não num serviço próprio, porque a fonte é a mesma consulta:
+   * um segundo serviço significaria um segundo `find()` e uma segunda
+   * assinatura no bus para chegar exatamente ao mesmo resultado.
+   */
+  private publishToApiCatalog(): void {
+    const next: Partial<Record<Locale, Record<string, string>>> = {};
+    for (const locale of SUPPORTED_LOCALES) {
+      const bucket = this.overrides.get(locale);
+      if (!bucket) continue;
+      const entries: Record<string, string> = {};
+      for (const [key, value] of bucket) {
+        if (key.startsWith(API_PREFIX)) {
+          entries[key.slice(API_PREFIX.length)] = value;
+        }
+      }
+      if (Object.keys(entries).length > 0) next[locale] = entries;
+    }
+    setCatalogOverrides(next);
   }
 
   /** Todos os overrides de um locale, com metadados, para o painel. */

@@ -34,7 +34,9 @@ describe('pickMessages', () => {
   it('preserva a estrutura aninhada esperada pelo provider', () => {
     const picked = pickMessages(CATALOG, ['admin.nav.links'])
 
-    expect(picked).toEqual({ admin: { nav: { links: { pedidos: 'Pedidos' } } } })
+    expect(picked).toEqual({
+      admin: { nav: { links: { pedidos: 'Pedidos' } } },
+    })
   })
 
   it('combina namespaces que compartilham o mesmo pai', () => {

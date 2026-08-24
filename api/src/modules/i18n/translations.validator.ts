@@ -23,6 +23,22 @@ export interface OverrideInput {
   value: string;
 }
 
+/** Ver `API_PREFIX` em `translations.service.ts`. */
+const API_PREFIX = 'api.';
+
+/**
+ * A ÚNICA tag que o catálogo da API sabe formatar.
+ *
+ * O do frontend aceita qualquer nome: `t.rich()` mapeia a tag para um
+ * componente React escolhido por quem chama. O da API não tem esse mecanismo —
+ * `translateHtml` conhece `<b>` e mais nada. Uma tag diferente não ganha
+ * handler, o formatjs recusa a mensagem inteira, e o e-mail sai com os
+ * `{placeholders}` literais no corpo. Já aconteceu uma vez, com `<b>` que
+ * ninguém tinha implementado; o painel é o caminho que escapa do gate de CI,
+ * então a regra precisa existir dos dois lados.
+ */
+const API_ALLOWED_TAG = 'b';
+
 /**
  * Nomes dos placeholders de uma mensagem ICU, em profundidade 1.
  *
@@ -91,6 +107,18 @@ export function validateOverride(input: OverrideInput): void {
       'Não use HTML com atributos na tradução.',
       { key: input.key },
     );
+  }
+
+  if (input.key.startsWith(API_PREFIX)) {
+    for (const tag of input.value.matchAll(/<([a-zA-Z][a-zA-Z0-9-]*)[^>]*>/g)) {
+      if (tag[1] !== API_ALLOWED_TAG) {
+        throw invalid(
+          'I18N_TAG_NOT_SUPPORTED',
+          `Mensagens da API só aceitam <${API_ALLOWED_TAG}>.`,
+          { key: input.key, tag: tag[1] },
+        );
+      }
+    }
   }
 
   try {

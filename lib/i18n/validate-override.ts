@@ -1,5 +1,6 @@
 import 'server-only'
 import { ApiError } from '@/lib/api/client'
+import { apiBaselineMessages, isApiKey } from './api-baseline'
 import { baselineMessages } from './baseline'
 import { icuPlaceholders, placeholderDiff } from './icu'
 
@@ -18,11 +19,37 @@ import { icuPlaceholders, placeholderDiff } from './icu'
  * fallback renderiza a chave — então uma mensagem com `{qty}` onde o original
  * diz `{count}` chegaria ao usuário como `{qty}` literal, sem nada avisar.
  */
-export function assertTranslatable(key: string, value: string): string {
-  const baseline = baselineMessages()[key]
+export async function assertTranslatable(
+  key: string,
+  value: string,
+): Promise<string> {
+  const baseline = isApiKey(key)
+    ? (await apiBaselineMessages())[key]
+    : baselineMessages()[key]
 
   if (baseline === undefined) {
     throw new ApiError(422, 'I18N_UNKNOWN_KEY', 'Chave inexistente.', { key })
+  }
+
+  /*
+   * O catálogo da API formata UMA tag: `<b>`. O do frontend aceita qualquer
+   * nome, porque `t.rich()` mapeia a tag para um componente React escolhido
+   * por quem chama; a API não tem esse mecanismo, e uma tag sem handler faz o
+   * formatjs recusar a mensagem inteira — o e-mail sairia com os
+   * `{placeholders}` literais. A API repete esta regra; aqui ela evita o
+   * round-trip e dá a mensagem antes de quem edita perder o texto.
+   */
+  if (isApiKey(key)) {
+    for (const tag of value.matchAll(/<([a-zA-Z][a-zA-Z0-9-]*)[^>]*>/g)) {
+      if (tag[1] !== 'b') {
+        throw new ApiError(
+          422,
+          'I18N_TAG_NOT_SUPPORTED',
+          'Mensagens de e-mail só aceitam <b>.',
+          { key, tag: tag[1] },
+        )
+      }
+    }
   }
 
   try {

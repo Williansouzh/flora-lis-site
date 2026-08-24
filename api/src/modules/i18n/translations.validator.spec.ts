@@ -19,8 +19,9 @@ const VALID = {
 describe('icuPlaceholders', () => {
   it('extrai os nomes em profundidade 1', () => {
     expect([...icuPlaceholders('Olá, {name}')]).toEqual(['name']);
-    expect([...icuPlaceholders('{count, plural, one {# item} other {# itens}}')])
-      .toEqual(['count']);
+    expect([
+      ...icuPlaceholders('{count, plural, one {# item} other {# itens}}'),
+    ]).toEqual(['count']);
   });
 
   /*
@@ -35,8 +36,8 @@ describe('icuPlaceholders', () => {
   });
 
   it('rejeita chaves desbalanceadas', () => {
-    expect(() => icuPlaceholders('{count, plural, one {# item}')).toThrow()
-    expect(() => icuPlaceholders('sobrou }')).toThrow()
+    expect(() => icuPlaceholders('{count, plural, one {# item}')).toThrow();
+    expect(() => icuPlaceholders('sobrou }')).toThrow();
   });
 });
 
@@ -46,13 +47,15 @@ describe('validateOverride', () => {
   });
 
   it('recusa idioma fora da lista', () => {
-    expect(codeOf(() => validateOverride({ ...VALID, locale: 'de-DE' })))
-      .toBe('I18N_UNSUPPORTED_LOCALE');
+    expect(codeOf(() => validateOverride({ ...VALID, locale: 'de-DE' }))).toBe(
+      'I18N_UNSUPPORTED_LOCALE',
+    );
   });
 
   it('recusa chave vazia', () => {
-    expect(codeOf(() => validateOverride({ ...VALID, key: '  ' })))
-      .toBe('I18N_UNKNOWN_KEY');
+    expect(codeOf(() => validateOverride({ ...VALID, key: '  ' }))).toBe(
+      'I18N_UNKNOWN_KEY',
+    );
   });
 
   it('recusa ICU desbalanceado', () => {
@@ -67,8 +70,9 @@ describe('validateOverride', () => {
   });
 
   it('recusa mensagem longa demais', () => {
-    expect(codeOf(() => validateOverride({ ...VALID, value: 'x'.repeat(2_001) })))
-      .toBe('I18N_VALUE_TOO_LONG');
+    expect(
+      codeOf(() => validateOverride({ ...VALID, value: 'x'.repeat(2_001) })),
+    ).toBe('I18N_VALUE_TOO_LONG');
   });
 
   /*
@@ -89,5 +93,45 @@ describe('validateOverride', () => {
         }),
       ),
     ).toBe('I18N_HTML_NOT_ALLOWED');
+  });
+});
+
+/*
+ * O painel é o caminho que NÃO passa pelo gate de CI: quem publica ali grava
+ * direto no banco. A regra da tag precisa existir aqui, ou uma mensagem de
+ * e-mail publicada com `<i>` sairia com os `{placeholders}` crus no corpo.
+ */
+describe('tag no catálogo da API', () => {
+  const base = { locale: 'en-US', value: '' };
+
+  it('aceita <b>', () => {
+    expect(() =>
+      validateOverride({
+        ...base,
+        key: 'api.otp.expiry',
+        value: 'Expires in <b>10 min</b>.',
+      }),
+    ).not.toThrow();
+  });
+
+  it('recusa qualquer outra tag', () => {
+    expect(() =>
+      validateOverride({
+        ...base,
+        key: 'api.otp.expiry',
+        value: 'Expires in <i>10 min</i>.',
+      }),
+    ).toThrow(/I18N_TAG_NOT_SUPPORTED|<b>/);
+  });
+
+  /* No frontend a tag nua vira componente React — lá qualquer nome vale. */
+  it('não aplica a regra ao catálogo do frontend', () => {
+    expect(() =>
+      validateOverride({
+        ...base,
+        key: 'admin.orders.hint',
+        value: 'Veja o <link>pedido</link>.',
+      }),
+    ).not.toThrow();
   });
 });

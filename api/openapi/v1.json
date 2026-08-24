@@ -1822,6 +1822,55 @@
         ]
       }
     },
+    "/api/v1/i18n/api-baseline": {
+      "get": {
+        "operationId": "Translations_apiBaseline",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Catálogo em arquivo da API, para o painel.",
+        "tags": [
+          "i18n"
+        ]
+      }
+    },
     "/api/v1/i18n/overrides/managed": {
       "get": {
         "operationId": "Translations_managed",
@@ -17394,6 +17443,7 @@
               "I18N_INVALID_ICU",
               "I18N_PLACEHOLDER_MISMATCH",
               "I18N_HTML_NOT_ALLOWED",
+              "I18N_TAG_NOT_SUPPORTED",
               "I18N_VALUE_TOO_LONG"
             ],
             "description": "CONTRATO. Código estável e legível por máquina — ramifique sobre este campo. Novos códigos podem ser acrescentados dentro da mesma versão da API; trate um código desconhecido como erro genérico do status HTTP correspondente."
