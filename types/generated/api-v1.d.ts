@@ -5062,6 +5062,7 @@ export interface components {
             /** @description Concluir o wizard de onboarding. */
             onboardingCompleted?: boolean;
             profile?: components["schemas"]["StoreProfileDto"];
+            supportedLocales?: ("pt-BR" | "en-US" | "es-419")[];
         };
         UpdateOrderStatusDto: {
             correlationId?: string;

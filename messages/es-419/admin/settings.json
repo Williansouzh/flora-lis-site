@@ -55,5 +55,16 @@
   "stockAlerts": "Alertas de stock",
   "alertEmails": "Correos para alertas de stock",
   "alertEmailsPlaceholder": "admin@floraelis.com.br, gerente@floraelis.com.br",
-  "saved": "Guardado con éxito."
+  "saved": "Guardado con éxito.",
+  "storeLocales": {
+    "title": "Idiomas de la vitrina",
+    "hint": "En qué idiomas atiende tu tienda. Con más de uno, el cliente recibe un selector arriba del sitio y cada idioma pasa a tener su dirección — {example}.",
+    "default": "Idioma predeterminado",
+    "defaultHint": "Es el idioma de la dirección sin prefijo. Siempre está activo.",
+    "others": "Otros idiomas",
+    "monolingual": "La tienda atiende solo en {language}. El selector de idioma queda oculto.",
+    "saved": "Idiomas actualizados.",
+    "failed": "No se pudieron guardar los idiomas.",
+    "untranslatedWarning": "El texto que todavía no está traducido aparece como clave cruda para el cliente. Revisa la tienda en cada idioma antes de difundirla."
+  }
 }

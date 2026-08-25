@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { SUPPORTED_LOCALES, type Locale } from 'src/common/i18n/locales';
 import { Type } from 'class-transformer';
 import {
   IsArray,
@@ -133,4 +134,17 @@ export class UpdateMyTenantDto {
   @ValidateNested()
   @Type(() => StoreProfileDto)
   profile?: StoreProfileDto;
+
+  /**
+   * Idiomas em que a VITRINE responde.
+   *
+   * Lista vazia é aceita e significa "só o idioma padrão": o controller
+   * garante a presença dele de qualquer forma, porque é o idioma servido na
+   * URL sem prefixo — ele existe mesmo que o lojista o tire da lista.
+   */
+  @ApiPropertyOptional({ enum: SUPPORTED_LOCALES, isArray: true })
+  @IsOptional()
+  @IsArray()
+  @IsIn(SUPPORTED_LOCALES, { each: true })
+  supportedLocales?: Locale[];
 }

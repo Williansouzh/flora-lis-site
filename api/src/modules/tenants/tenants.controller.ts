@@ -8,6 +8,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { Locale } from 'src/common/i18n/locales';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
@@ -138,6 +139,14 @@ export class TenantsController {
       ...(dto.onboardingCompleted !== undefined
         ? { onboardingCompleted: dto.onboardingCompleted }
         : {}),
+      ...(dto.supportedLocales !== undefined
+        ? {
+            supportedLocales: TenantsController.supportedWithDefault(
+              dto.supportedLocales,
+              tenant,
+            ),
+          }
+        : {}),
       ...(dto.profile !== undefined
         ? {
             profile: {
@@ -150,6 +159,24 @@ export class TenantsController {
         : {}),
     });
     return this.toSafeTenant(updated);
+  }
+
+  /*
+   * O idioma padrão entra na lista mesmo que o lojista o desmarque.
+   *
+   * Ele é o idioma servido na URL SEM prefixo — a vitrine responde nele de
+   * qualquer forma. Deixá-lo de fora produziria uma loja cuja home não está
+   * entre os idiomas que ela declara oferecer, e o seletor sumiria justamente
+   * do idioma em que o visitante chegou.
+   */
+  private static supportedWithDefault(
+    requested: Locale[],
+    tenant: TenantDocument,
+  ): Locale[] {
+    const unique = [...new Set(requested)];
+    return unique.includes(tenant.defaultLocale)
+      ? unique
+      : [tenant.defaultLocale, ...unique];
   }
 
   private async requireCurrentTenant(): Promise<TenantDocument> {
@@ -176,6 +203,18 @@ export class TenantsController {
       trialEndsAt: tenant.trialEndsAt,
       pastDueSince: tenant.pastDueSince,
       onboardingCompleted: tenant.onboardingCompleted,
+      /*
+       * Os idiomas da vitrine. O painel precisa deles para marcar as caixas do
+       * seletor; o payload público (`/tenants/current`) já os expunha, mas ali
+       * eles vêm normalizados para o visitante, não para edição.
+       */
+      locales: {
+        default: tenant.defaultLocale,
+        supported: TenantsController.supportedWithDefault(
+          tenant.supportedLocales,
+          tenant,
+        ),
+      },
       goLiveAt: tenant.goLiveAt ? tenant.goLiveAt.toISOString() : null,
       live: tenant.isLive,
       profile: {

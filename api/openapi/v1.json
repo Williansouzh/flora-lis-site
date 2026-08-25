@@ -13578,6 +13578,17 @@
           },
           "profile": {
             "$ref": "#/components/schemas/StoreProfileDto"
+          },
+          "supportedLocales": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "pt-BR",
+                "en-US",
+                "es-419"
+              ]
+            }
           }
         }
       },

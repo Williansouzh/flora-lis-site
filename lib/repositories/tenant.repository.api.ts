@@ -1,7 +1,11 @@
 import { apiFetch } from '@/lib/api/client'
 import { cachedGet, storeTag } from '@/lib/api/public-cache'
 import type { StoreProfile } from '@/types/settings'
-import { normalizeStoreLocales, type StoreLocales } from '@/types/i18n'
+import {
+  normalizeStoreLocales,
+  type Locale,
+  type StoreLocales,
+} from '@/types/i18n'
 
 /** Textos do banner gerados pela IA no onboarding. */
 export interface StoreCopy {
@@ -84,6 +88,14 @@ export interface TenantMe {
   live: boolean
   /** Respostas da descoberta do onboarding (para prefill/reexecução). */
   profile: StoreProfile
+  /**
+   * Idiomas da vitrine, para a tela de Configurações marcar as caixas.
+   *
+   * Diferente de `/tenants/current`, que serve o visitante: aqui vale a lista
+   * como ela está para EDIÇÃO — com o idioma padrão sempre presente, porque é
+   * ele que a URL sem prefixo responde.
+   */
+  locales: StoreLocales
   /** A plataforma tem credencial de IA para gerar textos da vitrine. */
   aiCopyEnabled: boolean
   limits: PlanLimits
@@ -251,6 +263,8 @@ export class ApiTenantRepository {
     name?: string
     onboardingCompleted?: boolean
     profile?: StoreProfile
+    /** Idiomas em que a vitrine responde — ver `StoreLocales`. */
+    supportedLocales?: Locale[]
   }): Promise<TenantMe> {
     return apiFetch<TenantMe>('/tenants/me', {
       method: 'PATCH',

@@ -55,5 +55,16 @@
   "stockAlerts": "Stock alerts",
   "alertEmails": "Emails for stock alerts",
   "alertEmailsPlaceholder": "admin@floraelis.com.br, manager@floraelis.com.br",
-  "saved": "Saved successfully."
+  "saved": "Saved successfully.",
+  "storeLocales": {
+    "title": "Storefront languages",
+    "hint": "Which languages your store serves. With more than one, the customer gets a picker at the top of the site and each language gets its own address — {example}.",
+    "default": "Default language",
+    "defaultHint": "This is the language of the address without a prefix. It is always on.",
+    "others": "Other languages",
+    "monolingual": "The store serves in {language} only. The language picker stays hidden.",
+    "saved": "Languages updated.",
+    "failed": "The languages could not be saved.",
+    "untranslatedWarning": "Text that has not been translated yet shows up as the raw key to the customer. Check the store in each language before promoting it."
+  }
 }
