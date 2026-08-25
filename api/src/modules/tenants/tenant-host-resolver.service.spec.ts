@@ -67,6 +67,14 @@ describe('TenantHostResolverService', () => {
     expect(model.findOne).toHaveBeenCalledWith({ slug: 'flora' });
   });
 
+  it('resolves localhost subdomains as tenant slugs for local storefront links', async () => {
+    const { service, model } = setup({ platformDomain: 'shops.example' });
+
+    await service.resolve('carta-de-amor.localhost:3000');
+
+    expect(model.findOne).toHaveBeenCalledWith({ slug: 'carta-de-amor' });
+  });
+
   it('fails a malformed empty subdomain back to the default tenant', async () => {
     const { service, model } = setup({ platformDomain: 'shops.example' });
 

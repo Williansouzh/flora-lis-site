@@ -67,10 +67,13 @@ function loaderVars(theme: StoreTheme): string[] {
 export function StoreThemeStyle({
   theme,
   accentOverride,
+  nonce,
 }: {
   theme?: StoreTheme
   /** Cor da campanha ativa — sobrepõe o accent do tema (emitida por último). */
   accentOverride?: string
+  /** Nonce CSP emitido pelo proxy para permitir este style inline. */
+  nonce?: string
 }) {
   const hasOverride = isHexColor(accentOverride ?? '')
   if (!theme && !hasOverride) return null
@@ -86,6 +89,14 @@ export function StoreThemeStyle({
       `--secondary-foreground:${primary}`,
       `--rosa:${lighten(primary, 0.55)}`,
       `--rosa-suave:${lighten(primary, 0.85)}`,
+      // Superfícies editoriais também pertencem à identidade da loja. Sem
+      // estes tokens, hero secundário, processo, CTA e rodapé permaneciam no
+      // preto/musgo padrão e faziam todas as vitrines parecerem iguais.
+      `--tinta:${darken(primary, 0.78)}`,
+      `--tinta-suave:${darken(primary, 0.64)}`,
+      `--musgo:${darken(primary, 0.38)}`,
+      `--pedra:${lighten(primary, 0.28)}`,
+      `--pedra-clara:${lighten(primary, 0.58)}`,
     )
   }
 
@@ -155,6 +166,13 @@ export function StoreThemeStyle({
       `--muted:${darken(bg, 0.05)}`,
       `--border:${darken(bg, 0.12)}`,
       `--input:${darken(bg, 0.12)}`,
+      `--texto:${isLight(bg) ? darken(bg, 0.86) : lighten(bg, 0.86)}`,
+      `--texto-suave:${isLight(bg) ? darken(bg, 0.55) : lighten(bg, 0.55)}`,
+      `--foreground:${isLight(bg) ? darken(bg, 0.86) : lighten(bg, 0.86)}`,
+      `--card:${lighten(bg, 0.03)}`,
+      `--card-foreground:${isLight(bg) ? darken(bg, 0.86) : lighten(bg, 0.86)}`,
+      `--popover:${lighten(bg, 0.03)}`,
+      `--popover-foreground:${isLight(bg) ? darken(bg, 0.86) : lighten(bg, 0.86)}`,
       `--primary-foreground:${bg}`,
     )
   }
@@ -168,5 +186,5 @@ export function StoreThemeStyle({
 
   if (vars.length === 0) return null
 
-  return <style>{`:root{${vars.join(';')}}`}</style>
+  return <style nonce={nonce}>{`:root{${vars.join(';')}}`}</style>
 }

@@ -47,6 +47,17 @@ export class TenantHostResolverService implements OnModuleInit {
       return this.findBySlugCached(this.defaultSlug);
     }
 
+    // No desenvolvimento, loja.localhost:3000 é o equivalente local de
+    // loja.<PLATFORM_DOMAIN>. O navegador resolve esse host para loopback,
+    // mas ele não pertence ao domínio configurado da plataforma.
+    if (host.endsWith('.localhost')) {
+      const subdomain = host.slice(0, -'.localhost'.length);
+      if (!subdomain || subdomain.includes('.')) {
+        return this.findBySlugCached(this.defaultSlug);
+      }
+      return this.findBySlugCached(subdomain);
+    }
+
     if (this.platformDomain && host.endsWith(`.${this.platformDomain}`)) {
       const subdomain = host.slice(0, -(this.platformDomain.length + 1));
       if (!subdomain) {
