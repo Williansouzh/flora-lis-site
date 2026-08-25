@@ -16,6 +16,7 @@ import {
   tenantRepository,
 } from '@/lib/repositories'
 import { getTenantHost } from '@/lib/api/public-cache'
+import { platformOriginFor } from '@/lib/platform-host'
 import { STORE_NAME } from '@/lib/constants'
 import { HERO_STYLE_UNDER_HEADER, layoutValue } from '@/types/settings'
 import { loadingValue } from '@/types/loading'
@@ -268,6 +269,7 @@ export default async function SiteLayout({
           hours={theme?.footerHours}
           address={theme?.footerAddress}
           verified={store?.verified}
+          platformUrl={platformOriginFor(host)}
         />
         <CartDrawer labels={cartLabels} />
         <WhatsAppButton

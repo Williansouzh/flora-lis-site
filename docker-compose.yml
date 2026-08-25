@@ -90,13 +90,13 @@ services:
       # (domínio raiz) das vitrines das lojas (subdomínio/domínio próprio).
       PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-floraelis.com.br}
       DEFAULT_TENANT_SLUG: ${DEFAULT_TENANT_SLUG:-flora-lis}
-      # Hosts extras tratados como plataforma (ex.: staging). Vazio em dev,
-      # então localhost continua servindo a vitrine da loja padrão.
+      # Hosts extras tratados como plataforma (ex.: staging). O loopback já
+      # é plataforma por padrão: a vitrine abre em {slug}.localhost.
       PLATFORM_HOSTS: ${PLATFORM_HOSTS:-}
-      # A raiz do domínio só vira o site do SaaS quando isto for "true".
-      # Ligar exige DNS wildcard resolvendo E certificado emitido — senão a
-      # loja que ocupa a raiz sai do ar. Ver RUNBOOK.
-      PLATFORM_ROOT_ENABLED: ${PLATFORM_ROOT_ENABLED:-false}
+      # A raiz do domínio serve o site do SaaS. Desligar ("false") devolve a
+      # raiz à loja padrão — saída de emergência para um domínio onde
+      # {slug}.{dominio} ainda não resolve ou não tem certificado. Ver RUNBOOK.
+      PLATFORM_ROOT_ENABLED: ${PLATFORM_ROOT_ENABLED:-true}
       NEXT_PUBLIC_WHATSAPP_NUMBER: ${NEXT_PUBLIC_WHATSAPP_NUMBER:-5511999999999}
       NEXT_PUBLIC_PIX_KEY: ${NEXT_PUBLIC_PIX_KEY:-contato@floraelis.com.br}
       UPLOADS_DIR: /app/uploads

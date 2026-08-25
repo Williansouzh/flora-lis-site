@@ -5,12 +5,13 @@ import {
   verifySession,
 } from '@/lib/services/session'
 import {
-  PLATFORM_DOMAIN,
+  PLATFORM_PAGES,
   PLATFORM_PREFIX,
   PLATFORM_ROOT_ENABLED,
-  isLocalHost,
+  ROOT_METADATA_PATHS,
   isPlatformHost,
   isSharedPath,
+  storeOriginFor,
 } from '@/lib/platform-host'
 import {
   ADMIN_CSRF_COOKIE,
@@ -54,9 +55,6 @@ import type { Locale } from '@/types/i18n'
  */
 
 const DEFAULT_STORE_SLUG = process.env.DEFAULT_TENANT_SLUG ?? 'flora-lis'
-
-/** Páginas que existem no site da plataforma. */
-const PLATFORM_PAGES = ['/', '/precos', '/cadastro', '/privacidade']
 
 /**
  * Telas que o operador de balcão (`caixa`) pode abrir. A API já barra o resto
@@ -155,7 +153,7 @@ export async function proxy(request: NextRequest) {
 
   let response: NextResponse | null = null
 
-  if (!isSharedPath(pathname)) {
+  if (!isSharedPath(pathname) && !isRootMetadata(pathname)) {
     response = routeByHost(request, pathname, requestHeaders, localeFromPath)
   }
 
@@ -242,14 +240,20 @@ function routeByHost(
      * Estes caminhos eram da loja que ocupava o domínio raiz (/produtos,
      * /eventos, /sobre...). Em vez de 404, mandamos 301 para o subdomínio
      * dela: preserva quem tem o link salvo e transfere o SEO acumulado das
-     * páginas de produto.
+     * páginas de produto. Em desenvolvimento o destino é
+     * `{slug}.localhost:3000` — mesma regra, endereço local.
      */
     if (!isPlatformPage(pathname)) {
-      const url = new URL(request.nextUrl)
-      url.protocol = 'https:'
-      url.host = `${DEFAULT_STORE_SLUG}.${PLATFORM_DOMAIN}`
-      url.port = ''
-      return NextResponse.redirect(url, 301)
+      const origin = storeOriginFor(DEFAULT_STORE_SLUG, host)
+      // Host sem subdomínio possível (IP de rede): não há loja para onde
+      // mandar, então a raiz da plataforma é o destino honesto.
+      if (!origin) {
+        const url = request.nextUrl.clone()
+        url.pathname = '/'
+        return NextResponse.redirect(url, 307)
+      }
+      const path = request.nextUrl.pathname + request.nextUrl.search
+      return NextResponse.redirect(new URL(path, origin), 301)
     }
 
     // `/` → `/plataforma`, `/precos` → `/plataforma/precos`.
@@ -260,13 +264,19 @@ function routeByHost(
 
   if (isInternal) {
     /*
-     * Serve o caminho interno onde ele faz sentido: no host da PLATAFORMA (é
-     * onde o site de vendas mora enquanto a flag está desligada) e em
-     * desenvolvimento. Em host de LOJA real, manda para a home dela — senão o
-     * site do SaaS ficaria acessível em `qualquer-loja.dominio/plataforma`, o
-     * mesmo vazamento de white-label que evitamos ao limpar o rodapé.
+     * Serve o caminho interno só no host da PLATAFORMA — é onde o site de
+     * vendas mora enquanto a flag está desligada. Em host de LOJA manda para a
+     * home dela: senão o site do SaaS ficaria acessível em
+     * `qualquer-loja.dominio/plataforma`, e a vitrine de um cliente teria uma
+     * porta lateral para a página que anuncia que ela é um template.
+     *
+     * `{slug}.localhost` NÃO é exceção. Era, quando o loopback servia de
+     * vitrine e não havia outro jeito de abrir o site de vendas localmente;
+     * hoje `localhost:3000` já é a plataforma, e manter a exceção só faria o
+     * desenvolvimento divergir de produção no exato ponto que ele deveria
+     * exercitar.
      */
-    if (onPlatform || isLocalHost(host)) return null
+    if (onPlatform) return null
 
     const url = request.nextUrl.clone()
     url.pathname = '/'
@@ -277,7 +287,19 @@ function routeByHost(
 }
 
 function isPlatformPage(pathname: string): boolean {
-  return PLATFORM_PAGES.includes(pathname.replace(/\/+$/, '') || '/')
+  const clean = pathname.replace(/\/+$/, '') || '/'
+  return (PLATFORM_PAGES as readonly string[]).includes(clean)
+}
+
+/**
+ * `robots.txt` e `sitemap.xml` existem na raiz dos DOIS mundos e se viram
+ * sozinhos: `app/robots.ts` e `app/sitemap.ts` olham o host e decidem o que
+ * emitir. Deixá-los passar pelo roteamento por host os quebraria nas duas
+ * pontas — o 301 tira o arquivo do domínio da plataforma, e a reescrita para
+ * `/plataforma/robots.txt` cai numa rota que não existe.
+ */
+function isRootMetadata(pathname: string): boolean {
+  return (ROOT_METADATA_PATHS as readonly string[]).includes(pathname)
 }
 
 /** Exige sessão de admin, exceto nas páginas públicas de autenticação. */

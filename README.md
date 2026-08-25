@@ -95,8 +95,23 @@ API_URL=http://localhost:4000/api/v1
 AUTH_SECRET=use-o-mesmo-segredo-forte-no-front-e-na-api
 ```
 
-A aplicação fica disponível em <http://localhost:3000> e o painel em
-<http://localhost:3000/admin/login>.
+Dois endereços, porque são dois produtos:
+
+| Endereço | O que é |
+| --- | --- |
+| <http://localhost:3000> | Site da **plataforma** (o SaaS: preços, cadastro) |
+| <http://flora-lis.localhost:3000> | **Vitrine** da loja padrão |
+| <http://localhost:3000/admin/login> | Painel (funciona nos dois hosts) |
+
+Toda loja tem slug e mora num subdomínio — em produção
+`{slug}.{PLATFORM_DOMAIN}`, em desenvolvimento `{slug}.localhost`, que resolve
+para o loopback sozinho (nada a acrescentar no `/etc/hosts`). A raiz nunca é
+uma loja.
+
+> O script `dev` sobe o Next com `-H ::` de propósito. O resolvedor do sistema
+> manda `*.localhost` para `::1` — e só para `::1`, enquanto o `localhost`
+> pelado vai para `127.0.0.1`. Sem escutar nas duas famílias, todo host de loja
+> devolve `ERR_CONNECTION_REFUSED` no navegador.
 
 ### Dados de demonstração
 
@@ -146,7 +161,8 @@ docker compose --profile seed run --rm \
 
 Serviços expostos pelo Compose local:
 
-- Frontend: <http://localhost:3000>
+- Plataforma: <http://localhost:3000>
+- Vitrine da loja padrão: <http://flora-lis.localhost:3000>
 - API: <http://localhost:4000/api/v1>
 - Swagger: <http://localhost:4000/api/docs>
 

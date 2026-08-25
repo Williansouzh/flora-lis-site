@@ -37,6 +37,8 @@
     "hoursFallback": "Mon to Fri: 8am to 7pm\nSaturday: 8am to 2pm",
     "tagline": "Flowers that speak from the heart. Bouquets, arrangements and gifts made by hand, with care and devotion.",
     "privacy": "Privacy",
+    "platform": "Platform",
+    "admin": "Admin area",
     "copyright": "© {year} {store}. Made with love among flowers."
   },
   "home": {

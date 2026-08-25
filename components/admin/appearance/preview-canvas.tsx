@@ -277,6 +277,9 @@ function PreviewHome({
         facebookUrl={theme.facebookUrl}
         hours={theme.footerHours}
         address={theme.footerAddress}
+        /* Prévia: o rótulo importa, o destino não — e sair da prévia para o
+           site da plataforma dentro do iframe seria um beco sem volta. */
+        platformUrl="#"
       />
     </div>
   )

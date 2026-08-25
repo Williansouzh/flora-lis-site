@@ -281,31 +281,39 @@ script à mão e leia a saída.
 
 ## 6. Virada da raiz para o site do SaaS
 
-Por padrão a raiz do domínio continua servindo a **loja** — exatamente como
-antes. O site de vendas fica em `/plataforma`. Nada muda no deploy.
+A raiz do domínio serve o **site de vendas do SaaS**, e toda loja atende num
+subdomínio: `{DEFAULT_TENANT_SLUG}.{PLATFORM_DOMAIN}`. Todo caminho antigo da
+loja que ocupava a raiz (`/produtos`, `/eventos`…) devolve 301 para lá. Vale
+igual em desenvolvimento: `localhost:3000` é a plataforma,
+`flora-lis.localhost:3000` é a vitrine.
 
-Ligar a virada troca o endereço público da loja que ocupa a raiz: ela passa a
-atender em `{DEFAULT_TENANT_SLUG}.{PLATFORM_DOMAIN}`, e todo caminho antigo
-(`/produtos`, `/eventos`…) devolve 301 para lá.
+`PLATFORM_ROOT_ENABLED` continua existindo, mas com o default INVERTIDO
+(`true`). Ele é hoje a saída de emergência, não a virada.
 
-> **Sem DNS wildcard resolvendo e certificado emitido, a loja sai do ar.**
-> A raiz deixa de servi-la e o subdomínio ainda não responde.
+> **O subdomínio precisa resolver E estar no certificado.** Sem isso a loja
+> abre com `ERR_CERT_COMMON_NAME_INVALID` — e como o mesmo server block manda
+> `Strict-Transport-Security … includeSubDomains`, o Chrome não oferece
+> "prosseguir mesmo assim".
 
-### Ordem correta
+### Antes de subir esta versão
 
 ```bash
-# 1. Wildcard no DNS: *.SEU_DOMINIO → IP do servidor. Confirme ANTES:
+# 1. O subdomínio resolve?
 getent ahostsv4 "flora-lis.$PLATFORM_DOMAIN"   # precisa devolver o IP
 
-# 2. Certificado que cubra o wildcard
-DOMAIN=$PLATFORM_DOMAIN WILDCARD=1 bash nginx/init-letsencrypt.sh
+# 2. Ele está no certificado? (tem de rodar DENTRO do container: live/ aponta
+#    para archive/, que é 0700 root)
+docker compose -f docker-compose.prod.yml exec -T certbot \
+  certbot certificates | grep -o "flora-lis\.$PLATFORM_DOMAIN"
 
-# 3. Só então ligue a flag
-echo 'PLATFORM_ROOT_ENABLED=true' >> .env
-docker compose -f docker-compose.prod.yml up -d web
+# 3a. Não está, e o domínio tem painel de DNS → wildcard:
+DOMAIN=$PLATFORM_DOMAIN WILDCARD=1 DNS_PLUGIN=route53 bash nginx/init-letsencrypt.sh
+
+# 3b. Não está, e o domínio é <ip>.sslip.io (wildcard impossível) → SAN:
+bash scripts/sync-tenant-subdomains.sh
 ```
 
-### Como verificar
+### Como verificar depois do deploy
 
 ```bash
 curl -sI https://$PLATFORM_DOMAIN/            # 200, site do SaaS
@@ -315,8 +323,9 @@ curl -sI https://flora-lis.$PLATFORM_DOMAIN/  # 200, vitrine da loja
 
 ### Rollback
 
-`PLATFORM_ROOT_ENABLED=false` no `.env` + restart do `web`. Volta ao estado
-anterior sem deploy de código e sem migração de dados.
+`PLATFORM_ROOT_ENABLED=false` no `.env` + restart do `web`. A raiz volta a
+servir a loja padrão e o site de vendas volta para `/plataforma` — sem deploy
+de código e sem migração de dados.
 
 ---
 

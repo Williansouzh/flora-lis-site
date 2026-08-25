@@ -13,6 +13,13 @@ interface SiteFooterProps {
   hours?: string
   address?: string
   verified?: boolean
+  /**
+   * Origem ABSOLUTA do site da plataforma (`https://floraelis.com.br`,
+   * `http://localhost:3000`). Tem de ser absoluta: a loja e a plataforma moram
+   * em hosts diferentes, e um `/` daqui só devolveria à home da própria loja.
+   * Resolvida no servidor, a partir do host da request.
+   */
+  platformUrl: string
   labels: SiteFooterLabels
 }
 
@@ -59,6 +66,24 @@ function FooterLink({
   )
 }
 
+/** Mesmo traço do `FooterLink`, para um destino FORA da vitrine. */
+function ExternalFooterLink({
+  href,
+  children,
+}: {
+  href: string
+  children: React.ReactNode
+}) {
+  return (
+    <a
+      href={href}
+      className="link-underline text-[0.625rem] font-light text-creme/55 transition-colors duration-300 ease-editorial hover:text-creme"
+    >
+      {children}
+    </a>
+  )
+}
+
 function ColumnTitle({ children }: { children: React.ReactNode }) {
   return (
     <h3 className="mb-6 text-[0.625rem] font-medium uppercase tracking-[0.3em] text-pedra">
@@ -76,6 +101,7 @@ export function SiteFooter({
   hours,
   address,
   verified = false,
+  platformUrl,
   labels,
 }: SiteFooterProps) {
   const phone = formatPhone(whatsappNumber)
@@ -162,16 +188,27 @@ export function SiteFooter({
       <div className="border-t border-creme/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-8 text-[0.625rem] text-creme/55 md:flex-row md:items-center md:justify-between md:px-12">
           <p>{labels.copyright}</p>
-          <FooterLink href="/privacidade">{labels.privacy}</FooterLink>
-          {/*
-            Nada de "Crie a loja da sua floricultura" nem "Área administrativa"
-            aqui. O primeiro anunciava a PLATAFORMA no rodapé de toda loja
-            cliente — o visitante da floricultura descobria que ela é um
-            template, o que derruba a percepção de marca própria. O segundo
-            expunha a porta do painel para qualquer visitante sem ganho nenhum
-            (o lojista chega em /admin direto). A captação do SaaS vive na
-            landing /cadastro, que é o lugar dela.
-          */}
+          <nav className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <FooterLink href="/privacidade">{labels.privacy}</FooterLink>
+            {/*
+              Estes dois saem da vitrine, e por isso são <a> e não LocaleLink.
+              A plataforma vive em OUTRO host (a URL chega pronta do servidor);
+              o painel é um aplicativo à parte, sem prefixo de idioma — carregar
+              a página inteira aqui é o comportamento certo, e ainda evita que a
+              vitrine faça prefetch do bundle do admin.
+
+              O rodapé da loja anunciar a plataforma foi decisão explícita: o
+              custo é de white-label (o visitante descobre que a floricultura
+              roda num template), a troca é ter sempre uma saída visível para a
+              página inicial do sistema e para o painel.
+            */}
+            <ExternalFooterLink href={platformUrl}>
+              {labels.platform}
+            </ExternalFooterLink>
+            <ExternalFooterLink href="/admin">
+              {labels.admin}
+            </ExternalFooterLink>
+          </nav>
         </div>
       </div>
     </footer>

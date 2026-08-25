@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { describe, expect, it, vi } from 'vitest'
 import { LOCALE_COOKIE, LOCALE_HEADER } from '@/lib/i18n/resolve-locale'
+import { PLATFORM_PAGES, ROOT_METADATA_PATHS } from '@/lib/platform-host'
 import { proxy } from './proxy'
 
 /*
@@ -163,4 +164,137 @@ describe('cabeçalho de locale', () => {
     )
     expect(resolvedLocale(response)).toBe('pt-BR')
   })
+})
+
+/*
+ * A regra que faz `localhost:3000` ser a plataforma e não uma loja: host
+ * "pelado" é o site do SaaS, toda vitrine mora num rótulo à esquerda dele.
+ * Sem estes testes, a virada regride em silêncio — a vitrine na raiz renderiza
+ * normalmente, só que servindo a loja padrão a quem pediu a plataforma.
+ */
+describe('roteamento por host', () => {
+  it('a raiz do loopback serve o site da plataforma', async () => {
+    const response = await proxy(request('/', { host: 'localhost:3000' }))
+    const rewrite = response.headers.get('x-middleware-rewrite')
+
+    expect(new URL(rewrite as string).pathname).toBe('/plataforma')
+  })
+
+  it('a raiz do domínio serve o site da plataforma', async () => {
+    const response = await proxy(request('/precos', { host: 'floraelis.com.br' }))
+    const rewrite = response.headers.get('x-middleware-rewrite')
+
+    expect(new URL(rewrite as string).pathname).toBe('/plataforma/precos')
+  })
+
+  /*
+   * O caminho antigo da loja que ocupava a raiz. 301 (e não 404) preserva o
+   * link salvo e transfere o SEO das páginas de produto para o subdomínio.
+   */
+  it('caminho de loja na raiz vai para o subdomínio dela', async () => {
+    const response = await proxy(request('/produtos', { host: 'localhost:3000' }))
+
+    expect(response.status).toBe(301)
+    expect(response.headers.get('location')).toBe(
+      'http://flora-lis.localhost:3000/produtos',
+    )
+  })
+
+  it('o subdomínio continua servindo a vitrine', async () => {
+    const response = await proxy(
+      request('/produtos', { host: 'flora-lis.localhost:3000' }),
+    )
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('x-middleware-rewrite')).toBeNull()
+  })
+
+  /*
+   * White-label: o site que anuncia a plataforma não pode ser alcançável pela
+   * porta lateral no host de uma loja cliente.
+   */
+  it('o host de loja não serve o caminho interno da plataforma', async () => {
+    const response = await proxy(
+      request('/plataforma', { host: 'flora-lis.localhost:3000' }),
+    )
+
+    expect(new URL(response.headers.get('location') as string).pathname).toBe('/')
+  })
+
+  /*
+   * `{slug}.192.168.0.10` não resolve em lugar nenhum, então o IP de rede
+   * continua servindo a vitrine — é como se testa a loja no celular.
+   */
+  it('IP de rede continua sendo host de loja', async () => {
+    const response = await proxy(
+      request('/produtos', { host: '192.168.0.10:3000' }),
+    )
+
+    expect(response.status).toBe(200)
+  })
+})
+
+/*
+ * O gate que impede a repetição do que aconteceu com `/templates`: a página
+ * existia, o header linkava, e como ela não estava em `PLATFORM_PAGES` o proxy
+ * a tratava como caminho herdado da loja — o clique saía do site de vendas e
+ * caía numa floricultura.
+ */
+describe('PLATFORM_PAGES cobre o site de vendas', () => {
+  it('toda página em app/(plataforma) está na lista do proxy', async () => {
+    const { readdirSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const root = join(process.cwd(), 'app', '(plataforma)', 'plataforma')
+
+    const routes: string[] = []
+    const walk = (dir: string, route: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.isDirectory()) {
+          walk(join(dir, entry.name), `${route}/${entry.name}`)
+        } else if (entry.name === 'page.tsx') {
+          routes.push(route || '/')
+        }
+      }
+    }
+    walk(root, '')
+
+    expect(routes.length).toBeGreaterThan(1)
+    expect([...routes].sort()).toEqual([...PLATFORM_PAGES].sort())
+  })
+
+  it('cada uma delas é servida na raiz, não redirecionada para a loja', async () => {
+    for (const page of PLATFORM_PAGES) {
+      const response = await proxy(request(page, { host: 'localhost:3000' }))
+      const rewrite = response.headers.get('x-middleware-rewrite')
+
+      expect(rewrite, `${page} deveria ser servida na raiz`).toBeTruthy()
+      expect(new URL(rewrite as string).pathname).toBe(
+        `/plataforma${page === '/' ? '' : page}`,
+      )
+    }
+  })
+})
+
+/*
+ * Sem isto o `robots.txt` e o `sitemap.xml` do domínio da plataforma caem na
+ * regra de "caminho não listado é da loja" e respondem 301 para o subdomínio —
+ * o buscador nunca alcança o arquivo que descreve o site de vendas.
+ */
+describe('metadados da raiz', () => {
+  for (const path of ROOT_METADATA_PATHS) {
+    it(`${path} é servido no host da plataforma`, async () => {
+      const response = await proxy(request(path, { host: 'localhost:3000' }))
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get('location')).toBeNull()
+    })
+
+    it(`${path} continua servido no host de loja`, async () => {
+      const response = await proxy(
+        request(path, { host: 'flora-lis.localhost:3000' }),
+      )
+
+      expect(response.status).toBe(200)
+    })
+  }
 })

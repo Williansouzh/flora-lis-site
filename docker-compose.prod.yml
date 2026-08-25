@@ -53,9 +53,13 @@
 #                      o cookie Secure e o login entra em loop).
 #
 #   — Virada da raiz para o site do SaaS —
-#   PLATFORM_ROOT_ENABLED  "true" faz o domínio raiz servir o site de vendas e
-#                          a loja padrão migrar para {slug}.{PLATFORM_DOMAIN}.
-#                          Default false. NÃO ligue sem DNS wildcard + cert.
+#   PLATFORM_ROOT_ENABLED  Default TRUE: o domínio raiz serve o site de vendas
+#                          e a loja padrão atende em {slug}.{PLATFORM_DOMAIN}.
+#                          Exige que o subdomínio resolva E que ele esteja no
+#                          certificado (SAN ou wildcard) — sem isso a loja abre
+#                          com ERR_CERT_COMMON_NAME_INVALID e o HSTS impede o
+#                          "prosseguir". Ponha "false" para devolver a raiz à
+#                          loja padrão enquanto o certificado não sai.
 #
 #   — Seed do banco (apenas ao usar o perfil `seed`) —
 #   ALLOW_PRODUCTION_SEED   deve ser `true` somente nesta execução
@@ -141,13 +145,13 @@ services:
       # Cai para DOMAIN (mesmo default da API) para os dois nunca divergirem.
       PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-${DOMAIN:-floraelis.com.br}}
       DEFAULT_TENANT_SLUG: ${DEFAULT_TENANT_SLUG:-flora-lis}
-      # Hosts extras tratados como plataforma (ex.: staging). Vazio em dev,
-      # então localhost continua servindo a vitrine da loja padrão.
+      # Hosts extras tratados como plataforma (ex.: staging). O loopback já
+      # é plataforma por padrão: a vitrine abre em {slug}.localhost.
       PLATFORM_HOSTS: ${PLATFORM_HOSTS:-}
-      # A raiz do domínio só vira o site do SaaS quando isto for "true".
-      # Ligar exige DNS wildcard resolvendo E certificado emitido — senão a
-      # loja que ocupa a raiz sai do ar. Ver RUNBOOK.
-      PLATFORM_ROOT_ENABLED: ${PLATFORM_ROOT_ENABLED:-false}
+      # A raiz do domínio serve o site do SaaS. Desligar ("false") devolve a
+      # raiz à loja padrão — saída de emergência enquanto {slug}.{dominio} não
+      # resolve ou não está no certificado. Ver RUNBOOK.
+      PLATFORM_ROOT_ENABLED: ${PLATFORM_ROOT_ENABLED:-true}
       NEXT_PUBLIC_WHATSAPP_NUMBER: ${NEXT_PUBLIC_WHATSAPP_NUMBER:-5511999999999}
       NEXT_PUBLIC_PIX_KEY: ${NEXT_PUBLIC_PIX_KEY:-contato@floraelis.com.br}
       # Cookie de sessão: deixe true (default em produção). Só use false se o

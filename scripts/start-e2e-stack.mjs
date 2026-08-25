@@ -14,6 +14,14 @@ const webPort = process.env.E2E_WEB_PORT ?? '3100'
 const apiPort = process.env.E2E_API_PORT ?? '4100'
 const webOrigin = `http://127.0.0.1:${webPort}`
 const apiOrigin = `http://127.0.0.1:${apiPort}`
+/*
+ * A VITRINE mora num subdomínio — `127.0.0.1` é host de plataforma. O aquecimento
+ * fala com o loopback e diz quem ele é pelo header `Host`, em vez de resolver
+ * `flora-lis.localhost`: o Chromium resolve esse nome sozinho, o resolvedor do
+ * Node não promete nada, e uma stack que não sobe por DNS é o tipo de falha que
+ * não lembra em nada a causa.
+ */
+const storeHost = `${process.env.E2E_STORE_SLUG ?? 'flora-lis'}.localhost:${webPort}`
 
 function start(name, command, args, env) {
   const child = spawn(command, args, {
@@ -109,10 +117,23 @@ async function warmWebRoutes() {
   // O Next dev compila cada segmento no primeiro acesso. Faça isso fora do
   // timeout individual dos testes para que a duração deles reflita o fluxo,
   // não a velocidade do runner ao compilar webpack.
-  for (const path of ['/', '/produtos', '/admin/login', '/checkout']) {
+  // `host: null` = aquece no host de plataforma (a raiz do sistema); os demais
+  // sobem os segmentos da vitrine, que é onde a suíte navega.
+  const routes = [
+    { path: '/', host: storeHost },
+    { path: '/produtos', host: storeHost },
+    { path: '/checkout', host: storeHost },
+    { path: '/admin/login', host: null },
+    { path: '/', host: null },
+  ]
+  for (const { path, host } of routes) {
     let response
     try {
       response = await fetch(`${webOrigin}${path}`, {
+        headers: host ? { host } : undefined,
+        // O 301 da raiz para o subdomínio da loja sairia do loopback e cairia
+        // no resolvedor do Node. Aqui só interessa que o segmento compilou.
+        redirect: 'manual',
         signal: AbortSignal.timeout(warmTimeoutMs),
       })
     } catch (error) {
@@ -214,7 +235,16 @@ async function main() {
   start(
     'web',
     'node',
-    ['node_modules/next/dist/bin/next', 'dev', '--webpack'],
+    /*
+     * `-H ::` não é cosmético. A vitrine abre em `{slug}.localhost`, e o
+     * resolvedor do sistema (nss-myhostname) mapeia `*.localhost` para `::1` —
+     * só para `::1`, enquanto o `localhost` pelado vai para `127.0.0.1`. O
+     * `next dev` escuta em IPv4 por padrão, então o navegador levava
+     * ERR_CONNECTION_REFUSED em todo host de loja. Com `::` o processo aceita
+     * as duas famílias (`net.ipv6.bindv6only=0`), e o health check no IP
+     * continua valendo.
+     */
+    ['node_modules/next/dist/bin/next', 'dev', '--webpack', '-H', '::'],
     webEnv,
   )
   // Em runners frios o primeiro acesso também dispara a compilação do App

@@ -37,6 +37,8 @@
     "hoursFallback": "Seg a Sex: 8h às 19h\nSábado: 8h às 14h",
     "tagline": "Flores que falam pelo coração. Buquês, arranjos e presentes feitos à mão, com carinho e dedicação.",
     "privacy": "Privacidade",
+    "platform": "Plataforma",
+    "admin": "Área administrativa",
     "copyright": "© {year} {store}. Feito com carinho entre flores."
   },
   "home": {

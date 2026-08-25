@@ -45,6 +45,8 @@ export const FOOTER_KEYS = [
   'hoursFallback',
   'tagline',
   'privacy',
+  'platform',
+  'admin',
 ] as const
 
 /**

@@ -37,6 +37,8 @@
     "hoursFallback": "Lun a Vie: 8 a 19 h\nSábado: 8 a 14 h",
     "tagline": "Flores que hablan por el corazón. Ramos, arreglos y regalos hechos a mano, con cariño y dedicación.",
     "privacy": "Privacidad",
+    "platform": "Plataforma",
+    "admin": "Área administrativa",
     "copyright": "© {year} {store}. Hecho con cariño entre flores."
   },
   "home": {
