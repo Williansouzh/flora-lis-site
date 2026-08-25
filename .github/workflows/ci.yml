@@ -128,6 +128,12 @@ jobs:
       - name: Verifica i18n em componentes de cliente
         run: pnpm i18n:client:check
 
+      # Função num objeto de labels derruba a página com 500 e passa por
+      # typecheck, lint e teste de componente — o teste monta o client
+      # component direto e nunca cruza a fronteira server→client.
+      - name: Verifica labels serializáveis
+        run: pnpm i18n:props:check
+
       - name: Testes unitários e gate de cobertura
         run: pnpm test:coverage
 

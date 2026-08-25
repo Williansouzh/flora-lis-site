@@ -29,8 +29,11 @@ export interface CheckoutLabels {
   fulfillment: {
     legend: string
     delivery: string
-    /** Já formatado com a taxa — a moeda é da loja. */
-    deliveryFee: (fee: string) => string
+    /**
+     * Template com `{fee}` — a taxa depende da zona que o cliente escolher,
+     * e só existe depois da hidratação. Interpolar com `interpolate()`.
+     */
+    deliveryFee: string
     freeDelivery: string
     pickup: string
     pickupFree: string
@@ -44,14 +47,18 @@ export interface CheckoutLabels {
     remove: string
     label: string
     placeholder: string
-    /** Nó React: o código do cupom vai em negrito no meio da frase. */
-    applied: (code: string) => ReactNode
+    /**
+     * Template com `{code}` e a ênfase `<b>` — o código é digitado pelo
+     * cliente. Montar com `interpolateParts()`.
+     */
+    applied: string
   }
   wallet: { legend: string; balance: string }
   giftCard: {
     legend: string
     description: string
-    preview: (name: string) => string
+    /** Template com `{name}` — quem recebe é digitado no formulário. */
+    preview: string
     message: string
     messagePlaceholder: string
     from: string

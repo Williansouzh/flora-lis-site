@@ -1,4 +1,5 @@
 import type { FieldErrors, UseFormRegister } from 'react-hook-form'
+import { interpolate } from '@/lib/i18n/interpolate'
 import type { CheckoutLabels } from '@/lib/i18n/checkout-labels'
 import { HelpCircle, MapPin, Search, Store } from 'lucide-react'
 import type { CheckoutFormValues } from '@/lib/validations/checkout'
@@ -176,9 +177,9 @@ export function CheckoutFulfillmentSection({
               <span className="mt-0.5 block text-sm text-muted-foreground">
                 {effectiveDeliveryFee > 0 ? (
                   <>
-                    {labels.fulfillment.deliveryFee(
-                      formatCurrency(effectiveDeliveryFee),
-                    )}
+                    {interpolate(labels.fulfillment.deliveryFee, {
+                      fee: formatCurrency(effectiveDeliveryFee),
+                    })}
                   </>
                 ) : (
                   <span className="inline-flex items-center gap-1 rounded-md bg-musgo/12 px-2 py-0.5 text-xs font-medium text-musgo">

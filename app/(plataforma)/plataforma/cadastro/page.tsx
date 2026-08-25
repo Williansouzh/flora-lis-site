@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { formatCurrency } from '@/lib/utils/format'
 import { signupLabelsFrom } from '@/lib/i18n/signup-labels-resolve'
 import { getTranslations } from 'next-intl/server'
 import { serverLabels } from '@/lib/i18n/server-labels'
@@ -27,11 +28,6 @@ export default async function SignupPage() {
     getTranslations('platform.signup'),
     getTranslations('plans'),
   ])
-  const signupLabels = signupLabelsFrom(
-    ts,
-    (key) => ts.rich(key, { b: (chunks) => <strong>{chunks}</strong> }),
-    (plan) => tPlans(plan),
-  )
   const [plans, personalityLabels] = await Promise.all([
     tenantRepository.publicPlans().catch(() => null),
     serverLabels('theme.storePersonality', STORE_PERSONALITIES),
@@ -43,6 +39,19 @@ export default async function SignupPage() {
     complete: 24900,
   }
   const freeMaxProducts = plans?.plans.free.maxProducts ?? 25
+  const signupLabels = signupLabelsFrom(
+    ts,
+    (key) => ts.rich(key, { b: (chunks) => <strong>{chunks}</strong> }),
+    (plan) => tPlans(plan),
+    {
+      freeMaxProducts,
+      paid: {
+        essential: formatCurrency(prices.essential),
+        pro: formatCurrency(prices.pro),
+        complete: formatCurrency(prices.complete),
+      },
+    },
+  )
 
   return (
     <div className="flex flex-col">
@@ -74,8 +83,6 @@ export default async function SignupPage() {
 
         <StoreSignupForm
           platformDomain={PLATFORM_DOMAIN}
-          prices={prices}
-          freeMaxProducts={freeMaxProducts}
           personalityLabels={personalityLabels}
           labels={signupLabels}
         />

@@ -1,4 +1,5 @@
 import type { FieldErrors, UseFormRegister } from 'react-hook-form'
+import { interpolate, interpolateParts } from '@/lib/i18n/interpolate'
 import type { CheckoutLabels } from '@/lib/i18n/checkout-labels'
 import {
   Gift,
@@ -49,7 +50,15 @@ export function CheckoutCouponSection({
         <div className="flex items-center gap-2 rounded-xl border border-dourado/50 bg-dourado/10 px-4 py-3">
           <Tag className="size-4 shrink-0 text-dourado" />
           <span className="flex-1 text-sm font-medium text-foreground">
-            {labels.coupon.applied(appliedCode ?? '')}
+            {interpolateParts(labels.coupon.applied, {
+              code: appliedCode ?? '',
+            }).map((part, index) =>
+              part.bold ? (
+                <strong key={index}>{part.text}</strong>
+              ) : (
+                <span key={index}>{part.text}</span>
+              ),
+            )}
           </span>
           <button
             type="button"
@@ -209,7 +218,11 @@ export function CheckoutGiftCardSection({
             {(recipient.trim() || message.trim()) && (
               <p className="mt-1 rounded-lg bg-rosa-claro/40 px-3 py-2 text-sm italic text-foreground">
                 {recipient.trim() && (
-                  <>{labels.giftCard.preview(recipient.trim())} </>
+                  <>
+                    {interpolate(labels.giftCard.preview, {
+                      name: recipient.trim(),
+                    })}{' '}
+                  </>
                 )}
                 {message.trim()}
               </p>

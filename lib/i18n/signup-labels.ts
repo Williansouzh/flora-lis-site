@@ -33,11 +33,18 @@ export interface SignupLabels extends Record<
   (typeof SIGNUP_KEYS)[number],
   string
 > {
-  /** Funções: o preço e o limite só existem depois de ler as configurações. */
-  freeHint: (max: number) => string
-  paidHint: (price: string) => string
-  /** Nó React: "Plano" vai em negrito no meio da frase. */
-  activateHint: import('react').ReactNode
   /** Nome de cada plano, do catálogo `plans`. */
   planNames: Record<string, string>
+  /**
+   * A linha de apoio de cada plano, JÁ RESOLVIDA.
+   *
+   * Eram duas funções (`freeHint(max)`, `paidHint(price)`) e não podiam ser:
+   * este objeto atravessa a fronteira server→client, e o React não serializa
+   * função — a página respondia 500 em produção com typecheck, lint e testes
+   * todos verdes. O servidor conhece o preço e o teto de produtos, então
+   * resolve as quatro linhas antes de entregar.
+   */
+  planHints: Record<string, string>
+  /** Nó React: "Plano" vai em negrito no meio da frase. Elemento serializa. */
+  activateHint: import('react').ReactNode
 }

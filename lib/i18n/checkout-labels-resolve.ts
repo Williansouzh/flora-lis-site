@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import type { CheckoutLabels } from './checkout-labels'
 
 /**
@@ -11,14 +10,15 @@ import type { CheckoutLabels } from './checkout-labels'
 export function checkoutLabelsFrom(
   t: (key: string, params?: Record<string, string>) => string,
   /*
-   * Separado do `t` porque só UMA frase precisa de marcação — o código do
-   * cupom em negrito no meio dela. Opcional para o teste não ter de simular
-   * `t.rich` só por causa disso; sem ele, a frase sai como texto simples.
+   * Devolve a mensagem CRUA, sem formatar. Três frases do checkout têm
+   * valores que só existem depois da hidratação — a taxa da zona escolhida, o
+   * cupom digitado, o nome no cartão — e o servidor não tem como saber
+   * nenhum deles. Elas descem como template e são interpoladas no cliente
+   * (ver `lib/i18n/interpolate`).
+   *
+   * O default existe para o teste não ter de simular `t.raw` só por isso.
    */
-  rich: (key: string, params: Record<string, string>) => ReactNode = (
-    key,
-    params,
-  ) => t(key, params),
+  raw: (key: string) => string = (key) => t(key),
 ): CheckoutLabels {
   return {
     customer: {
@@ -38,7 +38,7 @@ export function checkoutLabelsFrom(
       legend: t('fulfillment.legend'),
       delivery: t('fulfillment.delivery'),
       // Função, e não string: a taxa só existe depois da consulta de CEP.
-      deliveryFee: (fee: string) => t('fulfillment.deliveryFee', { fee }),
+      deliveryFee: raw('fulfillment.deliveryFee'),
       freeDelivery: t('fulfillment.freeDelivery'),
       pickup: t('fulfillment.pickup'),
       pickupFree: t('fulfillment.pickupFree'),
@@ -52,13 +52,13 @@ export function checkoutLabelsFrom(
       remove: t('coupon.remove'),
       label: t('coupon.label'),
       placeholder: t('coupon.placeholder'),
-      applied: (code: string) => rich('coupon.applied', { code }),
+      applied: raw('coupon.applied'),
     },
     wallet: { legend: t('wallet.legend'), balance: t('wallet.balance') },
     giftCard: {
       legend: t('giftCard.legend'),
       description: t('giftCard.description'),
-      preview: (name: string) => t('giftCard.preview', { name }),
+      preview: raw('giftCard.preview'),
       message: t('giftCard.message'),
       messagePlaceholder: t('giftCard.messagePlaceholder'),
       from: t('giftCard.from'),

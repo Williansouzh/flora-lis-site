@@ -1,4 +1,3 @@
-import { Fragment } from 'react'
 import ptBR from '@/messages/pt-BR'
 import { checkoutLabelsFrom } from './checkout-labels-resolve'
 
@@ -24,23 +23,11 @@ function lookup(key: string, params?: Record<string, string>): string {
 }
 
 /*
- * O `<b>` do catálogo vira elemento de verdade, como o next-intl faria. Sem
- * isto o teste veria a tag literal no meio do texto e passaria a afirmar algo
- * que o usuário nunca vê.
+ * O `raw` devolve a mensagem sem tocar nos `{placeholders}` — as três frases
+ * que dependem de valor digitado pelo cliente descem como template e são
+ * interpoladas no componente. Sem isto o fixture entregaria a frase já
+ * resolvida e o teste deixaria de exercitar a interpolação.
  */
-function rich(key: string, params: Record<string, string>) {
-  const parts = lookup(key, params).split(/<b>|<\/b>/)
-  return (
-    <>
-      {parts.map((part, index) =>
-        index % 2 === 1 ? (
-          <strong key={index}>{part}</strong>
-        ) : (
-          <Fragment key={index}>{part}</Fragment>
-        ),
-      )}
-    </>
-  )
-}
-
-export const CHECKOUT_LABELS_FIXTURE = checkoutLabelsFrom(lookup, rich)
+export const CHECKOUT_LABELS_FIXTURE = checkoutLabelsFrom(lookup, (key) =>
+  lookup(key),
+)

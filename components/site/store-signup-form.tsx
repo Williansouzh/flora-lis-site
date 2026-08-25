@@ -5,7 +5,6 @@ import type { Labels } from '@/lib/i18n/server-labels'
 import type { SignupLabels } from '@/lib/i18n/signup-labels'
 import { CheckCircle2, LoaderCircle, Store } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { formatCurrency } from '@/lib/utils/format'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -58,9 +57,6 @@ const EMPTY: FormState = {
 
 interface StoreSignupFormProps {
   platformDomain: string
-  prices: Record<TenantPlan, number>
-  /** Teto de produtos do plano Grátis (exibição). */
-  freeMaxProducts: number
   /**
    * Rótulos de personalidade resolvidos no SERVIDOR. Este formulário é client
    * e vive na vitrine — um hook de i18n aqui traria o runtime ICU de volta ao
@@ -78,8 +74,6 @@ interface StoreSignupFormProps {
  */
 export function StoreSignupForm({
   platformDomain,
-  prices,
-  freeMaxProducts,
   personalityLabels,
   labels,
 }: StoreSignupFormProps) {
@@ -195,14 +189,8 @@ export function StoreSignupForm({
           role="radiogroup"
           aria-label={labels.plan}
         >
-          {(
-            [
-              ['free', labels.freeHint(freeMaxProducts)],
-              ['essential', labels.paidHint(formatCurrency(prices.essential))],
-              ['pro', labels.paidHint(formatCurrency(prices.pro))],
-              ['complete', labels.paidHint(formatCurrency(prices.complete))],
-            ] as const
-          ).map(([value, hint]) => (
+          {/* Nome e linha de apoio chegam prontos — ver `SignupLabels`. */}
+          {(['free', 'essential', 'pro', 'complete'] as const).map((value) => (
             <button
               key={value}
               type="button"
@@ -219,7 +207,9 @@ export function StoreSignupForm({
               <span className="text-sm font-medium text-foreground">
                 {labels.planNames[value]}
               </span>
-              <span className="text-xs text-texto-suave">{hint}</span>
+              <span className="text-xs text-texto-suave">
+                {labels.planHints[value]}
+              </span>
             </button>
           ))}
         </div>
