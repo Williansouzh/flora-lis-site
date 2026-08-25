@@ -1,0 +1,41 @@
+{
+  "eyebrow": "Sucesso do cliente",
+  "title": "Central de ajuda",
+  "description": "Guias contextuais para colocar a loja no ar e operar sem depender de treinamento.",
+  "search": "Busque por produto, fiscal, PDV, relatórios…",
+  "open": "Abrir recurso",
+  "stillNeedHelp": "Ainda precisa de ajuda?",
+  "supportHint": "Envie o identificador da loja e do pedido ao suporte. Clientes Pro têm atendimento prioritário conforme o SLA comercial.",
+  "guides": {
+    "firstSteps": {
+      "title": "Primeiros passos",
+      "description": "Conclua identidade, produtos, pagamento e publique sua vitrine.",
+      "topics": "checklist publicar onboarding"
+    },
+    "products": {
+      "title": "Produtos e estoque",
+      "description": "Cadastre SKU, código de barras, lotes, custos e tributação.",
+      "topics": "produto estoque barcode fiscal"
+    },
+    "pos": {
+      "title": "PDV e caixa",
+      "description": "Abra o turno, venda com leitor, divida pagamentos e imprima o ticket.",
+      "topics": "pdv caixa impressora venda"
+    },
+    "fiscal": {
+      "title": "Fiscal e contador",
+      "description": "Configure homologação, certificado, NFC-e/NF-e e exporte XML.",
+      "topics": "nota nfce nfe xml"
+    },
+    "reports": {
+      "title": "Relatórios",
+      "description": "Acompanhe ticket médio, margem, canais e formas de pagamento.",
+      "topics": "métrica relatório ticket margem"
+    },
+    "appearance": {
+      "title": "Aparência e conversão",
+      "description": "Aplique templates, organize a home e destaque seus campeões de venda.",
+      "topics": "tema template conversão"
+    }
+  }
+}

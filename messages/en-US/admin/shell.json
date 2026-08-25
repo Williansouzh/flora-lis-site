@@ -24,5 +24,39 @@
     "action": "See plans and upgrade"
   },
   "planLimit": "You are approaching the Free plan limit.",
-  "loadingChart": "Loading the revenue chart"
+  "loadingChart": "Loading the revenue chart",
+  "pages": {
+    "referrals": {
+      "eyebrow": "Growth",
+      "title": "Refer a flower shop",
+      "hint": "Every sign-up is attributed to your store for campaigns and commercial benefits."
+    },
+    "integrations": {
+      "eyebrow": "Ecosystem",
+      "title": "Integrations and feeds",
+      "hint": "Connect the catalog without duplicating records or stock.",
+      "copyUrl": "Copy the URL above"
+    },
+    "metrics": {
+      "eyebrow": "Reports",
+      "funnel": "Purchase funnel"
+    },
+    "audit": {
+      "title": "Audit log",
+      "when": "When",
+      "detail": "Detail",
+      "source": "Source",
+      "pagination": "Audit log pagination"
+    },
+    "privacy": {
+      "title": "Privacy (LGPD)"
+    },
+    "fiscalPage": {
+      "title": "Tax",
+      "exportMonth": "Export this month’s documents"
+    },
+    "overview": "Overview",
+    "last30": "Figures from the last 30 days.",
+    "storePanel": "Store panel"
+  }
 }

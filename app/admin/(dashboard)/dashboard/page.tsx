@@ -9,7 +9,11 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react'
-import { metricsRepository, orderRepository, tenantRepository } from '@/lib/repositories'
+import {
+  metricsRepository,
+  orderRepository,
+  tenantRepository,
+} from '@/lib/repositories'
 import { formatCurrency, plural } from '@/lib/utils/format'
 import { ORDER_STATUSES, type OrderStatus } from '@/types/order'
 import type { StockMetrics } from '@/types/metrics'
@@ -21,7 +25,11 @@ import { getTranslations } from 'next-intl/server'
 
 export const dynamic = 'force-dynamic'
 
-const MOVEMENT_META: { key: keyof StockMetrics['movements']; label: string; color: string }[] = [
+const MOVEMENT_META: {
+  key: keyof StockMetrics['movements']
+  label: string
+  color: string
+}[] = [
   { key: 'entrada', label: 'Entradas', color: 'bg-rosa-suave' },
   { key: 'venda', label: 'Vendas', color: 'bg-dourado' },
   { key: 'ajuste', label: 'Ajustes', color: 'bg-vinho' },
@@ -29,6 +37,7 @@ const MOVEMENT_META: { key: keyof StockMetrics['movements']; label: string; colo
 ]
 
 export default async function DashboardPage() {
+  const tp = await getTranslations('admin.shell.pages')
   const t = await getTranslations('orders')
   const [metrics, orders, chartData, tenant, goLive] = await Promise.all([
     metricsRepository.getOverview(30),
@@ -99,12 +108,14 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="font-heading text-3xl text-bordo">Visão geral</h1>
-        <p className="text-texto-suave">Indicadores dos últimos 30 dias.</p>
+        <h1 className="font-heading text-3xl text-bordo">{tp('overview')}</h1>
+        <p className="text-texto-suave">{tp('last30')}</p>
       </header>
 
       {goLive && <GoLiveCard initial={goLive} />}
-      {tenant && !goLive?.live && tenant.usage.products === 0 && <NextStepsCard />}
+      {tenant && !goLive?.live && tenant.usage.products === 0 && (
+        <NextStepsCard />
+      )}
       {tenant && <PlanUsageCard tenant={tenant} />}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -120,7 +131,9 @@ export default async function DashboardPage() {
       </div>
 
       <section className="rounded-xl border border-border bg-background p-5">
-        <h2 className="mb-4 font-heading text-xl text-foreground">Faturamento diário (30d)</h2>
+        <h2 className="mb-4 font-heading text-xl text-foreground">
+          Faturamento diário (30d)
+        </h2>
         <RevenueChartLazy data={chartData} />
       </section>
 
@@ -141,7 +154,9 @@ export default async function DashboardPage() {
                 <div className="h-2 overflow-hidden rounded-full bg-creme">
                   <div
                     className={`h-full rounded-full ${m.color}`}
-                    style={{ width: `${(movements[m.key] / maxMovement) * 100}%` }}
+                    style={{
+                      width: `${(movements[m.key] / maxMovement) * 100}%`,
+                    }}
                   />
                 </div>
               </li>
@@ -150,7 +165,9 @@ export default async function DashboardPage() {
         </section>
 
         <section className="rounded-xl border border-border bg-background p-5">
-          <h2 className="font-heading text-xl text-foreground">Pedidos por status</h2>
+          <h2 className="font-heading text-xl text-foreground">
+            Pedidos por status
+          </h2>
           <ul className="mt-4 space-y-2">
             {(ORDER_STATUSES as readonly OrderStatus[]).map((status) => (
               <li
@@ -222,7 +239,9 @@ function StatCard({
         <span className="text-sm text-texto-suave">{label}</span>
         <Icon className="size-4 shrink-0 text-dourado" />
       </div>
-      <p className="mt-2 font-heading text-xl text-foreground sm:text-2xl">{value}</p>
+      <p className="mt-2 font-heading text-xl text-foreground sm:text-2xl">
+        {value}
+      </p>
       {hint && <p className="mt-1 text-xs text-texto-suave">{hint}</p>}
     </div>
   )

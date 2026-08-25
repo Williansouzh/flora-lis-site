@@ -65,6 +65,8 @@ const VALUES: Record<string, unknown> = {
   done: 'yes',
   itemCount: 2,
   domain: 'floraelis.com.br',
+  example: '/en/produtos',
+  language: 'Português (Brasil)',
 }
 
 /**

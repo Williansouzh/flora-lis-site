@@ -24,5 +24,39 @@
     "action": "Ver planes y mejorar"
   },
   "planLimit": "Estás llegando al límite del plan Gratis.",
-  "loadingChart": "Cargando el gráfico de facturación"
+  "loadingChart": "Cargando el gráfico de facturación",
+  "pages": {
+    "referrals": {
+      "eyebrow": "Crecimiento",
+      "title": "Recomienda una floristería",
+      "hint": "Cada registro queda atribuido a tu tienda para campañas y beneficios comerciales."
+    },
+    "integrations": {
+      "eyebrow": "Ecosistema",
+      "title": "Integraciones y feeds",
+      "hint": "Conecta el catálogo sin duplicar registros ni stock.",
+      "copyUrl": "Copia la URL de arriba"
+    },
+    "metrics": {
+      "eyebrow": "Informes",
+      "funnel": "Embudo de compra"
+    },
+    "audit": {
+      "title": "Auditoría",
+      "when": "Cuándo",
+      "detail": "Detalle",
+      "source": "Origen",
+      "pagination": "Paginación de la auditoría"
+    },
+    "privacy": {
+      "title": "Privacidad (LGPD)"
+    },
+    "fiscalPage": {
+      "title": "Fiscal",
+      "exportMonth": "Exportar los documentos del mes"
+    },
+    "overview": "Vista general",
+    "last30": "Indicadores de los últimos 30 días.",
+    "storePanel": "Panel de la tienda"
+  }
 }

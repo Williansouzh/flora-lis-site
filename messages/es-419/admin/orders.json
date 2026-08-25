@@ -89,7 +89,13 @@
   },
   "receipt": {
     "close": "Cerrar",
-    "print": "Imprimir"
+    "print": "Imprimir",
+    "subtotal": "Subtotal",
+    "payment": "Pago",
+    "cardMessage": "Mensaje de la tarjeta",
+    "openDanfe": "Abrir DANFE",
+    "notFiscal": "Recibo interno — no es documento fiscal.",
+    "thanks": "Gracias por tu preferencia 🌸"
   },
   "substitution": {
     "replaceWith": "Sustituir por",

@@ -1,0 +1,41 @@
+{
+  "eyebrow": "Éxito del cliente",
+  "title": "Centro de ayuda",
+  "description": "Guías contextuales para poner la tienda en línea y operar sin depender de capacitación.",
+  "search": "Busca por producto, fiscal, punto de venta, informes…",
+  "open": "Abrir recurso",
+  "stillNeedHelp": "¿Todavía necesitas ayuda?",
+  "supportHint": "Envía el identificador de la tienda y del pedido a soporte. Los clientes Pro tienen atención prioritaria según el SLA comercial.",
+  "guides": {
+    "firstSteps": {
+      "title": "Primeros pasos",
+      "description": "Completa identidad, productos y pago, y publica tu vitrina.",
+      "topics": "checklist publicar onboarding"
+    },
+    "products": {
+      "title": "Productos y stock",
+      "description": "Registra SKU, código de barras, lotes, costos y tributación.",
+      "topics": "producto stock barcode fiscal"
+    },
+    "pos": {
+      "title": "Punto de venta y caja",
+      "description": "Abre el turno, vende con lector, divide pagos e imprime el ticket.",
+      "topics": "pdv caja impresora venta"
+    },
+    "fiscal": {
+      "title": "Fiscal y contador",
+      "description": "Configura homologación, certificado, NFC-e/NF-e y exporta XML.",
+      "topics": "factura nfce nfe xml"
+    },
+    "reports": {
+      "title": "Informes",
+      "description": "Sigue el ticket promedio, el margen, los canales y los medios de pago.",
+      "topics": "métrica informe ticket margen"
+    },
+    "appearance": {
+      "title": "Apariencia y conversión",
+      "description": "Aplica plantillas, organiza el inicio y destaca tus productos más vendidos.",
+      "topics": "tema plantilla conversión"
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { auditRepository } from '@/lib/repositories'
+import { getTranslations } from 'next-intl/server'
 import {
   AUDIT_ACTION_LABELS,
   SENSITIVE_ACTIONS,
@@ -34,6 +35,7 @@ export default async function AuditPage({
 }: {
   searchParams: Promise<{ page?: string }>
 }) {
+  const tp = await getTranslations('admin.shell.pages.audit')
   const { page: rawPage } = await searchParams
   const page = Math.max(1, Number(rawPage) || 1)
   const { items, total, pages } = await auditRepository.list(page)
@@ -41,10 +43,10 @@ export default async function AuditPage({
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="font-heading text-3xl text-foreground">Auditoria</h1>
+        <h1 className="font-heading text-3xl text-foreground">{tp('title')}</h1>
         <p className="mt-1 text-sm text-texto-suave">
-          Histórico das ações administrativas desta loja. Registros são
-          mantidos por 1 ano e não podem ser editados nem apagados.
+          Histórico das ações administrativas desta loja. Registros são mantidos
+          por 1 ano e não podem ser editados nem apagados.
         </p>
       </header>
 
@@ -58,18 +60,21 @@ export default async function AuditPage({
             <table className="w-full min-w-[48rem] text-sm">
               <thead className="border-b border-border bg-muted/50 text-left">
                 <tr className="text-xs uppercase tracking-wider text-texto-suave">
-                  <th className="p-3 font-medium">Quando</th>
+                  <th className="p-3 font-medium">{tp('when')}</th>
                   <th className="p-3 font-medium">Ação</th>
-                  <th className="p-3 font-medium">Detalhe</th>
+                  <th className="p-3 font-medium">{tp('detail')}</th>
                   <th className="p-3 font-medium">Quem</th>
-                  <th className="p-3 font-medium">Origem</th>
+                  <th className="p-3 font-medium">{tp('source')}</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((entry) => {
                   const sensitive = SENSITIVE_ACTIONS.has(entry.action)
                   return (
-                    <tr key={entry.id} className="border-b border-border/60 last:border-0">
+                    <tr
+                      key={entry.id}
+                      className="border-b border-border/60 last:border-0"
+                    >
                       <td className="whitespace-nowrap p-3 text-texto-suave">
                         {formatDateTime(entry.createdAt)}
                       </td>
@@ -85,9 +90,13 @@ export default async function AuditPage({
                             entry.action}
                         </span>
                       </td>
-                      <td className="p-3 text-texto-suave">{entry.summary || '—'}</td>
+                      <td className="p-3 text-texto-suave">
+                        {entry.summary || '—'}
+                      </td>
                       <td className="p-3">
-                        <p className="text-foreground">{entry.actorEmail || 'sistema'}</p>
+                        <p className="text-foreground">
+                          {entry.actorEmail || 'sistema'}
+                        </p>
                         {entry.actorRole && (
                           <p className="text-xs text-texto-suave">
                             {ROLE_LABELS[entry.actorRole] ?? entry.actorRole}
@@ -113,7 +122,7 @@ export default async function AuditPage({
           {pages > 1 && (
             <nav
               className="flex items-center justify-between gap-4 text-sm"
-              aria-label="Paginação da auditoria"
+              aria-label={tp('pagination')}
             >
               <span className="text-texto-suave">
                 Página {page} de {pages} · {total} registro(s)

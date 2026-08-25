@@ -1,0 +1,41 @@
+{
+  "eyebrow": "Customer success",
+  "title": "Help center",
+  "description": "Contextual guides to get the store live and run it without relying on training.",
+  "search": "Search for product, tax, POS, reports…",
+  "open": "Open resource",
+  "stillNeedHelp": "Still need help?",
+  "supportHint": "Send the store and order identifiers to support. Pro customers get priority handling under the commercial SLA.",
+  "guides": {
+    "firstSteps": {
+      "title": "First steps",
+      "description": "Finish identity, products and payment, then publish your storefront.",
+      "topics": "checklist publish onboarding"
+    },
+    "products": {
+      "title": "Products and stock",
+      "description": "Register SKU, barcode, lots, costs and tax classification.",
+      "topics": "product stock barcode tax"
+    },
+    "pos": {
+      "title": "POS and cash register",
+      "description": "Open the shift, sell with a scanner, split payments and print the ticket.",
+      "topics": "pos register printer sale"
+    },
+    "fiscal": {
+      "title": "Tax and accounting",
+      "description": "Set up sandbox, certificate, NFC-e/NF-e and export XML.",
+      "topics": "invoice nfce nfe xml"
+    },
+    "reports": {
+      "title": "Reports",
+      "description": "Track average order value, margin, channels and payment methods.",
+      "topics": "metric report ticket margin"
+    },
+    "appearance": {
+      "title": "Appearance and conversion",
+      "description": "Apply templates, arrange the home page and highlight your best sellers.",
+      "topics": "theme template conversion"
+    }
+  }
+}

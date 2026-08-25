@@ -89,7 +89,13 @@
   },
   "receipt": {
     "close": "Close",
-    "print": "Print"
+    "print": "Print",
+    "subtotal": "Subtotal",
+    "payment": "Payment",
+    "cardMessage": "Card message",
+    "openDanfe": "Open DANFE",
+    "notFiscal": "Internal receipt — not a tax document.",
+    "thanks": "Thank you for your business 🌸"
   },
   "substitution": {
     "replaceWith": "Replace with",

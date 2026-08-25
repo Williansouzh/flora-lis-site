@@ -10,6 +10,7 @@ import adminEvents from './admin/events.json'
 import adminExports from './admin/exports.json'
 import adminFinance from './admin/finance.json'
 import adminFiscal from './admin/fiscal.json'
+import adminHelp from './admin/help.json'
 import adminIntegrations from './admin/integrations.json'
 import adminLogistics from './admin/logistics.json'
 import adminNav from './admin/nav.json'
@@ -62,6 +63,7 @@ const messages = {
     exports: adminExports,
     finance: adminFinance,
     fiscal: adminFiscal,
+    help: adminHelp,
     integrations: adminIntegrations,
     logistics: adminLogistics,
     nav: adminNav,

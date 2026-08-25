@@ -24,5 +24,39 @@
     "action": "Ver planos e fazer upgrade"
   },
   "planLimit": "Está chegando no limite do plano Grátis.",
-  "loadingChart": "Carregando o gráfico de faturamento"
+  "loadingChart": "Carregando o gráfico de faturamento",
+  "pages": {
+    "referrals": {
+      "eyebrow": "Crescimento",
+      "title": "Indique uma floricultura",
+      "hint": "Cada cadastro fica atribuído à sua loja para campanhas e benefícios comerciais."
+    },
+    "integrations": {
+      "eyebrow": "Ecossistema",
+      "title": "Integrações e feeds",
+      "hint": "Conecte o catálogo sem duplicar cadastro ou estoque.",
+      "copyUrl": "Copie a URL acima"
+    },
+    "metrics": {
+      "eyebrow": "Relatórios",
+      "funnel": "Funil de compra"
+    },
+    "audit": {
+      "title": "Auditoria",
+      "when": "Quando",
+      "detail": "Detalhe",
+      "source": "Origem",
+      "pagination": "Paginação da auditoria"
+    },
+    "privacy": {
+      "title": "Privacidade (LGPD)"
+    },
+    "fiscalPage": {
+      "title": "Fiscal",
+      "exportMonth": "Exportar documentos do mês"
+    },
+    "overview": "Visão geral",
+    "last30": "Indicadores dos últimos 30 dias.",
+    "storePanel": "Painel da loja"
+  }
 }
