@@ -49,10 +49,9 @@ test('a loja monolíngue não mostra o seletor de idioma', async ({ page }) => {
   test.setTimeout(COLD_START)
   await page.goto('/', { timeout: COLD_START })
   // O seletor some por desenho quando a loja fala um idioma só — e é o estado
-  // de toda loja até alguém ativar um segundo em Configurações.
-  await expect(page.getByRole('button', { name: /^(PT|EN|ES)$/ })).toHaveCount(
-    0,
-  )
+  // de toda loja até alguém ativar um segundo em Configurações. O rótulo do
+  // botão é "Idioma: <nome do idioma atual>" — ver `LocaleSwitcher`.
+  await expect(page.getByRole('button', { name: /^Idioma:/ })).toHaveCount(0)
 })
 
 /*

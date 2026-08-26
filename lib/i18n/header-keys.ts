@@ -10,6 +10,8 @@
  * Com duas listas, a prévia mostraria a chave crua sempre que alguém
  * acrescentasse texto ao header — e ninguém olha a prévia por causa disso.
  */
+import type { LocaleNames } from '@/types/i18n'
+
 export const HEADER_NAV_KEYS = [
   'home',
   'products',
@@ -67,7 +69,11 @@ export interface SiteHeaderLabels {
   openMenu: string
   closeMenu: string
   language: string
-  localeNames: Record<string, string>
+  /**
+   * Nome de cada idioma que a LOJA oferece, curto e por extenso. O seletor usa
+   * o curto no botão e o extenso na lista — ver `LocaleSwitcher`.
+   */
+  localeNames: Record<string, LocaleNames>
 }
 
 export type SiteFooterLabels = Record<(typeof FOOTER_KEYS)[number], string> & {

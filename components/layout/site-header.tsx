@@ -252,7 +252,10 @@ export function SiteHeader({
             da busca porque é escolha de contexto, não ação: quem troca de
             idioma faz isso uma vez, ao chegar, e depois nunca mais olha aqui.
           */}
-          <LocaleSwitcher labels={labels.localeNames} className="mr-1" />
+          <LocaleSwitcher
+            labels={{ language: labels.language, names: labels.localeNames }}
+            className="mr-1"
+          />
           <LocaleLink
             href="/produtos"
             className="inline-flex size-11 items-center justify-center transition-opacity duration-300 ease-editorial hover:opacity-60"

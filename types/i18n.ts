@@ -55,3 +55,17 @@ export function normalizeStoreLocales(value: unknown): StoreLocales {
       : [fallback, ...supported],
   }
 }
+
+/**
+ * Nome de um idioma nas duas formas que a interface usa.
+ *
+ * Vive aqui — e não junto do seletor — pela fronteira que o
+ * `architecture:check` protege: quem RESOLVE os nomes é `lib/i18n`, que não
+ * pode importar de `components/`.
+ */
+export interface LocaleNames {
+  /** `PT`, `EN` — cabe no header ao lado da busca e do carrinho. */
+  short: string
+  /** `Português (Brasil)` — a lista aberta tem espaço para o nome inteiro. */
+  full: string
+}

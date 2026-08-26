@@ -142,18 +142,24 @@ export async function customOrderLabels(keys: {
 /**
  * Textos do header da vitrine.
  *
- * Os nomes dos idiomas entram na forma CURTA (`PT`, `EN`, `ES`): o seletor
- * fica no header, ao lado do carrinho e da busca, e "Português (Brasil)" ali
- * empurraria a navegação para fora da tela no celular.
+ * Cada idioma vem nas DUAS formas. A curta (`PT`) é a que aparece no botão,
+ * onde o seletor divide a barra com a busca e o carrinho e "Português
+ * (Brasil)" empurraria a navegação para fora da tela no celular; a longa é o
+ * que a lista aberta mostra, porque `ES` sozinho não diz "espanhol" para quem
+ * não fala espanhol — que é justamente quem precisa procurar o próprio idioma.
  */
 export async function siteHeaderLabels(
   locales: readonly Locale[],
 ): Promise<SiteHeaderLabels> {
-  const [nav, text, localeNames] = await Promise.all([
+  const [nav, text, short, full] = await Promise.all([
     serverLabels('storefront.nav', HEADER_NAV_KEYS),
     serverLabels('storefront.header', HEADER_TEXT_KEYS),
     serverLabels('locales.short', locales),
+    serverLabels('locales', locales),
   ])
+  const localeNames = Object.fromEntries(
+    locales.map((code) => [code, { short: short[code], full: full[code] }]),
+  )
   return { nav, ...text, localeNames }
 }
 

@@ -23,6 +23,7 @@ export function useSiteHeaderLabels(): SiteHeaderLabels {
   const nav = useTranslations('storefront.nav')
   const header = useTranslations('storefront.header')
   const short = useTranslations('locales.short')
+  const full = useTranslations('locales')
 
   return {
     nav: Object.fromEntries(
@@ -37,7 +38,10 @@ export function useSiteHeaderLabels(): SiteHeaderLabels {
      * mesmo antes de ativar um segundo idioma.
      */
     localeNames: Object.fromEntries(
-      SUPPORTED_LOCALES.map((code) => [code, short(code)]),
+      SUPPORTED_LOCALES.map((code) => [
+        code,
+        { short: short(code), full: full(code) },
+      ]),
     ),
   }
 }
