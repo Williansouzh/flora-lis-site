@@ -12,14 +12,18 @@ import { availableOf, isSoldOut } from '@/lib/product-availability'
  * Sugestões de produtos no checkout (cross-sell). Mostra itens em destaque que
  * ainda não estão no carrinho, com adição em um clique para aumentar o ticket.
  */
-export function CheckoutUpsell({ products }: { products: Product[] }) {
+export function CheckoutUpsell({
+  products,
+  labels,
+}: {
+  products: Product[]
+  /** Resolvidos no servidor — este componente é client (lê o carrinho). */
+  labels: { title: string; subtitle: string }
+}) {
   const items = useCartStore((s) => s.items)
   const addItem = useCartStore((s) => s.addItem)
 
-  const inCart = useMemo(
-    () => new Set(items.map((i) => i.productId)),
-    [items],
-  )
+  const inCart = useMemo(() => new Set(items.map((i) => i.productId)), [items])
   // Produtos com variações exigem escolha na página deles — fora do 1-clique.
   const suggestions = products
     .filter((p) => !isSoldOut(p) && !inCart.has(p.id) && !p.variants?.length)
@@ -31,10 +35,10 @@ export function CheckoutUpsell({ products }: { products: Product[] }) {
     // Borda tracejada + fundo creme: destaca a seção como um "extra" sem
     // competir com o card sólido do resumo acima.
     <section className="rounded-xl border border-dashed border-border bg-creme/60 p-6">
-      <h2 className="font-serif text-xl font-light text-vinho">Adicione um toque especial</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Complementos que combinam com o seu pedido.
-      </p>
+      <h2 className="font-serif text-xl font-light text-vinho">
+        {labels.title}
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">{labels.subtitle}</p>
       <ul className="mt-4 flex flex-col gap-3">
         {suggestions.map((product) => (
           <SuggestionRow key={product.id} product={product} onAdd={addItem} />
@@ -71,11 +75,21 @@ function SuggestionRow({
   return (
     <li className="flex items-center gap-3">
       <div className="relative size-14 shrink-0 overflow-hidden bg-secondary">
-        <SmartImage src={product.images[0] ?? ''} alt={product.name} fill className="object-cover" sizes="56px" />
+        <SmartImage
+          src={product.images[0] ?? ''}
+          alt={product.name}
+          fill
+          className="object-cover"
+          sizes="56px"
+        />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-foreground">{product.name}</p>
-        <p className="checkout-tabular text-xs font-medium text-vinho">{formatCurrency(price)}</p>
+        <p className="truncate text-sm font-medium text-foreground">
+          {product.name}
+        </p>
+        <p className="checkout-tabular text-xs font-medium text-vinho">
+          {formatCurrency(price)}
+        </p>
       </div>
       <button
         type="button"

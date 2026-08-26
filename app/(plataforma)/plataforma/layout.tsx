@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { cookieNotice } from '@/lib/i18n/server-labels'
 import { serverLabels } from '@/lib/i18n/server-labels'
 
 /** Textos do header — ele é client e não pode resolvê-los. */
@@ -49,7 +50,7 @@ export default async function PlatformLayout({
         {children}
       </main>
       <PlatformFooter />
-      <CookieConsent />
+      <CookieConsent noticeLabel={await cookieNotice()} />
     </div>
   )
 }

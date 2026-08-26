@@ -179,3 +179,9 @@ export async function siteFooterLabels(
     ),
   }
 }
+
+/** Rótulo do banner de cookies — ele é client e não resolve o próprio texto. */
+export async function cookieNotice(): Promise<string> {
+  const t = await getTranslations('storefront.cookies')
+  return t('notice')
+}

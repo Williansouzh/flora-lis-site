@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { cookieNotice } from '@/lib/i18n/server-labels'
 import { Suspense, type ReactNode } from 'react'
 import { SiteHeader } from '@/components/layout/site-header'
 import { SiteFooter } from '@/components/layout/site-footer'
@@ -34,9 +35,10 @@ import {
 import { CART_KEYS } from '@/lib/i18n/cart-labels'
 import { LocaleProvider } from '@/components/i18n/locale-context'
 import { headers } from 'next/headers'
-import { localeAlternates, localePath } from '@/lib/i18n/locale-path'
+import { localePath } from '@/lib/i18n/locale-path'
+import { getBaseUrl } from '@/lib/utils/base-url'
 import { PATHNAME_HEADER } from '@/lib/i18n/resolve-locale'
-import type { StoreLocales } from '@/types/i18n'
+import type { Locale, StoreLocales } from '@/types/i18n'
 
 // A vitrine is selected by the request host. It must never be statically
 // reused between loja-a.localhost and loja-b.localhost.
@@ -74,26 +76,35 @@ export async function generateMetadata(): Promise<Metadata> {
  * A loja MONOLÍNGUE não declara nada. Anunciar um alternativo que devolve
  * exatamente o mesmo português conta como conteúdo duplicado — pior do que
  * ficar calado.
+ *
+ * As URLs são ABSOLUTAS de propósito. A especificação de `hreflang` do Google
+ * não aceita caminho relativo: `/en/produtos` é simplesmente ignorado, e o
+ * prefixo na URL — que é a razão de a vitrine ter prefixo em vez de só cookie
+ * — deixaria de render SEO nenhum. `getBaseUrl()` resolve o host de QUEM está
+ * acessando, porque cada loja vive no seu próprio domínio.
  */
 async function hreflangAlternates(
   locales: StoreLocales,
 ): Promise<Pick<Metadata, 'alternates'>> {
   if (locales.supported.length < 2) return {}
 
-  const headerList = await headers()
+  const [headerList, baseUrl] = await Promise.all([headers(), getBaseUrl()])
   const path = headerList.get(PATHNAME_HEADER) ?? '/'
+  const absolute = (locale: Locale) => `${baseUrl}${localePath(path, locale)}`
 
   return {
     alternates: {
-      canonical: localePath(path, locales.default),
+      canonical: absolute(locales.default),
       languages: {
-        ...localeAlternates(path, locales.supported),
+        ...Object.fromEntries(
+          locales.supported.map((locale) => [locale, absolute(locale)]),
+        ),
         /*
          * `x-default` aponta para o idioma da loja, não para o inglês: é a
          * versão que o Google serve a quem ele não sabe classificar, e a loja
          * é brasileira.
          */
-        'x-default': localePath(path, locales.default),
+        'x-default': absolute(locales.default),
       },
     },
   }
@@ -189,6 +200,7 @@ export default async function SiteLayout({
     <LocaleProvider locale={locale} store={storeLocales}>
       <div
         className="flex min-h-dvh flex-col"
+        data-store-slug={store?.slug ?? 'flora-lis'}
         data-grid-cols={gridColumns}
         data-card-style={cardStyle}
         data-density={density}
@@ -276,7 +288,7 @@ export default async function SiteLayout({
           number={settings?.whatsappNumber}
           label={whatsappLabels.label}
         />
-        <CookieConsent />
+        <CookieConsent noticeLabel={await cookieNotice()} />
       </div>
     </LocaleProvider>
   )

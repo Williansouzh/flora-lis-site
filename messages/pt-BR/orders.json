@@ -107,6 +107,10 @@
       "total": "Valor total",
       "continue": "Continuar comprando",
       "submit": "Revisar e gerar Pix"
+    },
+    "upsell": {
+      "title": "Adicione um toque especial",
+      "subtitle": "Complementos que combinam com o seu pedido."
     }
   },
   "tracker": {

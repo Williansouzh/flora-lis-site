@@ -107,6 +107,10 @@
       "total": "Total",
       "continue": "Keep shopping",
       "submit": "Review and generate Pix"
+    },
+    "upsell": {
+      "title": "Add a special touch",
+      "subtitle": "Add-ons that go well with your order."
     }
   },
   "tracker": {

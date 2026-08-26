@@ -214,5 +214,8 @@
       "relatedEyebrow": "También te van a encantar",
       "related": "Productos relacionados"
     }
+  },
+  "cookies": {
+    "notice": "Aviso de cookies"
   }
 }

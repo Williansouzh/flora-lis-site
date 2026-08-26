@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  localeAlternates,
   localeFromSegment,
   localePath,
   localeSegment,
@@ -104,26 +103,5 @@ describe('localePath', () => {
   it('troca um prefixo por outro', () => {
     expect(localePath('/en/produtos', 'es-419')).toBe('/es/produtos')
     expect(localePath('/en/produtos', 'en-US')).toBe('/en/produtos')
-  })
-})
-
-describe('localeAlternates', () => {
-  /*
-   * Só os idiomas que a LOJA oferece. Anunciar um alternativo que serve o
-   * mesmo português é pior do que não anunciar: o Google trata como conteúdo
-   * duplicado.
-   */
-  it('cobre só os idiomas pedidos', () => {
-    expect(localeAlternates('/produtos', ['pt-BR', 'en-US'])).toEqual({
-      'pt-BR': '/produtos',
-      'en-US': '/en/produtos',
-    })
-  })
-
-  it('normaliza a partir de um caminho já prefixado', () => {
-    expect(localeAlternates('/en/produtos', ['pt-BR', 'es-419'])).toEqual({
-      'pt-BR': '/produtos',
-      'es-419': '/es/produtos',
-    })
   })
 })

@@ -11,7 +11,12 @@ import {
   type ConsentChoice,
 } from '@/lib/privacy-consent'
 
-export function CookieConsent() {
+export function CookieConsent({
+  noticeLabel,
+}: {
+  /** Resolvido no servidor — este componente é client (lê o consentimento). */
+  noticeLabel: string
+}) {
   const choice = useSyncExternalStore(
     subscribeConsent,
     getConsentSnapshot,
@@ -31,7 +36,7 @@ export function CookieConsent() {
   return (
     <div
       role="dialog"
-      aria-label="Aviso de cookies"
+      aria-label={noticeLabel}
       className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background px-4 py-4 shadow-lg sm:px-6"
     >
       <div className="mx-auto flex max-w-5xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

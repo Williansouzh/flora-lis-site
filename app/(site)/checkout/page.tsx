@@ -74,7 +74,13 @@ export default async function CheckoutPage() {
               como accordion recolhível (ver CheckoutSummary). */}
           <div className="flex flex-col gap-6 max-lg:order-first lg:sticky lg:top-24 lg:self-start">
             <CheckoutSummary labels={checkoutLabels} />
-            <CheckoutUpsell products={suggestions} />
+            <CheckoutUpsell
+              products={suggestions}
+              labels={{
+                title: tco('upsell.title'),
+                subtitle: tco('upsell.subtitle'),
+              }}
+            />
           </div>
         </div>
       </div>

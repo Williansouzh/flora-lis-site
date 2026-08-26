@@ -72,23 +72,5 @@ export function localePath(pathname: string, locale: Locale): string {
   return clean === '/' ? `/${segment}` : `/${segment}${clean}`
 }
 
-/**
- * Caminhos alternativos de uma página, para `hreflang`.
- *
- * Só faz sentido nos idiomas que a LOJA oferece: anunciar um alternativo que
- * serve o mesmo português é pior do que não anunciar nada — o Google trata
- * como conteúdo duplicado.
- */
-export function localeAlternates(
-  pathname: string,
-  locales: readonly Locale[],
-): Record<Locale, string> {
-  const alternates = {} as Record<Locale, string>
-  for (const locale of locales) {
-    alternates[locale] = localePath(pathname, locale)
-  }
-  return alternates
-}
-
 /** O idioma padrão da plataforma, reexportado para quem já importa daqui. */
 export { DEFAULT_LOCALE }
