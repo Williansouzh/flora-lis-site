@@ -17,6 +17,7 @@
     "i18n:links:check": "node scripts/check-locale-links.mjs",
     "i18n:client:check": "node scripts/check-client-i18n.mjs",
     "i18n:props:check": "node scripts/check-serializable-labels.mjs",
+    "i18n:messages:check": "node scripts/check-provider-messages.mjs",
     "i18n:report": "node scripts/check-i18n.mjs --report",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

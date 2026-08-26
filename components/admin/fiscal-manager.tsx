@@ -51,8 +51,20 @@ export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
     setSaving(false)
   }
 
-  /* Só os nomes; os rótulos vêm de `data.<campo>`. */
-  const textFields = ['cnpj', 'razaoSocial', 'inscricaoEstadual', 'cscId'] as const
+  /*
+   * Campo do formulário → chave do catálogo. Os dois nomes NÃO coincidem: o
+   * campo carrega o nome que a API fiscal usa (`cnpj`, `razaoSocial`), e o
+   * catálogo nomeia o conceito (`taxId`, `legalName`) porque a mesma tela vai
+   * existir em inglês e "razaoSocial" não é rótulo de nada lá. Derivar a chave
+   * do nome do campo — que era o que estava aqui — pedia `data.cnpj`, que não
+   * existe, e o next-intl devolvia a chave crua como rótulo do campo.
+   */
+  const textFields = [
+    ['cnpj', 'taxId'],
+    ['razaoSocial', 'legalName'],
+    ['inscricaoEstadual', 'stateRegistration'],
+    ['cscId', 'cscId'],
+  ] as const
 
   return (
     <div className="space-y-6">
@@ -79,9 +91,9 @@ export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
               </NativeSelect>
             </FormField>
           </FormGridItem>
-          {textFields.map((key) => (
+          {textFields.map(([key, label]) => (
             <FormGridItem key={key} span={6}>
-              <FormField id={key} label={t(`data.${key}`)}>
+              <FormField id={key} label={t(`data.${label}`)}>
                 <Input value={form[key]} onChange={(e) => set(key, e.target.value)} />
               </FormField>
             </FormGridItem>

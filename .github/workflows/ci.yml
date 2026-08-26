@@ -134,6 +134,12 @@ jobs:
       - name: Verifica labels serializáveis
         run: pnpm i18n:props:check
 
+      # Namespace que não chega ao provider vira CHAVE CRUA na tela — sem erro,
+      # sem 500, sem teste vermelho. O painel inteiro ficou assim: 28 telas
+      # mostrando `admin.platform.title` no lugar do título.
+      - name: Verifica mensagens dos providers
+        run: pnpm i18n:messages:check
+
       - name: Testes unitários e gate de cobertura
         run: pnpm test:coverage
 
