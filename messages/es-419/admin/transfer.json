@@ -14,13 +14,15 @@
     "validation": "Validación"
   },
   "errors": {
-    "name": "Nombre obligatorio",
-    "category": "Categoría inválida",
-    "price": "Precio inválido",
-    "stock": "Stock inválido",
-    "ncm": "NCM inválido",
-    "cest": "CEST inválido",
-    "origem": "Origen inválido",
-    "cfop": "CFOP inválido"
+    "name": "El nombre es obligatorio",
+    "category": "Categoría inválida: “{value}”. Usa una de estas: {options}.",
+    "categoryEmpty": "La categoría es obligatoria. Usa una de estas: {options}.",
+    "price": "Precio inválido: “{value}”. Usa un número mayor que cero, como 149,90.",
+    "priceEmpty": "El precio es obligatorio. Usa un número mayor que cero, como 149,90.",
+    "stock": "Stock inválido: “{value}”. Usa un número entero desde cero.",
+    "ncm": "NCM inválido: “{value}”. Usa 8 dígitos o déjalo en blanco.",
+    "cest": "CEST inválido: “{value}”. Usa 7 dígitos o déjalo en blanco.",
+    "origem": "Origen inválido: “{value}”. Usa un dígito de 0 a 8 o déjalo en blanco.",
+    "cfop": "CFOP inválido: “{value}”. Usa 4 dígitos o déjalo en blanco."
   }
 }

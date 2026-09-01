@@ -14,13 +14,15 @@
     "validation": "Validation"
   },
   "errors": {
-    "name": "Name required",
-    "category": "Invalid category",
-    "price": "Invalid price",
-    "stock": "Invalid stock",
-    "ncm": "Invalid NCM",
-    "cest": "Invalid CEST",
-    "origem": "Invalid origin",
-    "cfop": "Invalid CFOP"
+    "name": "Name is required",
+    "category": "Invalid category: “{value}”. Use one of: {options}.",
+    "categoryEmpty": "Category is required. Use one of: {options}.",
+    "price": "Invalid price: “{value}”. Use a number greater than zero, like 149.90.",
+    "priceEmpty": "Price is required. Use a number greater than zero, like 149.90.",
+    "stock": "Invalid stock: “{value}”. Use a whole number from zero up.",
+    "ncm": "Invalid NCM: “{value}”. Use 8 digits or leave it blank.",
+    "cest": "Invalid CEST: “{value}”. Use 7 digits or leave it blank.",
+    "origem": "Invalid origin: “{value}”. Use a single digit from 0 to 8 or leave it blank.",
+    "cfop": "Invalid CFOP: “{value}”. Use 4 digits or leave it blank."
   }
 }

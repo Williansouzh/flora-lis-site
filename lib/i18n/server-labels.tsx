@@ -1,6 +1,8 @@
 import 'server-only'
 import { getTranslations } from 'next-intl/server'
-import type { Locale } from '@/types/i18n'
+import { SUPPORTED_LOCALES, type Locale } from '@/types/i18n'
+import { PRODUCT_CATEGORIES, type ProductCategory } from '@/types/product'
+import { normalizeHeader } from '@/lib/utils/csv-parse'
 import {
   FOOTER_KEYS,
   HEADER_NAV_KEYS,
@@ -190,4 +192,32 @@ export async function siteFooterLabels(
 export async function cookieNotice(): Promise<string> {
   const t = await getTranslations('storefront.cookies')
   return t('notice')
+}
+
+/**
+ * Rótulo de categoria de produto → identificador, em TODOS os idiomas.
+ *
+ * Serve à importação de CSV. A exportação passou a escrever o identificador
+ * (`cartoes`), mas os arquivos já exportados trazem o rótulo TRADUZIDO no
+ * idioma de quem exportou — um catálogo exportado com o painel em inglês diz
+ * `Cards`, e nenhum painel em português reconheceria isso. A importação roda
+ * no cliente e tem só o catálogo do idioma atual, então a tabela dos três
+ * idiomas é resolvida aqui e desce como prop: são 15 strings curtas, sem
+ * runtime ICU no cliente — o mesmo desenho do resto deste módulo.
+ *
+ * As chaves vêm normalizadas (`normalizeHeader`) porque a comparação precisa
+ * ignorar acento e caixa: `Cartões`, `cartoes` e `CARTÕES` são a mesma coisa.
+ */
+export async function productCategoryAliases(): Promise<
+  Record<string, ProductCategory>
+> {
+  const aliases: Record<string, ProductCategory> = {}
+
+  for (const locale of SUPPORTED_LOCALES) {
+    const t = await getTranslations({ locale, namespace: 'products.categories' })
+    for (const category of PRODUCT_CATEGORIES) {
+      aliases[normalizeHeader(t(category))] = category
+    }
+  }
+  return aliases
 }
