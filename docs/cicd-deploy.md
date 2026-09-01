@@ -64,7 +64,7 @@ cd /opt/flora-lis
 
 cat > .env <<'EOF'
 AUTH_SECRET=<string-aleatória-segura-mínimo-32-caracteres>
-CORS_ORIGIN=https://floraelis.com.br
+CORS_ORIGIN=https://viveiro.app.br
 NEXT_PUBLIC_WHATSAPP_NUMBER=5511999999999
 NEXT_PUBLIC_PIX_KEY=contato@floraelis.com.br
 SEED_ADMIN_EMAIL=admin@floraelis.com.br
@@ -119,19 +119,19 @@ As portas 3000 e 4000 ficam vinculadas apenas ao `127.0.0.1` no `docker-compose.
 Use Nginx como proxy reverso para expor HTTPS:
 
 ```nginx
-# /etc/nginx/sites-available/floraelis
+# /etc/nginx/sites-available/viveiro
 server {
     listen 80;
-    server_name floraelis.com.br www.floraelis.com.br;
+    server_name viveiro.app.br www.viveiro.app.br;
     return 301 https://$host$request_uri;
 }
 
 server {
     listen 443 ssl;
-    server_name floraelis.com.br www.floraelis.com.br;
+    server_name viveiro.app.br www.viveiro.app.br;
 
-    ssl_certificate     /etc/letsencrypt/live/floraelis.com.br/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/floraelis.com.br/privkey.pem;
+    ssl_certificate     /etc/letsencrypt/live/viveiro.app.br/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/viveiro.app.br/privkey.pem;
 
     # Frontend Next.js
     location / {
@@ -155,7 +155,7 @@ Instale o certificado com Certbot:
 
 ```bash
 sudo apt install -y nginx certbot python3-certbot-nginx
-sudo certbot --nginx -d floraelis.com.br -d www.floraelis.com.br
+sudo certbot --nginx -d viveiro.app.br -d www.viveiro.app.br
 ```
 
 ---
@@ -169,7 +169,7 @@ sudo certbot --nginx -d floraelis.com.br -d www.floraelis.com.br
 | `AUTH_SECRET` | ✅ | Segredo JWT compartilhado com o front (≥ 32 chars) |
 | `SETTINGS_ENCRYPTION_KEY` | ✅ | Chave base64 de 32 bytes para credenciais (`openssl rand -base64 32`) |
 | `SETTINGS_ENCRYPTION_PREVIOUS_KEYS` | — | Chaves antigas separadas por vírgula durante rotação |
-| `CORS_ORIGIN` | ✅ | URL do frontend, ex: `https://floraelis.com.br` |
+| `CORS_ORIGIN` | ✅ | URL do frontend, ex: `https://viveiro.app.br` |
 | `MONGODB_URI` | — | Definido internamente: `mongodb://mongo:27017/flora-lis` |
 | `GIFT_CARD_PRICE` | — | Preço padrão do cartão em centavos (default 590). Configurável pelo admin em `/admin/configuracoes` |
 | `PIX_KEY` | — | Chave Pix (default: `contato@floraelis.com.br`) |

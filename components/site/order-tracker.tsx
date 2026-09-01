@@ -1,5 +1,7 @@
 'use client'
 
+import { useCallback, useState } from 'react'
+
 import {
   Check,
   Circle,
@@ -14,6 +16,7 @@ import { formatCurrency, formatDate, formatDateTime } from '@/lib/utils/format'
 import { Button } from '@/components/ui/button'
 import type { Labels } from '@/lib/i18n/server-labels'
 import type { DeliveryTimeWindow, Order, OrderStatus } from '@/types/order'
+import { realtimeBaseUrl, useRealtime } from '@/lib/realtime/use-realtime'
 
 const STATUS_ORDER: OrderStatus[] = [
   'pendente',
@@ -42,11 +45,12 @@ const STATUS_DESCRIPTIONS: Record<OrderStatus, string> = {
 }
 
 export function OrderTracker({
-  order,
+  order: initialOrder,
   whatsappNumber,
   statusLabels,
   deliveryWindowLabels,
   labels,
+  realtimeTicket,
 }: {
   order: Order
   whatsappNumber?: string
@@ -63,7 +67,20 @@ export function OrderTracker({
     | 'pickupAt'
     | 'continue'
   >
+  realtimeTicket?: string | null
 }) {
+  const [currentOrder, setCurrentOrder] = useState(initialOrder)
+  const onRealtime = useCallback((event: { aggregateId: string }) => {
+    if (event.aggregateId !== initialOrder.id) return
+    void fetch(`/api/orders/${encodeURIComponent(initialOrder.id)}?token=${encodeURIComponent(initialOrder.accessToken ?? '')}`, { cache: 'no-store' })
+      .then((response) => response.ok ? response.json() as Promise<{ order?: Order }> : null)
+      .then((body) => { if (body?.order) setCurrentOrder(body.order) })
+  }, [initialOrder])
+  const endpoint = realtimeTicket
+    ? `${realtimeBaseUrl()}?ticket=${encodeURIComponent(realtimeTicket)}`
+    : undefined
+  useRealtime(onRealtime, endpoint)
+  const order = currentOrder
   const isCancelled = order.status === 'cancelado'
   const currentIndex = isCancelled ? -1 : STATUS_ORDER.indexOf(order.status)
 

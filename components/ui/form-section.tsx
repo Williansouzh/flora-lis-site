@@ -23,7 +23,7 @@ export function FormSection({
   children,
 }: FormSectionProps) {
   return (
-    <section className={cn('rounded-xl border border-border bg-card p-6', className)}>
+    <section className={cn('rounded-xl border border-border bg-card p-4 sm:p-6', className)}>
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
           <h3 className="text-base font-semibold text-foreground">{title}</h3>
@@ -51,7 +51,7 @@ export function FormGrid({
   children: React.ReactNode
 }) {
   return (
-    <div className={cn('grid grid-cols-1 gap-6 sm:grid-cols-12', className)}>
+    <div className={cn('grid grid-cols-1 gap-4 sm:grid-cols-12 sm:gap-6', className)}>
       {children}
     </div>
   )

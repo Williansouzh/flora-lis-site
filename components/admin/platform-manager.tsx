@@ -19,6 +19,7 @@ import type {
 import { DeleteTenantModal } from './platform/delete-tenant-modal'
 import { platformFetcher } from './platform/platform-fetcher'
 import { TenantRow } from './platform/tenant-row'
+import { AdminPageHeader } from './admin-page-header'
 
 /**
  * Painel de plataforma (superadmin): todas as lojas do SaaS com plano,
@@ -27,9 +28,11 @@ import { TenantRow } from './platform/tenant-row'
 export function PlatformManager({
   initial,
   platformDomain,
+  requestHost = '',
 }: {
   initial: PaginatedPlatformTenants
   platformDomain: string
+  requestHost?: string
 }) {
   const t = useTranslations('admin.platform')
   const [page, setPage] = useState(initial.page)
@@ -102,17 +105,9 @@ export function PlatformManager({
 
   return (
     <div className="space-y-8">
-      <header className="flex items-center gap-3">
-        <Building2 className="size-6 text-bordo" />
-        <div>
-          <h1 className="font-heading text-3xl text-bordo">{t('title')}</h1>
-          <p className="text-texto-suave">
-            {t('description')}
-          </p>
-        </div>
-      </header>
+      <AdminPageHeader title={t('title')} description={t('description')} />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         <StatCard label={t('metrics.mrr')} value={formatCurrency(summary.mrrCents)} />
         <StatCard label={t('metrics.stores')} value={String(summary.tenants)} />
         <StatCard label={t('metrics.onPro')} value={String(summary.proTenants)} />
@@ -156,6 +151,7 @@ export function PlatformManager({
                 key={tenant.id}
                 tenant={tenant}
                 platformDomain={platformDomain}
+                requestHost={requestHost}
                 expanded={expandedId === tenant.id}
                 busy={busyId === tenant.id}
                 onToggle={() =>

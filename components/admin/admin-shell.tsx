@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { usePathname } from 'next/navigation'
 import { Menu, PanelLeftClose, PanelLeftOpen, ShieldAlert, X } from 'lucide-react'
@@ -14,6 +14,7 @@ import type { PlanLimits } from '@/lib/repositories/tenant.repository.api'
  */
 export function AdminShell({
   userName,
+  storeName,
   isSuperAdmin = false,
   isMaster = false,
   isCaixa = false,
@@ -22,6 +23,8 @@ export function AdminShell({
   children,
 }: {
   userName: string
+  /** Nome da loja no topo da navegação; o da plataforma para o superadmin. */
+  storeName: string
   isSuperAdmin?: boolean
   isMaster?: boolean
   /** Operador de balcão: menu enxuto (só PDV + Caixa). */
@@ -35,6 +38,7 @@ export function AdminShell({
   const [open, setOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const pathname = usePathname()
+  const closeMenuRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -62,19 +66,20 @@ export function AdminShell({
   // Trava o scroll do body enquanto o drawer está aberto.
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''
+    if (open) closeMenuRef.current?.focus()
     return () => {
       document.body.style.overflow = ''
     }
   }, [open])
 
   return (
-    <div className="flex min-h-screen bg-creme">
+    <div className="admin-shell flex min-h-screen bg-background">
       {/* Sidebar — desktop */}
-      <aside className={`sticky top-0 hidden h-screen shrink-0 border-r border-border bg-background p-3 transition-[width] duration-200 md:flex ${collapsed ? 'w-20' : 'w-64'}`}>
+      <aside className={`sticky top-0 hidden h-screen shrink-0 border-r border-border bg-card p-3 transition-[width] duration-200 lg:flex ${collapsed ? 'w-20' : 'w-64'}`}>
         <button type="button" onClick={toggleCollapsed} className="absolute right-[-14px] top-5 z-20 grid size-7 place-items-center rounded-full border border-border bg-background text-texto-suave shadow-sm hover:text-foreground" aria-label={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'} title={collapsed ? 'Expandir menu' : 'Recolher menu'}>
           {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
         </button>
-        <AdminNav userName={userName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} isCaixa={isCaixa} collapsed={collapsed} planLimits={planLimits} />
+        <AdminNav userName={userName} storeName={storeName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} isCaixa={isCaixa} collapsed={collapsed} planLimits={planLimits} />
       </aside>
 
       {/* Coluna principal (min-w-0 permite que tabelas largas rolem em vez de
@@ -93,20 +98,20 @@ export function AdminShell({
           </div>
         )}
         {/* Top bar — mobile */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-background px-4 py-3 md:hidden">
-          <p className="font-heading text-lg text-bordo">Flora &amp; Lis</p>
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-card px-4 py-3 lg:hidden">
+          <p className="font-heading text-lg text-bordo">{storeName}</p>
           <button
             type="button"
             onClick={() => setOpen(true)}
             aria-label={ts('openMenu')}
             aria-expanded={open}
-            className="inline-flex size-10 items-center justify-center rounded-lg text-texto-suave transition-colors hover:bg-creme hover:text-foreground"
+            className="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <Menu className="size-5" />
           </button>
         </header>
 
-        <main className="min-w-0 flex-1 p-4 md:p-8">{children}</main>
+        <main className="admin-main min-w-0 flex-1 px-4 py-5 md:px-8 md:py-7">{children}</main>
       </div>
 
       {/* Drawer — mobile */}
@@ -118,16 +123,17 @@ export function AdminShell({
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-foreground/40 backdrop-blur-sm"
           />
-          <aside className="absolute left-0 top-0 h-full w-72 max-w-[85%] border-r border-border bg-background p-4 shadow-xl">
+          <aside role="dialog" aria-modal="true" aria-label={ts('openMenu')} className="absolute left-0 top-0 h-full w-72 max-w-[88vw] border-r border-border bg-card p-4 shadow-xl">
             <button
               type="button"
+              ref={closeMenuRef}
               onClick={() => setOpen(false)}
               aria-label={ts('closeMenu')}
               className="absolute right-3 top-3 inline-flex size-9 items-center justify-center rounded-lg text-texto-suave transition-colors hover:bg-creme hover:text-foreground"
             >
               <X className="size-5" />
             </button>
-            <AdminNav userName={userName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} isCaixa={isCaixa} planLimits={planLimits} />
+            <AdminNav userName={userName} storeName={storeName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} isCaixa={isCaixa} planLimits={planLimits} />
           </aside>
         </div>
       )}

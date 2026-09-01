@@ -35,6 +35,13 @@
   "checkout": {
     "title": "Place order",
     "subtitle": "Choose delivery or pickup. Payment is made via Pix and confirmation happens on WhatsApp.",
+    "steps": {
+      "customer": "Your details",
+      "fulfillment": "Delivery",
+      "review": "Review and payment",
+      "next": "Continue",
+      "back": "Back"
+    },
     "customer": {
       "legend": "Your details",
       "name": "Full name",

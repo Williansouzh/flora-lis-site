@@ -2,6 +2,7 @@ import { headers } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { Gift, Store, Users } from 'lucide-react'
 import { tenantRepository } from '@/lib/repositories'
+import { AdminPageHeader } from '@/components/admin/admin-page-header'
 
 export default async function ReferralsPage() {
   const tp = await getTranslations('admin.shell.pages.referrals')
@@ -13,11 +14,7 @@ export default async function ReferralsPage() {
   const url = `${protocol}://${platformHost}/cadastro?ref=${tenant.referral.code}`
   return (
     <div className="mx-auto max-w-4xl space-y-7">
-      <header>
-        <span className="eyebrow text-vinho">{tp('eyebrow')}</span>
-        <h1 className="mt-2 font-heading text-3xl text-bordo">{tp('title')}</h1>
-        <p className="mt-2 text-sm text-texto-suave">{tp('hint')}</p>
-      </header>
+      <AdminPageHeader title={tp('title')} description={tp('hint')} />
       <div className="grid gap-4 sm:grid-cols-2">
         <article className="rounded-xl border border-border p-5">
           <Users className="size-5 text-vinho" />

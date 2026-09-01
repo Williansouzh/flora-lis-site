@@ -63,6 +63,7 @@ import { DeliveryCapacityModule } from './modules/delivery-capacity/delivery-cap
 import { AvailabilityModule } from './modules/availability/availability.module';
 import { ProductionModule } from './modules/production/production.module';
 import { SubstitutionModule } from './modules/substitution/substitution.module';
+import { RealtimeModule } from './common/realtime/realtime.module';
 
 @Module({
   imports: [
@@ -72,6 +73,7 @@ import { SubstitutionModule } from './modules/substitution/substitution.module';
       validationSchema: envValidationSchema,
       validationOptions: { abortEarly: true },
     }),
+    RealtimeModule,
     ScheduleModule.forRoot(),
     RedisModule,
     CronLockModule,

@@ -51,14 +51,14 @@ export function OrderItem({
   const capa = productImages[order.items[0]?.productId]
 
   const actions = (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5">
       <a
         href={waLink(order.customerPhone)}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Falar com ${order.customerName} no WhatsApp`}
         title={order.customerPhone}
-        className="inline-flex size-9 items-center justify-center border border-border text-texto-suave transition-colors hover:border-musgo hover:text-musgo"
+        className="inline-flex size-9 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:border-musgo hover:text-musgo"
       >
         <MessageCircle className="size-4" strokeWidth={1.5} />
       </a>
@@ -72,7 +72,7 @@ export function OrderItem({
         onClick={onToggle}
         aria-expanded={aberto}
         aria-label={aberto ? ta('item.hideDetails') : ta('item.showDetails')}
-        className="inline-flex size-9 items-center justify-center border border-border text-texto-suave transition-colors hover:border-vinho hover:text-vinho"
+        className="inline-flex size-9 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:border-vinho hover:text-vinho"
       >
         <ChevronDown
           className={`size-4 transition-transform ${aberto ? 'rotate-180' : ''}`}
@@ -84,8 +84,8 @@ export function OrderItem({
 
   if (view === 'lista') {
     return (
-      <li className="flex flex-col bg-background">
-        <div className="flex flex-wrap items-center gap-4 px-4 py-3">
+      <li className="flex flex-col bg-card">
+        <div className="flex flex-wrap items-center gap-3 px-3 py-3 sm:px-4">
           <span className="relative size-10 shrink-0 overflow-hidden bg-muted">
             {capa ? (
               <SmartImage src={capa} alt="" fill sizes="40px" className="object-cover" />
@@ -110,7 +110,7 @@ export function OrderItem({
           <Badge variant={STATUS_VARIANT[order.status]}>
             {t(`status.${order.status}`)}
           </Badge>
-          <span className="w-24 text-right font-medium text-bordo">
+          <span className="ml-auto w-24 text-right font-semibold tabular-nums text-foreground">
             {formatCurrency(order.total)}
           </span>
 
@@ -123,8 +123,8 @@ export function OrderItem({
   }
 
   return (
-    <li className="flex flex-col border border-border bg-background">
-      <div className="flex flex-col gap-4 p-5">
+    <li className="flex flex-col rounded-md border border-border bg-card">
+      <div className="flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate font-medium text-foreground">
@@ -140,14 +140,14 @@ export function OrderItem({
           </Badge>
         </div>
 
-        <ul className="flex flex-wrap gap-2">
+        <ul className="flex flex-wrap gap-2" aria-label="Itens do pedido">
           {order.items.slice(0, 5).map((item) => {
             const img = productImages[item.productId]
             return (
               <li
                 key={`${item.productId}:${item.variantLabel ?? ''}`}
                 title={`${item.quantity}× ${item.name}`}
-                className="relative size-11 shrink-0 overflow-hidden bg-muted"
+                className="relative size-11 shrink-0 overflow-hidden rounded-md bg-muted"
               >
                 {img ? (
                   <SmartImage src={img} alt="" fill sizes="44px" className="object-cover" />
@@ -171,6 +171,11 @@ export function OrderItem({
           )}
         </ul>
 
+        <p className="-mt-1 line-clamp-1 text-xs text-muted-foreground">
+          {order.items.slice(0, 2).map((item) => `${item.quantity}× ${item.name}`).join(' · ')}
+          {order.items.length > 2 ? ` · +${order.items.length - 2} item(ns)` : ''}
+        </p>
+
         {(order.deliveryDate || order.deliveryTimeWindow) && (
           <p className="flex items-center gap-2 text-xs text-texto-suave">
             <CalendarClock className="size-3.5 shrink-0" strokeWidth={1.5} />
@@ -183,7 +188,7 @@ export function OrderItem({
         )}
 
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-4">
-          <span className="font-heading text-xl text-bordo">
+          <span className="text-xl font-semibold tabular-nums text-foreground">
             {formatCurrency(order.total)}
           </span>
           {actions}

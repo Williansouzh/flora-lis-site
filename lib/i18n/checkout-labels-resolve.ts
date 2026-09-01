@@ -21,6 +21,13 @@ export function checkoutLabelsFrom(
   raw: (key: string) => string = (key) => t(key),
 ): CheckoutLabels {
   return {
+    steps: {
+      customer: t('steps.customer'),
+      fulfillment: t('steps.fulfillment'),
+      review: t('steps.review'),
+      next: t('steps.next'),
+      back: t('steps.back'),
+    },
     customer: {
       legend: t('customer.legend'),
       name: t('customer.name'),

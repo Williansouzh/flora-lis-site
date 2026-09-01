@@ -351,7 +351,7 @@ export class AuthService {
     });
 
     const platformDomain =
-      this.config.get<string>('platformDomain') ?? 'floraelis.com.br';
+      this.config.get<string>('platformDomain') ?? 'viveiro.app.br';
     const storeUrl = tenant.customDomain
       ? `https://${tenant.customDomain}`
       : `https://${tenant.slug}.${platformDomain}`;

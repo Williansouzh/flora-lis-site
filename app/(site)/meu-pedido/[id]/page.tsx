@@ -3,6 +3,8 @@ import type { Metadata } from 'next'
 import { orderRepository, settingsRepository } from '@/lib/repositories'
 import { OrderTracker } from '@/components/site/order-tracker'
 import { serverLabels } from '@/lib/i18n/server-labels'
+import { apiFetch, type ApiV1RequestPath } from '@/lib/api/client'
+import { getTenantHost } from '@/lib/api/public-cache'
 
 /** Textos do rastreio — o componente é client e não pode resolvê-los. */
 const TRACKER_KEYS = [
@@ -49,6 +51,10 @@ export default async function OrderTrackingPage({
       serverLabels('orders.deliveryWindow', DELIVERY_TIME_WINDOWS),
       serverLabels('orders.tracker', TRACKER_KEYS),
     ])
+  const realtimeTicket = await apiFetch<{ ticket: string }>(
+    `/orders/${encodeURIComponent(id)}/realtime-ticket` as ApiV1RequestPath,
+    { query: { token }, host: await getTenantHost() },
+  ).then((result) => result.ticket).catch(() => null)
 
   return (
     <OrderTracker
@@ -57,6 +63,7 @@ export default async function OrderTrackingPage({
       statusLabels={statusLabels}
       deliveryWindowLabels={deliveryWindowLabels}
       labels={trackerLabels}
+      realtimeTicket={realtimeTicket}
     />
   )
 }

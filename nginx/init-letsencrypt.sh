@@ -11,7 +11,7 @@
 #     bash nginx/init-letsencrypt.sh
 #
 #   # Com domínio próprio (registro A já apontando para o EC2):
-#   DOMAIN=floraelis.com.br bash nginx/init-letsencrypt.sh
+#   DOMAIN=viveiro.app.br bash nginx/init-letsencrypt.sh
 #
 #   # SaaS multi-tenant em <ip>.sslip.io: NÃO existe wildcard aqui — o desafio
 #   #   DNS-01 exige controlar os TXT do domínio, e o sslip.io não permite.

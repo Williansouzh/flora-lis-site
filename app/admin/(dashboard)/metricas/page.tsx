@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { metricsRepository } from '@/lib/repositories'
 import { FunnelChart, FunnelHeadline } from '@/components/admin/funnel-chart'
 import { ReportDashboard } from '@/components/admin/report-dashboard'
+import { AdminPageHeader } from '@/components/admin/admin-page-header'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,13 +27,7 @@ export default async function AdminMetricsPage({
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-3xl text-bordo">{tp('eyebrow')}</h1>
-          <p className="text-texto-suave">
-            Vendas, rentabilidade, produtos e conversão em uma visão gerencial.
-          </p>
-        </div>
+      <AdminPageHeader title={tp('eyebrow')} description="Vendas, rentabilidade, produtos e conversão em uma visão gerencial." action={
         <nav className="flex gap-1" aria-label="Período">
           {RANGES.map((r) => (
             <Link
@@ -48,7 +43,7 @@ export default async function AdminMetricsPage({
             </Link>
           ))}
         </nav>
-      </header>
+      } />
 
       {!summary || !metrics ? (
         <p className="rounded-xl border border-border bg-background p-6 text-texto-suave">

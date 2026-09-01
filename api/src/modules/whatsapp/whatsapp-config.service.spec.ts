@@ -56,7 +56,7 @@ function build(overrides: { config?: WhatsappConfigDocument | null; tenant?: unk
       ),
   } as unknown as TenantsService;
   const configService = {
-    get: jest.fn().mockReturnValue('floraelis.com.br'),
+    get: jest.fn().mockReturnValue('viveiro.app.br'),
   } as unknown as ConfigService;
   return {
     service: new WhatsappConfigService(repo, encryption, tenants, configService),
@@ -115,7 +115,7 @@ describe('WhatsappConfigService', () => {
 
     expect(resolved).toEqual({
       tenantId: String(TENANT_ID),
-      tenantHost: 'rosa-espinho.floraelis.com.br',
+      tenantHost: 'rosa-espinho.viveiro.app.br',
       displayNumber: '+55 11 99999-9999',
       accessToken: 'EAAG-token-da-loja',
       templates: { orderConfirmed: 'pedido_confirmado' },
@@ -144,7 +144,7 @@ describe('WhatsappConfigService', () => {
     });
 
     expect((await service.resolve('5511999999999')).tenantHost).toBe(
-      'rosa-espinho.floraelis.com.br',
+      'rosa-espinho.viveiro.app.br',
     );
   });
 

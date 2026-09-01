@@ -67,6 +67,7 @@ import { InventoryModule } from '../inventory/inventory.module';
 import { FulfillmentOrchestratorService } from './fulfillment-orchestrator.service';
 import { FulfillmentController } from './fulfillment.controller';
 import { StateTransitionsModule } from '../state-transitions/state-transitions.module';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
@@ -104,6 +105,7 @@ import { StateTransitionsModule } from '../state-transitions/state-transitions.m
     LoyaltyModule,
     MailModule,
     StateTransitionsModule,
+    AuthModule,
   ],
   controllers: [
     OrdersController,

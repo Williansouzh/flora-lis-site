@@ -38,7 +38,7 @@ export class AbandonedOrderService {
     config: ConfigService,
   ) {
     this.platformDomain =
-      config.get<string>('platformDomain') ?? 'floraelis.com.br';
+      config.get<string>('platformDomain') ?? 'viveiro.app.br';
   }
 
   // O lock garante um único envio por tick mesmo com a API em várias réplicas.

@@ -1,4 +1,4 @@
-# Flora & Lis
+# Viveiro
 
 Plataforma SaaS multi-tenant para floriculturas, com vitrine pública, catálogo,
 carrinho, checkout, eventos e um painel administrativo para operação da loja.

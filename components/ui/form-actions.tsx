@@ -17,12 +17,12 @@ export function FormActions({ status, children, className }: FormActionsProps) {
   return (
     <div
       className={cn(
-        'sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/95 px-4 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:-mx-8 md:px-8',
+        'sticky bottom-0 -mx-4 flex flex-col-reverse items-stretch justify-between gap-3 border-t border-border bg-background/95 px-4 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:flex-row sm:items-center md:-mx-8 md:px-8',
         className,
       )}
     >
       <span className="text-xs text-muted-foreground">{status}</span>
-      <div className="flex items-center gap-2">{children}</div>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">{children}</div>
     </div>
   )
 }

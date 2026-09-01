@@ -31,6 +31,13 @@ describe('TenantRow', () => {
     expect(screen.getByText(/onboarding concluído/)).toBeInTheDocument()
   })
 
+  it('uses the localhost tenant host in the local platform panel', () => {
+    renderRow(tenant, { requestHost: 'localhost:3000' })
+    expect(
+      screen.getByRole('link', { name: 'flora.localhost:3000' }),
+    ).toHaveAttribute('href', 'http://flora.localhost:3000')
+  })
+
   it('changes plan and respects suspension confirmation', () => {
     const props = renderRow()
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'pro' } })

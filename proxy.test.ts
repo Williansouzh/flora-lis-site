@@ -125,7 +125,7 @@ describe('caminhos que não são prefixados', () => {
 })
 
 describe('site da plataforma', () => {
-  const PLATFORM = { host: 'floraelis.com.br' }
+  const PLATFORM = { host: 'viveiro.app.br' }
 
   /*
    * O site de vendas não é prefixado: a vitrine ganhou prefixo por causa da
@@ -181,7 +181,7 @@ describe('roteamento por host', () => {
   })
 
   it('a raiz do domínio serve o site da plataforma', async () => {
-    const response = await proxy(request('/precos', { host: 'floraelis.com.br' }))
+    const response = await proxy(request('/precos', { host: 'viveiro.app.br' }))
     const rewrite = response.headers.get('x-middleware-rewrite')
 
     expect(new URL(rewrite as string).pathname).toBe('/plataforma/precos')

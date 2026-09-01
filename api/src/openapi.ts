@@ -166,9 +166,9 @@ function applyContracts(path: string, item: PathItemObject): void {
  */
 export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
-    .setTitle('Flora & Lis — API v1')
+    .setTitle('Viveiro — API v1')
     .setDescription(
-      'Contrato público da API da plataforma Flora & Lis. Respostas JSON de sucesso usam { data, meta }; erros usam { error, meta }.',
+      'Contrato público da API da plataforma Viveiro. Respostas JSON de sucesso usam { data, meta }; erros usam { error, meta }.',
     )
     .setVersion('1.0.0')
     .addBearerAuth()

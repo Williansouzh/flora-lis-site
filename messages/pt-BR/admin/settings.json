@@ -54,7 +54,7 @@
   "description": "Ajustes gerais da loja.",
   "stockAlerts": "Alertas de estoque",
   "alertEmails": "E-mails para alertas de estoque",
-  "alertEmailsPlaceholder": "admin@floraelis.com.br, gerente@floraelis.com.br",
+  "alertEmailsPlaceholder": "admin@sualoja.com.br, gerente@sualoja.com.br",
   "saved": "Salvo com sucesso.",
   "storeLocales": {
     "title": "Idiomas da vitrine",

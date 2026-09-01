@@ -21,9 +21,20 @@
  * no celular, e `{slug}.192.168.0.10` não resolve em lugar nenhum.
  */
 
+/**
+ * Nome do SaaS. Constante, e não variável de ambiente: o valor é lido também
+ * no navegador, onde só `NEXT_PUBLIC_*` chega, e uma marca que muda entre
+ * servidor e cliente vira erro de hidratação.
+ *
+ * É a marca da PLATAFORMA. O nome que o visitante e o lojista veem na vitrine
+ * e no painel é o da loja (`tenant.name`) — usar este ali mostra a marca
+ * errada para todo mundo que não é a plataforma.
+ */
+export const PLATFORM_NAME = 'Viveiro'
+
 /** Domínio raiz da plataforma (mesmo valor que a API usa para resolver lojas). */
 export const PLATFORM_DOMAIN = (
-  process.env.PLATFORM_DOMAIN ?? 'floraelis.com.br'
+  process.env.PLATFORM_DOMAIN ?? 'viveiro.app.br'
 ).toLowerCase()
 
 /**

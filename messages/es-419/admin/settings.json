@@ -54,7 +54,7 @@
   "description": "Ajustes generales de la tienda.",
   "stockAlerts": "Alertas de stock",
   "alertEmails": "Correos para alertas de stock",
-  "alertEmailsPlaceholder": "admin@floraelis.com.br, gerente@floraelis.com.br",
+  "alertEmailsPlaceholder": "admin@tutienda.com, gerente@tutienda.com",
   "saved": "Guardado con éxito.",
   "storeLocales": {
     "title": "Idiomas de la vitrina",

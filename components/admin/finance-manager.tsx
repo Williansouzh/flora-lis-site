@@ -7,6 +7,7 @@ import { adminFetch } from '@/lib/api/admin-fetch'
 import { formatCurrency, formatDateShort } from '@/lib/utils/format'
 import type { Product } from '@/types/product'
 import { useTranslations } from 'next-intl'
+import { AdminPageHeader } from './admin-page-header'
 
 type Direction = 'payable' | 'receivable'
 interface Entry { id:string; direction:Direction; description:string; counterpartName:string; dueDate:string; netAmount:number; openAmount:number; settledAmount:number; status:string }
@@ -35,8 +36,8 @@ export function FinanceManager() {
   const openSummary=useMemo(()=>({payable:(dashboard?.summary??[]).filter(r=>r._id.direction==='payable').reduce((s,r)=>s+r.amount,0),receivable:(dashboard?.summary??[]).filter(r=>r._id.direction==='receivable').reduce((s,r)=>s+r.amount,0),overdue:(dashboard?.summary??[]).filter(r=>r._id.status==='overdue').reduce((s,r)=>s+r.amount,0)}),[dashboard])
   const refresh=async()=>{await Promise.all([refreshDashboard(),refreshEntries(),refreshSuppliers(),refreshPurchases()])}
   return <div className="space-y-7">
-    <header className="flex flex-wrap items-end justify-between gap-4"><div><span className="eyebrow text-vinho">{t('operational')}</span><h1 className="mt-2 font-heading text-3xl text-bordo">{t('title')}</h1><p className="mt-2 text-sm text-texto-suave">{t('description')}</p></div><div className="flex flex-wrap gap-2"><a href="/api/admin/exports/finance" className="inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-semibold">{t('exportCsv')}</a><button onClick={()=>setModal('supplier')} className="min-h-11 rounded-lg border px-4 text-sm font-semibold">{t('supplier.new')}</button><button onClick={()=>setModal(tab==='purchases'?'purchase':'entry')} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-vinho px-4 text-sm font-semibold text-white"><Plus className="size-4"/>{t('entry.new')}</button></div></header>
-    <div className="grid gap-4 md:grid-cols-3"><Metric icon={<ArrowDownCircle/>} label={t('summary.receivable')} value={openSummary.receivable}/><Metric icon={<ArrowUpCircle/>} label={t('summary.payable')} value={openSummary.payable}/><Metric icon={<Wallet/>} label={t('summary.overdue')} value={openSummary.overdue} danger/></div>
+    <AdminPageHeader title={t('title')} description={t('description')} action={<><a href="/api/admin/exports/finance" className="inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-semibold">{t('exportCsv')}</a><button onClick={()=>setModal('supplier')} className="min-h-11 rounded-lg border px-4 text-sm font-semibold">{t('supplier.new')}</button><button onClick={()=>setModal(tab==='purchases'?'purchase':'entry')} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-vinho px-4 text-sm font-semibold text-white"><Plus className="size-4"/>{t('entry.new')}</button></>} />
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"><Metric icon={<ArrowDownCircle/>} label={t('summary.receivable')} value={openSummary.receivable}/><Metric icon={<ArrowUpCircle/>} label={t('summary.payable')} value={openSummary.payable}/><Metric icon={<Wallet/>} label={t('summary.overdue')} value={openSummary.overdue} danger/></div>
     <nav className="flex gap-2 border-b">{([['entries','Contas'],['suppliers','Fornecedores'],['purchases','Compras']] as const).map(([key,label])=><button key={key} onClick={()=>setTab(key)} className={`border-b-2 px-4 py-3 text-sm font-semibold ${tab===key?'border-vinho text-vinho':'border-transparent text-texto-suave'}`}>{label}</button>)}</nav>
     {tab==='entries'&&<EntriesTable entries={entries??[]} onSettle={setSettling}/>}
     {tab==='suppliers'&&<Suppliers suppliers={suppliers??[]}/>}

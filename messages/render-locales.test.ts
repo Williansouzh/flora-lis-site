@@ -56,6 +56,8 @@ const VALUES: Record<string, unknown> = {
   variant: 'M',
   fields: 'nome',
   error: 'x',
+  value: 'exemplo',
+  options: 'romance, buques',
   customer: 'Ana',
   condition: 'min',
   hasExpiry: 'yes',
@@ -64,7 +66,7 @@ const VALUES: Record<string, unknown> = {
   reason: ' · troco',
   done: 'yes',
   itemCount: 2,
-  domain: 'floraelis.com.br',
+  domain: 'viveiro.app.br',
   example: '/en/produtos',
   language: 'Português (Brasil)',
 }

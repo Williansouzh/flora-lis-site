@@ -4,6 +4,7 @@ import Link from 'next/link'
 import type { Labels } from '@/lib/i18n/server-labels'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
+import { PLATFORM_NAME } from '@/lib/platform-host'
 
 /**
  * Cabeçalho do site de vendas. Os href são as URLs PÚBLICAS (`/precos`), não
@@ -40,7 +41,7 @@ export function PlatformHeader({
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 md:px-12">
         <Link href={base || '/'} className="flex flex-col gap-1 leading-none">
           <span className="font-heading text-[1.375rem] font-light tracking-tight text-vinho">
-            Flora &amp; Lis
+            {PLATFORM_NAME}
           </span>
           <span className="text-[0.4375rem] font-medium uppercase tracking-[0.5em] text-pedra">
             Plataforma para floriculturas

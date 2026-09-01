@@ -9,6 +9,7 @@ import { AppModule } from './app.module';
 import { parseTrustedProxies } from './common/trusted-proxy';
 import { configureApiRouting } from './common/api-contract';
 import { buildOpenApiDocument } from './openapi';
+import { RealtimeService } from './common/realtime/realtime.service';
 
 async function bootstrap() {
   const production = process.env.NODE_ENV === 'production';
@@ -85,6 +86,7 @@ async function bootstrap() {
 
   const port = config.get<number>('port') ?? 4000;
   await app.listen(port);
+  app.get(RealtimeService).attach(app.getHttpServer());
   Logger.log(`API no ar em http://localhost:${port}/api/v1`, 'Bootstrap');
   if (swaggerEnabled) {
     Logger.log(`Swagger em http://localhost:${port}/api/docs`, 'Bootstrap');

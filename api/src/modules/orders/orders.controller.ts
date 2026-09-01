@@ -13,6 +13,7 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import type { Response } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -34,6 +35,7 @@ import { CreatePosSaleDto } from './dto/create-pos-sale.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 import { PartialRefundDto, SubstitutionDto } from './dto/resolve-order.dto';
 import { QueryOrdersDto } from './dto/query-orders.dto';
+import { currentTenantId } from 'src/common/tenant-context';
 
 const CHECKOUT_RATE_LIMIT = process.env.NODE_ENV === 'test' ? 1_000 : 30;
 
@@ -46,7 +48,23 @@ export class OrdersController {
     private readonly status: OrderStatusService,
     private readonly resolutions: OrderResolutionService,
     private readonly pos: PosSaleService,
+    private readonly jwt: JwtService,
   ) {}
+
+  @Get(':id/realtime-ticket')
+  @Public()
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async realtimeTicket(@Param('id') id: string, @Query('token') token?: string) {
+    const tenantId = currentTenantId();
+    if (!token || !tenantId) throw new UnauthorizedException('Token do pedido ausente.');
+    await this.queries.findPublic(id, token);
+    return {
+      ticket: await this.jwt.signAsync(
+        { purpose: 'order-realtime', orderId: id, tenantId },
+        { expiresIn: '5m' },
+      ),
+    };
+  }
 
   /**
    * Checkout. Login é OPCIONAL: com token de cliente, o pedido fica vinculado

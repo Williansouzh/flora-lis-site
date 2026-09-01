@@ -1,5 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 
+/**
+ * Nome usado só quando a cobrança não conhece a loja (contexto de tenant
+ * ausente). É a marca da PLATAFORMA, não a de uma floricultura: cravar o nome
+ * de uma loja aqui manda essa marca para o extrato de clientes de outras.
+ */
+const FALLBACK_STORE_NAME = 'Viveiro';
+
 export interface MpPixResult {
   paymentId: string;
   pixCode: string;
@@ -48,13 +55,13 @@ export class MercadoPagoService {
       storeName?: string;
     },
   ): Promise<MpPixResult> {
-    const storeName = params.storeName ?? 'Flora & Lis';
+    const storeName = params.storeName ?? FALLBACK_STORE_NAME;
     const payload = {
       transaction_amount: params.amount / 100,
       description: params.description ?? `Pedido ${storeName}`,
       payment_method_id: 'pix',
       payer: {
-        email: params.customerEmail || 'cliente@floraelis.com.br',
+        email: params.customerEmail || 'cliente@viveiro.app.br',
         first_name: params.customerName.split(' ')[0],
         last_name: params.customerName.split(' ').slice(1).join(' ') || '-',
       },
@@ -109,6 +116,7 @@ export class MercadoPagoService {
       orderId: string;
       customerEmail: string;
       backUrls: { success: string; failure: string; pending: string };
+      storeName?: string;
     },
   ): Promise<MpCheckoutProResult> {
     const payload = {
@@ -118,11 +126,14 @@ export class MercadoPagoService {
         quantity: i.quantity,
         currency_id: 'BRL',
       })),
-      payer: { email: params.customerEmail || 'cliente@floraelis.com.br' },
+      payer: { email: params.customerEmail || 'cliente@viveiro.app.br' },
       external_reference: params.orderId,
       back_urls: params.backUrls,
       auto_return: 'approved',
-      statement_descriptor: 'Flora & Lis',
+      // O descritor é o que o comprador lê na fatura do cartão, e cada loja
+      // cobra com o PRÓPRIO token do Mercado Pago: uma marca fixa aqui põe o
+      // nome de outra floricultura no extrato do cliente. Limite do MP: 22.
+      statement_descriptor: (params.storeName ?? FALLBACK_STORE_NAME).slice(0, 22),
     };
 
     const res = await fetch(`${this.baseUrl}/checkout/preferences`, {

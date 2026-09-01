@@ -22,6 +22,7 @@ import { NextStepsCard } from '@/components/admin/next-steps-card'
 import { PlanUsageCard } from '@/components/admin/plan-usage-card'
 import { GoLiveCard } from '@/components/admin/go-live-card'
 import { getTranslations } from 'next-intl/server'
+import { AdminPageHeader } from '@/components/admin/admin-page-header'
 
 export const dynamic = 'force-dynamic'
 
@@ -107,10 +108,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="font-heading text-3xl text-bordo">{tp('overview')}</h1>
-        <p className="text-texto-suave">{tp('last30')}</p>
-      </header>
+      <AdminPageHeader title={tp('overview')} description={tp('last30')} />
 
       {goLive && <GoLiveCard initial={goLive} />}
       {tenant && !goLive?.live && tenant.usage.products === 0 && (
@@ -118,13 +116,13 @@ export default async function DashboardPage() {
       )}
       {tenant && <PlanUsageCard tenant={tenant} />}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {primary.map((s) => (
           <StatCard key={s.label} {...s} />
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {inventoryCards.map((s) => (
           <StatCard key={s.label} {...s} />
         ))}
@@ -234,7 +232,7 @@ function StatCard({
   hint?: string
 }) {
   return (
-    <div className="rounded-xl border border-border bg-background p-4 sm:p-5">
+    <div className="rounded-md border border-border bg-card p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm text-texto-suave">{label}</span>
         <Icon className="size-4 shrink-0 text-dourado" />

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Flower2, LogOut, ShieldAlert } from 'lucide-react'
 import { logoutAction } from '@/app/admin/actions'
+import { PLATFORM_NAME } from '@/lib/platform-host'
 
 export const metadata: Metadata = {
   title: 'Loja temporariamente suspensa',
@@ -36,7 +37,7 @@ export default function SuspendedStorePage() {
         </p>
         <div className="mt-8 flex items-center gap-2 text-vinho">
           <Flower2 className="size-5" />
-          <span className="font-heading text-lg">Flora &amp; Lis</span>
+          <span className="font-heading text-lg">{PLATFORM_NAME}</span>
         </div>
         <form action={logoutAction} className="mt-5 w-full max-w-xs">
           <button

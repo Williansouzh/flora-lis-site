@@ -10,6 +10,7 @@ import { adminFetch } from '@/lib/api/admin-fetch'
 import { AddUserSection } from './team/add-user-section'
 import { MyLocaleSection } from './team/my-locale-section'
 import { MyPasswordSection } from './team/my-password-section'
+import { AdminPageHeader } from './admin-page-header'
 import { TeamRow } from './team/team-row'
 
 const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
@@ -52,13 +53,7 @@ export function TeamManager({
 
   return (
     <div className="space-y-8">
-      <header className="flex items-center gap-3">
-        <Users className="size-6 text-bordo" />
-        <div>
-          <h1 className="font-heading text-3xl text-bordo">{tx('title')}</h1>
-          <p className="text-texto-suave">{tx('description')}</p>
-        </div>
-      </header>
+      <AdminPageHeader title={tx('title')} description={tx('description')} />
 
       {error && (
         <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -68,7 +63,7 @@ export function TeamManager({
 
       {/* ─── Lista da equipe ─── */}
       <section className="overflow-x-auto rounded-xl border border-border bg-background">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[36rem] text-sm">
           <thead>
             <tr className="border-b border-border text-left text-texto-suave">
               <th className="px-4 py-3 font-medium">{tx('name')}</th>

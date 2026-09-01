@@ -1,7 +1,7 @@
 {
-  "name": "flora-lis-api",
+  "name": "viveiro-api",
   "version": "0.1.0",
-  "description": "Backend NestJS + MongoDB para a floricultura Flora & Lis.",
+  "description": "Backend NestJS + MongoDB da plataforma Viveiro.",
   "private": true,
   "packageManager": "pnpm@11.8.0",
   "scripts": {

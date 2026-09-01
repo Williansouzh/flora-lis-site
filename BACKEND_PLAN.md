@@ -1,4 +1,4 @@
-# Plano de Implementação — Backend NestJS + MongoDB (Flora & Lis)
+# Plano de Implementação — Backend NestJS + MongoDB (Viveiro)
 
 Documento de arquitetura e roadmap para o backend que alimentará o frontend
 Next.js já existente. Objetivo: qualidade de código e arquitetura **nível

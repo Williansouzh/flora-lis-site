@@ -2,7 +2,7 @@
 @import 'tw-animate-css';
 
 /*
-  Flora & Lis — Design System (editorial)
+  Viveiro — Design System (editorial)
   Pergaminho, vinho e dourado sobre tinta quase preta. Tipografia serifada de
   peso leve, cantos retos, muito respiro.
 
@@ -133,6 +133,61 @@
   --ring: #5c1a2a;
 
   --radius: 0.125rem;
+}
+
+/* Operational visual layer for the administrative application. */
+.admin-shell {
+  --background: #f7f8fa;
+  --foreground: #17202b;
+  --card: #ffffff;
+  --card-foreground: #17202b;
+  --popover: #ffffff;
+  --popover-foreground: #17202b;
+  --muted: #f1f3f5;
+  --muted-foreground: #66717f;
+  --border: #e2e6eb;
+  --input: #d8dee6;
+  --ring: #5c1a2a;
+  --radius: 0.375rem;
+}
+
+.admin-shell :is(h1, h2, h3, h4) {
+  font-family: var(--font-sans-active);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.admin-shell .admin-main > * {
+  max-width: 1440px;
+  margin-inline: auto;
+}
+
+.admin-shell { line-height: 1.5; }
+.admin-shell .rounded-xl { border-radius: 0.5rem; }
+.admin-shell .rounded-2xl { border-radius: 0.625rem; }
+.admin-shell :is(table th, table td) { vertical-align: middle; }
+.admin-shell :is(select, textarea) {
+  background-color: var(--card);
+  color: var(--foreground);
+}
+.admin-shell :is(input, select, textarea):focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 14%, transparent);
+}
+.admin-shell [role='alert'] { border-radius: 0.375rem; }
+
+.admin-shell table tbody tr { transition: background-color 140ms ease; }
+.admin-shell table tbody tr:hover { background: color-mix(in srgb, var(--primary) 3%, white); }
+
+@media (max-width: 639px) {
+  /* Purchase line items use three columns on desktop; on a phone each control
+     gets a usable width instead of becoming a row of 80px inputs. */
+  .admin-shell [class*="grid-cols-[1fr_5rem_7rem]"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .admin-shell :is(table th, table td) { padding-inline: 0.75rem; }
+  .admin-shell .admin-main > * { min-width: 0; }
 }
 
 @layer base {
@@ -281,6 +336,56 @@
     --cols-lg: 3;
     display: grid;
     grid-template-columns: repeat(var(--cols-sm), minmax(0, 1fr));
+  }
+
+  /* Acabamento editorial específico dos showcases. Os tokens de tema cuidam
+     da identidade; estas regras mudam a linguagem física dos componentes. */
+  [data-store-slug='carta-de-amor'] .product-grid {
+    column-gap: 2.25rem;
+    row-gap: 4rem;
+  }
+  [data-store-slug='carta-de-amor'] .product-card {
+    border-top: 1px solid color-mix(in srgb, var(--vinho) 35%, transparent);
+  }
+  [data-store-slug='carta-de-amor'] .product-card__body {
+    padding-inline: 0.25rem;
+  }
+
+  [data-store-slug='casa-dos-cactos'] .product-grid {
+    gap: 1.25rem;
+  }
+  [data-store-slug='casa-dos-cactos'] .product-card {
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--creme) 72%, white);
+    overflow: hidden;
+  }
+  [data-store-slug='casa-dos-cactos'] .product-card__media {
+    border-radius: 0.75rem;
+  }
+
+  [data-store-slug='miudezas-floridas'] .product-grid {
+    gap: 1rem;
+  }
+  [data-store-slug='miudezas-floridas'] .product-card {
+    border: 2px solid color-mix(in srgb, var(--dourado) 35%, var(--border));
+    border-radius: 1.25rem;
+    padding: 0.5rem;
+    background: white;
+  }
+  [data-store-slug='miudezas-floridas'] .product-card__media {
+    border-radius: 0.9rem;
+  }
+
+  [data-store-slug='jardim-da-despedida'] .product-grid {
+    column-gap: 3rem;
+    row-gap: 4.5rem;
+  }
+  [data-store-slug='jardim-da-despedida'] .product-card {
+    border-bottom: 1px solid color-mix(in srgb, var(--vinho) 25%, transparent);
+    padding-bottom: 1.25rem;
+  }
+  [data-store-slug='jardim-da-despedida'] .product-card__body {
+    padding-top: 1rem;
   }
 
   /* 2 colunas = foto grande: no celular vira uma só, senão o card fica ilegível. */

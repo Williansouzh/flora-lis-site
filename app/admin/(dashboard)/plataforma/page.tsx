@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { headers } from 'next/headers'
 import { showcaseRepository, tenantRepository } from '@/lib/repositories'
 import { requireSuperAdminSession } from '@/lib/services/auth.service'
 import { PlatformManager } from '@/components/admin/platform-manager'
@@ -7,7 +8,7 @@ import type { PaginatedPlatformTenants } from '@/lib/repositories/tenant.reposit
 
 export const dynamic = 'force-dynamic'
 
-const PLATFORM_DOMAIN = process.env.PLATFORM_DOMAIN ?? 'floraelis.com.br'
+const PLATFORM_DOMAIN = process.env.PLATFORM_DOMAIN ?? 'viveiro.app.br'
 const EMPTY_RESULT: PaginatedPlatformTenants = {
   tenants: [],
   total: 0,
@@ -29,6 +30,9 @@ const EMPTY_RESULT: PaginatedPlatformTenants = {
 export default async function AdminPlatformPage() {
   const session = await requireSuperAdminSession()
   if (!session) redirect('/admin/dashboard')
+  const requestHeaders = await headers()
+  const requestHost =
+    requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host') ?? ''
 
   const [tenants, showcase] = await Promise.all([
     tenantRepository.listTenantsPaginated(1, 20).catch(() => EMPTY_RESULT),
@@ -36,7 +40,11 @@ export default async function AdminPlatformPage() {
   ])
   return (
     <div className="space-y-12">
-      <PlatformManager initial={tenants} platformDomain={PLATFORM_DOMAIN} />
+      <PlatformManager
+        initial={tenants}
+        platformDomain={PLATFORM_DOMAIN}
+        requestHost={requestHost}
+      />
       <ShowcaseManager initial={showcase} />
     </div>
   )

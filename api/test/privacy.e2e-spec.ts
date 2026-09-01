@@ -104,7 +104,7 @@ describe('LGPD (e2e)', () => {
       });
       await adminModel.create({
         name: 'Super Admin',
-        email: 'superadmin@floraelis.com.br',
+        email: 'superadmin@viveiro.app.br',
         passwordHash: await bcrypt.hash('superflora2026', 10),
         role: 'superadmin',
       });
@@ -117,7 +117,7 @@ describe('LGPD (e2e)', () => {
     ).body.accessToken;
     superAdminToken = (
       await http.post('/api/auth/admin/login').send({
-        email: 'superadmin@floraelis.com.br',
+        email: 'superadmin@viveiro.app.br',
         password: 'superflora2026',
       })
     ).body.accessToken;

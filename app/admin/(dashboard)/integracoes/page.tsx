@@ -4,6 +4,7 @@ import { Copy, ExternalLink, PlugZap } from 'lucide-react'
 import { IntegrationWebhookForm } from '@/components/admin/integration-webhook-form'
 import { tenantRepository } from '@/lib/repositories'
 import { PlanUpgradeRequired } from '@/components/admin/plan-upgrade-required'
+import { AdminPageHeader } from '@/components/admin/admin-page-header'
 
 export default async function IntegrationsPage() {
   const tp = await getTranslations('admin.shell.pages.integrations')
@@ -37,11 +38,7 @@ export default async function IntegrationsPage() {
   ]
   return (
     <div className="mx-auto max-w-4xl space-y-7">
-      <header>
-        <span className="eyebrow text-vinho">{tp('eyebrow')}</span>
-        <h1 className="mt-2 font-heading text-3xl text-bordo">{tp('title')}</h1>
-        <p className="mt-2 text-sm text-texto-suave">{tp('hint')}</p>
-      </header>
+      <AdminPageHeader title={tp('title')} description={tp('hint')} />
       <div className="grid gap-4">
         {feeds.map((feed) => (
           <article

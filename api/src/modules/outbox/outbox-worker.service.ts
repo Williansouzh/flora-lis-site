@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Cron } from '@nestjs/schedule';
 import { ClientSession, Model } from 'mongoose';
@@ -27,6 +27,7 @@ import {
   OutboxEventDocument,
   OutboxEventType,
 } from './schemas/outbox-event.schema';
+import { RealtimeService } from 'src/common/realtime/realtime.service';
 
 const LEASE_MS = 5 * 60_000;
 const MAX_BACKOFF_MS = 60 * 60_000;
@@ -51,6 +52,7 @@ export class OutboxWorkerService {
     private readonly finance: FinanceService,
     private readonly orderLoyalty: OrderLoyaltyService,
     private readonly analytics: AnalyticsProjectionService,
+    @Optional() private readonly realtime?: RealtimeService,
   ) {}
 
   /** Varre todas as lojas; o lease no Mongo coordena múltiplas instâncias. */
@@ -136,6 +138,7 @@ export class OutboxWorkerService {
           event.deduplicationKey,
         );
         await this.markProcessed(event.id);
+        this.publishRealtime(event);
         return;
       }
 
@@ -252,6 +255,7 @@ export class OutboxWorkerService {
           },
         )
         .exec();
+      this.publishRealtime(event);
     } catch (err) {
       const message = this.safeError(err);
       const delay = Math.min(
@@ -275,6 +279,19 @@ export class OutboxWorkerService {
         `Outbox ${event.type}/${event.aggregateId}, tentativa ${event.attempts}: ${message}`,
       );
     }
+  }
+
+  private publishRealtime(event: OutboxEventDocument): void {
+    const tenantId = currentTenantId();
+    if (!tenantId || !this.realtime) return;
+    this.realtime.publish({
+      id: event.deduplicationKey,
+      type: event.type,
+      tenantId,
+      aggregateId: event.aggregateId,
+      occurredAt: new Date().toISOString(),
+      payload: event.payload,
+    });
   }
 
   /**

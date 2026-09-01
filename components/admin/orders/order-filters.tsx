@@ -31,8 +31,9 @@ export function OrderFilters({
   const t = useTranslations('orders')
   const tf = useTranslations('admin.orders.filters')
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <div className="relative flex-1 min-w-48">
+    <section className="rounded-md border border-border bg-card p-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+      <div className="relative min-w-0 flex-1">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-texto-suave" />
         <Input
           aria-label={tf('searchLabel')}
@@ -47,7 +48,7 @@ export function OrderFilters({
         aria-label={tf('statusLabel')}
         value={statusFilter}
         onChange={(e) => onStatusFilter(e.target.value as OrderStatus | 'todos')}
-        className="w-44"
+        className="w-full sm:w-44"
       >
         <option value="todos">{tf('allStatuses')}</option>
         {ORDER_STATUSES.map((s) => (
@@ -58,14 +59,14 @@ export function OrderFilters({
       </NativeSelect>
 
       {/* Faixa de valor total do pedido (reais). */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 sm:w-auto">
         <Input
           aria-label={tf('minLabel')}
           inputMode="numeric"
           placeholder={tf('minPlaceholder')}
           value={minReais}
           onChange={(e) => onMinReais(e.target.value)}
-          className="w-24"
+          className="w-full min-w-0 sm:w-24"
         />
         <span className="text-texto-suave">–</span>
         <Input
@@ -74,13 +75,13 @@ export function OrderFilters({
           placeholder={tf('maxPlaceholder')}
           value={maxReais}
           onChange={(e) => onMaxReais(e.target.value)}
-          className="w-24"
+          className="w-full min-w-0 sm:w-24"
         />
       </div>
 
       {/* Toggle card/lista. Agrupado como um só controle segmentado. */}
       <div
-        className="ml-auto inline-flex overflow-hidden rounded-lg border border-border"
+        className="inline-flex self-start overflow-hidden rounded-md border border-border lg:ml-auto"
         role="group"
         aria-label={tf('viewLabel')}
       >
@@ -113,6 +114,7 @@ export function OrderFilters({
           <ListIcon className="size-4" strokeWidth={1.5} />
         </button>
       </div>
-    </div>
+      </div>
+    </section>
   )
 }

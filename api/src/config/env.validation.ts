@@ -92,7 +92,7 @@ export const envValidationSchema = Joi.object({
   // Sentry
   SENTRY_DSN: Joi.string().allow('').optional(),
   // SaaS multi-tenant
-  PLATFORM_DOMAIN: Joi.string().hostname().default('floraelis.com.br'),
+  PLATFORM_DOMAIN: Joi.string().hostname().default('viveiro.app.br'),
   DEFAULT_TENANT_SLUG: Joi.string()
     .pattern(/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])?$/)
     .default('flora-lis'),

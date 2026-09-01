@@ -15,7 +15,7 @@ export function StockOperationForm({ form, patch, submitting, error, onSubmit }:
   const isAdjust = form.action === 'adjust', isRestock = form.action === 'restock'
   const submit = (event: FormEvent) => { event.preventDefault(); void onSubmit() }
   return <form onSubmit={submit} className="space-y-3">
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <div><Label htmlFor="stock-action">{tx('stock.operation')}</Label><NativeSelect id="stock-action" value={form.action}
         onChange={(event) => patch({ action: event.target.value as StockFormState['action'] })}>
         <option value="restock">{tx('stock.entry')}</option><option value="adjust">{tx('stock.adjust')}</option><option value="loss">{tx('stock.loss')}</option>
@@ -24,7 +24,7 @@ export function StockOperationForm({ form, patch, submitting, error, onSubmit }:
         <Input id="stock-amount" type="number" value={form.amount} onChange={(event) => patch({ amount: event.target.value })}
           placeholder={isAdjust ? 'ex: -2' : 'ex: 10'} /></div>
     </div>
-    {isRestock && <div className="grid grid-cols-2 gap-3">
+    {isRestock && <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <div><Label htmlFor="stock-expires">{tx('stock.lotExpiry')}</Label><Input id="stock-expires" type="date" value={form.expiresAt}
         onChange={(event) => patch({ expiresAt: event.target.value })} /></div>
       <div><Label htmlFor="stock-cost">{tx('stock.unitCost')}</Label><Input id="stock-cost" type="number" value={form.cost}

@@ -84,7 +84,7 @@ describe('Flora & Lis API (e2e)', () => {
       });
       await adminModel.create({
         name: 'Super Admin',
-        email: 'superadmin@floraelis.com.br',
+        email: 'superadmin@viveiro.app.br',
         passwordHash: await bcrypt.hash('superflora2026', 10),
         role: 'superadmin',
       });
@@ -110,7 +110,7 @@ describe('Flora & Lis API (e2e)', () => {
     const superLogin = await http
       .post('/api/auth/admin/login')
       .send({
-        email: 'superadmin@floraelis.com.br',
+        email: 'superadmin@viveiro.app.br',
         password: 'superflora2026',
       });
     superAdminToken = superLogin.body.accessToken;
@@ -2231,8 +2231,8 @@ describe('Flora & Lis API (e2e)', () => {
    */
   describe('isolamento multi-tenant', () => {
     // A loja padrão vive em localhost (sem header). A vizinha é resolvida pelo
-    // subdomínio {slug}.{PLATFORM_DOMAIN} — floraelis.com.br é o default.
-    const NEIGHBOR_HOST = 'loja-vizinha.floraelis.com.br';
+    // subdomínio {slug}.{PLATFORM_DOMAIN} — viveiro.app.br é o default.
+    const NEIGHBOR_HOST = 'loja-vizinha.viveiro.app.br';
     let neighborToken: string;
 
     beforeAll(async () => {
@@ -2442,7 +2442,7 @@ describe('Flora & Lis API (e2e)', () => {
    * saber diferenciar a loja e para reexecutar a personalização depois.
    */
   describe('onboarding: perfil e conclusão', () => {
-    const HOST = 'atelie-onboarding.floraelis.com.br';
+    const HOST = 'atelie-onboarding.viveiro.app.br';
     let token: string;
 
     beforeAll(async () => {
@@ -2537,7 +2537,7 @@ describe('Flora & Lis API (e2e)', () => {
     });
 
     it('a personalidade escolhida no cadastro semeia o perfil (onboarding segue pendente)', async () => {
-      const SEEDED_HOST = 'flor-semeada.floraelis.com.br';
+      const SEEDED_HOST = 'flor-semeada.viveiro.app.br';
       await http
         .post('/api/tenants/signup')
         .send({
@@ -2572,7 +2572,7 @@ describe('Flora & Lis API (e2e)', () => {
    * NÃO aparece. O estado é calculado na leitura (sem cron).
    */
   describe('campanhas sazonais', () => {
-    const HOST = 'loja-campanha.floraelis.com.br';
+    const HOST = 'loja-campanha.viveiro.app.br';
     let token: string;
     let productId: string;
 
@@ -2722,7 +2722,7 @@ describe('Flora & Lis API (e2e)', () => {
         .send({
           storeName: 'Loja Exemplo E2E',
           imageUrl: '/uploads/exemplo.webp',
-          url: 'https://exemplo.floraelis.com.br',
+          url: 'https://exemplo.viveiro.app.br',
           order: 1,
           active: true,
         })
@@ -2773,7 +2773,7 @@ describe('Flora & Lis API (e2e)', () => {
    * teto do Grátis e desliga o gateway de pagamento. Fecha o furo de plano.
    */
   describe('reconciliação de downgrade', () => {
-    const HOST = 'loja-downgrade.floraelis.com.br';
+    const HOST = 'loja-downgrade.viveiro.app.br';
     const DAY = 24 * 60 * 60 * 1000;
     let token: string;
     let tenantId: string;
@@ -2925,7 +2925,7 @@ describe('Flora & Lis API (e2e)', () => {
    * uso único. A loja troca o grant por um token MASTER escopado ao host.
    */
   describe('impersonation (suporte)', () => {
-    const HOST = 'loja-campanha.floraelis.com.br';
+    const HOST = 'loja-campanha.viveiro.app.br';
     let tenantId: string;
 
     beforeAll(async () => {
@@ -2945,7 +2945,7 @@ describe('Flora & Lis API (e2e)', () => {
       // O grant é vinculado à loja: outro host não o consome.
       await http
         .post('/api/auth/admin/impersonation/exchange')
-        .set('x-tenant-host', 'loja-vizinha.floraelis.com.br')
+        .set('x-tenant-host', 'loja-vizinha.viveiro.app.br')
         .send({ code: res.body.code })
         .expect(401);
 
@@ -2973,7 +2973,7 @@ describe('Flora & Lis API (e2e)', () => {
       // Rejeitado no host de outra loja (isolamento preservado).
       await http
         .get('/api/tenants/me')
-        .set('x-tenant-host', 'loja-vizinha.floraelis.com.br')
+        .set('x-tenant-host', 'loja-vizinha.viveiro.app.br')
         .set('Authorization', `Bearer ${exchange.body.accessToken}`)
         .expect(401);
     });
@@ -2991,7 +2991,7 @@ describe('Flora & Lis API (e2e)', () => {
    * com e-mail do cliente, entra na fila do lembrete — uma vez só.
    */
   describe('recuperação de pedido não pago', () => {
-    const HOST = 'loja-abandono.floraelis.com.br';
+    const HOST = 'loja-abandono.viveiro.app.br';
     let token: string;
     let productId: string;
     let tenantId: string;
@@ -3262,7 +3262,7 @@ describe('Flora & Lis API (e2e)', () => {
       const tenant = await tenantModel.findOne({ slug: 'flora-lis' }).exec();
 
       await expect(
-        domains.request(tenant, 'qualquer.floraelis.com.br'),
+        domains.request(tenant, 'qualquer.viveiro.app.br'),
       ).rejects.toThrow(/plataforma/i);
     });
 
@@ -3287,7 +3287,7 @@ describe('Flora & Lis API (e2e)', () => {
    */
   describe('números públicos da vitrine', () => {
     // Constantes próprias: as dos outros blocos são locais a eles.
-    const HOST_VIZINHA = 'stats-vizinha.floraelis.com.br';
+    const HOST_VIZINHA = 'stats-vizinha.viveiro.app.br';
     let produtoId: string;
 
     beforeAll(async () => {

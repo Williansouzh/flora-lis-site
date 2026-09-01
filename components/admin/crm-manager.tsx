@@ -15,6 +15,7 @@ import { NativeSelect } from '@/components/ui/select'
 import { Modal } from '@/components/ui/modal'
 import { FormField } from '@/components/ui/form-field'
 import { crmReminderSchema, type CrmReminderFormValues } from '@/lib/validations/crm-reminder'
+import { AdminPageHeader } from './admin-page-header'
 
 const OCCASION_LABELS: Record<CrmReminderFormValues['occasion'], string> = {
   aniversario: 'Aniversário',
@@ -56,14 +57,9 @@ export function CrmManager() {
 
   return (
     <div className="space-y-7">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <span className="eyebrow text-vinho">{t('eyebrow')}</span>
-          <h1 className="mt-2 font-heading text-3xl text-bordo">{t('title')}</h1>
-          <p className="mt-2 text-sm text-texto-suave">{t('description')}</p>
-        </div>
+      <AdminPageHeader title={t('title')} description={t('description')} action={
         <button onClick={() => { setContact(null); setOpen(true) }} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-vinho px-4 text-sm font-semibold text-white"><Plus className="size-4" /> {t('reminder.new')}</button>
-      </header>
+      } />
       <section>
         <h2 className="flex items-center gap-2 font-semibold text-bordo"><BellRing className="size-5" /> {t('reminder.upcoming')}</h2>
         <div className="mt-3 grid gap-3 md:grid-cols-2">

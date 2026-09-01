@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { CheckoutLabels } from '@/lib/i18n/checkout-labels'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -19,6 +19,8 @@ import { useCoupon } from './hooks/use-coupon'
 import { useCashback } from './hooks/use-cashback'
 import { useCheckoutSubmission } from './hooks/use-checkout-submission'
 import { minimumDeliveryDate } from './checkout-date'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import {
   CheckoutActions,
   CheckoutCashbackSection,
@@ -78,12 +80,13 @@ export function CheckoutForm({
     control,
     setValue,
     setError,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm<CheckoutFormValues>({
     resolver: zodResolver(schema),
-    // Endereço e cartão são campos condicionais. Valores vazios de controles
-    // já desmontados não podem continuar participando da validação.
-    shouldUnregister: true,
+    // As etapas desmontam seções inteiras; manter os valores registrados evita
+    // perder o que o cliente já digitou ao voltar para uma etapa anterior.
+    shouldUnregister: false,
     defaultValues: {
       deliveryMethod: 'entrega',
       address: { state: 'SP' },
@@ -104,6 +107,8 @@ export function CheckoutForm({
   const giftTo = useWatch({ control, name: 'giftCard.to' }) ?? ''
   const extraFields = useWatch({ control, name: 'extraFields' }) ?? {}
   const isPickup = deliveryMethod === 'retirada'
+  const [step, setStep] = useState(0)
+  const steps = [labels.steps.customer, labels.steps.fulfillment, labels.steps.review]
 
   useEffect(() => {
     setGiftCardEnabled(!!giftCardEnabled)
@@ -160,6 +165,16 @@ export function CheckoutForm({
   const cashback = useCashback(payable)
   const onSubmit = useCheckoutSubmission(setError, appliedCode)
 
+  const stepFields = [
+    ['customerName', 'customerPhone', 'customerEmail', 'deliveryDate', 'deliveryTimeWindow'],
+    ['deliveryMethod', 'pickupPointId', 'address'],
+  ] as const
+
+  async function nextStep() {
+    const valid = await trigger(stepFields[step] as never)
+    if (valid) setStep((current) => Math.min(current + 1, steps.length - 1))
+  }
+
   return (
     <form
       // Composto no evento (e não no render): `onSubmit` lê refs, e o React
@@ -168,15 +183,30 @@ export function CheckoutForm({
       className="checkout-stagger flex flex-col gap-8"
       noValidate
     >
-      <CheckoutCustomerSection
+      <nav aria-label="Etapas do checkout" className="border-b border-border pb-5">
+        <ol className="grid grid-cols-3 gap-2">
+          {steps.map((label, index) => {
+            const current = index === step
+            const completed = index < step
+            return <li key={label} className="min-w-0">
+              <button type="button" disabled={index > step} onClick={() => index < step && setStep(index)} className="flex w-full items-center gap-2 text-left disabled:cursor-default">
+                <span className={`grid size-8 shrink-0 place-items-center rounded-full border text-xs font-semibold ${current ? 'border-vinho bg-vinho text-primary-foreground' : completed ? 'border-musgo bg-musgo text-white' : 'border-border text-muted-foreground'}`}>{completed ? '✓' : index + 1}</span>
+                <span className={`truncate text-xs sm:text-sm ${current ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>{label}</span>
+              </button>
+            </li>
+          })}
+        </ol>
+      </nav>
+
+      {step === 0 && <CheckoutCustomerSection
         deliveryWindowLabels={deliveryWindowLabels}
         register={register}
         errors={errors}
         minDeliveryDate={minDeliveryDate}
         labels={labels}
-      />
+      />}
 
-      <CheckoutFulfillmentSection
+      {step === 1 && <CheckoutFulfillmentSection
         register={register}
         errors={errors}
         pickupPoints={pickupPoints}
@@ -188,53 +218,50 @@ export function CheckoutForm({
         cepError={cepError}
         lookupCep={lookupCep}
         labels={labels}
-      />
+      />}
 
-      {/*
-        Campos extras da loja. Ficam DEPOIS da entrega e antes do cupom: são
-        detalhes do que vai ser entregue (velório, empresa, restrições), e
-        perguntá-los antes do endereço quebraria a ordem natural do formulário.
-      */}
-      <DynamicOrderFields
-        configs={orderFields}
-        values={extraFields as Record<string, string>}
-        errors={extraFieldErrors}
-        onChange={(name, value) =>
-          setValue(`extraFields.${name}`, value, { shouldValidate: false })
-        }
-      />
-
-      <CheckoutCouponSection
-        labels={labels}
-        input={couponInput}
-        setInput={setCouponInput}
-        status={couponStatus}
-        error={couponError}
-        appliedCode={appliedCode}
-        apply={applyCoupon}
-        remove={removeCoupon}
-      />
-
-      {cashback.canUse && cashback.wallet && (
-        <CheckoutCashbackSection
-          labels={labels}
-          balance={cashback.wallet.cashbackBalance}
-          usable={cashback.usable}
-          tierName={cashback.wallet.tierName}
-          enabled={cashback.enabled}
-          setEnabled={cashback.setEnabled}
+      {step === 2 && <>
+        <DynamicOrderFields
+          configs={orderFields}
+          values={extraFields as Record<string, string>}
+          errors={extraFieldErrors}
+          onChange={(name, value) =>
+            setValue(`extraFields.${name}`, value, { shouldValidate: false })
+          }
         />
-      )}
 
-      <CheckoutGiftCardSection
-        labels={labels}
-        enabled={!!giftCardEnabled}
-        price={giftCardPrice}
-        message={giftMessage}
-        recipient={giftTo}
-        register={register}
-        errors={errors}
-      />
+        <CheckoutCouponSection
+          labels={labels}
+          input={couponInput}
+          setInput={setCouponInput}
+          status={couponStatus}
+          error={couponError}
+          appliedCode={appliedCode}
+          apply={applyCoupon}
+          remove={removeCoupon}
+        />
+
+        {cashback.canUse && cashback.wallet && (
+          <CheckoutCashbackSection
+            labels={labels}
+            balance={cashback.wallet.cashbackBalance}
+            usable={cashback.usable}
+            tierName={cashback.wallet.tierName}
+            enabled={cashback.enabled}
+            setEnabled={cashback.setEnabled}
+          />
+        )}
+
+        <CheckoutGiftCardSection
+          labels={labels}
+          enabled={!!giftCardEnabled}
+          price={giftCardPrice}
+          message={giftMessage}
+          recipient={giftTo}
+          register={register}
+          errors={errors}
+        />
+      </>}
 
       {errors.root && (
         <p
@@ -252,11 +279,21 @@ export function CheckoutForm({
         No desktop fica no fluxo; no mobile, uma cópia FIXA no rodapé o mantém
         sempre ao alcance (`safe-area-inset-bottom` respeita o notch/gesto).
       */}
-      <CheckoutActions
-        labels={labels}
-        loading={isSubmitting}
-        buttonLoaderStyle={buttonLoaderStyle}
-      />
+      {step < 2 ? (
+        <div className="flex justify-end border-t border-border pt-5">
+          <Button type="button" onClick={() => void nextStep()} className="min-h-12 gap-2 px-6">
+            {labels.steps.next}<ArrowRight className="size-4" />
+          </Button>
+        </div>
+      ) : <CheckoutActions
+          labels={labels}
+          loading={isSubmitting}
+          buttonLoaderStyle={buttonLoaderStyle}
+        />}
+
+      {step > 0 && <button type="button" onClick={() => setStep((current) => current - 1)} className="-mt-5 self-start inline-flex min-h-10 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" />{labels.steps.back}
+      </button>}
     </form>
   )
 }

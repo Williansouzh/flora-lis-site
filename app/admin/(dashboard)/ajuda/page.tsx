@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { BookOpen, ExternalLink, LifeBuoy, Search } from 'lucide-react'
+import { AdminPageHeader } from '@/components/admin/admin-page-header'
 
 /* Só a chave e o destino — título, descrição e termos de busca vêm do catálogo. */
 const GUIDES = [
@@ -16,13 +17,7 @@ export default async function HelpPage() {
   const t = await getTranslations('admin.help')
   return (
     <div className="mx-auto max-w-5xl space-y-8">
-      <header>
-        <span className="eyebrow text-vinho">{t('eyebrow')}</span>
-        <h1 className="mt-2 font-heading text-3xl text-bordo">{t('title')}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-texto-suave">
-          {t('description')}
-        </p>
-      </header>
+      <AdminPageHeader title={t('title')} description={t('description')} />
 
       <label className="relative block">
         <Search className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-texto-suave" />

@@ -4,7 +4,7 @@ import { PrivacyChoices } from '@/components/site/privacy-choices'
 
 export const metadata: Metadata = {
   title: 'Privacidade',
-  description: 'Como a plataforma Flora & Lis trata dados pessoais.',
+  description: 'Como a plataforma Viveiro trata dados pessoais.',
 }
 
 /** Última revisão do texto da política. */
@@ -18,7 +18,7 @@ export default async function PlatformPrivacyPage() {
         Privacidade na plataforma
       </h1>
       <p className="mt-6">
-        A Flora &amp; Lis trata dados cadastrais dos lojistas para criar e
+        O Viveiro trata dados cadastrais dos lojistas para criar e
         administrar contas, prestar o serviço contratado, processar cobranças,
         proteger a plataforma e oferecer suporte.
       </p>

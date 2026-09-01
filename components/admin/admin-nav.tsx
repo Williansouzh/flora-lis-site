@@ -37,6 +37,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { logoutAction } from '@/app/admin/actions'
 import type { PlanLimits } from '@/lib/repositories/tenant.repository.api'
+import { PLATFORM_NAME } from '@/lib/platform-host'
 
 /**
  * Navegação agrupada por FREQUÊNCIA DE USO, não por tema.
@@ -122,8 +123,21 @@ const CAIXA_GROUP = {
   ],
 } as const
 
+/**
+ * Iniciais para a sidebar recolhida: "Flora & Lis" vira "FL". Descarta o que
+ * não começa com letra (o "&" viraria uma inicial vazia).
+ */
+function initialsOf(name: string): string {
+  const letters = name
+    .split(/\s+/)
+    .map((word) => word.trim()[0] ?? '')
+    .filter((char) => /\p{L}/u.test(char))
+  return letters.slice(0, 2).join('').toUpperCase() || 'V'
+}
+
 export function AdminNav({
   userName,
+  storeName = PLATFORM_NAME,
   isSuperAdmin = false,
   isMaster = false,
   isCaixa = false,
@@ -131,6 +145,12 @@ export function AdminNav({
   planLimits,
 }: {
   userName: string
+  /**
+   * Nome exibido no topo da navegação. É o da LOJA — o painel é o espaço do
+   * lojista, e uma marca fixa aqui mostraria a loja errada para todo mundo.
+   * Só o superadmin, que não pertence a uma loja, vê o nome da plataforma.
+   */
+  storeName?: string
   isSuperAdmin?: boolean
   isMaster?: boolean
   isCaixa?: boolean
@@ -152,7 +172,10 @@ export function AdminNav({
   const unfilteredGroups = isCaixa
     ? [CAIXA_GROUP]
     : isSuperAdmin
-      ? [...baseGroups, PLATFORM_GROUP]
+      // A área de gestão de lojas é o workspace principal do superadmin;
+      // mantê-la no topo evita que fique escondida depois de toda a navegação
+      // operacional da loja.
+      ? [PLATFORM_GROUP, ...baseGroups]
       : baseGroups
   const allowedHref = (href: string) => {
     if (!planLimits || isSuperAdmin) return true
@@ -174,8 +197,8 @@ export function AdminNav({
       className="flex h-full flex-col overflow-y-auto"
       aria-label={t('label')}
     >
-      <div className={`mb-8 ${collapsed ? 'px-0 text-center' : 'px-3'}`}>
-        <p className="font-heading text-xl text-bordo">{collapsed ? 'F&L' : 'Flora & Lis'}</p>
+      <div className={`mb-7 ${collapsed ? 'px-0 text-center' : 'px-3'}`}>
+        <p className="font-sans text-base font-semibold tracking-tight text-foreground">{collapsed ? initialsOf(storeName) : storeName}</p>
         {!collapsed && (
           <p className="text-xs text-texto-suave">{t('subtitle')}</p>
         )}
@@ -184,7 +207,7 @@ export function AdminNav({
       <div className="flex flex-col gap-7">
         {groups.map((group) => (
           <div key={group.title}>
-            <h2 className={`mb-2 px-3 text-[0.5625rem] font-medium uppercase tracking-[0.25em] text-texto-suave ${collapsed ? 'sr-only' : ''}`}>
+          <h2 className={`mb-2 px-3 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground ${collapsed ? 'sr-only' : ''}`}>
               {t(`groups.${group.title}`)}
             </h2>
             <ul className="flex flex-col gap-0.5">
@@ -204,12 +227,12 @@ export function AdminNav({
                         'flex items-center gap-3 border-l-2 py-2 text-sm transition-colors',
                         collapsed ? 'justify-center px-2' : 'pl-3 pr-3',
                         active
-                          ? 'border-vinho bg-vinho/6 font-medium text-bordo'
-                          : 'border-transparent text-texto-suave hover:bg-creme hover:text-foreground',
+                          ? 'border-primary bg-primary/8 font-medium text-primary'
+                          : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
                       )}
                     >
                       <Icon
-                        className={cn('size-4', active ? 'text-vinho' : 'text-texto-suave')}
+                        className={cn('size-4', active ? 'text-primary' : 'text-muted-foreground')}
                         strokeWidth={1.5}
                       />
                       {!collapsed && t(`links.${key}`)}

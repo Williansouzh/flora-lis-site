@@ -6,30 +6,36 @@ import { plural } from '@/lib/utils/format'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import type { PlatformTenant, PlatformTenantPatch } from '@/lib/repositories/tenant.repository.api'
+import { isLocalHost, storeOriginFor } from '@/lib/platform-host'
 import { TenantUsers } from './tenant-users'
 
 /* Nomes de plano vivem em `plans.*` — eram três cópias no repositório. */
 
-export function TenantRow({ tenant, platformDomain, expanded, busy, onToggle, onPatch, onRequestDelete }: {
-  tenant: PlatformTenant; platformDomain: string; expanded: boolean; busy: boolean
+export function TenantRow({ tenant, platformDomain, requestHost = '', expanded, busy, onToggle, onPatch, onRequestDelete }: {
+  tenant: PlatformTenant; platformDomain: string; requestHost?: string; expanded: boolean; busy: boolean
   onToggle: () => void; onPatch: (patch: PlatformTenantPatch) => void; onRequestDelete: () => void
 }) {
   const t = useTranslations('admin.platform')
   const tp = useTranslations('plans')
   const suspended = tenant.status === 'suspended'
-  const storeUrl = tenant.customDomain ? `https://${tenant.customDomain}` : `https://${tenant.slug}.${platformDomain}`
+  const localStoreUrl = isLocalHost(requestHost)
+    ? storeOriginFor(tenant.slug, requestHost)
+    : null
+  const storeUrl = localStoreUrl ?? (tenant.customDomain ? `https://${tenant.customDomain}` : `https://${tenant.slug}.${platformDomain}`)
+  const storeHost = new URL(storeUrl).host
   async function handleImpersonate() {
     const response = await adminFetch(`/api/admin/platform/tenants/${tenant.id}/impersonate`, { method: 'POST' })
     const data = await response.json().catch(() => ({})) as { code?: string; storeUrl?: string }
     if (response.ok && data.code && data.storeUrl) {
-      window.open(`${data.storeUrl}/admin/entrar#g=${encodeURIComponent(data.code)}`, '_blank', 'noopener')
+      const destination = localStoreUrl ?? data.storeUrl
+      window.open(`${destination}/admin/entrar#g=${encodeURIComponent(data.code)}`, '_blank', 'noopener')
     }
   }
   return <>
     <tr className="border-b border-border/60">
       <td className="px-4 py-3"><p className="font-medium text-foreground">{tenant.name}</p>
         <a href={storeUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-texto-suave underline-offset-2 hover:underline">
-          {tenant.customDomain ?? `${tenant.slug}.${platformDomain}`}
+          {storeHost}
         </a></td>
       <td className="px-4 py-3"><Badge variant={tenant.plan !== 'free' ? 'dourado' : 'neutral'}>
         {tenant.plan !== 'free' ? <Gem className="size-3" /> : <Sprout className="size-3" />}{tp(tenant.plan)}

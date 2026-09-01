@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { Flower2 } from 'lucide-react'
 import { getCurrentSession } from '@/lib/services/auth.service'
 import { LoginForm } from '@/components/admin/login-form'
+import { PLATFORM_NAME } from '@/lib/platform-host'
 
 export const metadata: Metadata = {
   title: 'Acesso administrativo',
@@ -21,7 +22,7 @@ export default async function AdminLoginPage() {
       <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-8 shadow-sm">
         <Link href="/" className="flex items-center justify-center gap-2 text-vinho">
           <Flower2 className="size-6" />
-          <span className="font-heading text-2xl">Flora &amp; Lis</span>
+          <span className="font-heading text-2xl">{PLATFORM_NAME}</span>
         </Link>
         <h1 className="mt-6 text-center font-heading text-xl text-foreground">
           Área administrativa

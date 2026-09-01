@@ -13,6 +13,13 @@ import type { ReactNode } from 'react'
  * dados, e afogá-las em texto tornaria a assinatura ilegível.
  */
 export interface CheckoutLabels {
+  steps: {
+    customer: string
+    fulfillment: string
+    review: string
+    next: string
+    back: string
+  }
   customer: {
     legend: string
     name: string

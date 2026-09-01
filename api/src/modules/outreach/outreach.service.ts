@@ -64,7 +64,7 @@ export class OutreachService {
     config: ConfigService,
   ) {
     this.platformDomain =
-      config.get<string>('platformDomain') ?? 'floraelis.com.br';
+      config.get<string>('platformDomain') ?? 'viveiro.app.br';
   }
 
   /**

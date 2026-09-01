@@ -29,26 +29,25 @@ export function OrderDetails({
   const ta = useTranslations('admin.orders')
   const td = useTranslations('admin.orders.details')
   return (
-    <div className="border-t border-border px-5 py-4 text-sm">
-      <div className="grid gap-4">
-        <div>
-          <p className="mb-1 font-medium text-foreground">{td('items')}</p>
-          <ul className="space-y-1 text-texto-suave">
+    <div className="border-t border-border bg-muted/20 px-4 py-4 text-sm sm:px-5">
+      <div className="grid gap-5 sm:grid-cols-2">
+        <section className="min-w-0">
+          <p className="mb-2 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">{td('items')}</p>
+          <ul className="divide-y divide-border rounded-md border border-border bg-card">
             {order.items.map((item) => (
-              <li key={`${item.productId}:${item.variantLabel ?? ''}`}>
-                {item.quantity}× {item.name}
-                {item.variantLabel ? ` (${item.variantLabel})` : ''} —{' '}
-                {formatCurrency(item.unitPrice * item.quantity)}
+              <li key={`${item.productId}:${item.variantLabel ?? ''}`} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                <span className="min-w-0 text-foreground"><span className="font-semibold tabular-nums">{item.quantity}×</span> {item.name}{item.variantLabel ? ` (${item.variantLabel})` : ''}</span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">{formatCurrency(item.unitPrice * item.quantity)}</span>
               </li>
             ))}
           </ul>
-        </div>
-        <div>
-          <p className="mb-1 font-medium text-foreground">
+        </section>
+        <section className="min-w-0">
+          <p className="mb-2 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">
             {order.deliveryMethod === 'retirada' ? td('pickup') : td('delivery')}
           </p>
           {order.deliveryMethod === 'retirada' && order.pickupPoint ? (
-            <address className="not-italic text-texto-suave">
+            <address className="not-italic text-muted-foreground">
               {order.pickupPoint.name}
               <br />
               {order.pickupPoint.address}
@@ -56,7 +55,7 @@ export function OrderDetails({
               {td('phone')} {order.customerPhone}
             </address>
           ) : order.address ? (
-            <address className="not-italic text-texto-suave">
+            <address className="not-italic text-muted-foreground">
               {order.address.recipientName}
               <br />
               {order.address.street}, {order.address.number}
@@ -98,7 +97,7 @@ export function OrderDetails({
                 : ''}
             </p>
           )}
-        </div>
+        </section>
       </div>
       <PaymentReconciliationAlert order={order} />
       <FiscalOrderStatus order={order} onChanged={onChanged} />
@@ -108,7 +107,8 @@ export function OrderDetails({
         para abrir o pedido — e não solta na lista, onde um toque
         errado alterava um pedido real sem confirmação.
       */}
-      <div className="mt-4 border-t border-border pt-4">
+      <div className="mt-5 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
         <label
           htmlFor={`status-${order.id}`}
           className="mb-1 block text-xs text-texto-suave"
@@ -140,14 +140,17 @@ export function OrderDetails({
             </option>
           ))}
         </NativeSelect>
+        </div>
+        <div className="flex flex-wrap gap-2">
         <a
           href={`/admin/pedidos/${order.id}/recibo`}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-3 inline-flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs text-texto-suave transition-colors hover:border-vinho hover:text-vinho"
+          className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-xs font-medium text-foreground transition-colors hover:border-vinho hover:text-vinho"
         >
           <Printer className="size-3.5" /> {td('printReceipt')}
         </a>
+        </div>
       </div>
 
       <OrderResolutions order={order} onChanged={onChanged} />

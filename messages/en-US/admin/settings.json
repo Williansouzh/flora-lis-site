@@ -54,7 +54,7 @@
   "description": "General store settings.",
   "stockAlerts": "Stock alerts",
   "alertEmails": "Emails for stock alerts",
-  "alertEmailsPlaceholder": "admin@floraelis.com.br, manager@floraelis.com.br",
+  "alertEmailsPlaceholder": "admin@yourstore.com, manager@yourstore.com",
   "saved": "Saved successfully.",
   "storeLocales": {
     "title": "Storefront languages",

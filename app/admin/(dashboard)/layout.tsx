@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { getCurrentSession } from '@/lib/services/auth.service'
 import { tenantRepository } from '@/lib/repositories'
 import { AdminShell } from '@/components/admin/admin-shell'
+import { PLATFORM_NAME } from '@/lib/platform-host'
 import { ApiError } from '@/lib/api/client'
 import { getMessages } from 'next-intl/server'
 import { NextIntlClientProvider } from 'next-intl'
@@ -58,6 +59,7 @@ export default async function AdminLayout({
     <NextIntlClientProvider messages={messages}>
       <AdminShell
         userName={session.name}
+        storeName={tenant?.name ?? PLATFORM_NAME}
         isSuperAdmin={session.role === 'superadmin'}
         isMaster={session.role === 'master' || session.role === 'superadmin'}
         isCaixa={session.role === 'caixa'}

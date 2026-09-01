@@ -19,7 +19,7 @@ export default function GlobalError({
       <body className="flex min-h-screen items-center justify-center bg-[#fffaf6] px-6 text-[#33251f]">
         <main className="max-w-md text-center">
           <p className="text-sm uppercase tracking-[0.2em] text-[#8b6554]">
-            Flora & Lis
+            Viveiro
           </p>
           <h1 className="mt-3 text-3xl font-semibold">
             Não conseguimos abrir esta página

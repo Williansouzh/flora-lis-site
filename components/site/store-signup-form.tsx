@@ -18,6 +18,7 @@ import {
   type StorePersonality,
 } from '@/types/store-personality'
 import type { TenantPlan } from '@/lib/repositories/tenant.repository.api'
+import { isLocalHost, storeOriginFor } from '@/lib/platform-host'
 
 /** "Jardim da Maria" → "jardim-da-maria". */
 function suggestSlug(name: string): string {
@@ -57,6 +58,8 @@ const EMPTY: FormState = {
 
 interface StoreSignupFormProps {
   platformDomain: string
+  /** Host da página de cadastro; preserva `*.localhost:porta` no ambiente local. */
+  requestHost: string
   /**
    * Rótulos de personalidade resolvidos no SERVIDOR. Este formulário é client
    * e vive na vitrine — um hook de i18n aqui traria o runtime ICU de volta ao
@@ -74,6 +77,7 @@ interface StoreSignupFormProps {
  */
 export function StoreSignupForm({
   platformDomain,
+  requestHost,
   personalityLabels,
   labels,
 }: StoreSignupFormProps) {
@@ -82,6 +86,12 @@ export function StoreSignupForm({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [createdSlug, setCreatedSlug] = useState<string | null>(null)
+  const localAddress = isLocalHost(requestHost)
+    ? storeOriginFor('sua-loja', requestHost)
+    : null
+  const addressSuffix = localAddress
+    ? new URL(localAddress).host.slice('sua-loja'.length)
+    : `.${platformDomain}`
 
   // Os cards de preço da landing pré-selecionam o plano via CustomEvent.
   useEffect(() => {
@@ -137,7 +147,10 @@ export function StoreSignupForm({
   }
 
   if (createdSlug) {
-    const storeUrl = `https://${createdSlug}.${platformDomain}`
+    const storeUrl = localAddress
+      ? (storeOriginFor(createdSlug, requestHost) ?? localAddress)
+      : `https://${createdSlug}.${platformDomain}`
+    const storeHost = new URL(storeUrl).host
     return (
       <div className="rounded-xl border border-border bg-card p-8 text-center">
         <CheckCircle2 className="mx-auto size-12 text-green-600" />
@@ -149,7 +162,7 @@ export function StoreSignupForm({
           href={storeUrl}
           className="mt-1 block font-medium text-vinho underline underline-offset-4"
         >
-          {createdSlug}.{platformDomain}
+          {storeHost}
         </a>
         {plan !== 'free' ? (
           <p className="mt-4 text-sm text-texto-suave">{labels.activateHint}</p>
@@ -254,7 +267,7 @@ export function StoreSignupForm({
             required
             className="flex-1"
           />
-          <span className="text-sm text-texto-suave">.{platformDomain}</span>
+          <span className="text-sm text-texto-suave">{addressSuffix}</span>
         </div>
       </div>
 

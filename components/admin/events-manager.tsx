@@ -15,6 +15,7 @@ import type { FloriEvent } from '@/types/event'
 import type { PaginatedEvents } from '@/lib/repositories/event.repository.api'
 import type { EventFormValues } from '@/lib/validations/event'
 import { adminFetch } from '@/lib/api/admin-fetch'
+import { AdminPageHeader } from './admin-page-header'
 
 const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
 
@@ -82,16 +83,9 @@ export function EventsManager({ initial }: { initial: PaginatedEvents }) {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="font-heading text-3xl text-bordo">{tx('title')}</h1>
-          <p className="text-texto-suave">
-            {plural(total, 'evento cadastrado', 'eventos cadastrados')}
-          </p>
-        </div>
-        <Button onClick={openCreate}>
+      <AdminPageHeader title={tx('title')} description={plural(total, 'evento cadastrado', 'eventos cadastrados')} action={<Button onClick={openCreate}>
           <Plus className="size-4" />{tx('new')}</Button>
-      </header>
+      } />
 
       <div className="overflow-x-auto rounded-xl border border-border bg-background">
         <table className="w-full min-w-[640px] text-left text-sm">

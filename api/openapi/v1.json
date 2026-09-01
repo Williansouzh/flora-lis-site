@@ -13507,8 +13507,8 @@
     }
   },
   "info": {
-    "title": "Flora & Lis — API v1",
-    "description": "Contrato público da API da plataforma Flora & Lis. Respostas JSON de sucesso usam { data, meta }; erros usam { error, meta }.",
+    "title": "Viveiro — API v1",
+    "description": "Contrato público da API da plataforma Viveiro. Respostas JSON de sucesso usam { data, meta }; erros usam { error, meta }.",
     "version": "1.0.0",
     "contact": {}
   },

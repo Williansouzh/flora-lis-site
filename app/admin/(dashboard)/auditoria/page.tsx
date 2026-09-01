@@ -6,6 +6,7 @@ import {
   type AuditAction,
 } from '@/lib/repositories/audit.repository.api'
 import Link from 'next/link'
+import { AdminPageHeader } from '@/components/admin/admin-page-header'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,16 +40,11 @@ export default async function AuditPage({
   const { page: rawPage } = await searchParams
   const page = Math.max(1, Number(rawPage) || 1)
   const { items, total, pages } = await auditRepository.list(page)
+  const description = 'Histórico das ações administrativas desta loja. Registros são mantidos por 1 ano e não podem ser editados nem apagados.'
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="font-heading text-3xl text-foreground">{tp('title')}</h1>
-        <p className="mt-1 text-sm text-texto-suave">
-          Histórico das ações administrativas desta loja. Registros são mantidos
-          por 1 ano e não podem ser editados nem apagados.
-        </p>
-      </header>
+      <AdminPageHeader title={tp('title')} description={description} />
 
       {items.length === 0 ? (
         <p className="border border-dashed border-border p-12 text-center text-sm text-texto-suave">

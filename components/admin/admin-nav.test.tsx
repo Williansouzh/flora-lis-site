@@ -48,6 +48,19 @@ describe('AdminNav', () => {
     expect(container.textContent).not.toMatch(/common\./)
   })
 
+  it('mostra o nome da LOJA no topo', () => {
+    // Uma marca fixa aqui mostraria a mesma loja para todos os lojistas.
+    renderNav({ storeName: 'Jardim Secreto' })
+
+    expect(screen.getByText('Jardim Secreto')).toBeInTheDocument()
+  })
+
+  it('reduz o nome da loja a iniciais quando a barra está recolhida', () => {
+    renderNav({ storeName: 'Jardim Secreto', collapsed: true })
+
+    expect(screen.getByText('JS')).toBeInTheDocument()
+  })
+
   it('mantém o rótulo acessível quando a barra está recolhida', () => {
     renderNav({ collapsed: true })
 

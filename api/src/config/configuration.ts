@@ -85,7 +85,7 @@ export default (): AppConfig => ({
   smtpSecure: process.env.SMTP_SECURE === 'true',
   smtpUser: process.env.SMTP_USER,
   smtpPass: process.env.SMTP_PASS,
-  smtpFrom: process.env.SMTP_FROM ?? 'Flora & Lis <noreply@floraelis.com.br>',
+  smtpFrom: process.env.SMTP_FROM ?? 'Viveiro <noreply@viveiro.app.br>',
   // 2FA
   twoFactorEnabled: process.env.TWO_FACTOR_ENABLED !== 'false',
   // S3
@@ -94,7 +94,7 @@ export default (): AppConfig => ({
   s3AccessKey: process.env.AWS_ACCESS_KEY_ID,
   s3SecretKey: process.env.AWS_SECRET_ACCESS_KEY,
   // SaaS multi-tenant
-  platformDomain: process.env.PLATFORM_DOMAIN ?? 'floraelis.com.br',
+  platformDomain: process.env.PLATFORM_DOMAIN ?? 'viveiro.app.br',
   defaultTenantSlug: process.env.DEFAULT_TENANT_SLUG ?? 'flora-lis',
   defaultTenantName: process.env.DEFAULT_TENANT_NAME ?? 'Flora & Lis',
   apiPublicUrl: process.env.API_PUBLIC_URL ?? '',

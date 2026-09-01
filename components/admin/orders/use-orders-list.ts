@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import useSWR from 'swr'
 import { adminFetch } from '@/lib/api/admin-fetch'
 import type { PaginatedOrders } from '@/lib/repositories/order.repository.api'
 import type { OrderStatus } from '@/types/order'
+import { useRealtime, type RealtimeEvent } from '@/lib/realtime/use-realtime'
 
 const fetcher = (url: string) => adminFetch(url).then((r) => r.json())
 
@@ -70,6 +71,13 @@ export function useOrdersList(initial: PaginatedOrders) {
     fallbackData: initial,
     keepPreviousData: true,
   })
+
+  const onRealtimeEvent = useCallback((event: RealtimeEvent) => {
+    if (event.type.startsWith('order.') || event.type.startsWith('payment.') || event.type.startsWith('fulfillment.')) {
+      void mutate()
+    }
+  }, [mutate])
+  useRealtime(onRealtimeEvent)
 
   function changeStatusFilter(value: OrderStatus | 'todos') {
     setStatusFilter(value)

@@ -66,9 +66,9 @@ describe('MercadoPagoService', () => {
 
     expect(result.pixCode).toBe('');
     expect(payload.payer).toEqual({
-      email: 'cliente@floraelis.com.br', first_name: 'Ana', last_name: '-',
+      email: 'cliente@viveiro.app.br', first_name: 'Ana', last_name: '-',
     });
-    expect(payload.description).toBe('Pedido Flora & Lis');
+    expect(payload.description).toBe('Pedido Viveiro');
     expect(payload).not.toHaveProperty('notification_url');
   });
 
@@ -90,9 +90,22 @@ describe('MercadoPagoService', () => {
     const payload = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect(payload).toEqual(expect.objectContaining({
       items: [{ title: 'Rosas', unit_price: 129.9, quantity: 2, currency_id: 'BRL' }],
-      payer: { email: 'cliente@floraelis.com.br' }, external_reference: 'order-1',
+      payer: { email: 'cliente@viveiro.app.br' }, external_reference: 'order-1',
       back_urls: backUrls, auto_return: 'approved',
     }));
+  });
+
+  it('põe o nome da LOJA no descritor da fatura, não uma marca fixa', async () => {
+    fetchMock.mockResolvedValue(response({ id: 'pref-1', init_point: 'https://mp/checkout' }));
+
+    await service.createCheckoutProPreference('token', {
+      items: [{ title: 'Rosas', unitPrice: 1000, quantity: 1 }],
+      orderId: 'order-1', customerEmail: 'a@b.com', storeName: 'Jardim Secreto',
+      backUrls: { success: 'ok', failure: 'fail', pending: 'wait' },
+    });
+    const payload = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+
+    expect(payload.statement_descriptor).toBe('Jardim Secreto');
   });
 
   it('recusa erro na criação de preferência', async () => {

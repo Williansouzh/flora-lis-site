@@ -2,11 +2,14 @@ import { NextResponse } from 'next/server'
 import { orderRepository } from '@/lib/repositories'
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params
-  const order = await orderRepository.findById(id)
+  const token = new URL(request.url).searchParams.get('token')
+  const order = token
+    ? await orderRepository.findPublic(id, token)
+    : await orderRepository.findById(id)
 
   if (!order) {
     return NextResponse.json(

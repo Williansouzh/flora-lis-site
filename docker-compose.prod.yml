@@ -4,7 +4,7 @@
 # Variáveis obrigatórias (.env no servidor):
 #   AUTH_SECRET        — segredo JWT compartilhado (≥ 32 caracteres)
 #   SETTINGS_ENCRYPTION_KEY — `openssl rand -base64 32`; cifra tokens no Mongo
-#   CORS_ORIGIN        — URL do frontend, ex: https://floraelis.com.br
+#   CORS_ORIGIN        — URL do frontend, ex: https://viveiro.app.br
 #   MONGODB_URI        — connection string do MongoDB Atlas
 #
 # Variáveis geradas pelo CI (.image-tags no servidor):
@@ -18,8 +18,8 @@
 #   SMTP_PORT          ex: 587
 #   SMTP_USER          ex: apikey
 #   SMTP_PASS          ex: SG.xxxxxxxxxxxxxxxxx
-#   SMTP_FROM          ex: "Flora & Lis <noreply@floraelis.com.br>"
-#   FRONTEND_URL       ex: https://floraelis.com.br  (usado em links nos e-mails)
+#   SMTP_FROM          ex: "Viveiro <noreply@viveiro.app.br>"
+#   FRONTEND_URL       ex: https://viveiro.app.br  (usado em links nos e-mails)
 #
 #   — 2FA admin (ativo por padrão; requer SMTP configurado) —
 #   TWO_FACTOR_ENABLED false  para desativar (ex: em staging/dev)
@@ -88,7 +88,7 @@ services:
       # SEM PLATFORM_DOMAIN a API não reconhece o host da loja e TODA query
       # tenant-escopada falha (TenantContextMissingError) — foi o que derrubou
       # o login. Cai para DOMAIN, que já existe no .env.
-      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-${DOMAIN:-floraelis.com.br}}
+      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-${DOMAIN:-viveiro.app.br}}
       DEFAULT_TENANT_SLUG: ${DEFAULT_TENANT_SLUG:-flora-lis}
       DEFAULT_TENANT_NAME: ${DEFAULT_TENANT_NAME:-Flora & Lis}
       # URL pública da API para a notification_url dos webhooks do Mercado Pago.
@@ -143,7 +143,7 @@ services:
       # Roteamento por host no proxy do Next: distingue o site da plataforma
       # (domínio raiz) das vitrines das lojas (subdomínio/domínio próprio).
       # Cai para DOMAIN (mesmo default da API) para os dois nunca divergirem.
-      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-${DOMAIN:-floraelis.com.br}}
+      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-${DOMAIN:-viveiro.app.br}}
       DEFAULT_TENANT_SLUG: ${DEFAULT_TENANT_SLUG:-flora-lis}
       # Hosts extras tratados como plataforma (ex.: staging). O loopback já
       # é plataforma por padrão: a vitrine abre em {slug}.localhost.

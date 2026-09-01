@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { headers } from 'next/headers'
 import { formatCurrency } from '@/lib/utils/format'
 import { signupLabelsFrom } from '@/lib/i18n/signup-labels-resolve'
 import { getTranslations } from 'next-intl/server'
@@ -23,6 +24,9 @@ export const dynamic = 'force-dynamic'
  * formulário de quem já decidiu criar a loja.
  */
 export default async function SignupPage() {
+  const requestHeaders = await headers()
+  const requestHost =
+    requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host') ?? ''
   const tp = await getTranslations('platform.pages')
   const [ts, tPlans] = await Promise.all([
     getTranslations('platform.signup'),
@@ -83,6 +87,7 @@ export default async function SignupPage() {
 
         <StoreSignupForm
           platformDomain={PLATFORM_DOMAIN}
+          requestHost={requestHost}
           personalityLabels={personalityLabels}
           labels={signupLabels}
         />

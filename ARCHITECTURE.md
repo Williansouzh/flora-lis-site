@@ -1,4 +1,4 @@
-# Arquitetura — Flora & Lis
+# Arquitetura — Viveiro
 
 Monorepo com dois aplicativos independentes que se comunicam por HTTP:
 

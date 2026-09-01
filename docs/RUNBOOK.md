@@ -1126,7 +1126,7 @@ num print) que o SaaS não entrega cinco vezes a mesma vitrine.
 
 ```bash
 # Local, contra o Mongo de desenvolvimento:
-SEED_SHOWCASE=true pnpm --filter flora-lis-api seed:showcase
+SEED_SHOWCASE=true pnpm --filter viveiro-api seed:showcase
 ```
 
 Depois, cada loja atende em `{slug}.{PLATFORM_DOMAIN}` (precisa do wildcard de

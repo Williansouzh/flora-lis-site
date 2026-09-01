@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { PLATFORM_BASE } from '@/lib/platform-host'
+import { PLATFORM_BASE, PLATFORM_NAME } from '@/lib/platform-host'
 
 /**
  * Rodapé do site de vendas do SaaS.
@@ -37,7 +37,7 @@ export function PlatformFooter() {
       <div className="mx-auto grid max-w-7xl gap-12 px-6 pb-10 pt-20 md:grid-cols-[2fr_1fr_1fr] md:px-12">
         <div>
           <p className="font-heading text-[1.375rem] font-light text-creme">
-            Flora &amp; Lis
+            {PLATFORM_NAME}
           </p>
           <p className="mt-1 text-[0.4375rem] font-medium uppercase tracking-[0.5em] text-dourado-claro">
             Plataforma para floriculturas
@@ -76,9 +76,7 @@ export function PlatformFooter() {
 
       <div className="border-t border-creme/10">
         <p className="mx-auto max-w-7xl px-6 py-8 text-[0.625rem] text-creme/55 md:px-12">
-          {/* Expressão única: com texto JSX ao lado de `&amp;`, o espaço
-              entre {year} e o nome era descartado ("© 2026Flora & Lis"). */}
-          {`© ${year} Flora & Lis. Feito para quem vive de flores.`}
+          {`© ${year} ${PLATFORM_NAME}. Feito para quem vive de flores.`}
         </p>
       </div>
     </footer>

@@ -14,7 +14,7 @@ export class MailTransport implements OnModuleInit {
 
   constructor(config: ConfigService, private readonly queue: MailQueue) {
     const host = config.get<string>('smtpHost');
-    this.from = config.get<string>('smtpFrom') ?? 'Flora & Lis <noreply@floraelis.com.br>';
+    this.from = config.get<string>('smtpFrom') ?? 'Viveiro <noreply@viveiro.app.br>';
     this.enabled = !!host;
     if (!host) { this.logger.warn('SMTP_HOST não configurado — emails desabilitados.'); return; }
     this.transporter = nodemailer.createTransport({

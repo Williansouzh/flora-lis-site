@@ -1,4 +1,4 @@
-# Stack completa da Flora & Lis: MongoDB + API (NestJS) + Front (Next.js).
+# Stack completa do Viveiro: MongoDB + API (NestJS) + Front (Next.js).
 #
 #   docker compose up --build                # sobe mongo + api + web
 #   docker compose --profile seed run --rm seed   # popula o banco (1x)
@@ -88,7 +88,7 @@ services:
       SETTINGS_ENCRYPTION_KEY: *settings-encryption-key
       # Roteamento por host no proxy do Next: distingue o site da plataforma
       # (domínio raiz) das vitrines das lojas (subdomínio/domínio próprio).
-      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-floraelis.com.br}
+      PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-viveiro.app.br}
       DEFAULT_TENANT_SLUG: ${DEFAULT_TENANT_SLUG:-flora-lis}
       # Hosts extras tratados como plataforma (ex.: staging). O loopback já
       # é plataforma por padrão: a vitrine abre em {slug}.localhost.

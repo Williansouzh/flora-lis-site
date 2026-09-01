@@ -135,14 +135,14 @@ const FONT_VARIABLES = [
 
 export const metadata: Metadata = {
   title: {
-    default: 'Flora & Lis — Floricultura artesanal',
-    template: '%s · Flora & Lis',
+    default: 'Viveiro — a plataforma para floriculturas',
+    template: '%s · Viveiro',
   },
   description:
     'Buquês românticos, arranjos para eventos e presentes floridos feitos à mão. Entrega com carinho e pagamento via Pix.',
   generator: 'v0.app',
   openGraph: {
-    title: 'Flora & Lis — Floricultura artesanal',
+    title: 'Viveiro — a plataforma para floriculturas',
     description:
       'Buquês românticos, arranjos para eventos e presentes floridos feitos à mão.',
     type: 'website',

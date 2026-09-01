@@ -35,6 +35,13 @@
   "checkout": {
     "title": "Finalizar pedido",
     "subtitle": "Elige envío o retiro. El pago se hace por Pix y la confirmación llega por WhatsApp.",
+    "steps": {
+      "customer": "Tus datos",
+      "fulfillment": "Entrega",
+      "review": "Revisión y pago",
+      "next": "Continuar",
+      "back": "Volver"
+    },
     "customer": {
       "legend": "Tus datos",
       "name": "Nombre completo",
