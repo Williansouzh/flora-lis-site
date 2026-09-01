@@ -79,6 +79,7 @@
       "unidade": "Unit"
     },
     "preview": "How it looks in the store",
+    "validationSummary": "Review the fields below before saving:",
     "draftSaved": "Draft saved at {time}",
     "previewNamePlaceholder": "Product name"
   },

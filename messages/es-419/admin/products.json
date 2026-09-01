@@ -79,6 +79,7 @@
       "unidade": "Unidad"
     },
     "preview": "Cómo se ve en la tienda",
+    "validationSummary": "Revisa los campos antes de guardar:",
     "draftSaved": "Borrador guardado a las {time}",
     "previewNamePlaceholder": "Nombre del producto"
   },

@@ -1,6 +1,7 @@
 'use client'
 
-import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
+import { useCallback } from 'react'
+import { Controller, useFieldArray, useForm, useWatch, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { LoaderCircle, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -32,6 +33,83 @@ interface ProductFormProps {
 const FISCAL_FIELDS = [
   'ncm', 'cest', 'origem', 'cfop', 'csosn', 'cst', 'unidade',
 ] as const
+
+/**
+ * Campo → chave do rótulo em `admin.products.form`.
+ *
+ * Existe para o resumo de validação poder chamar o campo pelo nome que está na
+ * tela. Repetir a chave aqui e no `FormField` é o preço de o React Hook Form
+ * identificar o campo por caminho e a tela por rótulo — não há um lugar só que
+ * já saiba os dois.
+ */
+const FIELD_LABEL_KEYS: Record<string, string> = {
+  name: 'basics.name',
+  category: 'basics.category',
+  barcode: 'basics.barcode',
+  description: 'basics.description_',
+  sku: 'pricing.sku',
+  price: 'pricing.price',
+  discountPrice: 'pricing.discountPrice',
+  cost: 'pricing.cost',
+  stock: 'pricing.stock',
+  lowStockThreshold: 'pricing.lowStockThreshold',
+  ...Object.fromEntries(FISCAL_FIELDS.map((field) => [field, `fiscal.${field}`])),
+}
+
+/** Um campo inválido: onde está, como se chama na tela e o que há de errado. */
+interface ValidationIssue {
+  /** Caminho do React Hook Form: `price`, `variants.0.label`. */
+  path: string
+  /** `id` do input, para focar. Vazio quando o campo não tem um só. */
+  fieldId: string
+  label: string
+  message: string
+}
+
+/**
+ * Percorre a árvore de erros do React Hook Form guardando o CAMINHO.
+ *
+ * A versão anterior só juntava as mensagens. Num formulário com sete seções
+ * dentro de um modal que rola, "SKU inválido." não diz se o problema é o SKU
+ * do produto ou o da terceira variação — e o campo em falta pode estar quatro
+ * telas abaixo, fora de vista. O caminho é o que permite nomear o campo e
+ * levar o foco até ele.
+ *
+ * `ref` é pulado porque é o nó do DOM que o RHF guarda junto do erro; entrar
+ * nele renderiza atributos de elemento como se fossem mensagens.
+ */
+function collectValidationIssues(
+  errors: FieldErrors<ProductFormValues>,
+  describe: (path: string) => { fieldId: string; label: string },
+): ValidationIssue[] {
+  const issues: ValidationIssue[] = []
+
+  const visit = (value: unknown, path: string): void => {
+    if (!value || typeof value !== 'object') return
+
+    const message = (value as { message?: unknown }).message
+    if (typeof message === 'string' && message.trim()) {
+      issues.push({ path, ...describe(path), message })
+      return
+    }
+    for (const [key, child] of Object.entries(value)) {
+      if (key === 'ref' || key === 'type' || key === 'types') continue
+      // `root` é o erro do ARRAY inteiro (variações duplicadas, por exemplo) e
+      // pertence ao caminho do pai, não a um índice.
+      visit(child, key === 'root' || !path ? path || key : `${path}.${key}`)
+    }
+  }
+
+  visit(errors, '')
+  // Mesmo campo pode acumular dois erros; o primeiro é o que o usuário corrige.
+  const seen = new Set<string>()
+  return issues.filter((issue) => {
+    const key = `${issue.path}|${issue.message}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
 
 function ProductPreviewStrip({
   name,
@@ -99,7 +177,7 @@ export function ProductForm({
     setValue,
     control,
     watch,
-    formState: { errors },
+    formState: { errors, isSubmitted },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
     defaultValues: product
@@ -169,6 +247,53 @@ export function ProductForm({
   // parte de dados salvos, então autosave local ficaria sempre redundante.
   const { savedAt, clearDraft } = useFormAutosave(draftKey, watch, !product)
 
+  /*
+   * Caminho do campo → rótulo na tela e `id` do input.
+   *
+   * O rótulo sai do catálogo, e não do nome técnico do campo: quem lê o
+   * resumo procura "Preço promocional" na tela, não `discountPrice`. O `id` é
+   * o que o `FormField` já aplica ao input filho, então o foco funciona sem
+   * nenhum ref novo.
+   */
+  const describeField = useCallback(
+    (path: string): { fieldId: string; label: string } => {
+      const variant = /^variants\.(\d+)\.(label|sku|price)$/.exec(path)
+      if (variant) {
+        const [, position, field] = variant
+        const index = Number(position)
+        return {
+          fieldId: `variant-${field}-${index}`,
+          label: t(`variants.${field}` as 'variants.label', { index: index + 1 }),
+        }
+      }
+      if (path === 'variants') return { fieldId: '', label: t('variants.title') }
+      if (path === 'images') return { fieldId: '', label: t('images.title') }
+      if (path === 'shortDescription') return { fieldId: path, label: tx('summary') }
+
+      const key = FIELD_LABEL_KEYS[path]
+      // Campo sem rótulo próprio (slug, categoryIds): o caminho é melhor que
+      // nada — some do resumo é que não pode.
+      return { fieldId: key ? path : '', label: key ? t(key as 'basics.name') : path }
+    },
+    [t, tx],
+  )
+
+  const issues = collectValidationIssues(errors, describeField)
+
+  /*
+   * Rolar até o campo E focar. Só focar bastaria no desktop, mas dentro de um
+   * modal com rolagem própria o `focus()` sozinho salta a página de um jeito
+   * abrupto; o `scrollIntoView` suave chega no mesmo lugar sem susto.
+   */
+  function focusField(fieldId: string) {
+    const element = document.getElementById(fieldId)
+    if (!element) return
+    // `scrollIntoView` não existe no jsdom (nem em navegador muito antigo), e
+    // o foco é a parte que importa — a rolagem é conforto.
+    element.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+    element.focus({ preventScroll: true })
+  }
+
   return (
     <form
       onSubmit={handleSubmit(async (values) => {
@@ -185,6 +310,48 @@ export function ProductForm({
         />
       ))}
       <ProductPreviewStrip name={name} price={price} discountPrice={discountPrice} image={images?.[0]} />
+
+      {/*
+        O resumo existe porque o formulário é longo e vive num modal que rola:
+        ao falhar a validação, o `handleSubmit` não chama o `onSubmit` e os
+        erros aparecem só ao lado dos campos — que podem estar fora de vista.
+        Da perspectiva de quem clicou em "Criar produto", nada aconteceu.
+      */}
+      {isSubmitted && issues.length > 0 && (
+        <div
+          role="alert"
+          /*
+           * Nomeado pelo próprio título: cada campo inválido também emite um
+           * `role="alert"` inline, e sem nome não há como distinguir o resumo
+           * deles — nem para o leitor de tela, nem para o teste.
+           */
+          aria-labelledby="product-validation-summary"
+          className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+        >
+          <p id="product-validation-summary" className="font-semibold">
+            {t('validationSummary')}
+          </p>
+          <ul className="mt-2 space-y-1">
+            {issues.map((issue) => (
+              <li key={`${issue.path}|${issue.message}`}>
+                {issue.fieldId ? (
+                  <button
+                    type="button"
+                    onClick={() => focusField(issue.fieldId)}
+                    className="text-left underline decoration-destructive/40 underline-offset-2 hover:decoration-destructive"
+                  >
+                    <strong>{issue.label}:</strong> {issue.message}
+                  </button>
+                ) : (
+                  <span>
+                    <strong>{issue.label}:</strong> {issue.message}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <FormSection title={t('basics.title')} description={t('basics.description')}>
         <FormGrid>

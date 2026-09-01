@@ -6,9 +6,16 @@ import { PRODUCT_CATEGORIES } from '@/types/product'
  * Usado tanto no client (React Hook Form) quanto no servidor (Route Handlers).
  */
 export const productSchema = z.object({
-  sku: z.string().max(40).regex(/^[A-Za-z0-9._-]*$/, 'SKU inválido.').optional(),
+  sku: z
+    .string()
+    .max(40, 'O SKU deve ter no máximo 40 caracteres.')
+    .regex(/^[A-Za-z0-9._-]*$/, 'Use apenas letras, números, ponto, hífen e underline.')
+    .optional(),
   barcode: z.string().regex(/^\d{8,14}$/, 'Use de 8 a 14 dígitos.').optional().or(z.literal('')),
-  name: z.string().min(2, 'Informe o nome do produto.').max(120),
+  name: z
+    .string()
+    .min(2, 'Informe o nome do produto.')
+    .max(120, 'O nome deve ter no máximo 120 caracteres.'),
   slug: z
     .string()
     .regex(/^[a-z0-9-]*$/, 'Slug inválido.')
@@ -17,33 +24,39 @@ export const productSchema = z.object({
   shortDescription: z
     .string()
     .min(10, 'Escreva um resumo de ao menos 10 caracteres.')
-    .max(200),
+    .max(200, 'O resumo deve ter no máximo 200 caracteres.'),
   description: z.string().min(10, 'Descreva o produto com ao menos 10 caracteres.'),
   category: z.enum(PRODUCT_CATEGORIES),
-  categoryIds: z.array(z.string().regex(/^[a-f0-9]{24}$/)).max(8).optional(),
+  categoryIds: z
+    .array(z.string().regex(/^[a-f0-9]{24}$/, 'Categoria adicional inválida.'))
+    .max(8, 'No máximo 8 categorias adicionais.')
+    .optional(),
   price: z
     .number({ message: 'Informe o preço.' })
     .int('O preço deve estar em centavos.')
     .positive('O preço deve ser maior que zero.'),
   discountPrice: z
     .number()
-    .int()
-    .positive()
+    .int('O preço promocional deve estar em centavos, sem decimais.')
+    .positive('O preço promocional deve ser maior que zero.')
     .nullable()
     .optional(),
   cost: z
     .number()
-    .int()
+    .int('O custo deve estar em centavos, sem decimais.')
     .min(0, 'O custo não pode ser negativo.')
     .nullable()
     .optional(),
   images: z
     .array(z.string().min(1, 'URL da imagem inválida.'))
     .min(1, 'Adicione ao menos uma imagem.'),
-  stock: z.number().int().min(0, 'O estoque não pode ser negativo.'),
+  stock: z
+    .number()
+    .int('O estoque deve ser um número inteiro.')
+    .min(0, 'O estoque não pode ser negativo.'),
   lowStockThreshold: z
     .number()
-    .int()
+    .int('O limite de estoque baixo deve ser um número inteiro.')
     .min(0, 'O limite não pode ser negativo.')
     .optional(),
   isActive: z.boolean(),
@@ -52,8 +65,15 @@ export const productSchema = z.object({
     .array(
       z.object({
         id: z.string().regex(/^var_[a-f0-9]{24}$/, 'ID de variação inválido.').optional(),
-        sku: z.string().max(40).regex(/^[A-Za-z0-9._-]*$/, 'SKU inválido.').optional(),
-        label: z.string().min(1, 'Informe o nome da variação.').max(40),
+        sku: z
+          .string()
+          .max(40, 'O SKU da variação deve ter no máximo 40 caracteres.')
+          .regex(/^[A-Za-z0-9._-]*$/, 'Use apenas letras, números, ponto, hífen e underline.')
+          .optional(),
+        label: z
+          .string()
+          .min(1, 'Informe o nome da variação.')
+          .max(40, 'O nome da variação deve ter no máximo 40 caracteres.'),
         price: z
           .number({ message: 'Informe o preço da variação.' })
           .int('O preço deve estar em centavos.')
@@ -70,7 +90,11 @@ export const productSchema = z.object({
   cfop: z.string().regex(/^\d{4}$/, 'CFOP deve ter 4 dígitos.').optional().or(z.literal('')),
   csosn: z.string().regex(/^\d{3}$/, 'CSOSN deve ter 3 dígitos.').optional().or(z.literal('')),
   cst: z.string().regex(/^\d{2,3}$/, 'CST inválido.').optional().or(z.literal('')),
-  unidade: z.string().max(6).optional().or(z.literal('')),
+  unidade: z
+    .string()
+    .max(6, 'A unidade deve ter no máximo 6 caracteres (UN, CX, KG…).')
+    .optional()
+    .or(z.literal('')),
 }).refine(
   (data) => data.discountPrice == null || data.discountPrice < data.price,
   {
