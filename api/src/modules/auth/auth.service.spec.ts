@@ -231,6 +231,37 @@ describe('AuthService — credenciais de uso único', () => {
     expect(result).toMatchObject({ accessToken: 'signed-session' });
   });
 
+  it('login admin usa hash dummy quando usuário não existe', async () => {
+    const { service, users, authAttempts, jwt } = build();
+    (users.findByEmail as jest.Mock).mockResolvedValue(null);
+
+    await expect(service.loginAdmin({
+      email: 'missing@example.com', password: 'Senha#123',
+    }, '203.0.113.10')).rejects.toBeInstanceOf(UnauthorizedException);
+
+    expect(authAttempts.recordFailure).toHaveBeenCalledWith(
+      'admin-password', 'missing@example.com', '203.0.113.10',
+    );
+    expect(jwt.signAsync).not.toHaveBeenCalled();
+  });
+
+  it('login admin inclui locale e usa sessionVersion zero quando ausente', async () => {
+    const { service, users, jwt } = build();
+    (users.findByEmail as jest.Mock).mockResolvedValue({
+      ...USER,
+      locale: 'en-US',
+      sessionVersion: undefined,
+      passwordHash: bcrypt.hashSync('Senha#123', 4),
+    });
+
+    await service.loginAdmin({ email: USER.email, password: 'Senha#123' });
+
+    expect(jwt.signAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ locale: 'en-US', sessionVersion: 0 }),
+      { expiresIn: '1h' },
+    );
+  });
+
   it('senha inválida registra falha sem emitir sessão', async () => {
     const { service, authAttempts, jwt } = build();
 
@@ -265,6 +296,23 @@ describe('AuthService — credenciais de uso único', () => {
       { expiresIn: '10m' },
     );
     expect(result).toEqual({ requiresTwoFactor: true, pendingToken: 'signed-session' });
+  });
+
+  it('OTP correto reemite sessão com locale e sessionVersion padrão', async () => {
+    const { service, otpModel, users, jwt } = build();
+    (otpModel.findOneAndUpdate as jest.Mock).mockResolvedValue({ id: 'otp-1' });
+    (users.findById as jest.Mock).mockResolvedValue({
+      ...USER,
+      locale: 'es-419',
+      sessionVersion: undefined,
+    });
+
+    await service.verifyOtp('pending', '123456');
+
+    expect(jwt.signAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ locale: 'es-419', sessionVersion: 0 }),
+      { expiresIn: '1h' },
+    );
   });
 
   it('reset não enumera conta e só persiste hash quando email pode ser enviado', async () => {
@@ -308,6 +356,57 @@ describe('AuthService — credenciais de uso único', () => {
       action: 'support.impersonate', entityId: TENANT.tenantId,
     }));
     expect(result.storeUrl).toBe('https://flores.flora.test');
+  });
+
+  it('impersonação recusa loja inexistente', async () => {
+    const { service, tenants, users, impersonationGrants } = build();
+    (tenants.findById as jest.Mock).mockResolvedValue(null);
+    const actor = {
+      sub: '507f1f77bcf86cd799439099', email: 'support@example.com',
+      name: 'Support', role: 'superadmin' as const,
+    };
+
+    await expect(service.impersonate(TENANT.tenantId, actor)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+
+    expect(users.findAllByTenant).not.toHaveBeenCalled();
+    expect(impersonationGrants.create).not.toHaveBeenCalled();
+  });
+
+  it('impersonação usa domínio customizado quando presente', async () => {
+    const { service, tenants } = build();
+    (tenants.findById as jest.Mock).mockResolvedValue({
+      id: TENANT.tenantId,
+      slug: TENANT.slug,
+      customDomain: 'flores.example.com',
+    });
+    const actor = {
+      sub: '507f1f77bcf86cd799439099', email: 'support@example.com',
+      name: 'Support', role: 'superadmin' as const,
+    };
+
+    const result = await service.impersonate(TENANT.tenantId, actor);
+
+    expect(result.storeUrl).toBe('https://flores.example.com');
+  });
+
+  it('impersonação usa domínio padrão da plataforma quando config não define um', async () => {
+    const { service, config } = build();
+    (config.get as jest.Mock).mockImplementation((key: string) => ({
+      twoFactorEnabled: false,
+      authSecret: 'auth-secret-tests',
+      jwtAdminExpiresIn: '1h',
+      jwtCustomerExpiresIn: '30d',
+    })[key]);
+    const actor = {
+      sub: '507f1f77bcf86cd799439099', email: 'support@example.com',
+      name: 'Support', role: 'superadmin' as const,
+    };
+
+    const result = await service.impersonate(TENANT.tenantId, actor);
+
+    expect(result.storeUrl).toBe('https://flores.viveiro.app.br');
   });
 
   it('recusa subir em produção com 2FA exigido sem SMTP configurado', () => {
@@ -411,5 +510,45 @@ describe('AuthService — credenciais de uso único', () => {
       NotFoundException,
     );
     expect(impersonationGrants.create).not.toHaveBeenCalled();
+  });
+
+  it('troca grant de impersonação usando sessionVersion padrão', async () => {
+    const { service, impersonationGrants, users, jwt } = build();
+    (impersonationGrants.findOneAndUpdate as jest.Mock).mockResolvedValue({
+      adminUserId: { toString: () => USER.id },
+      impersonatedBy: { toString: () => '507f1f77bcf86cd799439099' },
+    });
+    (users.findById as jest.Mock).mockResolvedValue({
+      ...USER,
+      sessionVersion: undefined,
+    });
+
+    await runWithTenant(TENANT, () => service.exchangeImpersonation('code'));
+
+    expect(jwt.signAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionVersion: 0, impersonatedBy: '507f1f77bcf86cd799439099' }),
+      { expiresIn: '15m' },
+    );
+  });
+
+  it('reemite sessão admin com locale atual e recusa usuário removido', async () => {
+    const { service, users, jwt } = build();
+    (users.findById as jest.Mock).mockResolvedValue({
+      ...USER,
+      locale: 'en-US',
+      sessionVersion: undefined,
+    });
+
+    await service.reissueAdminSession(USER.id);
+
+    expect(jwt.signAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ locale: 'en-US', sessionVersion: 0 }),
+      { expiresIn: '1h' },
+    );
+
+    (users.findById as jest.Mock).mockResolvedValue(null);
+    await expect(service.reissueAdminSession(USER.id)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
   });
 });
