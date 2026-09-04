@@ -218,7 +218,7 @@ export function customOrderRequestTemplate(
     [
       ctx.t('customOrderRequest.desiredDate'),
       data.desiredDate
-        ? formatDate(data.desiredDate, ctx)
+        ? formatDate(data.desiredDate, ctx, undefined, 'UTC')
         : ctx.t('customOrderRequest.notInformedFeminine'),
     ],
   ];

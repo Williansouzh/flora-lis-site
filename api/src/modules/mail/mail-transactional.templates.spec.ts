@@ -136,8 +136,6 @@ describe('transactional mail templates', () => {
 
   describe('pedido personalizado', () => {
     it('traduz os códigos do configurador e escapa o contato do cliente', () => {
-      // Data construída em horário local: `toLocaleDateString` também usa o
-      // local, então a asserção não depende do fuso do runner de CI.
       const message = customOrderRequestTemplate(ctx('Loja'), {
         customerName: 'Ana & Bia',
         customerPhone: '<11> 99999-0000',
@@ -145,7 +143,7 @@ describe('transactional mail templates', () => {
         containerType: 'cesta_vime',
         size: 'medio',
         budgetRange: '100_200',
-        desiredDate: new Date(2026, 8, 10),
+        desiredDate: new Date('2026-09-10'),
         notes: '<sem lírios>',
       });
 

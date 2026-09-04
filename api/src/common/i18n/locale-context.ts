@@ -78,9 +78,10 @@ export function formatDate(
     month: '2-digit',
     year: 'numeric',
   },
+  timeZone = ctx.timeZone,
 ): string {
   return new Intl.DateTimeFormat(ctx.locale, {
     ...options,
-    timeZone: ctx.timeZone,
+    timeZone,
   }).format(typeof value === 'string' ? new Date(value) : value);
 }
