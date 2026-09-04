@@ -24,8 +24,6 @@ interface ShowcaseStore {
   products: Partial<Product>[];
 }
 
-const heroImage = (slug: string) => '/templates/' + slug + '/hero.svg';
-
 function sections(...enabled: HomeSection['key'][]): HomeSection[] {
   const all: HomeSection['key'][] = ['hero', 'dailyPick', 'manifesto', 'collections', 'stats', 'featured', 'process', 'stories', 'events', 'testimonials', 'cta'];
   const on = new Set(enabled);

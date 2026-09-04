@@ -8,9 +8,12 @@ overrides:
   # bastar — 5.0.9 corrige. Puxado via @sentry/nextjs > … > minimatch.
   # Manter até o Sentry subir o intervalo.
   'brace-expansion@>=5.0.0 <5.0.9': 5.0.9
-  # CVE-2026-18446 (host confusion via barra invertida): <3.1.5 vulnerável.
-  # Puxado via @sentry/nextjs > … > ajv (validação de schema do webpack).
-  fast-uri: 3.1.5
+  # Cadeia de CVEs de SSRF/host confusion (GHSA-5jgf-p345-68v8,
+  # GHSA-f65p-4m7j-42xc, GHSA-fph4-wmhf-6fwf, GHSA-jqff-g426-hqxp): <3.1.6
+  # vulnerável, então o pin antigo em 3.1.5 virou o próprio achado. Puxado via
+  # @sentry/nextjs > … > ajv (validação de schema do webpack). Escopado à faixa
+  # afetada para não segurar o pacote quando o pai subir sozinho.
+  'fast-uri@<3.1.6': 3.1.7
   hono: 4.12.27
   # GHSA-fxqj-rqcc-2cmp (correção incompleta de GHSA-6g55-p6wh-862q): com
   # `from` ausente, um sourceMappingURL controlado lê .map arbitrários.
@@ -21,6 +24,10 @@ overrides:
   # para não arrastar o major 5. Remover quando postcss subir o intervalo.
   'nanoid@3': 3.3.18
   sharp: 0.35.0
+  # GHSA-c83g-rgw3-j3cx (crescimento ilimitado de memória no cache de queries)
+  # e GHSA-73wf-gq98-2v4g (escrita em protótipo via browserslist-stats.json):
+  # <=4.28.6 vulnerável. Puxado via @sentry/nextjs > … > @babel/core e webpack.
+  'browserslist@<4.28.7': 4.28.8
 
 # Desativa o gate de "idade mínima de release" do pnpm 11 (default ~24h), que
 # bloqueava dependências legítimas recém-publicadas (ex.: react-hook-form).
