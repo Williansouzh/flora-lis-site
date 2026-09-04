@@ -49,6 +49,7 @@ export default async function AdminLayout({
    */
   const messages = pickMessages(await getMessages(), [
     'admin.nav',
+    'admin.shell',
     'admin.products',
     'common',
     'orders',

@@ -105,11 +105,10 @@ async function waitFor(
 }
 
 /**
- * Teto por rota no aquecimento. Estourar isto derruba a stack INTEIRA (o
- * `main` falha e chama `shutdown`), e a suíte então falha em bloco com
- * `ERR_CONNECTION_REFUSED` — sintoma que não lembra em nada a causa. Como o
- * número mede a velocidade do compilador na máquina, e não o produto, ele é
- * ajustável: numa máquina carregada, `E2E_WARM_TIMEOUT_MS=180000`.
+ * Teto por rota no aquecimento. Como o Playwright libera a suíte assim que o
+ * health check responde, este warm-up roda concorrendo com os primeiros testes.
+ * Falha aqui não pode derrubar a stack: a rota usada por um teste ainda falha
+ * no próprio teste, com contexto melhor que `ERR_CONNECTION_REFUSED`.
  */
 const warmTimeoutMs = Number(process.env.E2E_WARM_TIMEOUT_MS ?? 90_000)
 
@@ -137,16 +136,17 @@ async function warmWebRoutes() {
         signal: AbortSignal.timeout(warmTimeoutMs),
       })
     } catch (error) {
-      throw new Error(
+      console.warn(
         `Warm-up da rota ${path} não respondeu em ${warmTimeoutMs}ms ` +
           `(${error.name}). Numa máquina lenta, suba E2E_WARM_TIMEOUT_MS.`,
-        { cause: error },
       )
+      continue
     }
     if (response.status >= 500) {
-      throw new Error(
+      console.warn(
         `Warm-up da rota ${path} falhou com HTTP ${response.status}.`,
       )
+      continue
     }
     await response.arrayBuffer()
   }

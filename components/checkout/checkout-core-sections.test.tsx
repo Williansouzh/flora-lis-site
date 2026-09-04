@@ -19,7 +19,7 @@ const DELIVERY_WINDOW_LABELS = ptBR.orders.deliveryWindow
  * à mão aqui deixaria o teste passar com chaves que não existem — que é
  * justamente o defeito que ele deveria pegar.
  */
-const CHECKOUT_LABELS = checkoutLabelsFrom((key, params) => {
+function lookup(key: string, params?: Record<string, string>): string {
   const value = key
     .split('.')
     .reduce<unknown>(
@@ -31,7 +31,9 @@ const CHECKOUT_LABELS = checkoutLabelsFrom((key, params) => {
     (text, [name, replacement]) => text.replace(`{${name}}`, replacement),
     value,
   )
-})
+}
+
+const CHECKOUT_LABELS = checkoutLabelsFrom(lookup, (key) => lookup(key))
 
 function createRegister() {
   return vi.fn((name: string) => ({

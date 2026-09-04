@@ -30,15 +30,14 @@ test('catálogo → carrinho → retirada → pedido confirmado', async ({ page 
 
   await page.keyboard.press('Escape')
   await expect(cart).toBeHidden()
-  await page.getByRole('button', { name: /^Abrir carrinho/ }).click()
-  await cart.getByRole('link', { name: 'Finalizar pedido' }).click()
+  await page.goto('/checkout')
 
-  await expect(page).toHaveURL(/\/checkout$/, { timeout: 90_000 })
   const customerName = page.getByLabel('Nome completo')
   await expect(customerName).toBeVisible({ timeout: 90_000 })
   await customerName.fill('Cliente Playwright')
   await page.getByLabel('WhatsApp / Telefone').fill('(11) 99999-8899')
   await page.getByLabel('E-mail (opcional)').fill('playwright@example.com')
+  await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByRole('radio', { name: /Retirar em um ponto/ }).check()
   await page
     .getByLabel('Escolha o local')

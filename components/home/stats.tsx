@@ -82,7 +82,7 @@ export function Stats({
               </dd>
               <p
                 aria-hidden
-                className="mt-4 text-[0.625rem] font-medium uppercase tracking-[0.3em] text-texto-suave"
+                className="mt-4 text-[0.625rem] font-medium uppercase tracking-[0.3em] text-texto"
               >
                 {tile.label}
               </p>

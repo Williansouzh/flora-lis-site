@@ -86,7 +86,7 @@ function ExternalFooterLink({
 
 function ColumnTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="mb-6 text-[0.625rem] font-medium uppercase tracking-[0.3em] text-pedra">
+    <h3 className="mb-6 text-[0.625rem] font-medium uppercase tracking-[0.3em] text-creme/80">
       {children}
     </h3>
   )

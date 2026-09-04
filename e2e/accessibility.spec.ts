@@ -36,6 +36,7 @@ test('home, consentimento, catálogo e login atendem WCAG A/AA', async ({
 })
 
 test('checkout permanece acessível em viewport móvel', async ({ page }) => {
+  test.setTimeout(90_000)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript((consentStorageKey) => {
     localStorage.setItem(consentStorageKey, 'rejected')

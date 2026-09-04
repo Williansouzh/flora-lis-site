@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import type { CartLabels } from '@/lib/i18n/cart-labels'
 import { LocaleLink } from '@/components/i18n/locale-link'
+import { usePathname } from 'next/navigation'
 import { ShoppingBag, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/utils/format'
@@ -19,8 +20,10 @@ export function CartDrawer({ labels }: { labels: CartLabels }) {
   const items = useCartStore((s) => s.items)
   const subtotal = useCartStore(selectSubtotal)
   const totalItems = useCartStore(selectTotalItems)
+  const pathname = usePathname()
   const drawerRef = useRef<HTMLElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
+  const previousPathnameRef = useRef(pathname)
 
   // Bloqueia o fundo, prende o foco e o devolve ao gatilho ao fechar.
   useEffect(() => {
@@ -63,6 +66,12 @@ export function CartDrawer({ labels }: { labels: CartLabels }) {
       previousFocusRef.current?.focus({ preventScroll: true })
     }
   }, [isOpen, closeCart])
+
+  useEffect(() => {
+    if (previousPathnameRef.current === pathname) return
+    previousPathnameRef.current = pathname
+    if (isOpen) closeCart()
+  }, [pathname, isOpen, closeCart])
 
   return (
     <>
@@ -119,7 +128,6 @@ export function CartDrawer({ labels }: { labels: CartLabels }) {
             </div>
             <LocaleLink
               href="/produtos"
-              onClick={closeCart}
               className="mt-2 inline-flex h-11 items-center justify-center rounded-full bg-vinho px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-vinho-escuro"
             >
               {labels.browse}
@@ -148,7 +156,6 @@ export function CartDrawer({ labels }: { labels: CartLabels }) {
               </div>
               <LocaleLink
                 href="/checkout"
-                onClick={closeCart}
                 className="flex h-12 w-full items-center justify-center rounded-full bg-vinho text-sm font-medium text-primary-foreground transition-colors hover:bg-vinho-escuro"
               >
                 {labels.checkout}

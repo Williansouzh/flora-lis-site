@@ -40,10 +40,11 @@ export default async function CheckoutSuccessPage({
     settingsRepository.get().catch(() => null),
     tenantRepository.current().catch(() => null),
   ])
+  const tco = await getTranslations('orders.checkout')
 
   return (
     <OrderConfirmation
-      labels={checkoutLabelsFrom(await getTranslations('orders.checkout'))}
+      labels={checkoutLabelsFrom(tco, tco.raw)}
       order={order}
       store={{
         storeName: store?.name ?? STORE_NAME,

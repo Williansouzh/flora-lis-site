@@ -38,7 +38,7 @@ export default async function CheckoutPage() {
       serverLabels('orders.deliveryWindow', DELIVERY_TIME_WINDOWS),
     ])
   const tco = await getTranslations('orders.checkout')
-  const checkoutLabels = checkoutLabelsFrom(tco)
+  const checkoutLabels = checkoutLabelsFrom(tco, tco.raw)
 
   return (
     // `checkout-page`: escopo do refinamento premium (globals.css). O padding
