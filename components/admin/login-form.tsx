@@ -2,22 +2,21 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FormField } from '@/components/ui/form-field'
+import { useMounted } from '@/lib/use-mounted'
 
 export function LoginForm() {
   const ts = useTranslations('admin.auth')
   const [pendingToken, setPendingToken] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [ready, setReady] = useState(false)
-
-  useEffect(() => {
-    setReady(true)
-  }, [])
+  // O <form method="post"> só existe para o caso de o JS ainda não ter
+  // hidratado; até lá o botão fica travado para não sair um POST cru.
+  const ready = useMounted()
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

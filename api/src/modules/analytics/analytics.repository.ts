@@ -51,22 +51,48 @@ export class AnalyticsRepository {
       ]),
     );
     if (Object.keys(inc).length === 0) return;
-    await this.daily
-      .updateOne({ date, metric, dimension }, { $inc: inc }, { upsert: true })
-      .exec();
+    await upsertRace(() =>
+      this.daily
+        .updateOne({ date, metric, dimension }, { $inc: inc }, { upsert: true })
+        .exec(),
+    );
   }
 
-  /** Substitui um dia inteiro — usado pela reconstrução. */
+  /**
+   * Substitui um dia inteiro — usado pela reconstrução.
+   *
+   * Apagar tudo e inserir de novo abria uma janela: o consumo incremental
+   * roda em paralelo e recria o bucket entre o delete e o insert, e o insert
+   * batia no índice único (E11000). Aqui cada dimensão é sobrescrita por
+   * upsert — o valor final é o da reconstrução, com ou sem corrida — e só as
+   * dimensões que sumiram do dia são apagadas.
+   */
   async replaceDay(
     date: string,
     metric: OperationalMetric,
     buckets: Map<string, Counters>,
   ): Promise<void> {
-    await this.daily.deleteMany({ date, metric }).exec();
-    const docs = [...buckets.entries()]
-      .filter(([, counters]) => Object.keys(counters).length > 0)
-      .map(([dimension, counters]) => ({ date, metric, dimension, counters }));
-    if (docs.length > 0) await this.daily.insertMany(docs);
+    const rebuilt = [...buckets.entries()].filter(
+      ([, counters]) => Object.keys(counters).length > 0,
+    );
+    await this.daily
+      .deleteMany({
+        date,
+        metric,
+        dimension: { $nin: rebuilt.map(([dimension]) => dimension) },
+      })
+      .exec();
+    for (const [dimension, counters] of rebuilt) {
+      await upsertRace(() =>
+        this.daily
+          .updateOne(
+            { date, metric, dimension },
+            { $set: { counters } },
+            { upsert: true },
+          )
+          .exec(),
+      );
+    }
   }
 
   series(
@@ -79,5 +105,19 @@ export class AnalyticsRepository {
       .sort({ date: 1, dimension: 1 })
       .limit(1000)
       .exec();
+  }
+}
+
+/**
+ * Dois upserts simultâneos na mesma chave ausente: o MongoDB deixa um inserir
+ * e devolve E11000 ao outro. A segunda tentativa já encontra o documento e
+ * atualiza — repetir uma vez é o remédio documentado.
+ */
+async function upsertRace(run: () => Promise<unknown>): Promise<void> {
+  try {
+    await run();
+  } catch (err) {
+    if ((err as { code?: number }).code !== 11000) throw err;
+    await run();
   }
 }

@@ -1,12 +1,13 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState } from 'react'
 import { Menu, Search, ShoppingBag, User, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { STORE_NAME } from '@/lib/constants'
 import { splitLocalePath } from '@/lib/i18n/locale-path'
 import { plural } from '@/lib/i18n/plural'
+import { useMounted } from '@/lib/use-mounted'
 import { useLocale } from '@/components/i18n/locale-context'
 import { LocaleLink } from '@/components/i18n/locale-link'
 import { LocaleSwitcher } from '@/components/i18n/locale-switcher'
@@ -38,18 +39,6 @@ import type { SiteHeaderLabels } from '@/lib/i18n/header-keys'
 
 /** Distância (px) a partir da qual a barra ganha fundo e encolhe. */
 const SCROLL_THRESHOLD = 80
-
-/*
- * Detecção de hidratação sem setState em efeito: o snapshot do servidor é
- * `false` e o do cliente é `true` — o React troca sozinho após montar.
- */
-const emptySubscribe = () => () => {}
-const useMounted = () =>
-  useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
-  )
 
 interface SiteHeaderProps {
   storeName?: string
