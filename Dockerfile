@@ -48,6 +48,12 @@ ENV NODE_ENV=production
 # Versão em execução — ver comentário equivalente em api/Dockerfile.
 ARG GIT_SHA=dev
 ENV GIT_SHA=${GIT_SHA}
+# O node:22-alpine fica parado entre releases do Node, e cada CVE de pacote do
+# sistema (aqui, openssl) reprova o scan da imagem mesmo sem nada nosso mudar.
+# Atualizar os pacotes do Alpine no build pega a correção assim que ela chega
+# ao mirror, sem esperar uma imagem nova do Node e sem fixar versão — pin de
+# pacote envelhece mal e vira dívida no próximo CVE.
+RUN apk upgrade --no-cache
 # Executa sem root.
 RUN addgroup -g 1001 -S nodejs && adduser -S nextjs -u 1001
 
