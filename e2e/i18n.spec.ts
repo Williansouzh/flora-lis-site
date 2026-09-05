@@ -39,7 +39,10 @@ const COLD_START = 180_000
 for (const path of STOREFRONT) {
   test(`vitrine responde em ${path}`, async ({ page }) => {
     test.setTimeout(COLD_START)
-    const response = await page.goto(path, { timeout: COLD_START })
+    const response = await page.goto(path, {
+      timeout: COLD_START,
+      waitUntil: 'domcontentloaded',
+    })
     expect(response?.status(), `${path} devolveu erro`).toBeLessThan(400)
     await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR')
   })
@@ -47,7 +50,7 @@ for (const path of STOREFRONT) {
 
 test('a loja monolíngue não mostra o seletor de idioma', async ({ page }) => {
   test.setTimeout(COLD_START)
-  await page.goto('/', { timeout: COLD_START })
+  await page.goto('/', { timeout: COLD_START, waitUntil: 'domcontentloaded' })
   // O seletor some por desenho quando a loja fala um idioma só — e é o estado
   // de toda loja até alguém ativar um segundo em Configurações. O rótulo do
   // botão é "Idioma: <nome do idioma atual>" — ver `LocaleSwitcher`.
@@ -61,7 +64,10 @@ test('a loja monolíngue não mostra o seletor de idioma', async ({ page }) => {
  */
 test('o prefixo de idioma serve a mesma rota em inglês', async ({ page }) => {
   test.setTimeout(COLD_START)
-  const response = await page.goto('/en/produtos', { timeout: COLD_START })
+  const response = await page.goto('/en/produtos', {
+    timeout: COLD_START,
+    waitUntil: 'domcontentloaded',
+  })
 
   expect(response?.status(), '/en/produtos devolveu erro').toBeLessThan(400)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
@@ -71,7 +77,10 @@ test('o prefixo de idioma serve a mesma rota em inglês', async ({ page }) => {
 
 test('o painel não é prefixado por idioma', async ({ page }) => {
   test.setTimeout(COLD_START)
-  const response = await page.goto('/en/admin/login', { timeout: COLD_START })
+  const response = await page.goto('/en/admin/login', {
+    timeout: COLD_START,
+    waitUntil: 'domcontentloaded',
+  })
   // 308 para a forma canônica; o Playwright segue e termina em /admin/login.
   expect(response?.status()).toBeLessThan(400)
   expect(new URL(page.url()).pathname).toBe('/admin/login')

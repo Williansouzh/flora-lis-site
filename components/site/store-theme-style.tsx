@@ -186,5 +186,9 @@ export function StoreThemeStyle({
 
   if (vars.length === 0) return null
 
-  return <style nonce={nonce}>{`:root{${vars.join(';')}}`}</style>
+  return (
+    <style nonce={nonce} suppressHydrationWarning>
+      {`:root{${vars.join(';')}}`}
+    </style>
+  )
 }

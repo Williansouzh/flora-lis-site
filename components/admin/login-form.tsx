@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,6 +13,11 @@ export function LoginForm() {
   const [pendingToken, setPendingToken] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    setReady(true)
+  }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -44,7 +49,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={submit} className="flex flex-col gap-4">
       {pendingToken ? (
         <>
           <p className="text-sm text-texto-suave">{ts('otpHint')}</p>
@@ -63,7 +68,7 @@ export function LoginForm() {
         </>
       )}
       {error && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
-      <Button type="submit" size="lg" disabled={loading} className="w-full">
+      <Button type="submit" size="lg" disabled={loading || !ready} className="w-full">
         {loading && <LoaderCircle className="size-4 animate-spin" />}
         {pendingToken ? 'Verificar código' : 'Entrar'}
       </Button>
