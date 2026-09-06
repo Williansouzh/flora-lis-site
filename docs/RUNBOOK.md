@@ -314,11 +314,14 @@ bash scripts/sync-tenant-subdomains.sh
 ```
 
 O 3b não pede credencial: o script lê os slugs pelo container da API, que já
-tem a `MONGODB_URI`. Deixe-o no cron para que loja nova não dependa de alguém
-lembrar dele:
+tem a `MONGODB_URI`. O deploy copia `scripts/*.sh` para `/opt/flora-lis`, então
+ele está no servidor a partir do primeiro deploy que inclua esta mudança.
+Deixe-o no cron para que loja nova não dependa de alguém lembrar dele
+(`bash script.sh`, e não `./script.sh`: o bit de execução pode não sobreviver
+ao transporte):
 
 ```cron
-*/15 * * * * cd /caminho/do/projeto && ./scripts/sync-tenant-subdomains.sh >> /var/log/flora-subdomains.log 2>&1
+*/15 * * * * cd /opt/flora-lis && bash scripts/sync-tenant-subdomains.sh >> /var/log/flora-subdomains.log 2>&1
 ```
 
 ### Como verificar depois do deploy
