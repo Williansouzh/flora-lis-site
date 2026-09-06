@@ -22,8 +22,6 @@
 #   */15 * * * * cd /opt/flora-lis && ./scripts/sync-tenant-subdomains.sh >> /var/log/flora-subdomains.log 2>&1
 #
 # Variáveis:
-#   PLATFORM_API      URL interna da API (default: http://localhost:4000/api/v1)
-#   SUPERADMIN_TOKEN  JWT de superadmin (obrigatório — a lista é protegida)
 #   DOMAIN            domínio da plataforma (default: lido do .env)
 #   CERTBOT_EMAIL     e-mail de avisos do Let's Encrypt
 #   CERTBOT_STAGING   1 para usar o ambiente de teste do Let's Encrypt
@@ -32,11 +30,6 @@ set -euo pipefail
 
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
 COMPOSE=(docker compose -f "$COMPOSE_FILE")
-# `/api/v1` é o caminho canônico. O `/api` sem versão ainda responde, mas é a
-# janela de compatibilidade da migração (ver `configureApiRouting`) e um dia
-# fecha. A diferença prática: só o /v1 envelopa a resposta em `{data, meta}` —
-# o `unwrap` abaixo aceita as duas formas.
-PLATFORM_API="${PLATFORM_API:-http://localhost:4000/api/v1}"
 
 # `|| true`: sob `set -euo pipefail`, um grep sem match encerraria o script em
 # silêncio dentro da substituição de comando.
@@ -45,34 +38,36 @@ getenv() { grep -E "^$1=" .env 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"' 
 DOMAIN="${DOMAIN:-$(getenv PLATFORM_DOMAIN)}"
 DOMAIN="${DOMAIN:-$(getenv DOMAIN)}"
 : "${DOMAIN:?defina DOMAIN (ou PLATFORM_DOMAIN no .env)}"
-: "${SUPERADMIN_TOKEN:?defina SUPERADMIN_TOKEN (JWT de superadmin)}"
 
 log() { echo "[subdomains] $*"; }
 
-# ── 1. Slugs de TODAS as lojas, página por página ────────────────────────────
-SLUGS=""
-PAGE=1
-while :; do
-  RESPONSE=$(
-    curl -fsS "$PLATFORM_API/tenants?page=$PAGE&limit=100" \
-      -H "Authorization: Bearer $SUPERADMIN_TOKEN"
-  ) || { log "falha ao consultar a API (página $PAGE)"; exit 1; }
+# ── 1. Slugs de TODAS as lojas ───────────────────────────────────────────────
+# Lidos direto do banco, pelo próprio container da API — ele já tem o mongoose
+# e a MONGODB_URI que a aplicação usa. A rota `GET /tenants` daria a mesma
+# lista, mas exige um JWT de superadmin, que vale 8h e nasce atrás de um OTP
+# por e-mail: no cron, isso significa alguém renovando token à mão todo dia.
+# Aqui não há credencial nova para guardar nem para expirar.
+SLUGS=$(
+  "${COMPOSE[@]}" exec -T api node -e '
+    const mongoose = require("mongoose");
+    (async () => {
+      await mongoose.connect(process.env.MONGODB_URI);
+      const rows = await mongoose.connection.db
+        .collection("tenants")
+        .find({}, { projection: { slug: 1 } })
+        .toArray();
+      // Loja suspensa continua na lista: ela precisa de TLS válido para
+      // conseguir mostrar a própria página de suspensão.
+      for (const row of rows) if (row.slug) console.log(row.slug);
+      await mongoose.disconnect();
+    })().catch((err) => { console.error(err.message); process.exit(1); });
+  '
+) || { log "falha ao ler os slugs pelo container da API"; exit 1; }
 
-  PAGE_SLUGS=$(
-    python3 -c \
-      'import json,sys; p=json.load(sys.stdin); p=p.get("data",p); [print(t["slug"]) for t in p["tenants"] if t.get("slug")]' \
-      <<< "$RESPONSE"
-  )
-  [[ -z "$PAGE_SLUGS" ]] || SLUGS+="${SLUGS:+$'\n'}$PAGE_SLUGS"
-
-  PAGES=$(
-    python3 -c \
-      'import json,sys; p=json.load(sys.stdin); print(p.get("data",p)["pages"])' \
-      <<< "$RESPONSE"
-  )
-  (( PAGE >= PAGES )) && break
-  ((PAGE += 1))
-done
+if [[ -z "${SLUGS//[[:space:]]/}" ]]; then
+  log "ERRO: nenhuma loja encontrada — o container da API está no ar?"
+  exit 1
+fi
 
 # ── 2. Nomes desejados: raiz + um por loja ───────────────────────────────────
 WANTED=("$DOMAIN")

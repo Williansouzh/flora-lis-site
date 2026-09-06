@@ -313,6 +313,14 @@ DOMAIN=$PLATFORM_DOMAIN WILDCARD=1 DNS_PLUGIN=route53 bash nginx/init-letsencryp
 bash scripts/sync-tenant-subdomains.sh
 ```
 
+O 3b não pede credencial: o script lê os slugs pelo container da API, que já
+tem a `MONGODB_URI`. Deixe-o no cron para que loja nova não dependa de alguém
+lembrar dele:
+
+```cron
+*/15 * * * * cd /caminho/do/projeto && ./scripts/sync-tenant-subdomains.sh >> /var/log/flora-subdomains.log 2>&1
+```
+
 ### Como verificar depois do deploy
 
 ```bash
