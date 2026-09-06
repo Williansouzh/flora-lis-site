@@ -96,15 +96,30 @@ fi
 # ── 3. O que o certificado atual já cobre ────────────────────────────────────
 # Lido de DENTRO do container: em certbot, live/<dom>/ aponta para archive/, que
 # é 0700 root — o usuário de deploy não consegue ler o arquivo no host.
-CURRENT=$(
+#
+# Duas armadilhas de leitura, ambas já vistas em produção:
+#  • o rótulo da lista MUDOU de nome entre versões do certbot — era `Domains:`
+#    e virou `Identifiers:` quando o ACME passou a aceitar IP além de domínio.
+#    Aceitamos os dois: casar só um faz o script achar que o certificado não
+#    existe e recusar-se a trabalhar;
+#  • `2>&1` porque relatório e diagnóstico trocam de stream conforme a versão,
+#    e `2>/dev/null` chegou a engolir justamente a resposta.
+RAW=$(
   "${COMPOSE[@]}" run --rm --entrypoint certbot certbot \
-    certificates --cert-name "$DOMAIN" 2>/dev/null \
-    | sed -n 's/^ *Domains: //p' | tr ' ' '\n' | tr -d '\r' || true
+    certificates --cert-name "$DOMAIN" 2>&1 || true
+)
+CURRENT=$(
+  printf '%s\n' "$RAW" \
+    | sed -n -e 's/^ *Domains: //p' -e 's/^ *Identifiers: //p' \
+    | tr ' ' '\n' | tr -d '\r'
 )
 
 if [[ -z "$CURRENT" ]]; then
-  log "ERRO: não há certificado com --cert-name $DOMAIN."
-  log "      Emita o primeiro com: DOMAIN=$DOMAIN bash nginx/init-letsencrypt.sh"
+  log "ERRO: não consegui ler os domínios do certificado --cert-name $DOMAIN."
+  log "      Se ele ainda não existe, emita o primeiro com:"
+  log "      DOMAIN=$DOMAIN bash nginx/init-letsencrypt.sh"
+  log "      Saída do certbot:"
+  printf '%s\n' "$RAW" | sed 's/^/        /'
   exit 1
 fi
 
