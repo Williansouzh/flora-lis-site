@@ -19,6 +19,14 @@ set -euo pipefail
 
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
 COMPOSE=(docker compose -f "$COMPOSE_FILE")
+# O compose de produção declara `${API_IMAGE:?}` / `${WEB_IMAGE:?}`, e o
+# docker resolve TODAS as variáveis do arquivo antes de executar qualquer
+# serviço — mesmo um `run` que não usa nenhuma delas. O deploy
+# grava as tags em `.image-tags` e sempre invoca o compose com os dois
+# env-files; sem repetir isso aqui, o script morre com "required variable
+# API_IMAGE is missing a value" sem chegar a fazer nada.
+if [[ -f .env ]]; then COMPOSE+=(--env-file .env); fi
+if [[ -f .image-tags ]]; then COMPOSE+=(--env-file .image-tags); fi
 DRY_RUN=0
 
 die() { echo "erro: $*" >&2; exit 1; }
