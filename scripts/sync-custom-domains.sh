@@ -10,11 +10,9 @@
 # que só funciona porque o domínio já aponta para cá).
 #
 # Rode via cron no host (a cada 6h dá conta de domínios novos e renovação):
-#   0 */6 * * * cd /home/ec2-user/flora-lis-site && ./scripts/sync-custom-domains.sh >> /var/log/flora-domains.log 2>&1
+#   0 */6 * * * cd /opt/flora-lis && ./scripts/sync-custom-domains.sh >> /var/log/flora-domains.log 2>&1
 #
 # Variáveis:
-#   PLATFORM_API      URL interna da API (default: http://localhost:4000/api)
-#   SUPERADMIN_TOKEN  JWT de superadmin (obrigatório — a lista é protegida)
 #   CERTBOT_EMAIL     e-mail de avisos do Let's Encrypt
 #   CERTBOT_STAGING   1 para usar o ambiente de teste do Let's Encrypt
 #
@@ -30,39 +28,49 @@ COMPOSE=(docker compose -f "$COMPOSE_FILE")
 # API_IMAGE is missing a value" sem chegar a fazer nada.
 if [[ -f .env ]]; then COMPOSE+=(--env-file .env); fi
 if [[ -f .image-tags ]]; then COMPOSE+=(--env-file .image-tags); fi
-PLATFORM_API="${PLATFORM_API:-http://localhost:4000/api}"
 CONF_DIR="./nginx/custom-domains"
 CERT_ROOT="./certbot/conf/live"
-
-: "${SUPERADMIN_TOKEN:?defina SUPERADMIN_TOKEN (JWT de superadmin)}"
 
 mkdir -p "$CONF_DIR"
 
 log() { echo "[domains] $*"; }
 
-# ── 1. Lista TODOS os domínios verificados, página por página ─────────────────
+# ── 1. Lista TODOS os domínios verificados ───────────────────────────────────
+# Lidos direto do banco, pelo próprio container da API — ele já tem o mongoose
+# e a MONGODB_URI que a aplicação usa. A rota `GET /tenants/custom-domains`
+# daria a mesma lista, mas exige um JWT de superadmin, que vale 8h e nasce
+# atrás de um OTP por e-mail: no cron, isso significa alguém renovando token à
+# mão todo dia. Mesmo critério da rota (listVerifiedCustomDomainsPaginated).
+RAW_DOMAINS=$(
+  "${COMPOSE[@]}" exec -T api node -e '
+    const mongoose = require("mongoose");
+    (async () => {
+      await mongoose.connect(process.env.MONGODB_URI);
+      const rows = await mongoose.connection.db
+        .collection("tenants")
+        .find(
+          { customDomainStatus: "verified", customDomain: { $ne: null }, status: "active" },
+          { projection: { customDomain: 1 } },
+        )
+        .toArray();
+      for (const row of rows) if (row.customDomain) console.log(row.customDomain);
+      await mongoose.disconnect();
+    })().catch((err) => { console.error(err.message); process.exit(1); });
+  '
+) || { log "falha ao ler os domínios pelo container da API"; exit 1; }
+
+# O valor vira nome de arquivo e `server_name` do nginx. A API valida o domínio
+# no cadastro, mas aqui ele vem direto do banco — um valor fora do formato
+# nunca chega a um caminho de arquivo nem à configuração.
 DOMAINS=""
-PAGE=1
-while :; do
-  RESPONSE=$(
-    curl -fsS "$PLATFORM_API/tenants/custom-domains?page=$PAGE&limit=100" \
-      -H "Authorization: Bearer $SUPERADMIN_TOKEN"
-  ) || { log "falha ao consultar a API (página $PAGE)"; exit 1; }
-
-  PAGE_DOMAINS=$(
-    python3 -c \
-      'import json,sys; [print(d["domain"]) for d in json.load(sys.stdin)["domains"]]' \
-      <<< "$RESPONSE"
-  )
-  [[ -z "$PAGE_DOMAINS" ]] || DOMAINS+="${DOMAINS:+$'\n'}$PAGE_DOMAINS"
-
-  PAGES=$(
-    python3 -c 'import json,sys; print(json.load(sys.stdin)["pages"])' \
-      <<< "$RESPONSE"
-  )
-  (( PAGE >= PAGES )) && break
-  ((PAGE += 1))
-done
+while read -r DOMAIN; do
+  [[ -n "$DOMAIN" ]] || continue
+  if [[ ! "$DOMAIN" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]]; then
+    log "AVISO: ignorando domínio fora do formato: $DOMAIN"
+    continue
+  fi
+  DOMAINS+="${DOMAINS:+$'\n'}$DOMAIN"
+done <<< "$RAW_DOMAINS"
 
 if [[ -z "$DOMAINS" ]]; then
   log "nenhum domínio próprio verificado — nada a fazer."
