@@ -678,6 +678,20 @@ jobs:
             fi
             echo "Smoke pós-deploy aprovado para API e web em ${SHA}."
 
+            # Serviços de backup: sobem DEPOIS da aplicação e num comando que
+            # não aborta o deploy. `compose pull`/`up` falham por inteiro
+            # quando uma única imagem não resolve — uma tag errada aqui já
+            # impediu a subida do site. Backup quebrado é problema; site fora
+            # do ar por causa do backup é problema maior.
+            if ! docker compose -f docker-compose.prod.yml \
+              --env-file .env --env-file .image-tags \
+              --profile backup up -d; then
+              echo "::warning::Serviços de backup não subiram — a aplicação está no ar. Verifique docker compose --profile backup logs."
+            fi
+            if [ -z "$(ev BACKUP_S3_BUCKET)" ]; then
+              echo "::warning::BACKUP_S3_BUCKET não definido — o backup existe só nesta instância."
+            fi
+
             # Reclama o espaço das imagens da versão anterior (já fora de uso
             # após o up). Volumes NUNCA são tocados pelo image prune — os dados
             # do Mongo ficam intactos.

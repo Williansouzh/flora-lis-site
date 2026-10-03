@@ -61,6 +61,12 @@
 #                          "prosseguir". Ponha "false" para devolver a raiz à
 #                          loja padrão enquanto o certificado não sai.
 #
+#   — Backup (profile `backup`; o deploy sobe num segundo passo) —
+#   BACKUP_INTERVAL_HOURS  intervalo entre dumps (default: 6)
+#   BACKUP_KEEP            quantos dumps manter no volume local (default: 28)
+#   BACKUP_S3_BUCKET       bucket para a cópia externa. SEM ELE o backup existe
+#                          só nesta instância e morre junto com ela.
+#
 #   — Seed do banco (apenas ao usar o perfil `seed`) —
 #   ALLOW_PRODUCTION_SEED   deve ser `true` somente nesta execução
 #   SEED_ADMIN_EMAIL        obrigatório e diferente da conta demo
@@ -218,6 +224,90 @@ services:
     entrypoint: >
       /bin/sh -c "trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done"
 
+  # ── Backup lógico, independente do Atlas ─────────────────────────────────
+  # O Atlas tem backup próprio só a partir do tier dedicado (o M0 não tem
+  # nenhum), e mesmo com ele a cópia mora no mesmo fornecedor e na mesma conta
+  # do banco. Este dump é a segunda cópia: roda junto com a stack, não num
+  # crontab do host — um backup que depende de alguém lembrar de instalar não
+  # é backup. O envio ao S3 é do serviço backup-sync.
+  #
+  # Sem `--oplog`: o Atlas não concede leitura de `local.oplog.rs` ao usuário
+  # da aplicação. O dump não é um snapshot atômico entre coleções — uma escrita
+  # durante a cópia pode aparecer numa coleção e não em outra. Para restauração
+  # point-in-time, use o PITR do Atlas (tier dedicado).
+  #
+  # Restauração: scripts/restore-mongo.sh (LEIA antes de precisar).
+  backup:
+    image: mongo:7
+    restart: unless-stopped
+    # Profile `backup`: sai do `up` padrão e sobe num segundo comando, DEPOIS
+    # da aplicação. Não torna o backup opcional — o deploy liga os dois. Só
+    # desacopla a falha: `compose pull` e `up` abortam por inteiro quando UMA
+    # imagem não resolve, e foi assim que uma tag errada num sidecar de backup
+    # impediu a subida do site.
+    profiles: ['backup']
+    volumes:
+      - backups-data:/backups
+    environment:
+      MONGO_URI: ${MONGODB_URI:?defina a connection string do MongoDB Atlas no .env}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-6}
+      BACKUP_KEEP: ${BACKUP_KEEP:-28}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        trap exit TERM
+        while :; do
+          TS=$$(date +%Y%m%d_%H%M%S)
+          echo "[backup] iniciando dump $$TS"
+          if mongodump --uri="$$MONGO_URI" --gzip \
+               --archive="/backups/flora-lis_$$TS.archive.gz"; then
+            echo "[backup] ok: flora-lis_$$TS.archive.gz"
+          else
+            echo "[backup] FALHOU em $$TS" >&2
+            rm -f "/backups/flora-lis_$$TS.archive.gz"
+          fi
+          # Retenção local: mantém os N dumps mais recentes.
+          ls -t /backups/flora-lis_*.archive.gz 2>/dev/null \
+            | tail -n +$$((BACKUP_KEEP + 1)) | xargs -r rm -f
+          sleep $$((BACKUP_INTERVAL_HOURS * 3600)) & wait $${!}
+        done
+
+  # Cópia externa dos dumps. Sem BACKUP_S3_BUCKET o serviço fica ocioso — o
+  # backup local continua, mas some junto com a instância se ela morrer.
+  backup-sync:
+    # Tag EXATA: `amazon/aws-cli:2` não existe no Docker Hub (só `latest` e
+    # versões completas). Usar a tag inexistente derrubava o `compose pull`
+    # inteiro e, com `set -e` no deploy, o `up -d` nem chegava a rodar.
+    image: amazon/aws-cli:2.31.0
+    restart: unless-stopped
+    profiles: ['backup']
+    depends_on:
+      - backup
+    volumes:
+      - backups-data:/backups:ro
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${S3_REGION:-us-east-1}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        trap exit TERM
+        if [ -z "$$BACKUP_S3_BUCKET" ]; then
+          echo "[backup-sync] BACKUP_S3_BUCKET não definido — backup fica SÓ nesta instância."
+        fi
+        while :; do
+          if [ -n "$$BACKUP_S3_BUCKET" ]; then
+            aws s3 sync /backups "s3://$$BACKUP_S3_BUCKET/mongo/" \
+              --exclude "*" --include "flora-lis_*.archive.gz" \
+              && echo "[backup-sync] sincronizado em $$(date -Iseconds)"
+          fi
+          sleep 3600 & wait $${!}
+        done
+
   # Serviço one-shot para semear o banco (não sobe com `up` normal).
   seed:
     image: ${API_IMAGE:?API_IMAGE não definido}
@@ -237,3 +327,4 @@ services:
 
 volumes:
   uploads-data:
+  backups-data:

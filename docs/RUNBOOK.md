@@ -5,45 +5,30 @@ pressão. Leia o de backup **antes** de precisar dele.
 
 ---
 
-## 1. Migração para replica set (fazer UMA vez)
+## 1. Banco de produção: MongoDB Atlas
 
-O MongoDB passou a subir com `--replSet rs0`. Isso habilita transações
-multi-documento (checkout atômico) e dá um oplog, sem o qual o `mongodump` não
-tem snapshot consistente entre coleções.
+Desde 31/07/2026 a produção usa o Atlas (`MONGODB_URI` no `.env`); o compose
+não tem mais Mongo local. O Atlas é sempre replica set, o que habilita as
+transações multi-documento do checkout. Se o log da API mostrar
+`MongoDB sem replica set`, a URI aponta para o lugar errado: em produção,
+checkout, cancelamento e outras operações transacionais falham com HTTP 503
+nesse estado — de propósito, porque pedido, cupom e estoque parcialmente
+gravados não são recuperáveis.
 
-Converter um volume standalone existente é seguro — o mongod sobe com os dados
-atuais e só cria o oplog. Ainda assim:
-
-```bash
-# 1. Backup do estado atual, ANTES de qualquer coisa.
-cd /caminho/do/projeto
-MONGO_URL="mongodb://localhost:27017" ./scripts/backup-mongo.sh
-
-# 2. Sobe a stack já com replica set.
-docker compose -f docker-compose.prod.yml up -d mongo
-
-# 3. Confirma que o replica set inicializou (PRIMARY).
-docker compose -f docker-compose.prod.yml exec mongo \
-  mongosh --quiet --eval 'rs.status().myState'   # deve imprimir 1
-
-# 4. Sobe o resto.
-docker compose -f docker-compose.prod.yml up -d
-```
-
-**Como saber se funcionou:** o log da API deixa de mostrar o aviso
-`MongoDB sem replica set`. Em produção, checkout, cancelamento e outras
-operações transacionais falham com HTTP 503 enquanto o replica set estiver
-indisponível. Esse comportamento é intencional: uma indisponibilidade explícita
-é recuperável; pedido, cupom e estoque parcialmente gravados não são.
+O backup do próprio Atlas só existe a partir do tier dedicado (M10+); o M0 não
+tem nenhum. Confira o tier e, se for dedicado, ative Cloud Backup com PITR.
+Isso NÃO substitui a seção 2: lá está a cópia que fica fora do Atlas.
 
 ---
 
 ## 2. Backup
 
 Automático: o deploy sobe os serviços de backup num **segundo passo**, depois
-da aplicação. Eles fazem `mongodump --oplog` a cada `BACKUP_INTERVAL_HOURS`
+da aplicação. Eles fazem `mongodump` do Atlas a cada `BACKUP_INTERVAL_HOURS`
 (default 6h) no volume `backups-data`, e o `backup-sync` copia para o S3 a cada
-hora.
+hora. O dump não usa `--oplog` (o Atlas não dá acesso ao oplog ao usuário da
+aplicação), então não é um snapshot atômico entre coleções; restauração
+point-in-time é papel do PITR do Atlas.
 
 Ficam no profile `backup` de propósito: `compose pull` e `up` abortam por
 inteiro quando UMA imagem não resolve, e uma tag errada num sidecar de backup
@@ -67,21 +52,37 @@ docker compose -f docker-compose.prod.yml --profile backup ps
 ./scripts/restore-mongo.sh --list
 
 # Ver os logs do serviço
-docker compose -f docker-compose.prod.yml logs --tail=50 backup
+docker compose -f docker-compose.prod.yml --profile backup logs --tail=50 backup backup-sync
 ```
 
 ### Teste de restauração (trimestral)
 
-Um backup nunca restaurado não é backup. O modo `--dry-run` não altera nada:
+Um backup nunca restaurado não é backup. O `--dry-run` não altera nada, mas só
+prova que o arquivo abre:
 
 ```bash
 ./scripts/restore-mongo.sh --dry-run flora-lis_20260721_030000.archive.gz
 ```
 
+O teste que vale é restaurar de verdade num cluster de ensaio (um M0 gratuito
+basta). Com `RESTORE_URI`, a produção não é tocada e `api`/`web` seguem no ar:
+
+```bash
+RESTORE_URI='mongodb+srv://usuario:senha@ensaio.mongodb.net/flora-lis' \
+  ./scripts/restore-mongo.sh flora-lis_20260721_030000.archive.gz
+```
+
+Depois compare a contagem de `tenants`, `orders` e `products` com a produção e
+registre a data do ensaio.
+
+Se o dump não estiver no volume (instância nova), o script o baixa de
+`s3://$BACKUP_S3_BUCKET/mongo/` antes de restaurar.
+
 ### Restauração real
 
 **Destrutivo — atinge TODAS as lojas.** O script pede confirmação digitada,
-salva um dump do estado atual em `/tmp` e para `api`/`web` durante a operação.
+salva um dump do estado atual no volume (`pre-restore_*.archive.gz`) e para
+`api`/`web` durante a operação.
 
 ```bash
 ./scripts/restore-mongo.sh flora-lis_20260721_030000.archive.gz
@@ -266,10 +267,12 @@ navegador bloqueia a loja com erro de certificado.
 
 ```bash
 # Instale no cron do host (a cada 6h cobre domínios novos e renovação):
-0 */6 * * * cd /caminho/do/projeto && SUPERADMIN_TOKEN=... ./scripts/sync-custom-domains.sh >> /var/log/flora-domains.log 2>&1
+0 */6 * * * cd /opt/flora-lis && ./scripts/sync-custom-domains.sh >> /var/log/flora-domains.log 2>&1
 ```
 
-O script consulta os domínios verificados na API, emite um certificado
+O script lê os domínios verificados direto do banco, pelo container da API
+(sem JWT de superadmin — ele expira em 8h e exigiria renovação diária à mão),
+emite um certificado
 Let's Encrypt por domínio, escreve o `server` block em `nginx/custom-domains/`
 e recarrega o nginx. É idempotente — rodar de novo não faz mal.
 
@@ -678,15 +681,15 @@ A resposta da tabela usa projeção explícita e não inclui
 painel não utiliza.
 
 `GET /api/tenants/custom-domains` segue o mesmo teto. O script
-`scripts/sync-custom-domains.sh` consulta páginas de 100 itens até `pages` e só
-depois compara a lista completa com os arquivos do Nginx. Não substitua esse
-loop por uma única chamada: acima de 100 domínios isso removeria configurações
-válidas como se fossem órfãs.
+`scripts/sync-custom-domains.sh` NÃO usa essa rota: lê a lista completa direto
+do banco, com o mesmo filtro (`verified`, `active`, domínio não nulo), e só
+depois a compara com os arquivos do Nginx. Se um dia voltar a usar a rota,
+pagine até `pages`: com uma única chamada, acima de 100 domínios o script
+removeria configurações válidas como se fossem órfãs.
 
 ```bash
 bash -n scripts/sync-custom-domains.sh
-SUPERADMIN_TOKEN="..." PLATFORM_API="http://localhost:4000/api" \
-  ./scripts/sync-custom-domains.sh
+./scripts/sync-custom-domains.sh   # no host, em /opt/flora-lis
 ```
 
 ---
