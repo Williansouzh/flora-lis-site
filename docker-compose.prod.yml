@@ -30,6 +30,9 @@
 #   AWS_ACCESS_KEY_ID
 #   AWS_SECRET_ACCESS_KEY
 #   S3_BASE_URL        ex: https://flora-lis-uploads.s3.us-east-1.amazonaws.com
+#   S3_ENDPOINT        storage compatível com S3 fora da AWS, ex. Cloudflare R2:
+#                      https://<account-id>.r2.cloudflarestorage.com (com
+#                      S3_REGION=auto). Vazio = AWS. Vale também para o backup.
 #
 #   — Sentry (monitoramento de erros; sem-op se DSN não estiver definido) —
 #   SENTRY_DSN              DSN do projeto Sentry para a API (NestJS)
@@ -169,6 +172,7 @@ services:
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
       S3_BASE_URL: ${S3_BASE_URL:-}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
       UPLOAD_QUOTA_BYTES: ${UPLOAD_QUOTA_BYTES:-262144000}
       CSP_MODE: ${CSP_MODE:-enforce}
       # Sentry
@@ -275,6 +279,8 @@ services:
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
       AWS_DEFAULT_REGION: ${S3_REGION:-us-east-1}
       BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      # Vazio = AWS. Não vai como AWS_ENDPOINT_URL: vazio, o CLI o rejeita.
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
     entrypoint:
       - /bin/sh
       - -c
@@ -285,7 +291,8 @@ services:
         fi
         while :; do
           if [ -n "$$BACKUP_S3_BUCKET" ]; then
-            aws s3 sync /backups "s3://$$BACKUP_S3_BUCKET/mongo/" \
+            aws s3 sync $${S3_ENDPOINT:+--endpoint-url "$$S3_ENDPOINT"} \
+              /backups "s3://$$BACKUP_S3_BUCKET/mongo/" \
               --exclude "*" --include "flora-lis_*.archive.gz" \
               && echo "[backup-sync] sincronizado em $$(date -Iseconds)"
           fi

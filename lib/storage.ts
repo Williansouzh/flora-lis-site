@@ -18,11 +18,14 @@ import { storageRepository } from './repositories/storage.repository.api'
 
 const s3Bucket = process.env.S3_BUCKET
 const s3Region = process.env.S3_REGION ?? process.env.AWS_REGION ?? 'us-east-1'
+// Storage compatível com S3 fora da AWS (ex.: Cloudflare R2). Vazio = AWS.
+const s3Endpoint = process.env.S3_ENDPOINT?.trim() || undefined
 
 let s3: S3Client | null = null
 if (s3Bucket) {
   s3 = new S3Client({
     region: s3Region,
+    ...(s3Endpoint ? { endpoint: s3Endpoint } : {}),
     ...(process.env.AWS_ACCESS_KEY_ID
       ? {
           credentials: {
@@ -64,7 +67,8 @@ export async function saveImage(
             ContentType: 'image/webp',
             ContentDisposition: 'inline',
             CacheControl: 'public, max-age=31536000, immutable',
-            ServerSideEncryption: 'AES256',
+            // O R2 cifra tudo em repouso e não aceita o header SSE da AWS.
+            ...(s3Endpoint ? {} : { ServerSideEncryption: 'AES256' as const }),
             Metadata: { tenant },
           }),
         )
