@@ -1,6 +1,6 @@
-# CI/CD — GitHub Actions + AWS EC2
+# CI/CD — GitHub Actions + VPS (Hostinger)
 
-Pipeline completo: testes → build de imagens → push no ghcr.io → deploy no EC2 via SSH.
+Pipeline completo: testes → build de imagens → push no ghcr.io → deploy na VPS via SSH.
 
 ---
 
@@ -20,14 +20,17 @@ push → main                        pull_request
     push → ghcr.io/<repo>/web:<sha>
          │
     [deploy]
-    scp docker-compose.prod.yml → EC2:/opt/flora-lis/
-    ssh → docker compose pull + up -d + image prune
+    scp compose + nginx + scripts → VPS:/home/deploy/flora-lis/
+    ssh → migrações + docker compose pull + up -d + smoke
 ```
 
 PRs só rodam CI (sem deploy). Merge na `main` dispara o pipeline completo.
 O job `browser` usa MongoDB descartável, Chromium real e bloqueia a publicação
 das duas imagens. Em falha, traces, vídeos, screenshots e relatório HTML ficam
 disponíveis no artifact `playwright-diagnostics` por sete dias.
+
+A VPS é compartilhada com o Economize no Caos, cujo Caddy é a borda HTTPS dos
+dois sistemas. Arquitetura, TLS sob demanda e setup do host: RUNBOOK §5.
 
 ---
 
@@ -37,126 +40,43 @@ disponíveis no artifact `playwright-diagnostics` por sete dias.
 
 | Secret | Descrição |
 |---|---|
-| `EC2_HOST` | IP público ou hostname do EC2 |
-| `EC2_USER` | Usuário SSH — `ubuntu` (Ubuntu AMI) ou `ec2-user` (Amazon Linux) |
-| `EC2_SSH_KEY` | Conteúdo completo do arquivo `.pem` da key pair |
+| `VPS_HOST` | IP da VPS (`2.24.31.169`) |
+| `VPS_USER` | `deploy` (está no grupo `docker`; root não entra por SSH) |
+| `VPS_SSH_KEY` | Chave privada de uma chave **exclusiva do CI**, com a pública em `~deploy/.ssh/authorized_keys` |
 
-> O `GITHUB_TOKEN` (para push no ghcr.io) é gerado automaticamente pelo Actions — não precisa criar.
+> O `GITHUB_TOKEN` (para push e pull no ghcr.io) é gerado automaticamente pelo Actions — não precisa criar.
 
 ---
 
-## 2. Setup do EC2 (uma vez)
+## 2. Setup da VPS (uma vez)
 
-### 2.1 Instalar Docker
-
-```bash
-sudo apt update && sudo apt install -y docker.io docker-compose-plugin
-sudo usermod -aG docker $USER
-newgrp docker   # aplica sem precisar fazer logout
-```
-
-### 2.2 Criar diretório e `.env` de produção
+Rede `edge`, pasta do Caddy e pasta do projeto: RUNBOOK §5. Depois:
 
 ```bash
-sudo mkdir -p /opt/flora-lis
-sudo chown $USER:$USER /opt/flora-lis
-cd /opt/flora-lis
-
-cat > .env <<'EOF'
-AUTH_SECRET=<string-aleatória-segura-mínimo-32-caracteres>
-CORS_ORIGIN=https://floruna.com.br
-NEXT_PUBLIC_WHATSAPP_NUMBER=5511999999999
-NEXT_PUBLIC_PIX_KEY=contato@floraelis.com.br
-SEED_ADMIN_EMAIL=admin@floraelis.com.br
-SEED_ADMIN_PASSWORD=<senha-segura>
-EOF
-
+cd /home/deploy/flora-lis
+nano .env        # copie o .env de produção e ajuste DOMAIN/CORS_ORIGIN/FRONTEND_URL/SMTP_FROM
 chmod 600 .env
 ```
 
-> Gere o `AUTH_SECRET` com: `openssl rand -hex 32`
-
-### 2.3 Autenticar no ghcr.io
-
-Crie um **Personal Access Token** no GitHub com o escopo `read:packages`:
-`Settings → Developer settings → Personal access tokens → Fine-grained`
-
-```bash
-echo "<GITHUB_TOKEN>" | docker login ghcr.io -u <GITHUB_USERNAME> --password-stdin
-```
+O banco é o MongoDB Atlas: libere o IP da VPS em **Network Access**. As imagens
+ficam no S3: fora da AWS não há IAM role, então `AWS_ACCESS_KEY_ID` e
+`AWS_SECRET_ACCESS_KEY` precisam estar no `.env` (servem também ao `backup-sync`).
 
 ---
 
 ## 3. Primeiro deploy
 
-Após o CI rodar pela primeira vez e as imagens estarem publicadas no ghcr.io:
-
-```bash
-cd /opt/flora-lis
-
-# As tags de imagem são escritas pelo CI — copie manualmente na primeira vez:
-cat > .image-tags <<'EOF'
-API_IMAGE=ghcr.io/<owner>/<repo>/api:latest
-WEB_IMAGE=ghcr.io/<owner>/<repo>/web:latest
-EOF
-
-# Sobe a stack
-docker compose -f docker-compose.prod.yml --env-file .env --env-file .image-tags up -d
-
-# Semeia o banco (apenas uma vez)
-docker compose -f docker-compose.prod.yml \
-  --env-file .env --env-file .image-tags \
-  --profile seed run --rm seed
-```
-
-> Após o primeiro seed, o admin é criado com os valores de `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD`.
+Com `.env` no lugar, o primeiro merge na `main` (ou um re-run do job `deploy`)
+faz tudo: copia os arquivos, roda migrações, sobe a stack e confere o smoke.
 
 ---
 
-## 4. Nginx (proxy reverso recomendado)
+## 4. Nginx
 
-As portas 3000 e 4000 ficam vinculadas apenas ao `127.0.0.1` no `docker-compose.prod.yml`.
-Use Nginx como proxy reverso para expor HTTPS:
-
-```nginx
-# /etc/nginx/sites-available/floruna
-server {
-    listen 80;
-    server_name floruna.com.br www.floruna.com.br;
-    return 301 https://$host$request_uri;
-}
-
-server {
-    listen 443 ssl;
-    server_name floruna.com.br www.floruna.com.br;
-
-    ssl_certificate     /etc/letsencrypt/live/floruna.com.br/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/floruna.com.br/privkey.pem;
-
-    # Frontend Next.js
-    location / {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-
-    # API NestJS (se precisar expor externamente)
-    location /api/ {
-        proxy_pass http://127.0.0.1:4000/api/;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-    }
-}
-```
-
-Instale o certificado com Certbot:
-
-```bash
-sudo apt install -y nginx certbot python3-certbot-nginx
-sudo certbot --nginx -d floruna.com.br -d www.floruna.com.br
-```
+O `nginx` da stack não publica portas: o deploy copia `nginx/app.proxied.conf`
+para `nginx/app.conf`, e o Caddy de borda chega nele pela rede `edge`
+(`flora-lis-nginx:80`). TLS, redirecionamento HTTP→HTTPS e certificados são do
+Caddy.
 
 ---
 
@@ -197,7 +117,7 @@ anteriores.
 Para forçar manualmente o mesmo rollback:
 
 ```bash
-cd /opt/flora-lis
+cd /home/deploy/flora-lis
 cp .image-tags.previous .image-tags
 
 docker compose -f docker-compose.prod.yml \

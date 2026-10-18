@@ -33,6 +33,5 @@ coverage/
 /certbot/
 /secrets/
 
-# app.conf do nginx é gerado no servidor (a partir de app.http.conf /
-# app.https.conf.template pelo init-letsencrypt.sh)
+# app.conf do nginx é gerado no servidor (cópia de app.proxied.conf no deploy)
 /nginx/app.conf

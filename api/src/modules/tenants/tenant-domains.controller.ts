@@ -13,6 +13,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
+import { Public } from 'src/common/decorators/public.decorator';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { PaginationQueryDto } from 'src/common/dto/pagination-query.dto';
 import type { AuthenticatedUser } from 'src/common/roles';
@@ -117,6 +118,21 @@ export class TenantsController {
       summary: 'Domínio próprio removido',
       changedFields: ['customDomain'],
     });
+  }
+
+  /**
+   * Consultado pelo Caddy antes de emitir um certificado sob demanda: 200
+   * para hosts que servem a plataforma ou uma loja, 404 para o resto. O
+   * nginx só expõe esta rota à rede interna do proxy.
+   */
+  @Get('tls-allowed')
+  @Public()
+  @ApiOperation({ summary: 'Diz se um host pode receber certificado TLS.' })
+  async tlsAllowed(@Query('domain') domain?: string) {
+    if (!(await this.tenants.isServedHost(domain ?? ''))) {
+      throw new NotFoundException('Host não atendido pela plataforma.');
+    }
+    return { allowed: true };
   }
 
   /** Domínios verificados consumidos pelo sincronizador TLS da plataforma. */

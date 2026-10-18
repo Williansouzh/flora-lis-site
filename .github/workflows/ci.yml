@@ -345,9 +345,12 @@ jobs:
           --tag "${{ steps.meta.outputs.image }}:latest"
           "${{ steps.meta.outputs.image }}@${{ steps.build.outputs.digest }}"
 
-  # ── 3. Deploy no EC2 ─────────────────────────────────────────────────────
+  # ── 3. Deploy na VPS ─────────────────────────────────────────────────────
+  # A VPS é compartilhada com outros sistemas: o Caddy de borda (fora deste
+  # repositório) é dono das portas 80/443 e do TLS. Este deploy só mexe nos
+  # containers flora-lis-* e nas imagens deste repositório.
   deploy:
-    name: Deploy — EC2
+    name: Deploy — VPS
     runs-on: ubuntu-latest
     needs: [docker-api, docker-web]
     environment: production
@@ -361,18 +364,16 @@ jobs:
           echo "API_IMAGE=ghcr.io/${REPO}/api" >> $GITHUB_ENV
           echo "WEB_IMAGE=ghcr.io/${REPO}/web" >> $GITHUB_ENV
 
-      # `scripts/*.sh` vai junto: são as rotinas de operação do servidor
-      # (expansão do certificado das lojas, domínios próprios, backup e
-      # restore). Sem elas no host, o cron documentado no RUNBOOK não tem o
-      # que executar e cada loja nova fica sem TLS até alguém agir à mão.
-      - name: Envia compose, config do nginx e scripts de operação para o EC2
+      # `scripts/*.sh` vai junto: são as rotinas de backup e restore do
+      # servidor, que o RUNBOOK manda executar no host.
+      - name: Envia compose, config do nginx e scripts de operação para a VPS
         uses: appleboy/scp-action@917f8b81dfc1ccd331fef9e2d61bdc6c8be94634 # v0.1.7
         with:
-          host:     ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key:      ${{ secrets.EC2_SSH_KEY }}
-          source:   "docker-compose.prod.yml,nginx/app.http.conf,nginx/app.https.conf.template,nginx/init-letsencrypt.sh,scripts/*.sh"
-          target:   /opt/flora-lis/
+          host:     ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key:      ${{ secrets.VPS_SSH_KEY }}
+          source:   "docker-compose.prod.yml,nginx/app.proxied.conf,nginx/security-headers.conf,scripts/*.sh"
+          target:   /home/deploy/flora-lis/
 
       - name: Deploy via SSH
         uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.0.3
@@ -383,9 +384,9 @@ jobs:
           GHCR_TOKEN:   ${{ secrets.GITHUB_TOKEN }}
           GITHUB_ACTOR: ${{ github.actor }}
         with:
-          host:     ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key:      ${{ secrets.EC2_SSH_KEY }}
+          host:     ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key:      ${{ secrets.VPS_SSH_KEY }}
           envs:     SHA,API_IMAGE,WEB_IMAGE,GHCR_TOKEN,GITHUB_ACTOR
           # Teto do SCRIPT INTEIRO, não só do healthcheck: pull, prune,
           # validação do .env, migrações, seed, troca dos containers e smoke
@@ -398,7 +399,7 @@ jobs:
           command_timeout: 30m
           script: |
             set -euo pipefail
-            cd /opt/flora-lis
+            cd /home/deploy/flora-lis
 
             # Valida o .env do servidor ANTES de tocar em qualquer container.
             # Espelha as regras que a API (Joi) e os entrypoints checam no boot,
@@ -406,7 +407,7 @@ jobs:
             # confuso. Já derrubou o boot 3x (encryption key com aspere, S3
             # faltando, SUPERADMIN_PASSWORD curto). Nada foi alterado se reprovar.
             if [ ! -f .env ]; then
-              echo "::error::/opt/flora-lis/.env não existe."
+              echo "::error::/home/deploy/flora-lis/.env não existe."
               exit 1
             fi
             # Chaves opcionais ausentes são resultado normal. O `|| true` é
@@ -461,7 +462,7 @@ jobs:
               env_errors=1
             fi
             if [ "$env_errors" -ne 0 ]; then
-              echo "::error::Validação do .env falhou. Corrija /opt/flora-lis/.env e reimplante — nada foi alterado."
+              echo "::error::Validação do .env falhou. Corrija /home/deploy/flora-lis/.env e reimplante — nada foi alterado."
               exit 1
             fi
             echo ".env validado: obrigatórias presentes e no formato esperado."
@@ -521,54 +522,22 @@ jobs:
               echo "::endgroup::"
             }
 
-            # Regenera o app.conf a cada deploy, preservando o modo em uso.
-            #
-            # Antes era `[ -f nginx/app.conf ] || cp ...`: uma vez que o
-            # init-letsencrypt.sh gerava a versão HTTPS, o arquivo NUNCA mais
-            # era atualizado. Mudanças em app.http.conf/app.https.conf.template
-            # ficavam no repositório sem nunca chegar à produção — foi assim
-            # que a proteção de X-Forwarded-Host e o include dos domínios
-            # próprios deixaram de ser aplicados.
-            mkdir -p nginx nginx/custom-domains certbot/conf certbot/www
-
-            # Domínio da PLATAFORMA vem do .env — nunca de listar
-            # certbot/conf/live, que também contém os certificados dos domínios
-            # próprios das lojas (o sync-custom-domains.sh grava no mesmo
-            # diretório). Pegar o primeiro de lá geraria a config do nginx com
-            # o domínio de um cliente.
-            # `sed` com classe de caracteres em vez de `tr` com aspas: o
-            # domínio pode vir com aspas/espaços no .env, e montar o escape de
-            # aspas simples dentro de YAML é como este passo já quebrou uma vez.
-            # Aqui só sobrevive o que é válido num hostname.
-            clean_host() { sed -E 's#^[^=]*=##; s#^https?://##; s#[^A-Za-z0-9.-]##g'; }
-            DOMAIN=$(grep -E '^DOMAIN=' .env 2>/dev/null | tail -1 | clean_host)
-            if [ -z "$DOMAIN" ]; then
-              DOMAIN=$(grep -E '^CORS_ORIGIN=' .env 2>/dev/null | tail -1 | clean_host)
-            fi
-
+            # Regenera o app.conf a cada deploy a partir do repositório. O TLS
+            # é do Caddy de borda; este nginx só fala HTTP na rede interna.
+            mkdir -p nginx
             cp nginx/app.conf nginx/app.conf.bak 2>/dev/null || true
+            cp nginx/app.proxied.conf nginx/app.conf
 
-            # Detecta o certificado pela EXISTÊNCIA do diretório, não lendo o
-            # arquivo: em certbot, live/<dom>/fullchain.pem é symlink para
-            # archive/, que é 0700 root — um teste `-s` como usuário de deploy
-            # dá falso negativo mesmo com o certificado presente.
-            if [ -n "$DOMAIN" ] && [ -d "certbot/conf/live/$DOMAIN" ]; then
-              echo "nginx: modo HTTPS ($DOMAIN)"
-              sed "s/__DOMAIN__/$DOMAIN/g" nginx/app.https.conf.template > nginx/app.conf
-            else
-              # NUNCA rebaixar HTTPS→HTTP automaticamente. O app.http.conf só
-              # escuta na 80: sobrescrever um conf que serve 443 derruba o site
-              # com ERR_CONNECTION_REFUSED, e o `nginx -t` não pega porque a
-              # config resultante é VÁLIDA — só está errada. Foi assim que este
-              # passo tirou a produção do ar.
-              if [ -f nginx/app.conf ] && grep -q 'listen 443' nginx/app.conf; then
-                echo "::error::Certificado de '$DOMAIN' não encontrado, mas o nginx atual serve HTTPS. Mantendo a config vigente para não derrubar o site. Confira DOMAIN no .env e certbot/conf/live/."
-                cp nginx/app.conf.bak nginx/app.conf 2>/dev/null || true
-              else
-                echo "nginx: modo HTTP (sem certificado para '$DOMAIN')"
-                cp nginx/app.http.conf nginx/app.conf
-              fi
-            fi
+            # Só imagens DESTE repositório: a VPS hospeda outros sistemas, e um
+            # `docker image prune -a` apagaria as imagens deles que estiverem
+            # paradas. `docker rmi` sem -f recusa as que estão em uso, então a
+            # revisão atual (base do rollback) sobrevive.
+            prune_own_images() {
+              docker images --format '{{.Repository}}:{{.Tag}}' \
+                | grep -E "^(${API_IMAGE}|${WEB_IMAGE}):" \
+                | xargs -r docker rmi 2>/dev/null || true
+              docker image prune -f || true
+            }
 
             # Sobras de `compose run` cujo cliente morreu (timeout do SSH no
             # meio das migrações, por exemplo): o `--rm` nunca dispara, e o
@@ -577,15 +546,12 @@ jobs:
             docker ps -aq --filter "name=flora-lis-.*-run-" --filter "status=exited" \
               | xargs -r docker rm -f
 
-            # Libera espaço ANTES do pull: remove TODAS as imagens que não
-            # estão em uso por containers rodando (`-a`, não só as órfãs).
-            # Cada deploy traz layers 100% novos (cache-bust por commit), então
-            # sem isso as imagens antigas acumulam até encher o disco — foi a
-            # causa de um deploy morrer com "no space left on device".
-            # As imagens dos containers ATUAIS ficam intactas: se o pull
-            # falhar, o site continua no ar com a versão anterior.
-            docker image prune -af
-            docker builder prune -af || true
+            # Libera espaço ANTES do pull. Cada deploy traz layers 100% novos
+            # (cache-bust por commit), então sem isso as imagens antigas
+            # acumulam até encher o disco — foi a causa de um deploy morrer
+            # com "no space left on device". As imagens dos containers ATUAIS
+            # ficam intactas: se o pull falhar, o site segue na versão anterior.
+            prune_own_images
 
             # Puxa exatamente as imagens que o compose vai usar (mesmo comportamento do comando manual).
             docker compose -f docker-compose.prod.yml \
@@ -601,7 +567,7 @@ jobs:
               --env-file .env --env-file .image-tags \
               run --rm --no-deps api node -e \
               "const schema=require('./dist/config/env.validation').envValidationSchema;const result=schema.validate(process.env,{abortEarly:true,allowUnknown:true});if(result.error){console.error(result.error.message);process.exit(1)}"; then
-              echo "::error::Ambiente renderizado da API é inválido — confira placeholders, tamanho e caracteres '$' no /opt/flora-lis/.env."
+              echo "::error::Ambiente renderizado da API é inválido — confira placeholders, tamanho e caracteres '$' no /home/deploy/flora-lis/.env."
               rollback_predeploy
               exit 1
             fi
@@ -693,6 +659,5 @@ jobs:
             fi
 
             # Reclama o espaço das imagens da versão anterior (já fora de uso
-            # após o up). Volumes NUNCA são tocados pelo image prune — os dados
-            # do Mongo ficam intactos.
-            docker image prune -af
+            # após o up). Volumes nunca são tocados.
+            prune_own_images

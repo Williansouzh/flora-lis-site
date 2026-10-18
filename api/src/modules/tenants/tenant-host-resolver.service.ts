@@ -70,6 +70,21 @@ export class TenantHostResolverService implements OnModuleInit {
     return this.findByCustomDomainCached(host);
   }
 
+  /**
+   * Diz ao proxy de borda (Caddy, TLS sob demanda) se vale emitir certificado
+   * para `rawHost`: só a raiz da plataforma e hosts que resolvem para uma loja.
+   * Sem esse filtro, qualquer domínio apontado para o IP consumiria o rate
+   * limit do Let's Encrypt.
+   */
+  async isServedHost(rawHost: string): Promise<boolean> {
+    const host = rawHost.toLowerCase().trim();
+    if (!host || host === 'localhost' || host.endsWith('.localhost') || isIpAddress(host)) {
+      return false;
+    }
+    if (this.platformDomain && normalizeHost(host) === this.platformDomain) return true;
+    return (await this.resolve(host)) !== null;
+  }
+
   private findBySlugCached(slug: string): Promise<TenantDocument | null> {
     return this.cached(`slug:${slug}`, () =>
       this.model.findOne({ slug }).exec(),
