@@ -1,6 +1,6 @@
-# Viveiro — API (NestJS + MongoDB)
+# Floruna — API (NestJS + MongoDB)
 
-Backend da plataforma **Viveiro**. Fornece autenticação (admin e cliente),
+Backend da plataforma **Floruna**. Fornece autenticação (admin e cliente),
 catálogo de produtos, eventos/workshops com inscrição e pedidos (checkout com
 recálculo de preço no servidor). Construído com **NestJS 11**, **MongoDB
 (Mongoose)**, **JWT**, **class-validator** e **Swagger**.

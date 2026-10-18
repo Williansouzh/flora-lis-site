@@ -30,11 +30,11 @@
  * e no painel é o da loja (`tenant.name`) — usar este ali mostra a marca
  * errada para todo mundo que não é a plataforma.
  */
-export const PLATFORM_NAME = 'Viveiro'
+export const PLATFORM_NAME = 'Floruna'
 
 /** Domínio raiz da plataforma (mesmo valor que a API usa para resolver lojas). */
 export const PLATFORM_DOMAIN = (
-  process.env.PLATFORM_DOMAIN ?? 'viveiro.app.br'
+  process.env.PLATFORM_DOMAIN ?? 'floruna.com.br'
 ).toLowerCase()
 
 /**

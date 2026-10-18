@@ -66,7 +66,7 @@ const VALUES: Record<string, unknown> = {
   reason: ' · troco',
   done: 'yes',
   itemCount: 2,
-  domain: 'viveiro.app.br',
+  domain: 'floruna.com.br',
   example: '/en/produtos',
   language: 'Português (Brasil)',
 }

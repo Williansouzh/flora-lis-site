@@ -52,7 +52,7 @@ export class TenantsController {
     await this.tenants.startTrial(tenant.id as string, TRIAL_DAYS);
 
     const platformDomain =
-      this.config.get<string>('platformDomain') ?? 'viveiro.app.br';
+      this.config.get<string>('platformDomain') ?? 'floruna.com.br';
     await this.mail.sendWelcome(dto.email.toLowerCase().trim(), {
       name: dto.adminName,
       storeName: dto.storeName,

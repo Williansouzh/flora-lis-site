@@ -22,5 +22,5 @@ export async function getBaseUrl(): Promise<string> {
   } catch {
     // Sem contexto de request — usa o fallback abaixo.
   }
-  return process.env.NEXT_PUBLIC_SITE_URL ?? 'https://viveiro.app.br'
+  return process.env.NEXT_PUBLIC_SITE_URL ?? 'https://floruna.com.br'
 }

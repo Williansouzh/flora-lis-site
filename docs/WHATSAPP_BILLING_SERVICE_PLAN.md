@@ -2,7 +2,7 @@
 
 Microserviço **independente** (repositório próprio, .NET 9 + MongoDB + CQRS +
 cache) que qualquer sistema da casa consome: o **ERP Diprosoft** (contas a
-receber, lembretes de petshop/OS) e o **Viveiro/Flora & Lis** (status de pedido,
+receber, lembretes de petshop/OS) e o **Floruna/Flora & Lis** (status de pedido,
 carrinho abandonado, campanhas). Ele é dono do **canal e da régua**; nenhum
 sistema cliente é dono do canal.
 
@@ -36,7 +36,7 @@ Dois pontos que **precisam melhorar** na migração:
 - a correlação por "fallback de texto nas últimas 12h" é frágil. Com
   `provider_message_id` + `clientMessageId` próprio, some.
 
-### 1.2 No Viveiro (NestJS) — o lado consumidor já está pronto
+### 1.2 No Floruna (NestJS) — o lado consumidor já está pronto
 O core **já tem** a fronteira construída, o que reduz muito o trabalho de integração:
 
 - `GET /api/v1/internal/whatsapp/resolve?phoneNumberId=…` → tenant, host, token decifrado, templates;
@@ -46,7 +46,7 @@ O core **já tem** a fronteira construída, o que reduz muito o trabalho de inte
 - **Outbox transacional** (~90 tipos de evento, incluindo `order.status_changed`, `payment.paid`, `checkout.failed`);
 - `WebhookDispatcherService` — entrega por assinatura, **HMAC**, 6 tentativas, backoff 30 s→1 h, **DLQ** (`webhook.dead-lettered`).
 
-Ou seja: para o Viveiro falar com o serviço novo basta **cadastrar uma assinatura
+Ou seja: para o Floruna falar com o serviço novo basta **cadastrar uma assinatura
 de webhook** apontando para ele. Zero código novo de entrega no core.
 
 ### 1.3 Conflito de premissa — precisa ser decidido antes da linha 1
@@ -66,7 +66,7 @@ IWhatsAppProvider
 ```
 
 A escolha vira **configuração do canal**, não arquitetura. Cada `Channel` diz seu
-provider. Assim o ERP entra hoje com Evolution e uma loja do Viveiro no plano
+provider. Assim o ERP entra hoje com Evolution e uma loja do Floruna no plano
 `pro` pode subir para Cloud API sem reescrever régua, dedupe, rastreamento ou API.
 
 > **Risco assumido e a registrar em ADR:** número em Evolution pode ser banido
@@ -101,7 +101,7 @@ consulta a base do cliente.
 ```mermaid
 flowchart TB
   ERP["ERP Diprosoft<br/>(Laravel)"] -->|REST + API key| API
-  VIV["Viveiro core<br/>(NestJS)"] -->|webhook HMAC + REST| API
+  VIV["Floruna core<br/>(NestJS)"] -->|webhook HMAC + REST| API
   API["Public API<br/>(Minimal API + CQRS)"] --> CMD["Command handlers"]
   CMD --> MONGO[("MongoDB<br/>casos, mensagens, canais")]
   CMD --> OUTBOX[("Outbox")]
@@ -161,7 +161,7 @@ referencia nada.
 ## 4. Modelo de domínio
 
 ```
-Application (sistema consumidor: "erp-diprosoft", "viveiro")
+Application (sistema consumidor: "erp-diprosoft", "floruna")
 └── Tenant (empresa_id / tenantId do consumidor)
     ├── Channel        — instância Evolution/WABA, provider, estado de conexão
     ├── Contact        — telefone normalizado + consentimento + opt-outs
@@ -173,7 +173,7 @@ Application (sistema consumidor: "erp-diprosoft", "viveiro")
 ```
 
 **Chave de escopo é composta: `(applicationId, tenantId)`.** É o que torna o
-serviço reusável — o ERP manda `empresa_id`, o Viveiro manda `tenantId`, e nunca
+serviço reusável — o ERP manda `empresa_id`, o Floruna manda `tenantId`, e nunca
 se cruzam. Todo índice começa por ela; todo handler recebe o escopo do
 token/API key, **nunca do corpo da requisição**.
 
@@ -248,7 +248,7 @@ as etapas futuras **em uma escrita**.
 
 Autenticação: `Authorization: Bearer <api-key>` por *application*, com escopo de
 tenant no header `X-Tenant-Id`. Dois valores de chave aceitos simultaneamente
-para rotação — padrão idêntico ao `ServiceTokenGuard` do Viveiro.
+para rotação — padrão idêntico ao `ServiceTokenGuard` do Floruna.
 
 | Método | Rota | Uso |
 |---|---|---|
@@ -288,7 +288,7 @@ inteira antes de qualquer envio.
 ### 6.1 Callbacks para quem chamou
 O serviço devolve o ciclo de vida por webhook **assinado** (HMAC-SHA256 do corpo
 cru, header `X-Wa-Signature`), com retry e DLQ — espelhando o
-`WebhookDispatcherService` do Viveiro: `message.accepted`, `message.delivered`,
+`WebhookDispatcherService` do Floruna: `message.accepted`, `message.delivered`,
 `message.read`, `message.failed`, `dunning.step.sent`, `dunning.case.exhausted`,
 `contact.opted_out`.
 
@@ -296,9 +296,9 @@ cru, header `X-Wa-Signature`), com retry e DLQ — espelhando o
 
 ## 7. Integração com cada sistema
 
-### 7.1 Viveiro (Flora & Lis)
+### 7.1 Floruna (Flora & Lis)
 Trabalho no core: **quase nenhum**. Registrar uma `WebhookSubscription`
-apontando para `/webhooks/inbound/viveiro`, assinando `order.status_changed`,
+apontando para `/webhooks/inbound/floruna`, assinando `order.status_changed`,
 `payment.paid`, `checkout.failed`. O serviço traduz evento → template e envia.
 Gate `allowWhatsapp` do plano continua no core: o serviço apenas obedece a
 resposta de `internal/whatsapp/resolve`.
@@ -339,8 +339,8 @@ Cada passo é reversível por feature flag e pode conviver com o antigo por empr
 | **2 — Rastreamento** (1 sem) | Webhook Evolution, reconciliação por `providerMessageId`, cascata de timestamps, callbacks assinados com retry/DLQ | evento duplicado do provider não altera estado duas vezes |
 | **3 — Régua de cobrança** (2 sem) | `BillingCase` + política declarativa + scheduler com lease + `settle` + janela de horário + teto anti-spam | caso pago no meio da régua não envia nem mais uma mensagem; cron rodando em 2 réplicas não duplica |
 | **4 — Templates e consentimento** (1 sem) | Templates por tenant com fallback global, variáveis, opt-out, retenção/purga | opt-out bloqueia antes de agendar, não só antes de enviar |
-| **5 — Integração real** (2 sem) | Assinatura de webhook no Viveiro; ERP estrangulado por flag; relatórios de entrega | uma empresa do ERP roda 100% no serviço novo por 1 semana sem regressão |
-| **6 — Oficialização** (depois) | `MetaCloudProvider`, templates HSM, janela de 24 h | loja `pro` do Viveiro migra trocando só o `provider` do canal |
+| **5 — Integração real** (2 sem) | Assinatura de webhook no Floruna; ERP estrangulado por flag; relatórios de entrega | uma empresa do ERP roda 100% no serviço novo por 1 semana sem regressão |
+| **6 — Oficialização** (depois) | `MetaCloudProvider`, templates HSM, janela de 24 h | loja `pro` do Floruna migra trocando só o `provider` do canal |
 
 Ordem inegociável: **1 → 2 → 3**. Régua sem rastreamento confiável é uma máquina
 de spam sem freio.
@@ -349,7 +349,7 @@ de spam sem freio.
 
 ## 10. Qualidade (os gates do repo novo)
 
-- Cobertura **por arquivo** no domínio (régua, backoff, classificação) — mesmo modelo do Viveiro, não média global que esconde buraco;
+- Cobertura **por arquivo** no domínio (régua, backoff, classificação) — mesmo modelo do Floruna, não média global que esconde buraco;
 - Testes de concorrência obrigatórios: dois workers disputando a mesma etapa; webhook chegando durante o retry (a race real do ERP);
 - `Wa.Contracts` publicado como pacote + OpenAPI versionado; quebra de contrato falha o CI do consumidor;
 - Nenhum `provider` acessado fora de `Wa.Providers.*` (teste de arquitetura com NetArchTest);

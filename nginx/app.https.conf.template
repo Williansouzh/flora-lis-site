@@ -1,5 +1,5 @@
 # Template do reverse proxy com TLS. O init-letsencrypt.sh gera o app.conf real
-# substituindo __DOMAIN__ pelo domínio (ex.: 52-1-2-3.sslip.io ou viveiro.app.br).
+# substituindo __DOMAIN__ pelo domínio (ex.: 52-1-2-3.sslip.io ou floruna.com.br).
 # NÃO edite o app.conf gerado no servidor — ele é sobrescrito. Edite este template.
 
 map $http_upgrade $connection_upgrade {

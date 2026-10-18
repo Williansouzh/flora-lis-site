@@ -161,7 +161,7 @@ export function ShowcaseManager({ initial }: { initial: ShowcaseItem[] }) {
               <Input
                 value={form.url}
                 onChange={(e) => patch({ url: e.target.value })}
-                placeholder="https://jardim-secreto.viveiro.app.br"
+                placeholder="https://jardim-secreto.floruna.com.br"
               />
             </FormField>
             <div className="w-28">

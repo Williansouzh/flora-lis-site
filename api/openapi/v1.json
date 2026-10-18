@@ -13558,8 +13558,8 @@
     }
   },
   "info": {
-    "title": "Viveiro — API v1",
-    "description": "Contrato público da API da plataforma Viveiro. Respostas JSON de sucesso usam { data, meta }; erros usam { error, meta }.",
+    "title": "Floruna — API v1",
+    "description": "Contrato público da API da plataforma Floruna. Respostas JSON de sucesso usam { data, meta }; erros usam { error, meta }.",
     "version": "1.0.0",
     "contact": {}
   },

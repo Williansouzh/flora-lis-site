@@ -120,7 +120,7 @@ describe('Tenant signup controller', () => {
 
     expect(mail.sendWelcome).toHaveBeenCalledWith(
       'maria@example.com',
-      expect.objectContaining({ setupUrl: 'https://flora.viveiro.app.br/admin/comecar' }),
+      expect.objectContaining({ setupUrl: 'https://flora.floruna.com.br/admin/comecar' }),
     );
     expect(tenants.update).not.toHaveBeenCalled();
     expect(result.tenant.profile).toEqual({
