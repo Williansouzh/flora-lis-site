@@ -1,7 +1,4 @@
 import 'server-only'
-// sharp 0.35.0 publica `lib/index.d.ts`, mas omite a condição `types` do
-// `exports`; o runtime é tipado localmente até o pacote corrigir o manifesto.
-// @ts-expect-error tipos inacessíveis por moduleResolution=bundler
 import sharp from 'sharp'
 import {
   MAX_IMAGE_DIMENSION,
