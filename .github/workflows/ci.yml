@@ -624,7 +624,7 @@ jobs:
                 exec -T api wget -qO- http://localhost:4000/api/v1/health/ready 2>/dev/null || true)
               web_smoke=$(docker compose -f docker-compose.prod.yml \
                 --env-file .env --env-file .image-tags \
-                exec -T web wget -qO- http://localhost:3000/api/version 2>/dev/null || true)
+                exec -T web wget -qO- http://127.0.0.1:3000/api/version 2>/dev/null || true)
 
               if echo "$api_smoke" | grep -q '"status":"ok"' &&
                 echo "$api_smoke" | grep -q "\"version\":\"${SHA}\"" &&
