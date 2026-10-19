@@ -187,7 +187,9 @@ services:
     expose:
       - "3000"
     healthcheck:
-      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/api/version']
+      # 127.0.0.1, não localhost: com IPv6 no Docker o localhost resolve para
+      # ::1 primeiro, e o Next standalone só escuta em IPv4 (HOSTNAME=0.0.0.0).
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/version']
       interval: 10s
       timeout: 5s
       start_period: 20s
