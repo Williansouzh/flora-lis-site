@@ -6,8 +6,18 @@ overrides:
   # js-yaml 5.0.0–5.2.1: parsing exponencial (DoS) em flow collections.
   # Puxado por @nestjs/swagger. Escopado à faixa 5.x para não tocar no
   # js-yaml 3.x (jest/istanbul) nem 4.x. Remover quando o swagger subir.
-  # GHSA-pm4m-ph32-ghv5
-  'js-yaml@5': '^5.2.2'
+  # GHSA-pm4m-ph32-ghv5; a leva de outubro/2026 subiu o piso para 5.4.1.
+  'js-yaml@5': '^5.4.1'
+  # Transitivas do @nestjs/platform-express (express). Escopadas à faixa
+  # afetada: remover quando o Nest subir os intervalos.
+  # proxy-addr: spoofing de IP por sub-rede IPv4-mapped IPv6 (critical).
+  'proxy-addr@<2.0.8': 2.0.8
+  # multer: DoS por nomes de campo multipart forjados.
+  'multer@<2.4.0': 2.4.0
+  # qs: DoS no parsing de arrays/objetos aninhados.
+  'qs@<6.16.0': ^6.16.0
+  # joi (via @nestjs/config e afins): DoS em validação de string.
+  'joi@>=16.0.0 <17.13.8': 17.13.8
 
 # Decisão explícita sobre scripts de build na instalação:
 #   mongodb-memory-server → baixa o binário do mongod (necessário aos testes e2e)
@@ -18,4 +28,4 @@ allowBuilds:
   msgpackr-extract: false
 
 minimumReleaseAgeExclude:
-  - js-yaml@5.2.2
+  - nodemailer@10.1.7
