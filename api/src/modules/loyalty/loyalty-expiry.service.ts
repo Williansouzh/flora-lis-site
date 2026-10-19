@@ -55,7 +55,7 @@ export class LoyaltyExpiryService {
     config: ConfigService,
   ) {
     this.platformDomain =
-      config.get<string>('platformDomain') ?? 'viveiro.app.br';
+      config.get<string>('platformDomain') ?? 'floruna.com.br';
   }
 
   /** Expira os lotes vencidos de todas as lojas. */

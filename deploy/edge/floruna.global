@@ -1,0 +1,7 @@
+# Opção global do Caddy de borda da VPS (importada dentro do bloco global do
+# Caddyfile do Economize no Caos). Antes de emitir um certificado sob demanda,
+# o Caddy pergunta ao Floruna se o host é a plataforma ou uma loja; qualquer
+# outro domínio apontado para o IP é recusado e não gasta rate limit.
+on_demand_tls {
+	ask http://flora-lis-nginx/_edge/tls-allowed
+}

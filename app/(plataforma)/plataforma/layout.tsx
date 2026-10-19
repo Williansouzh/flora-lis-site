@@ -24,8 +24,8 @@ import { PLATFORM_BASE } from '@/lib/platform-host'
  */
 export const metadata: Metadata = {
   title: {
-    default: 'Viveiro — a plataforma para floriculturas',
-    template: '%s · Viveiro',
+    default: 'Floruna — a plataforma para floriculturas',
+    template: '%s · Floruna',
   },
   description:
     'Monte a loja virtual da sua floricultura: catálogo, pedidos com Pix, entrega por CEP e painel completo. Grátis para começar.',

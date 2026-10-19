@@ -143,4 +143,33 @@ describe('TenantHostResolverService', () => {
 
     expect(model.findOne).toHaveBeenCalledTimes(1002);
   });
+
+  describe('isServedHost', () => {
+    it.each(['', 'localhost', 'loja.localhost', '2.24.31.169', '[::1]'])(
+      'never allows a certificate for %p',
+      async (host) => {
+        const { service, model } = setup({ platformDomain: 'shops.example' });
+
+        await expect(service.isServedHost(host)).resolves.toBe(false);
+        expect(model.findOne).not.toHaveBeenCalled();
+      },
+    );
+
+    it('allows the platform root and its www without a lookup', async () => {
+      const { service, model } = setup({ platformDomain: 'shops.example' });
+
+      await expect(service.isServedHost('shops.example')).resolves.toBe(true);
+      await expect(service.isServedHost('WWW.shops.example')).resolves.toBe(true);
+      expect(model.findOne).not.toHaveBeenCalled();
+    });
+
+    it('allows only hosts that resolve to a store', async () => {
+      const { service, exec } = setup({ platformDomain: 'shops.example' });
+      exec.mockResolvedValueOnce({ id: 'tenant-1' }).mockResolvedValueOnce(null);
+
+      await expect(service.isServedHost('flora.shops.example')).resolves.toBe(true);
+      await expect(service.isServedHost('ghost.shops.example')).resolves.toBe(false);
+      await expect(service.isServedHost('a.b.shops.example')).resolves.toBe(false);
+    });
+  });
 });

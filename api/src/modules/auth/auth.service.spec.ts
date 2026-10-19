@@ -406,7 +406,7 @@ describe('AuthService — credenciais de uso único', () => {
 
     const result = await service.impersonate(TENANT.tenantId, actor);
 
-    expect(result.storeUrl).toBe('https://flores.viveiro.app.br');
+    expect(result.storeUrl).toBe('https://flores.floruna.com.br');
   });
 
   it('recusa subir em produção com 2FA exigido sem SMTP configurado', () => {

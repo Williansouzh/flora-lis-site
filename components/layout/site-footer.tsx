@@ -14,7 +14,7 @@ interface SiteFooterProps {
   address?: string
   verified?: boolean
   /**
-   * Origem ABSOLUTA do site da plataforma (`https://viveiro.app.br`,
+   * Origem ABSOLUTA do site da plataforma (`https://floruna.com.br`,
    * `http://localhost:3000`). Tem de ser absoluta: a loja e a plataforma moram
    * em hosts diferentes, e um `/` daqui só devolveria à home da própria loja.
    * Resolvida no servidor, a partir do host da request.

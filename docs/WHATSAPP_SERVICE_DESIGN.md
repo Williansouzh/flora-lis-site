@@ -1,4 +1,4 @@
-# Viveiro — Serviço de Venda por WhatsApp (design completo)
+# Floruna — Serviço de Venda por WhatsApp (design completo)
 
 Documento **autossuficiente** para desenvolver o canal de venda por WhatsApp em
 um **repositório separado**. Reúne o contexto do sistema principal ("core"), o
@@ -11,7 +11,7 @@ conseguir construir o serviço só com este arquivo.
 
 ---
 
-## 1. Contexto do sistema Viveiro (o "core")
+## 1. Contexto do sistema Floruna (o "core")
 
 ### 1.1 O que é
 SaaS **vertical multi-tenant** para floriculturas: cada loja tem a própria
@@ -213,7 +213,7 @@ stateDiagram-v2
 tenant via `x-tenant-host`):
 ```http
 GET /api/v1/products?limit=100
-x-tenant-host: rosa-espinho.viveiro.app.br
+x-tenant-host: rosa-espinho.floruna.com.br
 ```
 ```jsonc
 // resposta (resumo dos campos úteis)
@@ -267,7 +267,7 @@ GET /api/v1/internal/whatsapp/resolve?phoneNumberId=1234567890
 Authorization: Bearer <service-token>
 ```
 ```jsonc
-{ "tenantId": "665...", "tenantHost": "rosa-espinho.viveiro.app.br",
+{ "tenantId": "665...", "tenantHost": "rosa-espinho.floruna.com.br",
   "accessToken": "<token da Cloud API da loja, decifrado>",
   "templates": { "orderConfirmed": "pedido_confirmado", "outForDelivery": "saiu_entrega" } }
 ```
@@ -377,7 +377,7 @@ O serviço guarda **só o que é da conversa** (o resto é do core):
   META_APP_SECRET=...            # verificação de assinatura do webhook
   META_VERIFY_TOKEN=...          # handshake do webhook
   META_GRAPH_URL=https://graph.facebook.com/v20.0
-  CORE_API_URL=https://api.viveiro.app.br/api/v1
+  CORE_API_URL=https://api.floruna.com.br/api/v1
   CORE_SERVICE_TOKEN=...         # credencial de serviço (§6.3)
   REDIS_URL=redis://...
   # token da Cloud API é POR LOJA e vem do core (resolve), não fica em env

@@ -51,6 +51,10 @@ export class TenantsService {
     return this.hostResolver.resolve(rawHost);
   }
 
+  isServedHost(rawHost: string): Promise<boolean> {
+    return this.hostResolver.isServedHost(rawHost);
+  }
+
   async findBySlug(slug: string): Promise<TenantDocument | null> {
     return this.model.findOne({ slug: slug.toLowerCase().trim() }).exec();
   }

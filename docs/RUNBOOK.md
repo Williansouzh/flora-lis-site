@@ -5,45 +5,30 @@ pressão. Leia o de backup **antes** de precisar dele.
 
 ---
 
-## 1. Migração para replica set (fazer UMA vez)
+## 1. Banco de produção: MongoDB Atlas
 
-O MongoDB passou a subir com `--replSet rs0`. Isso habilita transações
-multi-documento (checkout atômico) e dá um oplog, sem o qual o `mongodump` não
-tem snapshot consistente entre coleções.
+Desde 31/07/2026 a produção usa o Atlas (`MONGODB_URI` no `.env`); o compose
+não tem mais Mongo local. O Atlas é sempre replica set, o que habilita as
+transações multi-documento do checkout. Se o log da API mostrar
+`MongoDB sem replica set`, a URI aponta para o lugar errado: em produção,
+checkout, cancelamento e outras operações transacionais falham com HTTP 503
+nesse estado — de propósito, porque pedido, cupom e estoque parcialmente
+gravados não são recuperáveis.
 
-Converter um volume standalone existente é seguro — o mongod sobe com os dados
-atuais e só cria o oplog. Ainda assim:
-
-```bash
-# 1. Backup do estado atual, ANTES de qualquer coisa.
-cd /caminho/do/projeto
-MONGO_URL="mongodb://localhost:27017" ./scripts/backup-mongo.sh
-
-# 2. Sobe a stack já com replica set.
-docker compose -f docker-compose.prod.yml up -d mongo
-
-# 3. Confirma que o replica set inicializou (PRIMARY).
-docker compose -f docker-compose.prod.yml exec mongo \
-  mongosh --quiet --eval 'rs.status().myState'   # deve imprimir 1
-
-# 4. Sobe o resto.
-docker compose -f docker-compose.prod.yml up -d
-```
-
-**Como saber se funcionou:** o log da API deixa de mostrar o aviso
-`MongoDB sem replica set`. Em produção, checkout, cancelamento e outras
-operações transacionais falham com HTTP 503 enquanto o replica set estiver
-indisponível. Esse comportamento é intencional: uma indisponibilidade explícita
-é recuperável; pedido, cupom e estoque parcialmente gravados não são.
+O backup do próprio Atlas só existe a partir do tier dedicado (M10+); o M0 não
+tem nenhum. Confira o tier e, se for dedicado, ative Cloud Backup com PITR.
+Isso NÃO substitui a seção 2: lá está a cópia que fica fora do Atlas.
 
 ---
 
 ## 2. Backup
 
 Automático: o deploy sobe os serviços de backup num **segundo passo**, depois
-da aplicação. Eles fazem `mongodump --oplog` a cada `BACKUP_INTERVAL_HOURS`
+da aplicação. Eles fazem `mongodump` do Atlas a cada `BACKUP_INTERVAL_HOURS`
 (default 6h) no volume `backups-data`, e o `backup-sync` copia para o S3 a cada
-hora.
+hora. O dump não usa `--oplog` (o Atlas não dá acesso ao oplog ao usuário da
+aplicação), então não é um snapshot atômico entre coleções; restauração
+point-in-time é papel do PITR do Atlas.
 
 Ficam no profile `backup` de propósito: `compose pull` e `up` abortam por
 inteiro quando UMA imagem não resolve, e uma tag errada num sidecar de backup
@@ -67,21 +52,37 @@ docker compose -f docker-compose.prod.yml --profile backup ps
 ./scripts/restore-mongo.sh --list
 
 # Ver os logs do serviço
-docker compose -f docker-compose.prod.yml logs --tail=50 backup
+docker compose -f docker-compose.prod.yml --profile backup logs --tail=50 backup backup-sync
 ```
 
 ### Teste de restauração (trimestral)
 
-Um backup nunca restaurado não é backup. O modo `--dry-run` não altera nada:
+Um backup nunca restaurado não é backup. O `--dry-run` não altera nada, mas só
+prova que o arquivo abre:
 
 ```bash
 ./scripts/restore-mongo.sh --dry-run flora-lis_20260721_030000.archive.gz
 ```
 
+O teste que vale é restaurar de verdade num cluster de ensaio (um M0 gratuito
+basta). Com `RESTORE_URI`, a produção não é tocada e `api`/`web` seguem no ar:
+
+```bash
+RESTORE_URI='mongodb+srv://usuario:senha@ensaio.mongodb.net/flora-lis' \
+  ./scripts/restore-mongo.sh flora-lis_20260721_030000.archive.gz
+```
+
+Depois compare a contagem de `tenants`, `orders` e `products` com a produção e
+registre a data do ensaio.
+
+Se o dump não estiver no volume (instância nova), o script o baixa de
+`s3://$BACKUP_S3_BUCKET/mongo/` antes de restaurar.
+
 ### Restauração real
 
 **Destrutivo — atinge TODAS as lojas.** O script pede confirmação digitada,
-salva um dump do estado atual em `/tmp` e para `api`/`web` durante a operação.
+salva um dump do estado atual no volume (`pre-restore_*.archive.gz`) e para
+`api`/`web` durante a operação.
 
 ```bash
 ./scripts/restore-mongo.sh flora-lis_20260721_030000.archive.gz
@@ -254,28 +255,71 @@ painel revoga JWTs anteriores. Para revogar todas as sessões sem trocar senha:
 
 ---
 
-## 5. Domínio próprio de uma loja
+## 5. Hospedagem, HTTPS e domínios
 
-O lojista faz sozinho em **Configurações → Domínio próprio**: informa o
-endereço, publica os dois registros de DNS e clica em verificar. O domínio só
-passa a rotear tráfego depois disso — é o que impede alguém de reivindicar
-domínio de terceiros.
+A produção roda numa VPS KVM da Hostinger (`deploy@2.24.31.169`, pasta
+`/home/deploy/flora-lis`), **compartilhada com o Economize no Caos**. Quem
+fala com a internet é o **Caddy do Economize**, único dono das portas 80/443:
 
-Falta um passo do lado da plataforma: **emitir o certificado**. Sem ele o
-navegador bloqueia a loja com erro de certificado.
-
-```bash
-# Instale no cron do host (a cada 6h cobre domínios novos e renovação):
-0 */6 * * * cd /caminho/do/projeto && SUPERADMIN_TOKEN=... ./scripts/sync-custom-domains.sh >> /var/log/flora-domains.log 2>&1
+```
+internet → Caddy (economize-caddy-1, TLS) ─┬─ economizze.tech → Economize
+                                            └─ todo o resto → flora-lis-nginx → web / api
 ```
 
-O script consulta os domínios verificados na API, emite um certificado
-Let's Encrypt por domínio, escreve o `server` block em `nginx/custom-domains/`
-e recarrega o nginx. É idempotente — rodar de novo não faz mal.
+- A stack do Floruna não publica portas. O nginx entra na rede docker `edge`
+  (subnet fixa `172.30.0.0/24`) com o apelido `flora-lis-nginx`.
+- `deploy/edge/floruna.caddy` e `deploy/edge/floruna.global` vivem neste
+  repositório e são **copiados à mão** para `/home/deploy/caddy-sites/`, que o
+  Caddy do Economize importa (`EDGE_SITES_DIR` no `.env` dele). O deploy do
+  Floruna não toca no Caddy.
+- **TLS sob demanda:** o certificado de `floruna.com.br`, de cada
+  `{slug}.floruna.com.br` e de cada domínio próprio sai no primeiro acesso. Antes
+  de emitir, o Caddy pergunta `GET /_edge/tls-allowed?domain=…` ao nginx, que
+  repassa para `GET /api/v1/tenants/tls-allowed`: 200 só para a raiz da
+  plataforma e hosts que resolvem para uma loja. Não existe certbot, cron de
+  certificado nem wildcard por DNS.
+- DNS no registro.br: `A floruna.com.br` e `A *.floruna.com.br` → IP da VPS.
 
-**Diagnóstico:** loja abre com erro de certificado → o cron ainda não rodou ou
-a emissão falhou (domínio pode não estar apontando para o servidor). Rode o
-script à mão e leia a saída.
+### Setup do host (uma vez)
+
+```bash
+docker network create --subnet 172.30.0.0/24 edge
+mkdir -p /home/deploy/flora-lis /home/deploy/caddy-sites
+cp deploy/edge/floruna.caddy deploy/edge/floruna.global /home/deploy/caddy-sites/
+# no .env do Economize: EDGE_SITES_DIR=/home/deploy/caddy-sites
+cd /home/deploy/economize && docker compose -f docker-compose.prod.yml up -d caddy
+```
+
+### Mudou algo em `deploy/edge/`
+
+```bash
+scp deploy/edge/floruna.* deploy@2.24.31.169:caddy-sites/
+ssh deploy@2.24.31.169 'cd economize && docker compose -f docker-compose.prod.yml \
+  exec caddy caddy reload --config /etc/caddy/Caddyfile'
+```
+
+O `reload` valida antes de aplicar: config inválida é recusada e a anterior
+continua no ar.
+
+### Domínio próprio de uma loja
+
+O lojista faz sozinho em **Configurações → Domínio próprio**: informa o
+endereço, publica os registros de DNS e clica em verificar. Depois disso o
+domínio passa a resolver para a loja, e o certificado sai no primeiro acesso.
+Nenhum passo da plataforma.
+
+**Diagnóstico:** loja abre com erro de certificado →
+
+```bash
+# Roda DENTRO da rede edge: o nginx do Floruna não tem porta no host.
+docker run --rm --network edge curlimages/curl -s -o /dev/null -w '%{http_code}\n' \
+  "http://flora-lis-nginx/_edge/tls-allowed?domain=loja.exemplo.com.br"   # 200?
+docker logs economize-caddy-1 2>&1 | grep -i 'loja.exemplo.com.br' | tail
+```
+
+404 no `tls-allowed` = o host não resolve para loja (domínio não verificado ou
+loja inexistente). 200 e ainda sem certificado = veja o log do Caddy (DNS ainda
+não aponta para a VPS, ou rate limit do Let's Encrypt).
 
 ---
 
@@ -290,38 +334,13 @@ igual em desenvolvimento: `localhost:3000` é a plataforma,
 `PLATFORM_ROOT_ENABLED` continua existindo, mas com o default INVERTIDO
 (`true`). Ele é hoje a saída de emergência, não a virada.
 
-> **O subdomínio precisa resolver E estar no certificado.** Sem isso a loja
-> abre com `ERR_CERT_COMMON_NAME_INVALID` — e como o mesmo server block manda
-> `Strict-Transport-Security … includeSubDomains`, o Chrome não oferece
-> "prosseguir mesmo assim".
+> **O subdomínio precisa resolver para a VPS.** O certificado sai sozinho no
+> primeiro acesso (seção 5), mas só se o DNS `*.floruna.com.br` existir.
 
 ### Antes de subir esta versão
 
 ```bash
-# 1. O subdomínio resolve?
-getent ahostsv4 "flora-lis.$PLATFORM_DOMAIN"   # precisa devolver o IP
-
-# 2. Ele está no certificado? (tem de rodar DENTRO do container: live/ aponta
-#    para archive/, que é 0700 root)
-docker compose -f docker-compose.prod.yml exec -T certbot \
-  certbot certificates | grep -o "flora-lis\.$PLATFORM_DOMAIN"
-
-# 3a. Não está, e o domínio tem painel de DNS → wildcard:
-DOMAIN=$PLATFORM_DOMAIN WILDCARD=1 DNS_PLUGIN=route53 bash nginx/init-letsencrypt.sh
-
-# 3b. Não está, e o domínio é <ip>.sslip.io (wildcard impossível) → SAN:
-bash scripts/sync-tenant-subdomains.sh
-```
-
-O 3b não pede credencial: o script lê os slugs pelo container da API, que já
-tem a `MONGODB_URI`. O deploy copia `scripts/*.sh` para `/opt/flora-lis`, então
-ele está no servidor a partir do primeiro deploy que inclua esta mudança.
-Deixe-o no cron para que loja nova não dependa de alguém lembrar dele
-(`bash script.sh`, e não `./script.sh`: o bit de execução pode não sobreviver
-ao transporte):
-
-```cron
-*/15 * * * * cd /opt/flora-lis && bash scripts/sync-tenant-subdomains.sh >> /var/log/flora-subdomains.log 2>&1
+getent ahostsv4 "flora-lis.$PLATFORM_DOMAIN"   # precisa devolver o IP da VPS
 ```
 
 ### Como verificar depois do deploy
@@ -340,32 +359,22 @@ de código e sem migração de dados.
 
 ---
 
-## Site fora do ar com ERR_CONNECTION_REFUSED em https
+## Site fora do ar
 
-Sintoma: `http://` responde, `https://` recusa conexão. Quase sempre significa
-que o `nginx/app.conf` do servidor virou a versão HTTP-only, que só escuta na
-porta 80.
-
-Recuperação imediata (o deploy grava um backup antes de sobrescrever):
+O Caddy é a borda dos dois sistemas da VPS: se ele cair, cai tudo.
 
 ```bash
-cd /opt/flora-lis
-cp nginx/app.conf.bak nginx/app.conf
-docker compose -f docker-compose.prod.yml --env-file .env --env-file .image-tags \
-  up -d --force-recreate nginx
+ssh deploy@2.24.31.169
+docker ps --format '{{.Names}}\t{{.Status}}'              # economize-caddy-1 e flora-lis-*
+docker logs --tail 50 economize-caddy-1
+docker run --rm --network edge curlimages/curl -sI http://flora-lis-nginx/   # nginx do Floruna responde?
 ```
 
-Depois confira por que caiu para HTTP:
-
-```bash
-grep -E '^(DOMAIN|CORS_ORIGIN)=' .env    # DOMAIN precisa bater com o cert
-ls certbot/conf/live/                     # nome do diretório do certificado
-```
-
-O deploy só usa o template HTTPS quando existe `certbot/conf/live/$DOMAIN`. Se
-`DOMAIN` estiver vazio ou diferente do nome do diretório, ele não encontra o
-certificado. Desde a correção, esse caso **não rebaixa mais** um nginx que já
-serve 443 — ele mantém a config vigente e falha o job com erro explícito.
+- Caddy fora: `cd economize && docker compose -f docker-compose.prod.yml up -d caddy`.
+- Caddy recusa subir com erro de config: algum arquivo em `~/caddy-sites/` está
+  inválido. Mova-o para fora da pasta e suba de novo.
+- Caddy no ar mas `flora-lis-nginx` não resolve: o nginx saiu da rede `edge`.
+  `cd flora-lis && docker compose -f docker-compose.prod.yml --env-file .env --env-file .image-tags up -d nginx`.
 
 ---
 
@@ -677,17 +686,8 @@ A resposta da tabela usa projeção explícita e não inclui
 `customDomainToken`, `mpPreapprovalId` ou outros campos operacionais que o
 painel não utiliza.
 
-`GET /api/tenants/custom-domains` segue o mesmo teto. O script
-`scripts/sync-custom-domains.sh` consulta páginas de 100 itens até `pages` e só
-depois compara a lista completa com os arquivos do Nginx. Não substitua esse
-loop por uma única chamada: acima de 100 domínios isso removeria configurações
-válidas como se fossem órfãs.
-
-```bash
-bash -n scripts/sync-custom-domains.sh
-SUPERADMIN_TOKEN="..." PLATFORM_API="http://localhost:4000/api" \
-  ./scripts/sync-custom-domains.sh
-```
+`GET /api/tenants/custom-domains` segue o mesmo teto: quem consumir a rota
+precisa paginar até `pages`.
 
 ---
 
@@ -769,11 +769,9 @@ curl -sSI https://loja.exemplo.com/ | grep -Ei \
   'content-security|reporting-endpoints|permissions-policy|referrer-policy|x-frame'
 ```
 
-O Nginx normaliza os headers básicos em HTTPS e HTTP, enquanto a CSP permanece
-no Next porque o nonce muda por request. `scripts/sync-custom-domains.sh`
-reescreve configurações antigas quando a baseline muda, então execute o
-sincronizador e confirme `nginx -t` depois do deploy. HSTS de seis meses vale
-para o domínio principal e para cada domínio próprio com certificado válido.
+O nginx normaliza os headers básicos (incluindo HSTS) para todos os hosts,
+enquanto a CSP permanece no Next porque o nonce muda por request. O deploy
+confere `nginx -t` depois de trocar a config.
 
 ---
 
@@ -1091,7 +1089,7 @@ A conta **não existe por padrão**. É criada/sincronizada no boot da API a par
 de duas variáveis de ambiente (ambas obrigatórias; sem elas, nada é criado):
 
 ```bash
-# no .env de produção (/opt/flora-lis/.env)
+# no .env de produção (/home/deploy/flora-lis/.env)
 SUPERADMIN_EMAIL=voce@seudominio.com     # e-mail válido
 SUPERADMIN_PASSWORD=umaSenhaBemForte     # mínimo 8 caracteres
 ```
@@ -1105,7 +1103,7 @@ Para aplicar sem esperar o próximo deploy (a API precisa reiniciar para rodar o
 boot):
 
 ```bash
-cd /opt/flora-lis
+cd /home/deploy/flora-lis
 docker compose -f docker-compose.prod.yml --env-file .env --env-file .image-tags \
   up -d --no-deps api
 docker logs flora-lis-api-1 --tail 20 | grep -i superadmin   # "Superadmin criado: ..."
@@ -1137,12 +1135,11 @@ num print) que o SaaS não entrega cinco vezes a mesma vitrine.
 
 ```bash
 # Local, contra o Mongo de desenvolvimento:
-SEED_SHOWCASE=true pnpm --filter viveiro-api seed:showcase
+SEED_SHOWCASE=true pnpm --filter floruna-api seed:showcase
 ```
 
-Depois, cada loja atende em `{slug}.{PLATFORM_DOMAIN}` (precisa do wildcard de
-DNS — ver seção 6). Sem wildcard, use o painel do superadmin e a impersonação
-para entrar em cada uma.
+Depois, cada loja atende em `{slug}.{PLATFORM_DOMAIN}` (precisa do DNS
+`*.{PLATFORM_DOMAIN}` — ver seção 5).
 
 ### Roda no deploy, UMA vez
 

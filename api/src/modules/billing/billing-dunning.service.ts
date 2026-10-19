@@ -55,7 +55,7 @@ export class BillingDunningService {
     config: ConfigService,
   ) {
     this.frontendUrl = config.get<string>('frontendUrl') ?? '';
-    this.platformDomain = config.get<string>('platformDomain') ?? 'viveiro.app.br';
+    this.platformDomain = config.get<string>('platformDomain') ?? 'floruna.com.br';
   }
 
   // Lock distribuído: só uma réplica roda a régua por dia. Sem ele, avisos de

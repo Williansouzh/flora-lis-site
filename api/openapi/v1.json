@@ -1159,6 +1159,50 @@
         ]
       }
     },
+    "/api/v1/tenants/tls-allowed": {
+      "get": {
+        "operationId": "Tenants_tlsAllowed",
+        "parameters": [
+          {
+            "name": "domain",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "summary": "Diz se um host pode receber certificado TLS.",
+        "tags": [
+          "tenants"
+        ]
+      }
+    },
     "/api/v1/tenants/custom-domains": {
       "get": {
         "operationId": "Tenants_listCustomDomains",
@@ -13558,8 +13602,8 @@
     }
   },
   "info": {
-    "title": "Viveiro — API v1",
-    "description": "Contrato público da API da plataforma Viveiro. Respostas JSON de sucesso usam { data, meta }; erros usam { error, meta }.",
+    "title": "Floruna — API v1",
+    "description": "Contrato público da API da plataforma Floruna. Respostas JSON de sucesso usam { data, meta }; erros usam { error, meta }.",
     "version": "1.0.0",
     "contact": {}
   },

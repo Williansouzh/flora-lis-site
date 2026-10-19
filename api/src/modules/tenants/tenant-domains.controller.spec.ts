@@ -29,6 +29,7 @@ function setup() {
   const tenants = {
     findById: jest.fn().mockResolvedValue(tenant()),
     limitsFor: jest.fn().mockReturnValue({ allowCustomDomain: true }),
+    isServedHost: jest.fn().mockResolvedValue(true),
     listVerifiedCustomDomainsPaginated: jest.fn().mockResolvedValue({
       items: [],
       total: 0,
@@ -212,5 +213,18 @@ describe('Tenant domains controller', () => {
       page,
       limit,
     );
+  });
+
+  it('answers the TLS ask with 200 for served hosts and 404 otherwise', async () => {
+    const { controller, tenants } = setup();
+
+    await expect(controller.tlsAllowed('flora.shops.example')).resolves.toEqual({ allowed: true });
+    expect(tenants.isServedHost).toHaveBeenCalledWith('flora.shops.example');
+
+    tenants.isServedHost.mockResolvedValueOnce(false);
+    await expect(controller.tlsAllowed('evil.example')).rejects.toBeInstanceOf(NotFoundException);
+
+    await controller.tlsAllowed(undefined);
+    expect(tenants.isServedHost).toHaveBeenLastCalledWith('');
   });
 });

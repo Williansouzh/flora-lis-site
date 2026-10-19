@@ -5,7 +5,7 @@ import { Injectable, Logger } from '@nestjs/common';
  * ausente). É a marca da PLATAFORMA, não a de uma floricultura: cravar o nome
  * de uma loja aqui manda essa marca para o extrato de clientes de outras.
  */
-const FALLBACK_STORE_NAME = 'Viveiro';
+const FALLBACK_STORE_NAME = 'Floruna';
 
 export interface MpPixResult {
   paymentId: string;
@@ -61,7 +61,7 @@ export class MercadoPagoService {
       description: params.description ?? `Pedido ${storeName}`,
       payment_method_id: 'pix',
       payer: {
-        email: params.customerEmail || 'cliente@viveiro.app.br',
+        email: params.customerEmail || 'cliente@floruna.com.br',
         first_name: params.customerName.split(' ')[0],
         last_name: params.customerName.split(' ').slice(1).join(' ') || '-',
       },
@@ -126,7 +126,7 @@ export class MercadoPagoService {
         quantity: i.quantity,
         currency_id: 'BRL',
       })),
-      payer: { email: params.customerEmail || 'cliente@viveiro.app.br' },
+      payer: { email: params.customerEmail || 'cliente@floruna.com.br' },
       external_reference: params.orderId,
       back_urls: params.backUrls,
       auto_return: 'approved',

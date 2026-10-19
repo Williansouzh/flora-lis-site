@@ -1,4 +1,4 @@
-# Arquitetura — Viveiro
+# Arquitetura — Floruna
 
 Monorepo com dois aplicativos independentes que se comunicam por HTTP:
 

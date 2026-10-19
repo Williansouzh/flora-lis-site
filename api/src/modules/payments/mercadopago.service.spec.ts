@@ -66,9 +66,9 @@ describe('MercadoPagoService', () => {
 
     expect(result.pixCode).toBe('');
     expect(payload.payer).toEqual({
-      email: 'cliente@viveiro.app.br', first_name: 'Ana', last_name: '-',
+      email: 'cliente@floruna.com.br', first_name: 'Ana', last_name: '-',
     });
-    expect(payload.description).toBe('Pedido Viveiro');
+    expect(payload.description).toBe('Pedido Floruna');
     expect(payload).not.toHaveProperty('notification_url');
   });
 
@@ -90,7 +90,7 @@ describe('MercadoPagoService', () => {
     const payload = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect(payload).toEqual(expect.objectContaining({
       items: [{ title: 'Rosas', unit_price: 129.9, quantity: 2, currency_id: 'BRL' }],
-      payer: { email: 'cliente@viveiro.app.br' }, external_reference: 'order-1',
+      payer: { email: 'cliente@floruna.com.br' }, external_reference: 'order-1',
       back_urls: backUrls, auto_return: 'approved',
     }));
   });

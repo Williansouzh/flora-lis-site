@@ -1,0 +1,11 @@
+# Site do Floruna no Caddy de borda da VPS. Copiado para EDGE_SITES_DIR no host
+# (RUNBOOK §5). É o bloco "pega-tudo": hosts com bloco próprio (o domínio do
+# Economize) têm prioridade; todo o resto — floruna.com.br, *.floruna.com.br e
+# domínios próprios das lojas — vem para cá, com certificado emitido no primeiro
+# acesso depois do `ask` em floruna.global.
+https:// {
+	tls {
+		on_demand
+	}
+	reverse_proxy flora-lis-nginx:80
+}

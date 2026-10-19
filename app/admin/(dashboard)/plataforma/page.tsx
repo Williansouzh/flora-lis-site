@@ -8,7 +8,7 @@ import type { PaginatedPlatformTenants } from '@/lib/repositories/tenant.reposit
 
 export const dynamic = 'force-dynamic'
 
-const PLATFORM_DOMAIN = process.env.PLATFORM_DOMAIN ?? 'viveiro.app.br'
+const PLATFORM_DOMAIN = process.env.PLATFORM_DOMAIN ?? 'floruna.com.br'
 const EMPTY_RESULT: PaginatedPlatformTenants = {
   tenants: [],
   total: 0,
