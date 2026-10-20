@@ -22,6 +22,10 @@ import {
   ImpersonationGrant,
   ImpersonationGrantSchema,
 } from './schemas/impersonation-grant.schema';
+import {
+  AppPairingGrant,
+  AppPairingGrantSchema,
+} from './schemas/app-pairing-grant.schema';
 
 @Module({
   imports: [
@@ -33,6 +37,7 @@ import {
       { name: PasswordReset.name, schema: PasswordResetSchema },
       { name: AuthAttempt.name, schema: AuthAttemptSchema },
       { name: ImpersonationGrant.name, schema: ImpersonationGrantSchema },
+      { name: AppPairingGrant.name, schema: AppPairingGrantSchema },
     ]),
     JwtModule.registerAsync({
       imports: [ConfigModule],

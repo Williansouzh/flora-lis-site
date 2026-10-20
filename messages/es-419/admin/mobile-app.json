@@ -1,0 +1,23 @@
+{
+  "title": "App móvil",
+  "description": "Pedidos y productos en el celular, con fotos directo de la cámara.",
+  "pairTitle": "Entrar con código QR",
+  "stepOpen": "Abre la app Minhas Lojas en el celular.",
+  "stepScan": "Toca Escanear QR code (Escanear código QR).",
+  "stepPoint": "Apunta la cámara al código de abajo.",
+  "generate": "Generar código QR",
+  "regenerate": "Generar otro código",
+  "generating": "Generando…",
+  "placeholder": "El código aparece aquí.",
+  "expired": "El código expiró.",
+  "validFor": "Válido por {time}, una sola vez.",
+  "qrAlt": "Código QR para entrar en la app",
+  "warning": "Quien lea este código entra al panel con tu cuenta. No lo compartas ni lo muestres en fotos.",
+  "error": "No se pudo generar el código QR.",
+  "downloadTitle": "Descargar la app",
+  "downloadHint": "Para Android. Lee el código con la cámara del celular o usa el botón.",
+  "downloadAlt": "Código QR para descargar la app",
+  "downloadButton": "Descargar para Android",
+  "downloadNote": "Al instalar, Android puede pedir permitir apps de fuentes desconocidas.",
+  "logoutNote": "Cerrar sesión del panel en la computadora también desconecta la app."
+}

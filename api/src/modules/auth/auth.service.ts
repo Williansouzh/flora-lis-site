@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -22,6 +23,10 @@ import {
   PasswordReset,
   PasswordResetDocument,
 } from './schemas/password-reset.schema';
+import {
+  AppPairingGrant,
+  AppPairingGrantDocument,
+} from './schemas/app-pairing-grant.schema';
 import { RegisterCustomerDto } from '../customers/dto/register-customer.dto';
 import { LoginDto } from './dto/login.dto';
 import { AuthAttemptService } from './auth-attempt.service';
@@ -69,6 +74,8 @@ export class AuthService {
     private readonly resetModel: Model<PasswordResetDocument>,
     @InjectModel(ImpersonationGrant.name)
     private readonly impersonationGrants: Model<ImpersonationGrantDocument>,
+    @InjectModel(AppPairingGrant.name)
+    private readonly appPairingGrants: Model<AppPairingGrantDocument>,
   ) {
     const wanted = this.config.get<boolean>('twoFactorEnabled') ?? true;
     // O 2FA é entregue por email. Sem SMTP configurado o OTP nunca chegaria e o
@@ -391,6 +398,84 @@ export class AuthService {
   }
 
   /**
+   * QR code de "App móvel": grant de uso único que leva a sessão de quem está
+   * no painel para o app Minhas Lojas. Vale 2 minutos e só na loja em que foi
+   * gerado. Sessão de suporte (impersonação) não gera: ela é curta e auditada
+   * de propósito, e o app a transformaria numa sessão longa e silenciosa.
+   */
+  async createAppPairing(
+    user: AuthenticatedUser,
+    ip?: string,
+  ): Promise<{ code: string; expiresAt: string }> {
+    const tenantId = currentTenantId();
+    if (!tenantId || user.tenantId !== tenantId) {
+      throw new ForbiddenException('Gere o QR code pelo painel da própria loja.');
+    }
+    if (user.impersonatedBy) {
+      throw new ForbiddenException('Sessões de suporte não podem conectar o app.');
+    }
+
+    const code = generateOpaqueToken();
+    const expiresAt = new Date(Date.now() + APP_PAIRING_TTL_MS);
+    await this.appPairingGrants.create({
+      codeHash: hashOpaqueToken(code),
+      tenantId: new Types.ObjectId(tenantId),
+      adminUserId: new Types.ObjectId(user.sub),
+      sessionVersion: user.sessionVersion ?? 0,
+      expiresAt,
+      used: false,
+    });
+
+    await this.audit.record({
+      action: 'auth.app_pairing',
+      actor: user,
+      ip,
+      entity: 'user',
+      entityId: user.sub,
+      summary: 'QR code de acesso ao app móvel gerado',
+    });
+
+    return { code, expiresAt: expiresAt.toISOString() };
+  }
+
+  async exchangeAppPairing(code: string): Promise<AuthResult> {
+    const tenantId = currentTenantId();
+    if (!tenantId) throw new UnauthorizedException('Loja não resolvida.');
+    const grant = await this.appPairingGrants.findOneAndUpdate(
+      {
+        codeHash: hashOpaqueToken(code),
+        tenantId: new Types.ObjectId(tenantId),
+        used: false,
+        expiresAt: { $gt: new Date() },
+      },
+      { $set: { used: true } },
+      { new: true },
+    );
+    if (!grant) {
+      throw new UnauthorizedException('QR code expirado ou já usado. Gere outro no painel.');
+    }
+
+    const user = await this.users.findById(grant.adminUserId.toString());
+    const sessionVersion = user?.sessionVersion ?? 0;
+    if (!user || user.tenantId?.toString() !== tenantId || sessionVersion !== grant.sessionVersion) {
+      throw new UnauthorizedException('QR code expirado ou já usado. Gere outro no painel.');
+    }
+
+    return this.buildResult(
+      {
+        sub: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        tenantId,
+        sessionVersion,
+        ...(user.locale ? { locale: user.locale } : {}),
+      },
+      this.config.get<string>('jwtAdminExpiresIn') as string,
+    );
+  }
+
+  /**
    * Reemite o token do operador a partir do estado ATUAL no banco.
    *
    * Existe para a troca de idioma: a preferência viaja no JWT (o proxy a lê no
@@ -433,3 +518,6 @@ export class AuthService {
   }
 
 }
+
+/** Tempo para apontar a câmera: o grant vale uma sessão de painel inteira. */
+export const APP_PAIRING_TTL_MS = 2 * 60 * 1000;

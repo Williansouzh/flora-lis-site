@@ -13,6 +13,7 @@ import adminFiscal from './admin/fiscal.json'
 import adminHelp from './admin/help.json'
 import adminIntegrations from './admin/integrations.json'
 import adminLogistics from './admin/logistics.json'
+import adminMobileApp from './admin/mobile-app.json'
 import adminNav from './admin/nav.json'
 import adminOnboarding from './admin/onboarding.json'
 import adminOrders from './admin/orders.json'
@@ -67,6 +68,7 @@ const messages = {
     help: adminHelp,
     integrations: adminIntegrations,
     logistics: adminLogistics,
+    mobileApp: adminMobileApp,
     nav: adminNav,
     onboarding: adminOnboarding,
     orders: adminOrders,

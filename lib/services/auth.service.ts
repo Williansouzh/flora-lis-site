@@ -117,6 +117,38 @@ export async function verifyAdminOtp(
   return { status: 'ok', role: session?.role ?? '' }
 }
 
+/**
+ * Entrada do app Minhas Lojas pelo QR code de "App móvel": troca o grant de
+ * uso único pela sessão do painel, com os mesmos cookies do login.
+ */
+export async function exchangeAppPairing(
+  code: string,
+): Promise<{ status: 'ok' } | { status: 'invalid' }> {
+  let data: VerifyOtpResponse
+  try {
+    data = await apiFetch<VerifyOtpResponse>('/auth/admin/app-pairing/exchange', {
+      method: 'POST',
+      body: { code },
+    })
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 400 || err.status === 401)) {
+      return { status: 'invalid' }
+    }
+    throw err
+  }
+
+  const cookieStore = await cookies()
+  cookieStore.set(SESSION_COOKIE, data.accessToken, {
+    httpOnly: true,
+    secure: isSecureCookie(),
+    sameSite: 'lax',
+    path: '/',
+    maxAge: SESSION_MAX_AGE,
+  })
+  setAdminCsrfCookie(cookieStore)
+  return { status: 'ok' }
+}
+
 export async function destroySession(): Promise<void> {
   try {
     // O logout é server-side: incrementa a versão da sessão e invalida também

@@ -18,6 +18,7 @@ import {
 } from './dto/password-reset.dto';
 import { RegisterCustomerDto } from '../customers/dto/register-customer.dto';
 import { ImpersonationExchangeDto } from './dto/impersonation-exchange.dto';
+import { AppPairingExchangeDto } from './dto/app-pairing-exchange.dto';
 
 /**
  * Base URL pública da loja que originou a request — o link de reset precisa
@@ -116,6 +117,24 @@ export class AuthController {
   @ApiOperation({ summary: 'Troca grant de suporte de uso único por sessão curta.' })
   exchangeImpersonation(@Body() dto: ImpersonationExchangeDto) {
     return this.service.exchangeImpersonation(dto.code);
+  }
+
+  @Post('admin/app-pairing')
+  @Roles(...ADMIN_ROLES)
+  @ApiBearerAuth()
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Gera o QR code de acesso ao app móvel (uso único, 2 min).' })
+  createAppPairing(@CurrentUser() user: AuthenticatedUser, @Req() req: Request) {
+    return this.service.createAppPairing(user, req.ip);
+  }
+
+  @Post('admin/app-pairing/exchange')
+  @Public()
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Troca o QR code do app móvel pela sessão do painel.' })
+  exchangeAppPairing(@Body() dto: AppPairingExchangeDto) {
+    return this.service.exchangeAppPairing(dto.code);
   }
 
   @Post('register')
