@@ -1,0 +1,23 @@
+{
+  "title": "App móvel",
+  "description": "Pedidos e produtos no celular, com foto direto da câmera.",
+  "pairTitle": "Entrar com QR code",
+  "stepOpen": "Abra o app Minhas Lojas no celular.",
+  "stepScan": "Toque em Escanear QR code.",
+  "stepPoint": "Aponte a câmera para o código abaixo.",
+  "generate": "Gerar QR code",
+  "regenerate": "Gerar outro código",
+  "generating": "Gerando…",
+  "placeholder": "O código aparece aqui.",
+  "expired": "O código expirou.",
+  "validFor": "Vale por {time}, uma única vez.",
+  "qrAlt": "QR code para entrar no app",
+  "warning": "Quem ler este código entra no painel com a sua conta. Não compartilhe nem mostre em fotos.",
+  "error": "Não foi possível gerar o QR code.",
+  "downloadTitle": "Baixar o app",
+  "downloadHint": "Para Android. Leia o código com a câmera do celular ou use o botão.",
+  "downloadAlt": "QR code para baixar o app",
+  "downloadButton": "Baixar para Android",
+  "downloadNote": "Na instalação, o Android pode pedir para permitir apps de fontes desconhecidas.",
+  "logoutNote": "Sair do painel no computador também desconecta o app."
+}

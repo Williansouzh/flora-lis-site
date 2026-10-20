@@ -46,6 +46,7 @@ export const AUDIT_ACTIONS = [
   'lgpd.export',
   'lgpd.erase',
   'support.impersonate',
+  'auth.app_pairing',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

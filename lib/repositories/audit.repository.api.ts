@@ -21,6 +21,7 @@ export const AUDIT_ACTIONS = [
   'team.password_reset',
   'plan.changed',
   'domain.changed',
+  'auth.app_pairing',
 ] as const
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 
@@ -44,6 +45,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   'team.password_reset': 'Senha redefinida',
   'plan.changed': 'Plano alterado',
   'domain.changed': 'Domínio próprio alterado',
+  'auth.app_pairing': 'QR code do app móvel gerado',
 }
 
 /** Ações que mexem em dinheiro — destacadas na lista. */

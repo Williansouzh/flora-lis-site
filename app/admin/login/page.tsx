@@ -5,6 +5,7 @@ import { Flower2 } from 'lucide-react'
 import { getCurrentSession } from '@/lib/services/auth.service'
 import { LoginForm } from '@/components/admin/login-form'
 import { PLATFORM_NAME } from '@/lib/platform-host'
+import { APP_DOWNLOAD_URL } from '@/lib/app-download'
 
 export const metadata: Metadata = {
   title: 'Acesso administrativo',
@@ -31,6 +32,12 @@ export default async function AdminLoginPage() {
           Entre com suas credenciais para gerenciar a loja.
         </p>
         <LoginForm />
+        <p className="mt-6 border-t border-border pt-4 text-center text-sm text-muted-foreground">
+          Gerencie a loja pelo celular:{' '}
+          <a href={APP_DOWNLOAD_URL} className="font-medium text-vinho underline-offset-4 hover:underline">
+            baixar o app
+          </a>
+        </p>
       </div>
     </main>
   )

@@ -11,6 +11,7 @@ import type { TenantsService } from '../tenants/tenants.service';
 import type { UsersService } from '../users/users.service';
 import type { AuthAttemptService } from './auth-attempt.service';
 import { AuthService } from './auth.service';
+import type { AppPairingGrantDocument } from './schemas/app-pairing-grant.schema';
 import type { ImpersonationGrantDocument } from './schemas/impersonation-grant.schema';
 import type { OtpDocument } from './schemas/otp.schema';
 import type { PasswordResetDocument } from './schemas/password-reset.schema';
@@ -85,13 +86,16 @@ function build(twoFactorEnabled = false, mailEnabled = true) {
   const impersonationGrants = {
     findOneAndUpdate: jest.fn(), create: jest.fn(),
   } as unknown as Model<ImpersonationGrantDocument>;
+  const appPairingGrants = {
+    findOneAndUpdate: jest.fn(), create: jest.fn(),
+  } as unknown as Model<AppPairingGrantDocument>;
   const service = new AuthService(
     users, customers, jwt, config, mail, authAttempts, tenants, audit,
-    otpModel, resetModel, impersonationGrants,
+    otpModel, resetModel, impersonationGrants, appPairingGrants,
   );
   return {
     service, users, customers, jwt, config, mail, authAttempts, tenants, audit,
-    otpModel, resetModel, impersonationGrants,
+    otpModel, resetModel, impersonationGrants, appPairingGrants,
   };
 }
 
@@ -550,5 +554,72 @@ describe('AuthService — credenciais de uso único', () => {
     await expect(service.reissueAdminSession(USER.id)).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
+  });
+});
+
+describe('AuthService — QR code do app móvel', () => {
+  const SESSION = {
+    sub: USER.id, email: USER.email, name: USER.name, role: 'master' as const,
+    tenantId: TENANT.tenantId, sessionVersion: 2,
+  };
+
+  it('gera grant de uso único com hash, na loja da sessão, e audita', async () => {
+    const { service, appPairingGrants, audit } = build();
+    const { code, expiresAt } = await runWithTenant(TENANT, () => service.createAppPairing(SESSION, '1.2.3.4'));
+
+    expect(code).toMatch(/^[a-f0-9]{64}$/);
+    expect(Date.parse(expiresAt) - Date.now()).toBeLessThanOrEqual(2 * 60 * 1000);
+    const created = (appPairingGrants.create as jest.Mock).mock.calls[0][0];
+    expect(created.codeHash).not.toBe(code);
+    expect(created.tenantId.toString()).toBe(TENANT.tenantId);
+    expect(created.sessionVersion).toBe(2);
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'auth.app_pairing' }));
+  });
+
+  it('recusa gerar fora da loja da sessão ou em sessão de suporte', async () => {
+    const { service } = build();
+    await expect(runWithTenant(TENANT, () =>
+      service.createAppPairing({ ...SESSION, tenantId: '507f1f77bcf86cd799439099' }),
+    )).rejects.toThrow('própria loja');
+    await expect(runWithTenant(TENANT, () =>
+      service.createAppPairing({ ...SESSION, impersonatedBy: '507f1f77bcf86cd799439013' }),
+    )).rejects.toThrow('suporte');
+  });
+
+  it('troca o grant pela sessão do painel uma única vez', async () => {
+    const { service, appPairingGrants, jwt } = build();
+    (appPairingGrants.findOneAndUpdate as jest.Mock)
+      .mockResolvedValueOnce({ adminUserId: USER._id, sessionVersion: 2 })
+      .mockResolvedValueOnce(null);
+
+    const results = await Promise.allSettled([
+      runWithTenant(TENANT, () => service.exchangeAppPairing('a'.repeat(64))),
+      runWithTenant(TENANT, () => service.exchangeAppPairing('a'.repeat(64))),
+    ]);
+
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(jwt.signAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ sub: USER.id, role: 'master', tenantId: TENANT.tenantId }),
+      { expiresIn: '1h' },
+    );
+    expect(appPairingGrants.findOneAndUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ used: false, expiresAt: { $gt: expect.any(Date) } }),
+      { $set: { used: true } },
+      { new: true },
+    );
+  });
+
+  it('sessões revogadas depois de gerar o QR invalidam o grant', async () => {
+    const { service, appPairingGrants } = build();
+    (appPairingGrants.findOneAndUpdate as jest.Mock).mockResolvedValueOnce({
+      adminUserId: USER._id, sessionVersion: 1,
+    });
+    await expect(runWithTenant(TENANT, () => service.exchangeAppPairing('a'.repeat(64))))
+      .rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('troca exige loja resolvida', async () => {
+    const { service } = build();
+    await expect(service.exchangeAppPairing('a'.repeat(64))).rejects.toBeInstanceOf(UnauthorizedException);
   });
 });

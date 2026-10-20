@@ -1,0 +1,23 @@
+{
+  "title": "Mobile app",
+  "description": "Orders and products on your phone, with photos straight from the camera.",
+  "pairTitle": "Sign in with a QR code",
+  "stepOpen": "Open the Minhas Lojas app on your phone.",
+  "stepScan": "Tap Escanear QR code (Scan QR code).",
+  "stepPoint": "Point the camera at the code below.",
+  "generate": "Generate QR code",
+  "regenerate": "Generate a new code",
+  "generating": "Generating…",
+  "placeholder": "The code will appear here.",
+  "expired": "The code has expired.",
+  "validFor": "Valid for {time}, one use only.",
+  "qrAlt": "QR code to sign in to the app",
+  "warning": "Anyone who scans this code gets into the dashboard with your account. Don't share it or show it in photos.",
+  "error": "Couldn't generate the QR code.",
+  "downloadTitle": "Download the app",
+  "downloadHint": "For Android. Scan the code with your phone's camera or use the button.",
+  "downloadAlt": "QR code to download the app",
+  "downloadButton": "Download for Android",
+  "downloadNote": "When installing, Android may ask you to allow apps from unknown sources.",
+  "logoutNote": "Signing out of the dashboard on your computer also signs out the app."
+}
