@@ -76,5 +76,29 @@
     "saveFailed": "Não foi possível salvar.",
     "emailBadge": "E-mail",
     "tagNotSupported": "Nos e-mails, a única marcação aceita é <b>negrito</b>."
+  },
+  "logs": {
+    "title": "Logs do sistema",
+    "description": "Avisos e erros da API em todas as lojas. Registros ficam {days} dias e depois somem sozinhos.",
+    "level": "Nível",
+    "allLevels": "Todos os níveis",
+    "context": "Origem",
+    "allContexts": "Todas as origens",
+    "tenant": "Loja (slug)",
+    "search": "Buscar na mensagem ou request ID",
+    "filter": "Filtrar",
+    "clear": "Limpar",
+    "when": "Quando",
+    "message": "Mensagem",
+    "store": "Loja",
+    "request": "Request",
+    "platform": "plataforma",
+    "stack": "Ver stack",
+    "empty": "Nenhum log encontrado.",
+    "pagination": "Paginação dos logs",
+    "page": "Página {page} de {pages} · {total, plural, one {# registro} other {# registros}}",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "unavailable": "Não foi possível carregar os logs."
   }
 }

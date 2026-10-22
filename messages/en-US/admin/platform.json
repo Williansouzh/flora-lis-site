@@ -76,5 +76,29 @@
     "saveFailed": "Could not save.",
     "emailBadge": "Email",
     "tagNotSupported": "In emails, the only markup allowed is <b>bold</b>."
+  },
+  "logs": {
+    "title": "System logs",
+    "description": "API warnings and errors across all stores. Entries are kept for {days} days and then expire.",
+    "level": "Level",
+    "allLevels": "All levels",
+    "context": "Source",
+    "allContexts": "All sources",
+    "tenant": "Store (slug)",
+    "search": "Search message or request ID",
+    "filter": "Filter",
+    "clear": "Clear",
+    "when": "When",
+    "message": "Message",
+    "store": "Store",
+    "request": "Request",
+    "platform": "platform",
+    "stack": "Show stack",
+    "empty": "No logs found.",
+    "pagination": "Logs pagination",
+    "page": "Page {page} of {pages} · {total, plural, one {# entry} other {# entries}}",
+    "previous": "Previous",
+    "next": "Next",
+    "unavailable": "Could not load the logs."
   }
 }

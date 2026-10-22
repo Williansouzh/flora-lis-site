@@ -19,6 +19,7 @@ import {
   ScrollText,
   Landmark,
   Languages,
+  FileWarning,
   PlugZap,
   Gift,
   ContactRound,
@@ -103,6 +104,7 @@ const PLATFORM_GROUP = {
   links: [
     { href: '/admin/plataforma', key: 'plataforma', icon: Building2 },
     { href: '/admin/plataforma/traducoes', key: 'traducoes', icon: Languages },
+    { href: '/admin/plataforma/logs', key: 'logs', icon: FileWarning },
   ],
 } as const
 

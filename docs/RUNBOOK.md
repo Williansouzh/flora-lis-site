@@ -123,6 +123,12 @@ docker compose -f docker-compose.prod.yml logs api |
 erros 4xx/5xx, duração por rota, memória e os fluxos de checkout/webhook. Os
 contadores são locais ao processo e zeram em restart; não servem como histórico.
 
+Os `warn`/`error`/`fatal` do logger da API também vão para a coleção `applogs`
+(TTL de 14 dias), lida pela tela **Logs do sistema** (`/admin/plataforma/logs`,
+só superadmin) e por `GET /api/v1/operations/logs`. Cada entrada leva loja e
+request ID, então dá para partir do `X-Request-ID` de um erro reportado. Para
+desligar a gravação sem deploy de código: `APP_LOG_PERSIST=false`.
+
 SLOs iniciais para validar por 30 dias antes de assumir compromisso comercial:
 
 - disponibilidade da vitrine: 99,9%;
