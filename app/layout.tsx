@@ -2,18 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { getLocale } from 'next-intl/server'
 import { ConsentAwareAnalytics } from '@/components/site/consent-aware-analytics'
 import { WebVitalsReporter } from '@/components/site/web-vitals-reporter'
-import {
-  EB_Garamond,
-  Inter,
-  Lato,
-  Libre_Baskerville,
-  Lora,
-  Montserrat,
-  Nunito_Sans,
-  Oswald,
-  Playfair_Display,
-  Source_Sans_3,
-} from 'next/font/google'
+import localFont from 'next/font/local'
 import './globals.css'
 
 // Nonces CSP são únicos por request; páginas estáticas reutilizariam HTML com
@@ -24,6 +13,11 @@ export const dynamic = 'force-dynamic'
  * Pares de fontes do tema por loja. Todos declarados aqui (o next/font exige
  * declaração estática), mas o navegador só baixa a fonte do par ATIVO — os
  * demais viram apenas @font-face não referenciados.
+ *
+ * Os arquivos ficam em `app/fonts/` (subset latin do Google Fonts), e não no
+ * `next/font/google`: esse baixa as fontes do Google DURANTE o build, e uma
+ * falha de rede lá derrubava o deploy inteiro. Quase todas são variáveis — um
+ * arquivo por estilo cobre a faixa de pesos; a Lato é a única estática.
  *
  * O peso 300 é OBRIGATÓRIO em toda fonte de título: o design system aplica
  * `font-weight: 300` nos headings e, sem a face real, o navegador sintetiza o
@@ -37,62 +31,69 @@ export const dynamic = 'force-dynamic'
  * A EB Garamond tem o mesmo caráter de Garamond antigo com diacríticos
  * corretamente ancorados. (Comparação feita lado a lado no navegador.)
  */
-const ebGaramond = EB_Garamond({
+const ebGaramond = localFont({
   variable: '--font-garamond',
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  style: ['normal', 'italic'],
+  src: [
+    { path: './fonts/eb-garamond.woff2', weight: '400 700', style: 'normal' },
+    { path: './fonts/eb-garamond-italic.woff2', weight: '400 700', style: 'italic' },
+  ],
+  adjustFontFallback: 'Times New Roman',
   display: 'swap',
 })
 
-const lato = Lato({
+const lato = localFont({
   variable: '--font-lato',
-  subsets: ['latin'],
-  weight: ['300', '400', '700'],
+  src: [
+    { path: './fonts/lato-300.woff2', weight: '300', style: 'normal' },
+    { path: './fonts/lato-400.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/lato-700.woff2', weight: '700', style: 'normal' },
+  ],
   display: 'swap',
 })
 
-const playfair = Playfair_Display({
+const playfair = localFont({
   variable: '--font-playfair',
-  subsets: ['latin'],
+  src: './fonts/playfair-display.woff2',
+  weight: '400 700',
   // Playfair Display não tem 300 — o par "elegante" usa 400 nos títulos.
-  weight: ['400', '500', '600', '700'],
+  adjustFontFallback: 'Times New Roman',
   display: 'swap',
 })
 
-const inter = Inter({
+const inter = localFont({
   variable: '--font-inter',
-  subsets: ['latin'],
-  weight: ['300', '400', '700'],
+  src: './fonts/inter.woff2',
+  weight: '300 700',
   display: 'swap',
 })
 
-const montserrat = Montserrat({
+const montserrat = localFont({
   variable: '--font-montserrat',
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700'],
+  src: './fonts/montserrat.woff2',
+  weight: '300 700',
   display: 'swap',
 })
 
-const nunitoSans = Nunito_Sans({
+const nunitoSans = localFont({
   variable: '--font-nunito',
-  subsets: ['latin'],
-  weight: ['300', '400', '700'],
+  src: './fonts/nunito-sans.woff2',
+  weight: '300 700',
   display: 'swap',
 })
 
-const lora = Lora({
+const lora = localFont({
   variable: '--font-lora',
-  subsets: ['latin'],
+  src: './fonts/lora.woff2',
+  weight: '400 700',
   // Lora não tem 300 — o par "clássico" usa 400 nos títulos.
-  weight: ['400', '500', '600', '700'],
+  adjustFontFallback: 'Times New Roman',
   display: 'swap',
 })
 
-const sourceSans = Source_Sans_3({
+const sourceSans = localFont({
   variable: '--font-source-sans',
-  subsets: ['latin'],
-  weight: ['300', '400', '700'],
+  src: './fonts/source-sans-3.woff2',
+  weight: '300 700',
   display: 'swap',
 })
 
@@ -100,23 +101,26 @@ const sourceSans = Source_Sans_3({
  * Famílias do par "editorial" e do par "urbano" — as duas entraram para o
  * banner poder usar um par diferente do site (`heroFontPreset`).
  *
- * Libre Baskerville não publica 300 nem 500: só 400 e 700. Declarar pesos
- * inexistentes é exatamente o que faz o navegador sintetizar e deslocar os
- * acentos, então a lista abaixo é a real, e o par usa 400 nos títulos.
+ * Libre Baskerville não publica 300: o arquivo variável vai de 400 a 700.
+ * Declarar pesos inexistentes é exatamente o que faz o navegador sintetizar e
+ * deslocar os acentos, então a faixa abaixo é a real, e o par usa 400 nos
+ * títulos.
  */
-const libreBaskerville = Libre_Baskerville({
+const libreBaskerville = localFont({
   variable: '--font-libre-baskerville',
-  subsets: ['latin'],
-  weight: ['400', '700'],
-  style: ['normal', 'italic'],
+  src: [
+    { path: './fonts/libre-baskerville.woff2', weight: '400 700', style: 'normal' },
+    { path: './fonts/libre-baskerville-italic.woff2', weight: '400 700', style: 'italic' },
+  ],
+  adjustFontFallback: 'Times New Roman',
   display: 'swap',
 })
 
-const oswald = Oswald({
+const oswald = localFont({
   variable: '--font-oswald',
-  subsets: ['latin'],
+  src: './fonts/oswald.woff2',
+  weight: '300 700',
   // Condensada com face 300 REAL — nada de peso sintetizado nos diacríticos.
-  weight: ['300', '400', '500', '600', '700'],
   display: 'swap',
 })
 
