@@ -39,6 +39,7 @@
     "app": "Mobile app",
     "privacidade": "Privacy (LGPD)",
     "plataforma": "Stores",
-    "traducoes": "Translations"
+    "traducoes": "Translations",
+    "logs": "System logs"
   }
 }

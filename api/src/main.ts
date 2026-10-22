@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/node';
-import { ConsoleLogger, Logger, ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -10,10 +10,12 @@ import { parseTrustedProxies } from './common/trusted-proxy';
 import { configureApiRouting } from './common/api-contract';
 import { buildOpenApiDocument } from './openapi';
 import { RealtimeService } from './common/realtime/realtime.service';
+import { PersistentLogger } from './modules/observability/app-log.sink';
 
 async function bootstrap() {
   const production = process.env.NODE_ENV === 'production';
-  const applicationLogger = new ConsoleLogger({
+  // Além do stdout, grava warn/error no Mongo para a tela de logs do superadmin.
+  const applicationLogger = new PersistentLogger({
     json: production,
     colors: production ? false : undefined,
     compact: production,

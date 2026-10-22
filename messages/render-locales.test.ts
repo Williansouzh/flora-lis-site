@@ -69,6 +69,7 @@ const VALUES: Record<string, unknown> = {
   domain: 'floruna.com.br',
   example: '/en/produtos',
   language: 'Português (Brasil)',
+  days: 14,
 }
 
 /**
