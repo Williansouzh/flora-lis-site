@@ -154,6 +154,8 @@ export default async function ProdutoPage({ params }: Params) {
             <ProductPurchase
               product={product}
               labels={purchaseLabelsFrom(tp)}
+              stockLabel={tpg('inStock', { count: product.stock })}
+              buyBarLabel={tpg('buyBar')}
             />
           </div>
 

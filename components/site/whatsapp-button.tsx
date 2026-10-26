@@ -34,7 +34,7 @@ export function WhatsAppButton({
       target="_blank"
       rel="noopener noreferrer"
       aria-label={label}
-      className="group fixed bottom-4 right-4 z-40 flex items-center gap-3 md:bottom-8 md:right-8"
+      className="group fixed bottom-4 right-4 z-40 flex items-center gap-3 max-md:in-data-[buy-bar]:bottom-24 md:bottom-8 md:right-8"
     >
       {/* Rótulo que desliza à esquerda no hover/foco. */}
       <span className="pointer-events-none hidden translate-x-2 whitespace-nowrap bg-tinta px-4 py-2 text-[0.625rem] uppercase tracking-[0.15em] text-creme opacity-0 transition-all duration-300 ease-editorial group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 md:block">

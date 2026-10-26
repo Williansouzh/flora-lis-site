@@ -211,6 +211,8 @@
       "sameDay": "Same-day delivery for orders placed by 3pm",
       "fresh": "Garden-fresh flowers arranged by hand",
       "card": "Personalized card included",
+      "inStock": "{count} in stock",
+      "buyBar": "Quick buy",
       "relatedEyebrow": "You will love these too",
       "related": "Related products"
     }

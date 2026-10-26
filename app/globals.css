@@ -199,6 +199,13 @@
     font-weight: 300;
     line-height: 1.8;
   }
+  /* Barra fixa de compra do celular (product-purchase.tsx): o fim do rodapé
+     não pode ficar escondido atrás dela. */
+  @media (max-width: 767px) {
+    html[data-buy-bar] body {
+      padding-bottom: 5rem;
+    }
+  }
   /*
     Barra de rolagem fina, no tom da loja. `scrollbar-width`/`scrollbar-color`
     são as propriedades padrão (Chrome/Edge 121+, Firefox, Safari 18.2+) e é de
