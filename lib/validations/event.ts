@@ -27,6 +27,8 @@ export const eventSchema = z.object({
 })
 
 export type EventFormValues = z.infer<typeof eventSchema>
+/** Entrada do formulário: `capacity` chega do input antes da coerção. */
+export type EventFormInput = z.input<typeof eventSchema>
 
 /** Inscrição pública em um evento/workshop. */
 export const eventRegistrationSchema = z.object({

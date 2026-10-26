@@ -12,8 +12,13 @@ overrides:
   # afetada: remover quando o Nest subir os intervalos.
   # proxy-addr: spoofing de IP por sub-rede IPv4-mapped IPv6 (critical).
   'proxy-addr@<2.0.8': 2.0.8
-  # multer: DoS por nomes de campo multipart forjados.
-  'multer@<2.4.0': 2.4.0
+  # multer: DoS por nomes de campo multipart forjados. A leva de
+  # outubro/2026 (GHSA-q7qp-rjg7-q26m) subiu o piso para 2.5.0 — o pin
+  # antigo em 2.4.0 tinha virado o próprio achado.
+  'multer@<2.5.0': 2.5.0
+  # body-parser: DoS por erro não tratado no stream de descompressão
+  # (GHSA-27r3-jxmh-p828, <2.4.0).
+  'body-parser@>=2.0.0 <2.4.0': 2.4.0
   # qs: DoS no parsing de arrays/objetos aninhados.
   'qs@<6.16.0': ^6.16.0
   # joi (via @nestjs/config e afins): DoS em validação de string.
