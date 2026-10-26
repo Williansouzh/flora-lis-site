@@ -14,6 +14,12 @@ export const dynamic = 'force-dynamic'
  * declaração estática), mas o navegador só baixa a fonte do par ATIVO — os
  * demais viram apenas @font-face não referenciados.
  *
+ * Por isso `preload: false` em TODAS. Com o padrão (`true`) o Next manda um
+ * `<link rel=preload>` e um header `Link` para cada fonte em cada página: o
+ * navegador baixava as 16, e o header passou dos 4 KB que o nginx aceita por
+ * padrão — floruna.com.br respondeu 502 em 26/10/2026 quando as fontes da
+ * plataforma entraram.
+ *
  * Os arquivos ficam em `app/fonts/` (subset latin do Google Fonts), e não no
  * `next/font/google`: esse baixa as fontes do Google DURANTE o build, e uma
  * falha de rede lá derrubava o deploy inteiro. Quase todas são variáveis — um
@@ -32,6 +38,7 @@ export const dynamic = 'force-dynamic'
  * corretamente ancorados. (Comparação feita lado a lado no navegador.)
  */
 const ebGaramond = localFont({
+  preload: false,
   variable: '--font-garamond',
   src: [
     { path: './fonts/eb-garamond.woff2', weight: '400 700', style: 'normal' },
@@ -42,6 +49,7 @@ const ebGaramond = localFont({
 })
 
 const lato = localFont({
+  preload: false,
   variable: '--font-lato',
   src: [
     { path: './fonts/lato-300.woff2', weight: '300', style: 'normal' },
@@ -52,6 +60,7 @@ const lato = localFont({
 })
 
 const playfair = localFont({
+  preload: false,
   variable: '--font-playfair',
   src: './fonts/playfair-display.woff2',
   weight: '400 700',
@@ -61,6 +70,7 @@ const playfair = localFont({
 })
 
 const inter = localFont({
+  preload: false,
   variable: '--font-inter',
   src: './fonts/inter.woff2',
   weight: '300 700',
@@ -68,6 +78,7 @@ const inter = localFont({
 })
 
 const montserrat = localFont({
+  preload: false,
   variable: '--font-montserrat',
   src: './fonts/montserrat.woff2',
   weight: '300 700',
@@ -75,6 +86,7 @@ const montserrat = localFont({
 })
 
 const nunitoSans = localFont({
+  preload: false,
   variable: '--font-nunito',
   src: './fonts/nunito-sans.woff2',
   weight: '300 700',
@@ -82,6 +94,7 @@ const nunitoSans = localFont({
 })
 
 const lora = localFont({
+  preload: false,
   variable: '--font-lora',
   src: './fonts/lora.woff2',
   weight: '400 700',
@@ -91,6 +104,7 @@ const lora = localFont({
 })
 
 const sourceSans = localFont({
+  preload: false,
   variable: '--font-source-sans',
   src: './fonts/source-sans-3.woff2',
   weight: '300 700',
@@ -107,6 +121,7 @@ const sourceSans = localFont({
  * títulos.
  */
 const libreBaskerville = localFont({
+  preload: false,
   variable: '--font-libre-baskerville',
   src: [
     { path: './fonts/libre-baskerville.woff2', weight: '400 700', style: 'normal' },
@@ -117,6 +132,7 @@ const libreBaskerville = localFont({
 })
 
 const oswald = localFont({
+  preload: false,
   variable: '--font-oswald',
   src: './fonts/oswald.woff2',
   weight: '300 700',
@@ -131,6 +147,7 @@ const oswald = localFont({
  * nas páginas da plataforma.
  */
 const fraunces = localFont({
+  preload: false,
   variable: '--font-fraunces',
   src: './fonts/fraunces.woff2',
   weight: '300 600',
@@ -139,6 +156,7 @@ const fraunces = localFont({
 })
 
 const dmSans = localFont({
+  preload: false,
   variable: '--font-dm-sans',
   src: './fonts/dm-sans.woff2',
   weight: '300 700',
