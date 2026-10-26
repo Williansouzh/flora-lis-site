@@ -211,6 +211,8 @@
       "sameDay": "Entrega el mismo día para pedidos hasta las 15 h",
       "fresh": "Flores muy frescas armadas a mano",
       "card": "Tarjeta personalizada incluida",
+      "inStock": "{count} en existencia",
+      "buyBar": "Compra rápida",
       "relatedEyebrow": "También te van a encantar",
       "related": "Productos relacionados"
     }
