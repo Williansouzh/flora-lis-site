@@ -70,6 +70,7 @@ const VALUES: Record<string, unknown> = {
   example: '/en/produtos',
   language: 'Português (Brasil)',
   days: 14,
+  plan: 'Essencial',
 }
 
 /**

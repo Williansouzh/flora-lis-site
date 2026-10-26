@@ -8,6 +8,7 @@ import { STORE_PERSONALITIES } from '@/types/store-personality'
 import { tenantRepository } from '@/lib/repositories'
 import { PLATFORM_DOMAIN } from '@/lib/platform-host'
 import { StoreSignupForm } from '@/components/site/store-signup-form'
+import { TENANT_PLANS } from '@/types/plan'
 import { PlatformFaq } from '@/components/platform/platform-sections'
 
 export const metadata: Metadata = {
@@ -23,7 +24,14 @@ export const dynamic = 'force-dynamic'
  * planos ficam na home e em /precos — repeti-las aqui só afastaria o
  * formulário de quem já decidiu criar a loja.
  */
-export default async function SignupPage() {
+export default async function SignupPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ plano?: string | string[] }>
+}) {
+  // Os planos da home e de /precos linkam `/cadastro?plano=pro`.
+  const { plano } = await searchParams
+  const initialPlan = TENANT_PLANS.find((plan) => plan === plano)
   const requestHeaders = await headers()
   const requestHost =
     requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host') ?? ''
@@ -61,8 +69,8 @@ export default async function SignupPage() {
     <div className="flex flex-col">
       <section className="mx-auto grid w-full max-w-5xl gap-12 px-6 py-20 md:grid-cols-2 md:px-12 md:py-24">
         <div className="flex flex-col justify-center gap-5">
-          <span className="eyebrow text-vinho">{tp('signUp')}</span>
-          <h1 className="font-heading text-[clamp(2rem,4.5vw,3rem)] font-light leading-tight text-texto text-balance">
+          <span className="text-[0.6875rem] font-bold uppercase tracking-[0.16em]">{tp('signUp')}</span>
+          <h1 className="font-heading text-[clamp(2rem,4.5vw,3rem)] leading-tight text-texto text-balance">
             Sua loja no ar em dois minutos
           </h1>
           <p className="max-w-md text-sm leading-[1.8] text-muted-foreground">
@@ -76,7 +84,7 @@ export default async function SignupPage() {
               'Compartilhe o link e receba pedidos',
             ].map((step, i) => (
               <li key={step} className="flex gap-4">
-                <span className="font-heading text-lg italic text-dourado">
+                <span className="font-heading text-lg text-vinho">
                   0{i + 1}
                 </span>
                 {step}
@@ -90,6 +98,7 @@ export default async function SignupPage() {
           requestHost={requestHost}
           personalityLabels={personalityLabels}
           labels={signupLabels}
+          initialPlan={initialPlan}
         />
       </section>
 

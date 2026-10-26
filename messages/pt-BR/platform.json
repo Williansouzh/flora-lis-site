@@ -24,7 +24,8 @@
     "whatsapp": {
       "title": "O pedido chega escrito",
       "description": "Botão de WhatsApp com o resumo pronto. Acabou o vaivém de perguntar endereço, cartão e horário."
-    }
+    },
+    "eyebrow": "Feito para o seu dia a dia"
   },
   "steps": {
     "title": "Do cadastro à primeira venda",
@@ -39,11 +40,16 @@
     "sell": {
       "title": "Receba pedidos",
       "description": "Pix na sua conta e o pedido inteiro no seu WhatsApp."
-    }
+    },
+    "eyebrow": "Um começo simples"
   },
   "plans": {
     "title": "Planos simples, sem surpresa",
-    "subtitle": "Comece grátis e faça upgrade quando a loja crescer. Sem fidelidade."
+    "subtitle": "Comece grátis e faça upgrade quando a loja crescer. Sem fidelidade.",
+    "eyebrow": "No seu ritmo",
+    "perMonth": "/mês",
+    "startFree": "Começar grátis",
+    "choose": "Escolher {plan}"
   },
   "faq": {
     "title": "Perguntas frequentes",
@@ -62,7 +68,8 @@
     "cancel": {
       "q": "Posso cancelar quando quiser?",
       "a": "Sim, pelo próprio painel. A loja volta ao plano Grátis e nenhum dado é apagado."
-    }
+    },
+    "eyebrow": "Pode perguntar"
   },
   "cta": {
     "title": "Sua floricultura online <em>hoje</em>",
@@ -73,7 +80,9 @@
     "templates": "Templates",
     "pricing": "Preços",
     "signUp": "Criar loja",
-    "main": "Principal"
+    "main": "Principal",
+    "menu": "Menu",
+    "signIn": "Entrar"
   },
   "footer": {
     "platform": "Plataforma",
@@ -89,7 +98,9 @@
     "title": "Lojas na plataforma",
     "previous": "Anterior",
     "next": "Próxima",
-    "heading": "Veja floriculturas que já estão <em>no ar</em>"
+    "heading": "Veja floriculturas que já estão <em>no ar</em>",
+    "visit": "Conhecer a loja",
+    "empty": "Sem imagem disponível"
   },
   "pages": {
     "home": "Para floriculturas",
