@@ -223,6 +223,9 @@ async function main() {
     // de ECONNREFUSED no meio do Playwright. O runner hospedado comporta 5 GiB
     // para o web, mantendo folga para API, Chromium e Mongo em memória.
     NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --max-old-space-size=${process.env.E2E_WEB_MAX_OLD_SPACE_SIZE ?? '5120'}`.trim(),
+    // Mesmo com 5 GiB o reinício preventivo ainda disparava no CI: ele mede o
+    // heap usado, lixo incluso. Ver `experimental` no next.config.mjs.
+    NEXT_DEV_MEMORY_RESTART: 'false',
     PORT: webPort,
     API_URL: `${apiOrigin}/api/v1`,
     AUTH_SECRET: authSecret,

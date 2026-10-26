@@ -34,6 +34,15 @@ const nextConfig = {
       ? [{ protocol: 'https', hostname: new URL(process.env.S3_BASE_URL).hostname }]
       : [],
   },
+  experimental: {
+    // O `next dev` reinicia sozinho quando o heap USADO passa de 80% do
+    // limite — e o usado conta lixo ainda não coletado. Na suíte e2e isso
+    // abre uma janela de ERR_CONNECTION_REFUSED no meio de um teste (o
+    // onboarding caiu assim no CI em 26/10/2026, mesmo com 5 GiB). A stack
+    // de e2e desliga; falta de memória de verdade derruba o processo, e o
+    // supervisor encerra a stack com uma falha legível. Só afeta o dev.
+    devMemoryThresholdRestart: process.env.NEXT_DEV_MEMORY_RESTART !== 'false',
+  },
 }
 
 export default withSentryConfig(withNextIntl(nextConfig), {
