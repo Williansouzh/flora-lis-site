@@ -16,8 +16,8 @@ export default async function PublicTemplatesPage() {
   return (
     <main className="mx-auto max-w-7xl px-6 py-20 md:px-12">
       <header className="mx-auto max-w-3xl text-center">
-        <span className="eyebrow text-vinho">{tp('templates')}</span>
-        <h1 className="mt-4 font-heading text-4xl font-light text-texto md:text-5xl">
+        <span className="text-[0.6875rem] font-bold uppercase tracking-[0.16em]">{tp('templates')}</span>
+        <h1 className="mt-4 font-heading text-4xl text-texto md:text-5xl">
           Uma vitrine com a personalidade da sua floricultura
         </h1>
         <p className="mt-4 text-sm leading-7 text-texto-suave">

@@ -33,8 +33,6 @@ function suggestSlug(name: string): string {
 
 type PlanChoice = TenantPlan
 
-/** Evento disparado pelos cards de preço da landing para pré-selecionar o plano. */
-export const PLAN_SELECT_EVENT = 'flora:select-plan'
 
 interface FormState {
   storeName: string
@@ -68,6 +66,8 @@ interface StoreSignupFormProps {
   personalityLabels: Labels<StorePersonality>
   /** Idem para os textos do formulário — ver `SignupLabels`. */
   labels: SignupLabels
+  /** Plano vindo de `/cadastro?plano=…` (os planos da home e de /precos). */
+  initialPlan?: TenantPlan
 }
 
 /**
@@ -80,9 +80,10 @@ export function StoreSignupForm({
   requestHost,
   personalityLabels,
   labels,
+  initialPlan = 'free',
 }: StoreSignupFormProps) {
   const [form, setForm] = useState<FormState>(EMPTY)
-  const [plan, setPlan] = useState<PlanChoice>('free')
+  const [plan, setPlan] = useState<PlanChoice>(initialPlan)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [createdSlug, setCreatedSlug] = useState<string | null>(null)
@@ -92,17 +93,6 @@ export function StoreSignupForm({
   const addressSuffix = localAddress
     ? new URL(localAddress).host.slice('sua-loja'.length)
     : `.${platformDomain}`
-
-  // Os cards de preço da landing pré-selecionam o plano via CustomEvent.
-  useEffect(() => {
-    function onSelect(e: Event) {
-      const detail = (e as CustomEvent<PlanChoice>).detail
-      if (['free', 'essential', 'pro', 'complete'].includes(detail))
-        setPlan(detail)
-    }
-    window.addEventListener(PLAN_SELECT_EVENT, onSelect)
-    return () => window.removeEventListener(PLAN_SELECT_EVENT, onSelect)
-  }, [])
 
   const referralCode = useRef('')
   useEffect(() => {

@@ -29,6 +29,8 @@ type CommonProps = {
   quality?: number
   /** Blur específico; se omitido usa o padrão. `false` desativa o blur. */
   blurDataURL?: string | false
+  /** Falha ao carregar (ex.: objeto ausente no CDN) — quem usa decide o fallback. */
+  onError?: () => void
 }
 
 type FillProps = CommonProps & {
@@ -53,6 +55,7 @@ export function SmartImage({
   priority,
   quality,
   blurDataURL,
+  onError,
   ...rest
 }: SmartImageProps) {
   // Renderiza como <img> same-origin (fora do otimizador do next/image):
@@ -68,6 +71,7 @@ export function SmartImage({
         src={src}
         alt={alt}
         loading={priority ? 'eager' : 'lazy'}
+        onError={onError}
         className={cn(fill && 'absolute inset-0 h-full w-full', className)}
         {...(fill ? {} : { width: rest.width, height: rest.height })}
       />
@@ -89,6 +93,7 @@ export function SmartImage({
       sizes={sizes}
       priority={priority}
       quality={quality}
+      onError={onError}
       className={cn(className)}
       {...blurProps}
       {...rest}

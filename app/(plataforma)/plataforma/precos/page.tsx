@@ -30,10 +30,10 @@ export default async function PricingPage() {
     <div className="flex flex-col">
       <section className="border-b border-border bg-secondary">
         <div className="mx-auto flex max-w-3xl flex-col items-center gap-6 px-6 py-24 text-center md:px-12 md:py-28">
-          <span className="eyebrow text-vinho">{tp('pricing')}</span>
-          <h1 className="font-heading text-[clamp(2.25rem,5vw,3.5rem)] font-light text-texto text-balance">
+          <span className="text-[0.6875rem] font-bold uppercase tracking-[0.16em]">{tp('pricing')}</span>
+          <h1 className="font-heading text-[clamp(2.25rem,5vw,3.5rem)] text-texto text-balance">
             Pague só quando a loja{' '}
-            <em className="italic text-vinho">crescer</em>
+            <em className="not-italic text-vinho">crescer</em>
           </h1>
           <p className="max-w-lg text-sm leading-[1.8] text-muted-foreground text-pretty">
             O plano Grátis não expira e não pede cartão. Escolha o Essencial

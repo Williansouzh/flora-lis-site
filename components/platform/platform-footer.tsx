@@ -33,16 +33,13 @@ export function PlatformFooter() {
   const year = new Date().getFullYear()
 
   return (
-    <footer className="border-t border-creme/10 bg-tinta">
-      <div className="mx-auto grid max-w-7xl gap-12 px-6 pb-10 pt-20 md:grid-cols-[2fr_1fr_1fr] md:px-12">
-        <div>
-          <p className="font-heading text-[1.375rem] font-light text-creme">
-            {PLATFORM_NAME}
+    <footer className="mx-auto w-full max-w-7xl px-5 pb-[1.375rem] pt-12 md:px-12">
+      <div className="grid grid-cols-2 gap-8 md:grid-cols-[2fr_1fr_1fr] md:gap-[3.75rem]">
+        <div className="col-span-2 md:col-span-1">
+          <p className="mb-6 font-heading text-[1.875rem] font-medium leading-none tracking-[-0.06em] text-vinho md:text-[2.125rem]">
+            {PLATFORM_NAME.toLowerCase()}
           </p>
-          <p className="mt-1 text-[0.4375rem] font-medium uppercase tracking-[0.5em] text-dourado-claro">
-            Plataforma para floriculturas
-          </p>
-          <p className="mt-6 max-w-xs text-xs leading-[1.8] text-creme/65">
+          <p className="max-w-[22rem] text-sm">
             A loja virtual da sua floricultura: catálogo, pedidos com Pix,
             entrega por CEP e um painel que você entende no primeiro dia.
           </p>
@@ -50,7 +47,7 @@ export function PlatformFooter() {
 
         {COLUMNS.map((column) => (
           <nav key={t(column.title)} aria-label={t(column.title)}>
-            <h2 className="mb-6 text-[0.625rem] font-medium uppercase tracking-[0.3em] text-pedra">
+            <h2 className="mb-6 font-sans text-[0.6875rem] font-bold uppercase tracking-[0.16em]">
               {t(column.title)}
             </h2>
             <ul className="flex flex-col gap-3">
@@ -63,7 +60,7 @@ export function PlatformFooter() {
                         ? link.href
                         : `${PLATFORM_BASE}${link.href}`
                     }
-                    className="link-underline text-xs font-light text-creme/70 transition-colors duration-300 ease-editorial hover:text-creme"
+                    className="inline-block py-1 text-[0.8125rem] underline-offset-[5px] hover:text-vinho hover:underline"
                   >
                     {t(link.key)}
                   </Link>
@@ -74,11 +71,9 @@ export function PlatformFooter() {
         ))}
       </div>
 
-      <div className="border-t border-creme/10">
-        <p className="mx-auto max-w-7xl px-6 py-8 text-[0.625rem] text-creme/55 md:px-12">
-          {`© ${year} ${PLATFORM_NAME}. Feito para quem vive de flores.`}
-        </p>
-      </div>
+      <p className="mt-9 border-t border-border pt-5 text-[0.6875rem] md:mt-12">
+        {`© ${year} ${PLATFORM_NAME}. Feito para quem vive de flores.`}
+      </p>
     </footer>
   )
 }

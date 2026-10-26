@@ -151,6 +151,53 @@
   --radius: 0.375rem;
 }
 
+/*
+  Site de vendas da plataforma (layout `(plataforma)`). A marca aqui é da
+  Floruna, não de uma loja — o layout nem injeta StoreThemeStyle —, então a
+  paleta e o par Fraunces + DM Sans do redesign "Caderno de ateliê" valem só
+  dentro deste escopo. Rosa (--rosa) é decorativo: nunca texto sobre fundo
+  claro. Status (--musgo) não assume a cor da marca.
+*/
+.platform-shell {
+  --background: #fafaf8;
+  --foreground: #292625;
+  --texto: #292625;
+  --texto-suave: #57534f;
+  --tinta: #292625;
+  --creme: #fafaf8;
+  --creme-escuro: #eeedea;
+  --secondary: #eeedea;
+  --secondary-foreground: #7a2e3d;
+  --muted: #eeedea;
+  --muted-foreground: #57534f;
+  --vinho: #7a2e3d;
+  --vinho-escuro: #63242f;
+  --primary: #7a2e3d;
+  --primary-foreground: #fafaf8;
+  --ring: #7a2e3d;
+  --rosa: #d99ba2;
+  --musgo: #355944;
+  --border: #d9d8d5;
+  --input: #d9d8d5;
+  --radius: 0.25rem;
+  --font-heading-active: var(--font-fraunces), Georgia, serif;
+  --font-sans-active: var(--font-dm-sans), Arial, sans-serif;
+  --font-heading-weight: 400;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans-active);
+  font-weight: 400;
+  line-height: 1.6;
+}
+/* Em `@layer base` para que utilitários (`tracking-*`, `font-sans`) vençam. */
+@layer base {
+  .platform-shell :is(h1, h2, h3, h4) {
+    letter-spacing: -0.035em;
+    line-height: 1.13;
+    font-variation-settings: 'SOFT' 40, 'WONK' 1;
+  }
+}
+
 .admin-shell :is(h1, h2, h3, h4) {
   font-family: var(--font-sans-active);
   font-weight: 600;

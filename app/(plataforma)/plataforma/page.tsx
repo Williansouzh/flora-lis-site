@@ -1,6 +1,7 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
-import { ArrowRight, Check } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { showcaseRepository, tenantRepository } from '@/lib/repositories'
 import {
   PlatformCta,
@@ -8,10 +9,11 @@ import {
   PlatformFeatures,
   PlatformPlans,
   PlatformSteps,
+  platformButton,
 } from '@/components/platform/platform-sections'
-import { DashboardPreview } from '@/components/platform/dashboard-preview'
 import { StoreShowcase } from '@/components/platform/store-showcase'
 import { PLATFORM_BASE } from '@/lib/platform-host'
+import heroImage from '@/public/images/hero.png'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,11 +27,11 @@ export default async function PlatformHomePage() {
   const tsh = await getTranslations('platform.showcase')
   const showcaseLabels = {
     title: tsh('title'),
-    heading: tsh.rich('heading', {
-      em: (chunks) => <em className="italic text-vinho">{chunks}</em>,
-    }),
+    heading: tsh.rich('heading', { em: (chunks) => chunks }),
     previous: tsh('previous'),
     next: tsh('next'),
+    visit: tsh('visit'),
+    empty: tsh('empty'),
   }
   // Preço vem da API para não divergir do que o checkout de assinatura cobra.
   const [plans, showcase, stats] = await Promise.all([
@@ -47,67 +49,77 @@ export default async function PlatformHomePage() {
 
   return (
     <div className="flex flex-col">
-      <section className="border-b border-border bg-secondary">
-        <div className="mx-auto grid max-w-7xl items-center gap-16 px-6 py-24 md:px-12 md:py-28 lg:grid-cols-[1.1fr_1fr]">
-          <div className="flex flex-col gap-7">
-            <span className="eyebrow text-vinho">{tp('home')}</span>
-            <h1 className="font-heading text-[clamp(2.5rem,5.5vw,4rem)] font-light text-texto text-balance">
-              Sua floricultura online,{' '}
-              <em className="italic text-vinho">com a sua cara</em>
-            </h1>
-            <p className="max-w-lg text-sm leading-[1.8] text-texto/70 text-pretty">
-              Pare de vender por catálogo no WhatsApp. Sua loja no ar hoje, com
-              o Pix caindo direto na sua conta.
-            </p>
+      <section className="mx-auto grid w-full max-w-7xl items-center gap-7 px-5 pb-10 pt-10 md:grid-cols-[1.05fr_1fr] md:gap-[4.4rem] md:px-12 md:pb-[2.6rem] md:pt-[4.4rem]">
+        <div>
+          <p className="text-[0.6875rem] font-bold uppercase tracking-[0.16em]">
+            {tp('home')}
+          </p>
+          <h1 className="my-[1.125rem] font-heading text-[2.75rem] md:my-[1.375rem] md:text-[clamp(2.625rem,5.1vw,4.625rem)]">
+            Sua floricultura
+            <br />
+            online,{' '}
+            <em className="not-italic text-vinho">
+              com a
+              <br />
+              sua cara
+            </em>
+          </h1>
+          <p className="max-w-[27.5rem] md:text-lg">
+            Pare de vender por catálogo no WhatsApp. Sua loja no ar hoje, com
+            o Pix caindo direto na sua conta.
+          </p>
 
-            <div className="flex flex-wrap gap-4">
-              <Link
-                href={`${PLATFORM_BASE}/cadastro`}
-                style={
-                  { '--fill': 'var(--vinho-escuro)' } as React.CSSProperties
-                }
-                className="btn-fill group inline-flex items-center gap-3 bg-vinho px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-primary-foreground transition-colors duration-500 ease-editorial"
-              >
-                Criar minha loja grátis
-                <ArrowRight
-                  className="size-3.5 transition-transform duration-300 ease-editorial group-hover:translate-x-1"
-                  strokeWidth={1.5}
-                />
-              </Link>
-              <Link
-                href={`${PLATFORM_BASE}/precos`}
-                className="inline-flex items-center px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-texto ring-1 ring-inset ring-border transition-colors duration-500 ease-editorial hover:text-vinho hover:ring-vinho"
-              >
-                Ver planos
-              </Link>
-            </div>
-
-            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-texto-suave">
-              {[
-                'Sem cartão de crédito',
-                'Loja no ar em 2 minutos',
-                'Cancele quando quiser',
-              ].map((item) => (
-                <li key={item} className="flex items-center gap-2">
-                  <Check className="size-3 text-musgo" strokeWidth={2} />
-                  {item}
-                </li>
-              ))}
-            </ul>
-            {stats.liveStores > 0 && (
-              <p className="text-sm font-semibold text-musgo">
-                {stats.liveStores.toLocaleString('pt-BR')}{' '}
-                {stats.liveStores === 1 ? 'loja está' : 'lojas estão'} no ar
-                agora
-              </p>
-            )}
+          <div className="mb-[1.125rem] mt-6 flex flex-wrap items-center gap-[1.125rem] md:mb-5 md:mt-[1.875rem] md:gap-6">
+            <Link href={`${PLATFORM_BASE}/cadastro`} className={platformButton}>
+              Criar minha loja grátis
+              <ArrowUpRight aria-hidden className="size-4" />
+            </Link>
+            <Link
+              href={`${PLATFORM_BASE}/precos`}
+              className="text-sm font-semibold underline underline-offset-[5px] hover:text-vinho md:text-base"
+            >
+              Ver planos
+            </Link>
           </div>
 
-          {/* O produto precisa ser VISTO. Desenhado em CSS a partir do painel
-              real — captura de tela viraria imagem desatualizada. */}
-          <DashboardPreview />
+          <p className="leading-[1.9] text-muted-foreground md:text-lg">
+            Sem cartão de crédito · Loja no ar em 2 minutos
+            <br />
+            Cancele quando quiser
+          </p>
         </div>
+
+        {/* Moldura rosa deslocada atrás da foto: decorativa, por isso é um
+            pseudo-elemento e nunca fundo de texto. */}
+        <figure className="relative z-0 pb-4 pl-3.5 before:absolute before:inset-y-0 before:left-0 before:right-3.5 before:top-3.5 before:-z-10 before:bg-rosa md:pb-[2.125rem] md:pl-[1.375rem] md:before:bottom-3 md:before:right-[1.375rem] md:before:top-[1.375rem]">
+          <Image
+            src={heroImage}
+            alt="Arranjos de rosas em tons de rosa e vinho em vasos de cerâmica sobre a bancada"
+            priority
+            sizes="(min-width: 768px) 45vw, 100vw"
+            className="aspect-[1.25] w-full object-cover md:aspect-[1.02]"
+          />
+          <figcaption className="flex justify-between gap-3 pt-3.5 text-[0.625rem] md:text-xs">
+            <span className="block font-heading text-lg text-vinho md:text-[1.375rem]">
+              Você cuida das flores.
+            </span>
+            <span>A loja fica por nossa conta.</span>
+          </figcaption>
+        </figure>
       </section>
+
+      {stats.liveStores > 0 && (
+        <p className="mx-auto flex w-full max-w-7xl items-center gap-3 px-5 md:px-12">
+          <span className="flex w-full items-center gap-3 border-t border-border py-[1.375rem] text-xs font-semibold md:text-[0.8125rem]">
+            <span
+              aria-hidden
+              className="size-2 shrink-0 rounded-full bg-musgo"
+            />
+            {stats.liveStores.toLocaleString('pt-BR')}{' '}
+            {stats.liveStores === 1 ? 'loja está' : 'lojas estão'} no ar agora
+          </span>
+        </p>
+      )}
 
       <PlatformFeatures />
       <StoreShowcase labels={showcaseLabels} items={showcase} />

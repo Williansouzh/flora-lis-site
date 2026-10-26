@@ -124,7 +124,30 @@ const oswald = localFont({
   display: 'swap',
 })
 
+/*
+ * Par do site de vendas da plataforma (`.platform-shell` no globals.css) — não
+ * entra nos presets de loja. Fraunces vem com os eixos SOFT e WONK porque é
+ * deles que sai o desenho do redesign; o arquivo é maior, mas só é baixado
+ * nas páginas da plataforma.
+ */
+const fraunces = localFont({
+  variable: '--font-fraunces',
+  src: './fonts/fraunces.woff2',
+  weight: '300 600',
+  adjustFontFallback: 'Times New Roman',
+  display: 'swap',
+})
+
+const dmSans = localFont({
+  variable: '--font-dm-sans',
+  src: './fonts/dm-sans.woff2',
+  weight: '300 700',
+  display: 'swap',
+})
+
 const FONT_VARIABLES = [
+  fraunces.variable,
+  dmSans.variable,
   ebGaramond.variable,
   lato.variable,
   playfair.variable,

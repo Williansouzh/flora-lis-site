@@ -24,7 +24,8 @@
     "whatsapp": {
       "title": "El pedido llega escrito",
       "description": "Botón de WhatsApp con el resumen listo. Se acabó el ida y vuelta preguntando dirección, tarjeta y horario."
-    }
+    },
+    "eyebrow": "Hecho para tu día a día"
   },
   "steps": {
     "title": "Del registro a la primera venta",
@@ -39,11 +40,16 @@
     "sell": {
       "title": "Recibe pedidos",
       "description": "Pix en tu cuenta y el pedido completo en tu WhatsApp."
-    }
+    },
+    "eyebrow": "Un comienzo simple"
   },
   "plans": {
     "title": "Planes simples, sin sorpresas",
-    "subtitle": "Empieza gratis y sube de plan cuando la tienda crezca. Sin permanencia."
+    "subtitle": "Empieza gratis y sube de plan cuando la tienda crezca. Sin permanencia.",
+    "eyebrow": "A tu ritmo",
+    "perMonth": "/mes",
+    "startFree": "Empezar gratis",
+    "choose": "Elegir {plan}"
   },
   "faq": {
     "title": "Preguntas frecuentes",
@@ -62,7 +68,8 @@
     "cancel": {
       "q": "¿Puedo cancelar cuando quiera?",
       "a": "Sí, desde el propio panel. La tienda vuelve al plan Gratis y no se borra ningún dato."
-    }
+    },
+    "eyebrow": "Pregunta lo que quieras"
   },
   "cta": {
     "title": "Tu floristería en línea <em>hoy</em>",
@@ -73,7 +80,9 @@
     "templates": "Plantillas",
     "pricing": "Precios",
     "signUp": "Crear tienda",
-    "main": "Principal"
+    "main": "Principal",
+    "menu": "Menú",
+    "signIn": "Ingresar"
   },
   "footer": {
     "platform": "Plataforma",
@@ -89,7 +98,9 @@
     "title": "Tiendas en la plataforma",
     "previous": "Anterior",
     "next": "Siguiente",
-    "heading": "Mira floristerías que ya están <em>en línea</em>"
+    "heading": "Mira floristerías que ya están <em>en línea</em>",
+    "visit": "Conocer la tienda",
+    "empty": "Sin imagen disponible"
   },
   "pages": {
     "home": "Para floristerías",

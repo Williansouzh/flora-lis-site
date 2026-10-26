@@ -3,7 +3,14 @@ import { cookieNotice } from '@/lib/i18n/server-labels'
 import { serverLabels } from '@/lib/i18n/server-labels'
 
 /** Textos do header — ele é client e não pode resolvê-los. */
-const NAV_KEYS = ['templates', 'pricing', 'signUp', 'main'] as const
+const NAV_KEYS = [
+  'templates',
+  'pricing',
+  'signUp',
+  'main',
+  'menu',
+  'signIn',
+] as const
 import type { ReactNode } from 'react'
 import { PlatformFooter } from '@/components/platform/platform-footer'
 import { PlatformHeader } from '@/components/platform/platform-header'
@@ -38,15 +45,15 @@ export default async function PlatformLayout({
 }) {
   const navLabels = await serverLabels('platform.nav', NAV_KEYS)
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="platform-shell flex min-h-dvh flex-col">
       <a
         href="#conteudo"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-vinho focus:px-5 focus:py-3 focus:text-[0.6875rem] focus:uppercase focus:tracking-[0.15em] focus:text-creme"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-background focus:px-4 focus:py-3 focus:text-sm focus:text-texto"
       >
         Ir para o conteúdo
       </a>
       <PlatformHeader base={PLATFORM_BASE} labels={navLabels} />
-      <main id="conteudo" className="flex-1 pt-24">
+      <main id="conteudo" className="flex-1 pt-[4.75rem] md:pt-[5.625rem]">
         {children}
       </main>
       <PlatformFooter />

@@ -24,7 +24,8 @@
     "whatsapp": {
       "title": "The order arrives written down",
       "description": "A WhatsApp button with the summary ready. No more back-and-forth asking for address, card and time."
-    }
+    },
+    "eyebrow": "Made for your day to day"
   },
   "steps": {
     "title": "From sign-up to your first sale",
@@ -39,11 +40,16 @@
     "sell": {
       "title": "Receive orders",
       "description": "Pix in your account and the whole order on your WhatsApp."
-    }
+    },
+    "eyebrow": "A simple start"
   },
   "plans": {
     "title": "Simple plans, no surprises",
-    "subtitle": "Start free and upgrade when the store grows. No lock-in."
+    "subtitle": "Start free and upgrade when the store grows. No lock-in.",
+    "eyebrow": "At your own pace",
+    "perMonth": "/month",
+    "startFree": "Start for free",
+    "choose": "Choose {plan}"
   },
   "faq": {
     "title": "Frequently asked questions",
@@ -62,7 +68,8 @@
     "cancel": {
       "q": "Can I cancel whenever I want?",
       "a": "Yes, from the panel itself. The store returns to the Free plan and no data is deleted."
-    }
+    },
+    "eyebrow": "Ask away"
   },
   "cta": {
     "title": "Your flower shop online <em>today</em>",
@@ -73,7 +80,9 @@
     "templates": "Templates",
     "pricing": "Pricing",
     "signUp": "Create store",
-    "main": "Main"
+    "main": "Main",
+    "menu": "Menu",
+    "signIn": "Sign in"
   },
   "footer": {
     "platform": "Platform",
@@ -89,7 +98,9 @@
     "title": "Stores on the platform",
     "previous": "Previous",
     "next": "Next",
-    "heading": "See flower shops that are already <em>live</em>"
+    "heading": "See flower shops that are already <em>live</em>",
+    "visit": "Visit the store",
+    "empty": "No image available"
   },
   "pages": {
     "home": "For flower shops",
