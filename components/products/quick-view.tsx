@@ -34,12 +34,15 @@ export function QuickView({
   product,
   categoryLabel,
   labels,
+  stockLabel,
 }: {
   product: Product
   /** Resolvido no servidor pelo card — ver `lib/i18n/server-labels`. */
   categoryLabel: string
   /** Idem: este é um client component e não pode chamar `useTranslations`. */
   labels: PurchaseLabels
+  /** "N em estoque" deste produto, resolvido pelo card. */
+  stockLabel: string
 }) {
   const [state, setState] = useState<DialogState>('closed')
   const [activeImage, setActiveImage] = useState(0)
@@ -263,7 +266,11 @@ export function QuickView({
                   {product.description || product.shortDescription}
                 </p>
 
-                <ProductPurchase product={product} labels={labels} />
+                <ProductPurchase
+                  product={product}
+                  labels={labels}
+                  stockLabel={stockLabel}
+                />
 
                 <LocaleLink
                   href={`/produtos/${product.slug}`}

@@ -17,6 +17,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         'storefront.header',
         'storefront.home',
         'storefront.nav',
+        'storefront.pages.product',
       ]}
     >
       {children}

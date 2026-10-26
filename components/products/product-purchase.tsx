@@ -26,12 +26,8 @@ export function ProductPurchase({
   product: Product
   /** Resolvidos no servidor pela página — ver `lib/i18n/server-labels`. */
   labels: PurchaseLabels
-  /**
-   * "N em estoque", já com a contagem — o client não carrega ICU. A
-   * visualização rápida resolve os textos uma vez para o grid inteiro e não
-   * tem como mandar a contagem de cada produto; ali vale o texto fixo.
-   */
-  stockLabel?: string
+  /** "N em estoque", já com a contagem — o client não carrega ICU. */
+  stockLabel: string
   /** Nome acessível da barra fixa do celular. Sem ele (modal), não há barra. */
   buyBarLabel?: string
 }) {
@@ -115,7 +111,7 @@ export function ProductPurchase({
       {!soldOut && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <span aria-hidden className="size-1.5 rounded-full bg-musgo" />
-          {stockLabel ?? `${product.stock} em estoque`}
+          {stockLabel}
         </p>
       )}
 
