@@ -12,8 +12,9 @@ overrides:
   # vulnerável, então o pin antigo em 3.1.5 virou o próprio achado. Puxado via
   # @sentry/nextjs > … > ajv (validação de schema do webpack). Escopado à faixa
   # afetada para não segurar o pacote quando o pai subir sozinho. A leva de
-  # outubro/2026 subiu o piso para 3.1.8.
-  'fast-uri@<3.1.8': 3.1.8
+  # outubro/2026 subiu o piso para 3.1.8; GHSA-w74x-v6f9-j3xg e
+  # GHSA-wjr9-j795-jxcr (26/10/2026), para 3.1.9.
+  'fast-uri@<3.1.9': 3.1.9
   hono: 4.12.27
   # GHSA-fxqj-rqcc-2cmp (correção incompleta de GHSA-6g55-p6wh-862q): com
   # `from` ausente, um sourceMappingURL controlado lê .map arbitrários.

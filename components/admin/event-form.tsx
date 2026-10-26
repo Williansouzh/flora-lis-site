@@ -12,7 +12,11 @@ import { FormSection, FormGrid, FormGridItem } from '@/components/ui/form-sectio
 import { InputCurrency } from '@/components/ui/input-currency'
 import { ToggleField } from '@/components/ui/toggle-field'
 import { ProductImageField } from '@/components/admin/product-image-field'
-import { eventSchema, type EventFormValues } from '@/lib/validations/event'
+import {
+  eventSchema,
+  type EventFormInput,
+  type EventFormValues,
+} from '@/lib/validations/event'
 import type { FloriEvent } from '@/types/event'
 
 interface EventFormProps {
@@ -29,7 +33,7 @@ export function EventForm({ event, onSubmit, submitting }: EventFormProps) {
     setValue,
     control,
     formState: { errors },
-  } = useForm<EventFormValues>({
+  } = useForm<EventFormInput, unknown, EventFormValues>({
     resolver: zodResolver(eventSchema),
     defaultValues: event
       ? {
