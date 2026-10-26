@@ -31,6 +31,7 @@ export function ProductCard({
 }) {
   const t = useTranslations('products.card')
   const tp = useTranslations('products.purchase')
+  const tpg = useTranslations('storefront.pages.product')
   /*
    * Resolvido AQUI, uma vez, e repassado ao botão e à visualização rápida:
    * este componente ainda roda no servidor, os dois filhos não.
@@ -107,6 +108,7 @@ export function ProductCard({
             product={product}
             categoryLabel={categoryLabel}
             labels={purchaseLabels}
+            stockLabel={tpg('inStock', { count: product.stock })}
           />
         )}
       </div>
