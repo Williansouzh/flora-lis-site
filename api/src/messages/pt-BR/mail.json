@@ -175,5 +175,14 @@
       "intro": "Preparamos o cupom <b>{code}</b> ({discount}) para sua próxima compra na {store}.",
       "cta": "Ver a loja"
     }
+  },
+  "bouquetPreview": {
+    "subject": "🌸 Seu buquê ficou pronto — aprove antes do envio · {store}",
+    "heading": "Seu buquê ficou pronto 🌸",
+    "intro": "Olá, {name}! Antes de sair para entrega, queremos que você veja como ficou o seu arranjo.",
+    "photoAlt": "Foto do buquê pronto",
+    "action": "Ver e aprovar o buquê",
+    "deadlineShip": "Você pode aprovar ou pedir ajustes até <b>{time}</b>. Sem resposta até lá, enviamos o buquê assim mesmo.",
+    "deadlineHold": "Você pode aprovar ou pedir ajustes até <b>{time}</b>. O buquê só sai depois da sua resposta ou do contato da loja."
   }
 }

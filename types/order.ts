@@ -149,6 +149,35 @@ export interface OrderResolution {
   createdAt: string
 }
 
+export const BOUQUET_PREVIEW_STATES = [
+  'awaiting',
+  'approved',
+  'changes_requested',
+  'expired',
+  'released',
+  'replaced',
+] as const
+export type BouquetPreviewState = (typeof BOUQUET_PREVIEW_STATES)[number]
+export type BouquetTimeoutAction = 'ship' | 'hold'
+
+/**
+ * Uma rodada de aprovação do buquê pronto: a foto que a loja manda antes de
+ * despachar. A última do array é a vigente (ver `bouquet-approval.rules` na API).
+ */
+export interface BouquetPreview {
+  id?: string
+  _id?: string
+  photoUrl: string
+  storeNote: string
+  state: BouquetPreviewState
+  sentAt: string
+  expiresAt: string
+  onTimeout: BouquetTimeoutAction
+  customerComment: string
+  decidedAt?: string | null
+  decidedBy?: string
+}
+
 export interface Order {
   id: string
   snapshotVersion?: 'legacy' | 'order-snapshot/v1'
@@ -200,6 +229,8 @@ export interface Order {
   refundedAmount?: number
   /** Histórico de devoluções e substituições pós-venda. */
   resolutions?: OrderResolution[]
+  /** Rodadas de aprovação do buquê pronto; a última é a vigente. */
+  bouquetPreviews?: BouquetPreview[]
   /** Canal de origem: vitrine online ou PDV de balcão. */
   origin?: OrderOrigin
   /** Operador que registrou a venda no PDV. */

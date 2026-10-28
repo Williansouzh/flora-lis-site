@@ -97,6 +97,37 @@ export class ApiOrderRepository implements IOrderRepository {
     return order
   }
 
+  async sendBouquetPreview(
+    id: string,
+    body: { photoUrl: string; note?: string },
+  ): Promise<Order> {
+    const { order } = await apiFetch<{ order: Order }>(
+      `/orders/${id}/bouquet-previews`,
+      { method: 'POST', body, auth: 'admin' },
+    )
+    return order
+  }
+
+  async releaseBouquet(id: string): Promise<Order> {
+    const { order } = await apiFetch<{ order: Order }>(
+      `/orders/${id}/bouquet-previews/release`,
+      { method: 'POST', auth: 'admin' },
+    )
+    return order
+  }
+
+  /** Público: a API confere o token do acompanhamento. */
+  async decideBouquet(
+    id: string,
+    body: { token: string; approve: boolean; comment?: string },
+  ): Promise<Order> {
+    const { order } = await apiFetch<{ order: Order }>(
+      `/orders/${id}/bouquet-previews/decision`,
+      { method: 'POST', body },
+    )
+    return order
+  }
+
   /** Venda no balcão (PDV): cria um pedido já pago com baixa de estoque. */
   async createPosSale(body: PosSaleBody): Promise<Order> {
     const { order } = await apiFetch<{ order: Order }>('/orders/pos', {

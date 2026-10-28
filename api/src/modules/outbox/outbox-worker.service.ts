@@ -28,6 +28,7 @@ import {
   OutboxEventType,
 } from './schemas/outbox-event.schema';
 import { RealtimeService } from 'src/common/realtime/realtime.service';
+import { BouquetApprovalService } from '../orders/bouquet-approval.service';
 
 const LEASE_MS = 5 * 60_000;
 const MAX_BACKOFF_MS = 60 * 60_000;
@@ -53,6 +54,7 @@ export class OutboxWorkerService {
     private readonly orderLoyalty: OrderLoyaltyService,
     private readonly analytics: AnalyticsProjectionService,
     @Optional() private readonly realtime?: RealtimeService,
+    @Optional() private readonly bouquets?: BouquetApprovalService,
   ) {}
 
   /** Varre todas as lojas; o lease no Mongo coordena múltiplas instâncias. */
@@ -130,6 +132,19 @@ export class OutboxWorkerService {
     if (!event) return;
 
     try {
+      /*
+       * A foto do buquê precisa chegar ao comprador: o e-mail é um passo com
+       * marca própria, para que um webhook fora do ar não o reenvie no retry.
+       */
+      if (
+        event.type === 'bouquet-preview.sent' &&
+        this.bouquets &&
+        !(event.completedSteps ?? []).includes('email')
+      ) {
+        await this.bouquets.notifyCustomer(event.payload);
+        await this.markStep(event.id, 'email');
+      }
+
       if (this.isNonOrderDomainEvent(event.type)) {
         await this.projectAnalytics(event);
         await this.integrations.deliver(
@@ -418,6 +433,11 @@ export class OutboxWorkerService {
     | 'substitution.approved'
     | 'substitution.rejected'
     | 'substitution.applied'
+    | 'bouquet-preview.sent'
+    | 'bouquet-preview.approved'
+    | 'bouquet-preview.changes-requested'
+    | 'bouquet-preview.expired'
+    | 'bouquet-preview.released'
     | 'custom-quote.published'
     | 'custom-quote.accepted'
     | 'custom-quote.rejected'
@@ -451,6 +471,7 @@ export class OutboxWorkerService {
       type.startsWith('material.') ||
       type.startsWith('waste.') ||
       type.startsWith('substitution.') ||
+      type.startsWith('bouquet-preview.') ||
       type.startsWith('custom-quote.') ||
       type.startsWith('notification.') ||
       type.startsWith('webhook.') ||

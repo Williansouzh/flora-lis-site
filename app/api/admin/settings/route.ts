@@ -168,6 +168,9 @@ export const PUT = withAdminSession(async ({ request }) => {
     pixCity,
     whatsappNumber,
     deliveryTimeCutoffHour,
+    bouquetApprovalEnabled,
+    bouquetApprovalWindowMinutes,
+    bouquetApprovalOnTimeout,
     dailyPickProductId,
     theme,
     homeSections,
@@ -196,6 +199,21 @@ export const PUT = withAdminSession(async ({ request }) => {
   if (typeof whatsappNumber === 'string') patch.whatsappNumber = whatsappNumber
   if (typeof deliveryTimeCutoffHour === 'number' && deliveryTimeCutoffHour >= 0 && deliveryTimeCutoffHour <= 23) {
     patch.deliveryTimeCutoffHour = deliveryTimeCutoffHour
+  }
+
+  if (typeof bouquetApprovalEnabled === 'boolean') {
+    patch.bouquetApprovalEnabled = bouquetApprovalEnabled
+  }
+  if (
+    typeof bouquetApprovalWindowMinutes === 'number' &&
+    Number.isInteger(bouquetApprovalWindowMinutes) &&
+    bouquetApprovalWindowMinutes >= 1 &&
+    bouquetApprovalWindowMinutes <= 240
+  ) {
+    patch.bouquetApprovalWindowMinutes = bouquetApprovalWindowMinutes
+  }
+  if (bouquetApprovalOnTimeout === 'ship' || bouquetApprovalOnTimeout === 'hold') {
+    patch.bouquetApprovalOnTimeout = bouquetApprovalOnTimeout
   }
 
   // String vazia é válida: é como o lojista REMOVE o arranjo do dia.

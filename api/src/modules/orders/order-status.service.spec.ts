@@ -13,6 +13,7 @@ import type { FulfillmentService } from '../fulfillment/fulfillment.service';
 import type { StockService } from '../stock/stock.service';
 import type { StateTransitionsRepository } from '../state-transitions/state-transitions.repository';
 import type { OrderRefundService } from './order-refund.service';
+import type { SettingsService } from '../settings/settings.service';
 import { OrderStatusService } from './order-status.service';
 import { allowedSourcesFor } from './order-status.constants';
 import type { OrdersRepository } from './orders.repository';
@@ -69,6 +70,9 @@ function build(order: OrderDocument = ORDER) {
       .mockResolvedValue({ _id: 'fulfillment-1', state: 'unassigned', method: 'entrega' }),
     transition: jest.fn().mockResolvedValue({ state: 'scheduled' }),
   } as unknown as FulfillmentService;
+  const settings = {
+    getSettings: jest.fn().mockResolvedValue({ bouquetApprovalEnabled: false }),
+  } as unknown as SettingsService;
   const service = new OrderStatusService(
     repo,
     stock,
@@ -81,6 +85,7 @@ function build(order: OrderDocument = ORDER) {
     ledger,
     deliveryCapacity,
     fulfillments,
+    settings,
   );
   return {
     service,

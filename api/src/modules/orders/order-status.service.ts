@@ -20,6 +20,8 @@ import type {
   PaymentTransactionStatus,
 } from '../payments/schemas/payment-transaction.schema';
 import { FiscalService } from '../fiscal/fiscal.service';
+import { SettingsService } from '../settings/settings.service';
+import { bouquetDispatchBlocker } from './bouquet-approval.rules';
 import {
   OrderDocument,
   OrderStatus,
@@ -107,6 +109,7 @@ export class OrderStatusService {
     private readonly ledger: PaymentLedgerService,
     private readonly deliveryCapacity: DeliveryCapacityService,
     private readonly fulfillments: FulfillmentService,
+    private readonly settings: SettingsService,
   ) {}
 
   async updateStatus(
@@ -122,6 +125,9 @@ export class OrderStatusService {
     const command = this.userCommand(status, actor, options);
     const replay = await this.recordedReplay(id, command);
     if (replay) return replay;
+    if (status === 'em_entrega' || status === 'entregue') {
+      await this.assertBouquetCleared(id, status);
+    }
 
     let hasConfirmedRefund = false;
     if (status === 'cancelado') {
@@ -478,6 +484,32 @@ export class OrderStatusService {
         }`,
       );
     }
+  }
+
+  /**
+   * Com a aprovação do buquê ligada, o pedido online só sai da loja depois
+   * que o comprador aprovou a foto, o prazo venceu no modo "seguir" ou a loja
+   * liberou. Vale para a troca manual e para o despacho pela execução.
+   */
+  private async assertBouquetCleared(
+    id: string,
+    target: OrderStatus,
+  ): Promise<void> {
+    const settings = await this.settings.getSettings();
+    if (settings.bouquetApprovalEnabled !== true) return;
+    const order = await this.safeFindById(id);
+    if (!order) throw new NotFoundException('Pedido não encontrado.');
+    const blocker = bouquetDispatchBlocker(
+      order,
+      target,
+      {
+        enabled: true,
+        windowMinutes: settings.bouquetApprovalWindowMinutes ?? 10,
+        onTimeout: settings.bouquetApprovalOnTimeout === 'hold' ? 'hold' : 'ship',
+      },
+      new Date(),
+    );
+    if (blocker) throw new ConflictException(blocker);
   }
 
   private async safeFindById(id: string): Promise<OrderDocument | null> {

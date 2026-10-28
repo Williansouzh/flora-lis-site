@@ -9,6 +9,7 @@ import {
 import { PaymentReconciliationAlert } from './payment-reconciliation-alert'
 import { OrderResolutions } from './order-resolutions'
 import { FiscalOrderStatus } from './fiscal-order-status'
+import { BouquetApprovalPanel } from './bouquet-approval-panel'
 import { useTranslations } from 'next-intl'
 
 /**
@@ -101,6 +102,7 @@ export function OrderDetails({
       </div>
       <PaymentReconciliationAlert order={order} />
       <FiscalOrderStatus order={order} onChanged={onChanged} />
+      <BouquetApprovalPanel order={order} onChanged={onChanged} />
 
       {/*
         Mudança arbitrária de status fica AQUI, atrás de um clique

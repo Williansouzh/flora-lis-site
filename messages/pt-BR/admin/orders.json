@@ -102,5 +102,39 @@
     "selectProduct": "Selecione um produto…",
     "quantity": "Quantidade",
     "restockOriginal": "Devolver o item original ao estoque"
+  },
+  "bouquet": {
+    "title": "Aprovação do buquê",
+    "remaining": "Cliente decide · {time}",
+    "state": {
+      "awaiting": "Aguardando cliente",
+      "approved": "Aprovado pelo cliente",
+      "changes_requested": "Cliente pediu ajustes",
+      "expired": "Prazo encerrado",
+      "released": "Liberado pela loja",
+      "replaced": "Substituída por foto nova"
+    },
+    "photoAlt": "Foto do buquê pronto",
+    "sentAt": "Foto enviada em {date}",
+    "customerSaid": "O cliente pediu:",
+    "cleared": "Pronto para despachar.",
+    "waitingShip": "Se o cliente não responder no prazo, o envio é liberado automaticamente.",
+    "waitingHold": "Se o cliente não responder no prazo, o pedido fica retido até você liberar.",
+    "needsNewPhoto": "Faça os ajustes e envie uma nova foto — ou libere o envio.",
+    "needsRelease": "O prazo terminou sem resposta. Libere o envio quando estiver pronto.",
+    "sendHint": "Fotografe o buquê pronto. O cliente recebe por e-mail e aprova ou pede ajustes na página do pedido.",
+    "sendAnotherHint": "Enviar uma foto nova reabre o prazo de resposta.",
+    "takePhoto": "Tirar/enviar foto",
+    "changePhoto": "Trocar foto",
+    "noteLabel": "Recado para o cliente",
+    "notePlaceholder": "Recado opcional (ex.: trocamos a fita por uma de cetim marfim)",
+    "send": "Enviar para aprovação",
+    "release": "Liberar sem aprovação",
+    "releaseConfirm": "Liberar o envio sem a aprovação do cliente? Isso fica registrado no pedido.",
+    "whatsapp": "Avisar no WhatsApp",
+    "whatsappMessage": "Oi, {name}! Seu buquê ficou pronto 🌸 Veja a foto e aprove (ou peça ajustes) antes de sair para entrega: {url}",
+    "history": "{count, plural, one {# rodada anterior} other {# rodadas anteriores}}",
+    "uploadFailed": "Não foi possível enviar a foto.",
+    "failed": "Não foi possível concluir."
   }
 }

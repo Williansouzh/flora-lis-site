@@ -102,5 +102,39 @@
     "selectProduct": "Selecciona un producto…",
     "quantity": "Cantidad",
     "restockOriginal": "Devolver el ítem original al stock"
+  },
+  "bouquet": {
+    "title": "Aprobación del ramo",
+    "remaining": "Cliente decide · {time}",
+    "state": {
+      "awaiting": "Esperando al cliente",
+      "approved": "Aprobado por el cliente",
+      "changes_requested": "El cliente pidió cambios",
+      "expired": "Plazo terminado",
+      "released": "Liberado por la tienda",
+      "replaced": "Reemplazada por una foto nueva"
+    },
+    "photoAlt": "Foto del ramo terminado",
+    "sentAt": "Foto enviada el {date}",
+    "customerSaid": "El cliente pidió:",
+    "cleared": "Listo para despachar.",
+    "waitingShip": "Si el cliente no responde a tiempo, el envío se libera automáticamente.",
+    "waitingHold": "Si el cliente no responde a tiempo, el pedido queda retenido hasta que lo liberes.",
+    "needsNewPhoto": "Haz los ajustes y envía una foto nueva — o libera el envío.",
+    "needsRelease": "El plazo terminó sin respuesta. Libera el envío cuando esté listo.",
+    "sendHint": "Fotografía el ramo terminado. El cliente lo recibe por correo y aprueba o pide cambios en la página del pedido.",
+    "sendAnotherHint": "Enviar una foto nueva reinicia el plazo de respuesta.",
+    "takePhoto": "Tomar/subir foto",
+    "changePhoto": "Cambiar foto",
+    "noteLabel": "Mensaje para el cliente",
+    "notePlaceholder": "Mensaje opcional (ej.: cambiamos la cinta por una de satén marfil)",
+    "send": "Enviar para aprobación",
+    "release": "Liberar sin aprobación",
+    "releaseConfirm": "¿Liberar el envío sin la aprobación del cliente? Esto queda registrado en el pedido.",
+    "whatsapp": "Avisar por WhatsApp",
+    "whatsappMessage": "¡Hola, {name}! Tu ramo está listo 🌸 Mira la foto y apruébalo (o pide cambios) antes de que salga: {url}",
+    "history": "{count, plural, one {# ronda anterior} other {# rondas anteriores}}",
+    "uploadFailed": "No se pudo subir la foto.",
+    "failed": "No se pudo completar."
   }
 }

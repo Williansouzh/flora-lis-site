@@ -2483,6 +2483,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{id}/bouquet-previews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envia a foto do buquê pronto para o comprador aprovar (admin).
+         * @description Abre uma rodada com o prazo configurado na loja; uma rodada anterior ainda sem resposta é substituída.
+         */
+        post: operations["BouquetApproval_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/bouquet-previews/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Comprador aprova a foto do buquê ou pede ajuste. */
+        post: operations["BouquetApproval_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/bouquet-previews/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Libera o envio sem aguardar a aprovação do comprador (admin). */
+        post: operations["BouquetApproval_release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{id}/realtime-ticket": {
         parameters: {
             query?: never;
@@ -3970,6 +4024,13 @@ export interface components {
             /** @description Grant opaco do QR code de "App móvel", válido por 2 minutos. */
             code: string;
         };
+        BouquetPreviewDecisionDto: {
+            approve: boolean;
+            /** @description O que mudar (obrigatório para pedir ajuste) ou um recado. */
+            comment?: string;
+            /** @description Token da página de acompanhamento do pedido. */
+            token: string;
+        };
         CashMovementDto: {
             /** @description Valor em centavos. */
             amount: number;
@@ -4777,6 +4838,12 @@ export interface components {
             style: components["schemas"]["SavedThemeStyleDto"];
         };
         SavedThemeStyleDto: Record<string, unknown>;
+        SendBouquetPreviewDto: {
+            /** @example Trocamos a fita por uma de cetim marfim. */
+            note?: string;
+            /** @example /uploads/loja/buque-pronto.webp */
+            photoUrl: string;
+        };
         SettleEntryDto: Record<string, unknown>;
         SignupTenantDto: {
             /** @example Maria Silva */
@@ -5244,6 +5311,18 @@ export interface components {
             alertEmails?: string;
             /** @description Cria jobs de montagem para os itens compostos dos pedidos. */
             assemblyQueueEnabled?: boolean;
+            /** @description Exige a aprovação do buquê pronto (foto) antes de despachar o pedido. */
+            bouquetApprovalEnabled?: boolean;
+            /**
+             * @description Sem resposta no prazo: `ship` segue assim mesmo; `hold` espera a loja liberar.
+             * @enum {string}
+             */
+            bouquetApprovalOnTimeout?: "ship" | "hold";
+            /**
+             * @description Minutos que o comprador tem para aprovar a foto (1–240).
+             * @example 10
+             */
+            bouquetApprovalWindowMinutes?: number;
             /** @description Checkout estrito: exige cotação de entrega e de disponibilidade material. */
             checkoutStrictWorkflow?: boolean;
             /** @description Produto do "arranjo do dia" (vazio remove). */
@@ -9955,6 +10034,89 @@ export interface operations {
             query: {
                 token: string;
             };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    BouquetApproval_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendBouquetPreviewDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    BouquetApproval_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BouquetPreviewDecisionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["ApiErrorResponse"];
+        };
+    };
+    BouquetApproval_release: {
+        parameters: {
+            query?: never;
             header?: never;
             path: {
                 id: string;

@@ -248,6 +248,77 @@ export class OrderResolution {
 }
 const OrderResolutionSchema = SchemaFactory.createForClass(OrderResolution);
 
+/**
+ * Estados de uma rodada de aprovação do buquê pronto:
+ * - `awaiting`: foto enviada, esperando o comprador dentro do prazo;
+ * - `approved`: o comprador aprovou;
+ * - `changes_requested`: o comprador pediu ajustes (a loja manda nova foto);
+ * - `expired`: o prazo terminou sem resposta;
+ * - `released`: a loja liberou o envio por conta própria;
+ * - `replaced`: uma foto mais nova substituiu esta antes da resposta.
+ */
+export const BOUQUET_PREVIEW_STATES = [
+  'awaiting',
+  'approved',
+  'changes_requested',
+  'expired',
+  'released',
+  'replaced',
+] as const;
+export type BouquetPreviewState = (typeof BOUQUET_PREVIEW_STATES)[number];
+
+/** O que acontece quando o prazo de resposta termina sem decisão. */
+export const BOUQUET_TIMEOUT_ACTIONS = ['ship', 'hold'] as const;
+export type BouquetTimeoutAction = (typeof BOUQUET_TIMEOUT_ACTIONS)[number];
+
+/**
+ * Uma rodada de "olha como ficou": a foto do buquê pronto que a loja manda
+ * antes de despachar. Existe porque a reclamação nº 1 de floricultura online
+ * é receber um arranjo diferente do que se comprou — aqui o comprador vê o
+ * buquê de verdade e aprova ou pede ajuste antes de ele sair da loja.
+ *
+ * Append-only: um pedido de ajuste gera uma rodada nova, e o histórico mostra
+ * o que foi pedido e o que mudou.
+ */
+@Schema({ _id: true })
+export class BouquetPreview {
+  @Prop({ required: true, maxlength: 2048 })
+  photoUrl: string;
+
+  /** Recado da florista junto da foto ("trocamos a fita por uma rosa"). */
+  @Prop({ default: '', maxlength: 500 })
+  storeNote: string;
+
+  @Prop({ required: true, enum: BOUQUET_PREVIEW_STATES, default: 'awaiting' })
+  state: BouquetPreviewState;
+
+  @Prop({ type: Date, required: true })
+  sentAt: Date;
+
+  @Prop({ type: Date, required: true })
+  expiresAt: Date;
+
+  /** Regra de prazo vigente no envio — congelada, como a versão da política. */
+  @Prop({ required: true, enum: BOUQUET_TIMEOUT_ACTIONS, default: 'ship' })
+  onTimeout: BouquetTimeoutAction;
+
+  /** O que o comprador pediu para mudar (ou o recado da aprovação). */
+  @Prop({ default: '', maxlength: 1000 })
+  customerComment: string;
+
+  @Prop({ type: Date, default: null })
+  decidedAt: Date | null;
+
+  /** `customer`, `system` (prazo) ou o e-mail de quem liberou na loja. */
+  @Prop({ default: '' })
+  decidedBy: string;
+
+  /** E-mail do operador que enviou a foto. */
+  @Prop({ default: '' })
+  sentBy: string;
+}
+const BouquetPreviewSchema = SchemaFactory.createForClass(BouquetPreview);
+
 /** Canal de origem do pedido: vitrine online ou PDV de balcão. */
 export const ORDER_ORIGINS = ['online', 'pdv'] as const;
 export type OrderOrigin = (typeof ORDER_ORIGINS)[number];
@@ -594,6 +665,10 @@ export class Order {
   @Prop({ type: [OrderResolutionSchema], default: [] })
   resolutions: OrderResolution[];
 
+  /** Rodadas de aprovação do buquê pronto; a última é a vigente. */
+  @Prop({ type: [BouquetPreviewSchema], default: [] })
+  bouquetPreviews: BouquetPreview[];
+
   @Prop({ required: true, enum: ORDER_STATUSES, default: 'pendente', index: true })
   status: OrderStatus;
 
@@ -677,6 +752,11 @@ tenantScoped(OrderSchema);
 OrderSchema.index({ tenantId: 1, createdAt: -1 });
 OrderSchema.index({ tenantId: 1, status: 1, createdAt: -1 });
 OrderSchema.index({ tenantId: 1, paymentStatus: 1, paymentLastCheckedAt: 1 });
+// Varredura de prazo da aprovação do buquê: só pedidos com rodada aberta.
+OrderSchema.index(
+  { tenantId: 1, 'bouquetPreviews.expiresAt': 1 },
+  { partialFilterExpression: { 'bouquetPreviews.state': 'awaiting' } },
+);
 OrderSchema.index({
   tenantId: 1,
   paymentInitializationStatus: 1,

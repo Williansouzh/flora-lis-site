@@ -66,5 +66,16 @@
     "saved": "Idiomas actualizados.",
     "failed": "No se pudieron guardar los idiomas.",
     "untranslatedWarning": "El texto que todavía no está traducido aparece como clave cruda para el cliente. Revisa la tienda en cada idioma antes de difundirla."
+  },
+  "bouquetApproval": {
+    "title": "Aprobación del ramo terminado",
+    "description": "Antes de despachar, la tienda envía una foto del ramo y el cliente lo aprueba o pide cambios en la página del pedido.",
+    "enable": "Exigir aprobación de la foto antes del envío",
+    "enableHelper": "Los pedidos en línea solo salen a entrega después de la aprobación, del fin del plazo o de la liberación por la tienda. Las ventas de mostrador no pasan por esto.",
+    "window": "Plazo para que el cliente responda (minutos)",
+    "windowHelper": "De 1 a 240. El valor por defecto es 10 minutos.",
+    "onTimeout": "Si el cliente no responde a tiempo",
+    "ship": "Enviar de todos modos",
+    "hold": "Retener hasta que la tienda lo libere"
   }
 }

@@ -28,6 +28,8 @@ import {
   winBackTemplate,
 } from './mail-loyalty.templates';
 import {
+  type BouquetPreviewData,
+  bouquetPreviewTemplate,
   type CustomOrderRequestData,
   customOrderRequestTemplate,
   type OrderConfirmationData,
@@ -139,6 +141,25 @@ export class MailService {
     const message = orderStatusTemplate(
       await this.customerContext(to, locale),
       orderData,
+    );
+    await this.transport.send(
+      to,
+      message.subject,
+      message.html,
+      throwOnFailure,
+    );
+  }
+
+  /** Foto do buquê pronto para o comprador aprovar antes do despacho. */
+  async sendBouquetPreview(
+    to: string,
+    data: BouquetPreviewData,
+    throwOnFailure = false,
+    locale?: string | null,
+  ): Promise<void> {
+    const message = bouquetPreviewTemplate(
+      await this.customerContext(to, locale),
+      data,
     );
     await this.transport.send(
       to,

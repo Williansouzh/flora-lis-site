@@ -147,6 +147,52 @@ export function orderStatusTemplate(
   };
 }
 
+export interface BouquetPreviewData {
+  customerName: string;
+  orderId: string;
+  /** URL absoluta: o cliente de e-mail não resolve caminho relativo. */
+  photoUrl: string;
+  storeNote: string;
+  expiresAt: Date;
+  onTimeout: 'ship' | 'hold';
+  /** Página de acompanhamento com o token, já ancorada na aprovação. */
+  approvalUrl: string;
+}
+
+export function bouquetPreviewTemplate(
+  ctx: LocaleContext,
+  data: BouquetPreviewData,
+): MailTemplate {
+  const href = escapeHtmlAttribute(safeHttpUrl(data.approvalUrl));
+  const deadline = formatDate(data.expiresAt, ctx, {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const note = data.storeNote
+    ? `<p style="color:#5a4a42;font-size:14px;font-style:italic;margin:0 0 20px;padding:12px 16px;background:#fff;border-left:3px solid #c9974d">“${escapeHtml(data.storeNote)}”</p>`
+    : '';
+  const photo = /^https?:\/\//.test(data.photoUrl)
+    ? `<a href="${href}"><img src="${escapeHtmlAttribute(data.photoUrl)}" alt="${escapeHtmlAttribute(ctx.t('bouquetPreview.photoAlt'))}" width="416" style="display:block;width:100%;max-width:416px;height:auto;border-radius:8px;margin:0 0 20px" /></a>`
+    : '';
+
+  return {
+    subject: ctx.t('bouquetPreview.subject', { store: ctx.storeName }),
+    html: `
+    <div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;padding:32px;background:#fbf6f2;border:1px solid #ecddcf;border-radius:12px">
+      <h1 style="color:#7a2e3d;font-size:22px;margin:0 0 8px">${escapeHtml(ctx.t('bouquetPreview.heading'))}</h1>
+      <p style="color:#5a4a42;font-size:15px;margin:0 0 20px">${escapeHtml(ctx.t('bouquetPreview.intro', { name: data.customerName }))}</p>
+      ${photo}${note}
+      <a href="${href}" style="display:inline-block;background:#7a2e3d;color:#fff;padding:12px 24px;text-decoration:none">${escapeHtml(ctx.t('bouquetPreview.action'))}</a>
+      <p style="color:#7a6a5f;font-size:13px;margin:20px 0 0">${ctx.t.html(
+        data.onTimeout === 'ship'
+          ? 'bouquetPreview.deadlineShip'
+          : 'bouquetPreview.deadlineHold',
+        { time: deadline },
+      )}</p>
+    </div>`,
+  };
+}
+
 export function stockAlertTemplate(
   ctx: LocaleContext,
   lots: { productName: string; quantity: number; expiresAt: Date }[],

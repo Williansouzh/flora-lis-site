@@ -102,5 +102,39 @@
     "selectProduct": "Select a product…",
     "quantity": "Quantity",
     "restockOriginal": "Return the original item to stock"
+  },
+  "bouquet": {
+    "title": "Bouquet approval",
+    "remaining": "Customer deciding · {time}",
+    "state": {
+      "awaiting": "Waiting for customer",
+      "approved": "Approved by customer",
+      "changes_requested": "Customer asked for changes",
+      "expired": "Deadline ended",
+      "released": "Released by the shop",
+      "replaced": "Replaced by a new photo"
+    },
+    "photoAlt": "Photo of the finished bouquet",
+    "sentAt": "Photo sent on {date}",
+    "customerSaid": "The customer asked:",
+    "cleared": "Ready to dispatch.",
+    "waitingShip": "If the customer doesn't reply in time, dispatch is released automatically.",
+    "waitingHold": "If the customer doesn't reply in time, the order is held until you release it.",
+    "needsNewPhoto": "Make the changes and send a new photo — or release the order.",
+    "needsRelease": "The deadline ended without a reply. Release the order when it's ready.",
+    "sendHint": "Take a photo of the finished bouquet. The customer gets it by email and approves or asks for changes on the order page.",
+    "sendAnotherHint": "Sending a new photo restarts the reply deadline.",
+    "takePhoto": "Take/upload photo",
+    "changePhoto": "Change photo",
+    "noteLabel": "Note to the customer",
+    "notePlaceholder": "Optional note (e.g. we swapped the ribbon for ivory satin)",
+    "send": "Send for approval",
+    "release": "Release without approval",
+    "releaseConfirm": "Release the order without the customer's approval? This is recorded on the order.",
+    "whatsapp": "Notify on WhatsApp",
+    "whatsappMessage": "Hi, {name}! Your bouquet is ready 🌸 See the photo and approve it (or ask for changes) before it goes out: {url}",
+    "history": "{count, plural, one {# previous round} other {# previous rounds}}",
+    "uploadFailed": "Could not upload the photo.",
+    "failed": "Could not complete the action."
   }
 }

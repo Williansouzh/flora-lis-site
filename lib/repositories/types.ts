@@ -122,6 +122,15 @@ export interface IOrderRepository {
   substitute(id: string, body: SubstitutionBody): Promise<Order>
   /** Venda no balcão (PDV): cria um pedido já pago. */
   createPosSale(body: PosSaleBody): Promise<Order>
+  /** Envia a foto do buquê pronto para o cliente aprovar. */
+  sendBouquetPreview(id: string, body: { photoUrl: string; note?: string }): Promise<Order>
+  /** Libera o despacho sem esperar a aprovação do cliente. */
+  releaseBouquet(id: string): Promise<Order>
+  /** Resposta do cliente à foto, autorizada pelo token do pedido. */
+  decideBouquet(
+    id: string,
+    body: { token: string; approve: boolean; comment?: string },
+  ): Promise<Order>
 }
 
 export interface PosSaleBody {
