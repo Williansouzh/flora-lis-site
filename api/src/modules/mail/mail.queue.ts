@@ -11,7 +11,16 @@ export interface MailMessage {
   html: string;
 }
 
-const QUEUE_NAME = 'mail:send';
+// Sem `:` — o BullMQ usa o caractere como separador de chave e recusa o nome
+// no construtor, o que derrubaria a API no boot assim que o Redis fosse ligado.
+export const QUEUE_NAME = 'mail-send';
+
+/**
+ * Teto para enfileirar. Com `maxRetriesPerRequest: null` (exigido pelo BullMQ)
+ * o ioredis segura o comando até o Redis voltar — sem teto, um Redis fora do ar
+ * travaria o envio para sempre em vez de cair no inline do MailTransport.
+ */
+export const ENQUEUE_TIMEOUT_MS = 2_000;
 
 /**
  * Fila de envio de e-mail (BullMQ sobre Redis).
@@ -68,7 +77,18 @@ export class MailQueue implements OnModuleDestroy {
   /** Enfileira o e-mail renderizado. Lança se a fila não estiver disponível. */
   async add(message: MailMessage): Promise<void> {
     if (!this.queue) throw new Error('Fila de e-mail não habilitada.');
-    await this.queue.add('send', message);
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new Error('Redis não respondeu a tempo.')),
+        ENQUEUE_TIMEOUT_MS,
+      );
+    });
+    try {
+      await Promise.race([this.queue.add('send', message), timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   /**
@@ -95,11 +115,19 @@ export class MailQueue implements OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
-    await Promise.allSettled([
-      this.worker?.close(),
-      this.queue?.close(),
-      this.queueConnection?.quit(),
-      this.workerConnection?.quit(),
-    ]);
+    // Em ordem, não em paralelo: dar `quit` na conexão enquanto o worker ainda
+    // fecha deixa o `close` pendurado para sempre, e o deploy esperava o
+    // SIGKILL do Docker. Cada passo tolera falha para não prender os seguintes.
+    const steps: (() => Promise<unknown> | undefined)[] = [
+      () => this.worker?.close(),
+      () => this.queue?.close(),
+      () => this.queueConnection?.quit(),
+      () => this.workerConnection?.quit(),
+    ];
+    for (const step of steps) {
+      await Promise.resolve()
+        .then(step)
+        .catch(() => undefined);
+    }
   }
 }

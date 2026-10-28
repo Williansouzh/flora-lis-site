@@ -1,5 +1,5 @@
 import { ConfigService } from '@nestjs/config';
-import { MailQueue } from './mail.queue';
+import { ENQUEUE_TIMEOUT_MS, MailQueue, QUEUE_NAME } from './mail.queue';
 
 /**
  * Contrato de degradação: sem REDIS_URL (ou sem SMTP) a fila fica desabilitada
@@ -32,5 +32,26 @@ describe('MailQueue (desabilitada)', () => {
     const q = queueWith({});
     expect(() => q.process(async () => {})).not.toThrow();
     await expect(q.onModuleDestroy()).resolves.toBeUndefined();
+  });
+});
+
+describe('MailQueue (Redis fora do ar)', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('desiste de enfileirar no teto em vez de travar o envio', async () => {
+    jest.useFakeTimers();
+    // Sem conexão real: o que interessa é o add que nunca resolve, como o
+    // ioredis faz enquanto o Redis não volta.
+    const q = new MailQueue({ get: () => undefined } as unknown as ConfigService);
+    Object.assign(q, { queue: { add: () => new Promise<never>(() => {}) } });
+
+    const pending = q.add({ from: 'f', to: 't', subject: 's', html: 'h' });
+    jest.advanceTimersByTime(ENQUEUE_TIMEOUT_MS);
+    await expect(pending).rejects.toThrow(/a tempo/);
+  });
+
+  it('o nome da fila é aceito pelo BullMQ (com Redis ligado, a API sobe)', () => {
+    // O BullMQ recusa `:` no construtor da Queue.
+    expect(QUEUE_NAME).not.toContain(':');
   });
 });

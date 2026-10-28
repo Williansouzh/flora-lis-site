@@ -39,6 +39,12 @@
 #   NEXT_PUBLIC_SENTRY_DSN  DSN do projeto Sentry para o frontend (Next.js)
 #   SENTRY_AUTH_TOKEN       usado só como secret no build CI, nunca no runtime
 #
+#   — Redis (sobe junto com a stack; nada a configurar) —
+#   REDIS_URL          default redis://redis:6379. Liga a fila de e-mail
+#                      (BullMQ), o tempo real e a invalidação de cache entre
+#                      réplicas. Vazio ("") desliga tudo: e-mail volta ao
+#                      envio direto, como antes.
+#
 #   — Alertas de estoque —
 #   (configurar e-mails destinatários em Configurações → Alertas no painel admin)
 #
@@ -125,6 +131,14 @@ services:
       # Sentry
       SENTRY_DSN: ${SENTRY_DSN:-}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      # Redis: fila de e-mail, tempo real e invalidação de cache. `-` e não
+      # `:-`: definir REDIS_URL= vazio no .env é a chave para desligar.
+      REDIS_URL: ${REDIS_URL-redis://redis:6379}
+    # `service_started`, não `healthy`: a API sobrevive sem Redis (e-mail cai no
+    # envio direto), então um Redis lento não deve segurar o site.
+    depends_on:
+      redis:
+        condition: service_started
     # Sem `ports`: a API só é acessível pela rede interna do Docker (o web fala
     # com ela em api:4000). O navegador nunca a alcança diretamente.
     expose:
@@ -194,6 +208,32 @@ services:
       timeout: 5s
       start_period: 20s
       retries: 8
+
+  # ── Redis ────────────────────────────────────────────────────────────────
+  # Fila de e-mail (BullMQ), tempo real e invalidação de cache. Só a rede
+  # interna o alcança. A VPS é compartilhada: teto de memória baixo.
+  # `noeviction` é exigência do BullMQ (job despejado = e-mail perdido) e o AOF
+  # guarda a fila entre deploys, que recriam o container.
+  redis:
+    image: redis:7.4.1-alpine
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - 'yes'
+      - --maxmemory
+      - 64mb
+      - --maxmemory-policy
+      - noeviction
+    volumes:
+      - redis-data:/data
+    expose:
+      - "6379"
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   # ── Reverse proxy interno ────────────────────────────────────────────────
   # Sem portas no host: quem fala com a internet é o Caddy de borda da VPS
@@ -321,6 +361,7 @@ services:
 volumes:
   uploads-data:
   backups-data:
+  redis-data:
 
 networks:
   # Criada uma vez no host (RUNBOOK §5): docker network create --subnet 172.30.0.0/24 edge
