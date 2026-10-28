@@ -1,4 +1,5 @@
 import {
+  bouquetPreviewTemplate,
   customOrderRequestTemplate,
   orderConfirmationTemplate,
   orderStatusTemplate,
@@ -195,6 +196,42 @@ describe('transactional mail templates', () => {
       expect(message.html).toContain('gigante');
       expect(message.html).toContain('acima_1000');
       expect(message.html).not.toContain('undefined');
+    });
+  });
+  describe('bouquetPreviewTemplate', () => {
+    const base = {
+      customerName: '<Ana>',
+      orderId: 'o1',
+      photoUrl: 'https://cdn.example.com/buque.webp',
+      storeNote: '<fita> marfim',
+      expiresAt: new Date('2026-10-28T17:30:00Z'),
+      onTimeout: 'ship' as const,
+      approvalUrl: 'https://loja.example.com/meu-pedido/o1?token=t#aprovacao',
+    };
+
+    it('mostra a foto, o recado escapado, o link e o prazo de envio', () => {
+      const message = bouquetPreviewTemplate(ctx('Loja'), base);
+      expect(message.subject).toContain('Loja');
+      expect(message.html).toContain('src="https://cdn.example.com/buque.webp"');
+      expect(message.html).toContain('&lt;fita&gt; marfim');
+      expect(message.html).toContain('&lt;Ana&gt;');
+      expect(message.html).toContain('href="https://loja.example.com/meu-pedido/o1?token=t#aprovacao"');
+      expect(message.html).toContain('14:30');
+    });
+
+    it('sem foto absoluta nem recado, cai só no botão e avisa que a loja segura', () => {
+      const ship = bouquetPreviewTemplate(ctx('Loja'), base).html;
+      const hold = bouquetPreviewTemplate(ctx('Loja'), {
+        ...base,
+        photoUrl: '/uploads/buque.webp',
+        storeNote: '',
+        onTimeout: 'hold',
+      }).html;
+      expect(hold).not.toContain('<img');
+      expect(hold).not.toContain('border-left');
+      expect(hold).toContain('href="https://loja.example.com/meu-pedido/o1');
+      // O aviso de prazo muda com a política da loja.
+      expect(hold.split('14:30')[0]).not.toEqual(ship.split('14:30')[0]);
     });
   });
 });

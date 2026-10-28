@@ -71,6 +71,10 @@ const VALUES: Record<string, unknown> = {
   language: 'Português (Brasil)',
   days: 14,
   plan: 'Essencial',
+  url: 'https://loja.floruna.com.br/meu-pedido/1',
+  id: 'A1B2C3',
+  doc: 'NFC-e',
+  comment: 'mais rosas',
 }
 
 /**

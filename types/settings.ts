@@ -1040,6 +1040,12 @@ export interface AppSettings {
   pixCity?: string
   whatsappNumber?: string
   deliveryTimeCutoffHour?: number
+  /** Exige que o cliente aprove a foto do buquê pronto antes do despacho. */
+  bouquetApprovalEnabled?: boolean
+  /** Minutos que o cliente tem para responder (1–240). */
+  bouquetApprovalWindowMinutes?: number
+  /** Sem resposta no prazo: `ship` segue assim mesmo; `hold` espera a loja. */
+  bouquetApprovalOnTimeout?: 'ship' | 'hold'
   /** Produto destacado como "arranjo do dia" (vazio = seção oculta). */
   dailyPickProductId?: string
   theme?: StoreTheme

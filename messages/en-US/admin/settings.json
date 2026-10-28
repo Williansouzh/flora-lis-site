@@ -66,5 +66,16 @@
     "saved": "Languages updated.",
     "failed": "The languages could not be saved.",
     "untranslatedWarning": "Text that has not been translated yet shows up as the raw key to the customer. Check the store in each language before promoting it."
+  },
+  "bouquetApproval": {
+    "title": "Finished bouquet approval",
+    "description": "Before dispatching, the shop sends a photo of the bouquet and the customer approves it or asks for changes on the order page.",
+    "enable": "Require photo approval before delivery",
+    "enableHelper": "Online orders only go out for delivery after approval, when the deadline ends or when the shop releases them. Counter sales skip this step.",
+    "window": "Time for the customer to reply (minutes)",
+    "windowHelper": "From 1 to 240. Default is 10 minutes.",
+    "onTimeout": "If the customer doesn't reply in time",
+    "ship": "Send it anyway",
+    "hold": "Hold until the shop releases it"
   }
 }

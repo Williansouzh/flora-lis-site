@@ -14,6 +14,9 @@ export interface RealtimeEvent {
 export function realtimeBaseUrl(): string {
   const configured = process.env.NEXT_PUBLIC_API_WS_URL
   if (configured) return configured
+  // Chamado também no render (SSR): no servidor não há socket a abrir, e o
+  // efeito que conecta só roda no navegador, já com o valor certo.
+  if (typeof window === 'undefined') return ''
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
   const host = window.location.hostname
   // O front roda em 3000 e a API em 4000 no compose local. Em produção, o

@@ -175,5 +175,14 @@
       "intro": "We prepared the coupon <b>{code}</b> ({discount}) for your next purchase at {store}.",
       "cta": "Visit the store"
     }
+  },
+  "bouquetPreview": {
+    "subject": "🌸 Your bouquet is ready — approve it before delivery · {store}",
+    "heading": "Your bouquet is ready 🌸",
+    "intro": "Hi, {name}! Before it goes out for delivery, we'd like you to see how your arrangement turned out.",
+    "photoAlt": "Photo of the finished bouquet",
+    "action": "View and approve the bouquet",
+    "deadlineShip": "You can approve or ask for changes until <b>{time}</b>. If we don't hear back by then, we'll send it as it is.",
+    "deadlineHold": "You can approve or ask for changes until <b>{time}</b>. The bouquet only leaves after your reply or after the shop contacts you."
   }
 }

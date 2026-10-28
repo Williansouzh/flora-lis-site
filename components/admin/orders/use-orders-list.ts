@@ -73,7 +73,7 @@ export function useOrdersList(initial: PaginatedOrders) {
   })
 
   const onRealtimeEvent = useCallback((event: RealtimeEvent) => {
-    if (event.type.startsWith('order.') || event.type.startsWith('payment.') || event.type.startsWith('fulfillment.')) {
+    if (event.type.startsWith('order.') || event.type.startsWith('payment.') || event.type.startsWith('fulfillment.') || event.type.startsWith('bouquet-preview.')) {
       void mutate()
     }
   }, [mutate])

@@ -13,6 +13,7 @@ import type { FulfillmentService } from '../fulfillment/fulfillment.service';
 import type { StockService } from '../stock/stock.service';
 import type { StateTransitionsRepository } from '../state-transitions/state-transitions.repository';
 import type { OrderRefundService } from './order-refund.service';
+import type { SettingsService } from '../settings/settings.service';
 import { OrderStatusService } from './order-status.service';
 import { allowedSourcesFor } from './order-status.constants';
 import type { OrdersRepository } from './orders.repository';
@@ -69,6 +70,9 @@ function build(order: OrderDocument = ORDER) {
       .mockResolvedValue({ _id: 'fulfillment-1', state: 'unassigned', method: 'entrega' }),
     transition: jest.fn().mockResolvedValue({ state: 'scheduled' }),
   } as unknown as FulfillmentService;
+  const settings = {
+    getSettings: jest.fn().mockResolvedValue({ bouquetApprovalEnabled: false }),
+  } as unknown as SettingsService;
   const service = new OrderStatusService(
     repo,
     stock,
@@ -81,9 +85,11 @@ function build(order: OrderDocument = ORDER) {
     ledger,
     deliveryCapacity,
     fulfillments,
+    settings,
   );
   return {
     service,
+    settings,
     ledger,
     deliveryCapacity,
     fulfillments,
@@ -370,6 +376,49 @@ describe('OrderStatusService.updateStatus', () => {
     expect((outbox.enqueue as jest.Mock).mock.calls.every(
       ([, usedSession]) => usedSession === session,
     )).toBe(true);
+  });
+});
+
+describe('OrderStatusService — aprovação do buquê', () => {
+  const PREPARING = { ...ORDER, status: 'em_preparo', origin: 'online' } as unknown as OrderDocument;
+  const enable = (settings: SettingsService, extra: Record<string, unknown> = {}) =>
+    (settings.getSettings as jest.Mock).mockResolvedValue({ bouquetApprovalEnabled: true, ...extra });
+
+  it('ligada, segura o despacho sem foto e não chega ao CAS', async () => {
+    const { service, settings, repo } = build(PREPARING);
+    enable(settings, { bouquetApprovalWindowMinutes: 15, bouquetApprovalOnTimeout: 'hold' });
+
+    await expect(service.updateStatus(ID, 'em_entrega')).rejects.toThrow(/foto do buquê/);
+    expect(repo.transitionStatus).not.toHaveBeenCalled();
+  });
+
+  it('ligada, recusa pedido inexistente antes de avaliar a foto', async () => {
+    const { service, settings, repo } = build(PREPARING);
+    enable(settings);
+    (repo.findById as jest.Mock).mockResolvedValue(null);
+
+    await expect(service.updateStatus(ID, 'entregue')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('ligada, libera o despacho depois da aprovação', async () => {
+    const approved = {
+      ...PREPARING,
+      bouquetPreviews: [{
+        photoUrl: '/uploads/b.webp',
+        state: 'approved',
+        sentAt: new Date(),
+        expiresAt: new Date(Date.now() + 60_000),
+        onTimeout: 'ship',
+      }],
+    } as unknown as OrderDocument;
+    const { service, settings, repo } = build(approved);
+    enable(settings);
+    (repo.transitionStatus as jest.Mock).mockResolvedValue({ ...approved, status: 'em_entrega' });
+
+    await service.updateStatus(ID, 'em_entrega');
+    expect(repo.transitionStatus).toHaveBeenCalledWith(
+      ID, expect.any(Array), 'em_entrega', undefined,
+    );
   });
 });
 

@@ -598,6 +598,27 @@ export class Settings {
   assemblyQueueEnabled: boolean;
 
   /**
+   * Aprovação do buquê pronto: antes de despachar, a loja manda a foto e o
+   * comprador aprova ou pede ajuste. Desligada por padrão — ligada, o pedido
+   * online não sai para entrega sem passar por ela.
+   */
+  @Prop({ required: true, default: false })
+  bouquetApprovalEnabled: boolean;
+
+  /** Minutos que o comprador tem para responder. */
+  @Prop({ required: true, min: 1, max: 240, default: 10 })
+  bouquetApprovalWindowMinutes: number;
+
+  /**
+   * Sem resposta no prazo: `ship` segue assim mesmo (silêncio vale como
+   * aprovação); `hold` segura até a loja liberar. Mesmos valores de
+   * `BOUQUET_TIMEOUT_ACTIONS` do pedido, repetidos para o módulo de
+   * configurações não depender do de pedidos.
+   */
+  @Prop({ required: true, enum: ['ship', 'hold'], default: 'ship' })
+  bouquetApprovalOnTimeout: 'ship' | 'hold';
+
+  /**
    * Chave Pix DA LOJA (CPF/CNPJ, email, telefone ou aleatória). O BR Code
    * "copia e cola" é gerado com ela — o pagamento cai na conta da loja.
    * Vazio = a loja ainda não configurou; nenhum código Pix é gerado.

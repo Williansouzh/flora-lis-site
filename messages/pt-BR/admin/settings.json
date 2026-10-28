@@ -66,5 +66,16 @@
     "saved": "Idiomas atualizados.",
     "failed": "Não foi possível salvar os idiomas.",
     "untranslatedWarning": "O texto ainda não traduzido aparece na chave crua para o cliente. Confira a loja em cada idioma antes de divulgar."
+  },
+  "bouquetApproval": {
+    "title": "Aprovação do buquê pronto",
+    "description": "Antes de despachar, a loja envia uma foto do buquê e o cliente aprova ou pede ajustes pela página do pedido.",
+    "enable": "Exigir aprovação da foto antes do envio",
+    "enableHelper": "Pedidos online só saem para entrega depois da aprovação, do fim do prazo ou da liberação pela loja. Vendas de balcão não passam por isso.",
+    "window": "Prazo para o cliente responder (minutos)",
+    "windowHelper": "De 1 a 240. O padrão é 10 minutos.",
+    "onTimeout": "Se o cliente não responder no prazo",
+    "ship": "Enviar assim mesmo",
+    "hold": "Segurar até a loja liberar"
   }
 }

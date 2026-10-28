@@ -192,6 +192,15 @@ export class SettingsService {
     if (dto.assemblyQueueEnabled !== undefined) {
       patch.assemblyQueueEnabled = dto.assemblyQueueEnabled;
     }
+    if (dto.bouquetApprovalEnabled !== undefined) {
+      patch.bouquetApprovalEnabled = dto.bouquetApprovalEnabled;
+    }
+    if (dto.bouquetApprovalWindowMinutes !== undefined) {
+      patch.bouquetApprovalWindowMinutes = dto.bouquetApprovalWindowMinutes;
+    }
+    if (dto.bouquetApprovalOnTimeout !== undefined) {
+      patch.bouquetApprovalOnTimeout = dto.bouquetApprovalOnTimeout;
+    }
     if (dto.mercadoPagoAccessToken !== undefined) {
       const token = dto.mercadoPagoAccessToken.trim();
       patch.mercadoPagoAccessToken = token

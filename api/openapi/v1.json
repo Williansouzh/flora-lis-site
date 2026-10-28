@@ -4744,6 +4744,169 @@
         ]
       }
     },
+    "/api/v1/orders/{id}/bouquet-previews": {
+      "post": {
+        "description": "Abre uma rodada com o prazo configurado na loja; uma rodada anterior ainda sem resposta é substituída.",
+        "operationId": "BouquetApproval_send",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendBouquetPreviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Envia a foto do buquê pronto para o comprador aprovar (admin).",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/bouquet-previews/release": {
+      "post": {
+        "operationId": "BouquetApproval_release",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Libera o envio sem aguardar a aprovação do comprador (admin).",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/bouquet-previews/decision": {
+      "post": {
+        "operationId": "BouquetApproval_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BouquetPreviewDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiErrorResponse"
+          }
+        },
+        "summary": "Comprador aprova a foto do buquê ou pede ajuste.",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
     "/api/v1/stock/low": {
       "get": {
         "operationId": "Stock_low",
@@ -14930,6 +15093,23 @@
             "type": "boolean",
             "description": "Cria jobs de montagem para os itens compostos dos pedidos."
           },
+          "bouquetApprovalEnabled": {
+            "type": "boolean",
+            "description": "Exige a aprovação do buquê pronto (foto) antes de despachar o pedido."
+          },
+          "bouquetApprovalWindowMinutes": {
+            "type": "number",
+            "description": "Minutos que o comprador tem para aprovar a foto (1–240).",
+            "example": 10
+          },
+          "bouquetApprovalOnTimeout": {
+            "type": "string",
+            "enum": [
+              "ship",
+              "hold"
+            ],
+            "description": "Sem resposta no prazo: `ship` segue assim mesmo; `hold` espera a loja liberar."
+          },
           "mercadoPagoAccessToken": {
             "type": "string",
             "description": "Access Token do Mercado Pago (admin-only)."
@@ -15904,6 +16084,42 @@
           }
         },
         "required": [
+          "approve"
+        ]
+      },
+      "SendBouquetPreviewDto": {
+        "type": "object",
+        "properties": {
+          "photoUrl": {
+            "type": "string",
+            "example": "/uploads/loja/buque-pronto.webp"
+          },
+          "note": {
+            "type": "string",
+            "example": "Trocamos a fita por uma de cetim marfim."
+          }
+        },
+        "required": [
+          "photoUrl"
+        ]
+      },
+      "BouquetPreviewDecisionDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Token da página de acompanhamento do pedido."
+          },
+          "approve": {
+            "type": "boolean"
+          },
+          "comment": {
+            "type": "string",
+            "description": "O que mudar (obrigatório para pedir ajuste) ou um recado."
+          }
+        },
+        "required": [
+          "token",
           "approve"
         ]
       },

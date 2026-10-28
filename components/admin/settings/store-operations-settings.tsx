@@ -1,4 +1,5 @@
-import { MessageCircle } from 'lucide-react'
+import { Camera, MessageCircle } from 'lucide-react'
+import { ToggleField } from '@/components/ui/toggle-field'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { FormField } from '@/components/ui/form-field'
@@ -80,6 +81,34 @@ export function StoreOperationsSettings({ settings, form, products, patch }: Pro
             <p className="mt-2 text-xs text-destructive">{t('dailyPick.inactive')}</p>}
         </FormGridItem>
       </FormGrid>
+    </FormSection>
+
+    <FormSection title={t('bouquetApproval.title')} description={t('bouquetApproval.description')}>
+      <div className="mb-4 flex items-center gap-2 text-vinho"><Camera className="size-5" /></div>
+      <ToggleField
+        id="bouquet-approval"
+        label={t('bouquetApproval.enable')}
+        description={t('bouquetApproval.enableHelper')}
+        checked={form.bouquetApproval}
+        onCheckedChange={(checked) => patch({ bouquetApproval: checked })}
+      />
+      {form.bouquetApproval && <FormGrid>
+        <FormGridItem span={4}>
+          <FormField id="bouquet-window" label={t('bouquetApproval.window')} helper={t('bouquetApproval.windowHelper')}>
+            <Input type="number" min={1} max={240} value={form.bouquetWindow}
+              onChange={(event) => patch({ bouquetWindow: event.target.value })} />
+          </FormField>
+        </FormGridItem>
+        <FormGridItem span={8}>
+          <FormField id="bouquet-timeout" label={t('bouquetApproval.onTimeout')}>
+            <NativeSelect value={form.bouquetOnTimeout}
+              onChange={(event) => patch({ bouquetOnTimeout: event.target.value === 'hold' ? 'hold' : 'ship' })}>
+              <option value="ship">{t('bouquetApproval.ship')}</option>
+              <option value="hold">{t('bouquetApproval.hold')}</option>
+            </NativeSelect>
+          </FormField>
+        </FormGridItem>
+      </FormGrid>}
     </FormSection>
 
     <FormSection title={t('whatsapp.title')}>

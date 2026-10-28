@@ -175,5 +175,14 @@
       "intro": "Preparamos el cupón <b>{code}</b> ({discount}) para tu próxima compra en {store}.",
       "cta": "Ver la tienda"
     }
+  },
+  "bouquetPreview": {
+    "subject": "🌸 Tu ramo está listo — apruébalo antes del envío · {store}",
+    "heading": "Tu ramo está listo 🌸",
+    "intro": "¡Hola, {name}! Antes de salir a entrega, queremos que veas cómo quedó tu arreglo.",
+    "photoAlt": "Foto del ramo terminado",
+    "action": "Ver y aprobar el ramo",
+    "deadlineShip": "Puedes aprobar o pedir cambios hasta las <b>{time}</b>. Si no recibimos respuesta, lo enviaremos así.",
+    "deadlineHold": "Puedes aprobar o pedir cambios hasta las <b>{time}</b>. El ramo solo sale después de tu respuesta o del contacto de la tienda."
   }
 }

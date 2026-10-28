@@ -2,20 +2,12 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { orderRepository, settingsRepository } from '@/lib/repositories'
 import { OrderTracker } from '@/components/site/order-tracker'
-import { serverLabels } from '@/lib/i18n/server-labels'
+import { getTranslations } from 'next-intl/server'
+import { serverLabels, type Labels } from '@/lib/i18n/server-labels'
+import { TRACKER_KEYS, type TrackerKey } from '@/lib/i18n/tracker-labels'
 import { apiFetch, type ApiV1RequestPath } from '@/lib/api/client'
 import { getTenantHost } from '@/lib/api/public-cache'
 
-/** Textos do rastreio — o componente é client e não pode resolvê-los. */
-const TRACKER_KEYS = [
-  'discount',
-  'delivery',
-  'total',
-  'deliveryDate',
-  'deliveryAddress',
-  'pickupAt',
-  'continue',
-] as const
 import { DELIVERY_TIME_WINDOWS, ORDER_STATUSES } from '@/types/order'
 
 export const metadata: Metadata = {
@@ -49,7 +41,7 @@ export default async function OrderTrackingPage({
       settingsRepository.get().catch(() => null),
       serverLabels('orders.status', ORDER_STATUSES),
       serverLabels('orders.deliveryWindow', DELIVERY_TIME_WINDOWS),
-      serverLabels('orders.tracker', TRACKER_KEYS),
+      resolveTrackerLabels(),
     ])
   const realtimeTicket = await apiFetch<{ ticket: string }>(
     `/orders/${encodeURIComponent(id)}/realtime-ticket` as ApiV1RequestPath,
@@ -66,4 +58,16 @@ export default async function OrderTrackingPage({
       realtimeTicket={realtimeTicket}
     />
   )
+}
+
+/**
+ * Textos do rastreio — o componente é client e não pode resolvê-los. Vão crus
+ * (`t.raw`) porque alguns levam `{valor}` que só o cliente conhece (o
+ * relógio do prazo de aprovação); `interpolate` completa do outro lado.
+ */
+async function resolveTrackerLabels(): Promise<Labels<TrackerKey>> {
+  const t = await getTranslations('orders.tracker')
+  return Object.fromEntries(
+    TRACKER_KEYS.map((key) => [key, String(t.raw(key))]),
+  ) as Labels<TrackerKey>
 }

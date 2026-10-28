@@ -68,6 +68,9 @@ import { FulfillmentOrchestratorService } from './fulfillment-orchestrator.servi
 import { FulfillmentController } from './fulfillment.controller';
 import { StateTransitionsModule } from '../state-transitions/state-transitions.module';
 import { AuthModule } from '../auth/auth.module';
+import { BouquetApprovalController } from './bouquet-approval.controller';
+import { BouquetApprovalService } from './bouquet-approval.service';
+import { BouquetPreviewRepository } from './bouquet-preview.repository';
 
 @Module({
   imports: [
@@ -113,6 +116,7 @@ import { AuthModule } from '../auth/auth.module';
     ManualPaymentController,
     FulfillmentController,
     SubstitutionAdminController,
+    BouquetApprovalController,
   ],
   providers: [
     // O antigo OrdersService foi particionado por fronteira de workflow:
@@ -122,6 +126,8 @@ import { AuthModule } from '../auth/auth.module';
     CheckoutStrictValidator,
     FulfillmentOrchestratorService,
     SubstitutionOrchestratorService,
+    BouquetApprovalService,
+    BouquetPreviewRepository,
     PaymentInitializationService,
     OrderRefundService,
     OrderResolutionService,

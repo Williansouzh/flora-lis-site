@@ -545,6 +545,33 @@ export class UpdateSettingsDto {
   @IsBoolean()
   assemblyQueueEnabled?: boolean;
 
+  @ApiPropertyOptional({
+    description:
+      'Exige a aprovação do buquê pronto (foto) antes de despachar o pedido.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  bouquetApprovalEnabled?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Minutos que o comprador tem para aprovar a foto (1–240).',
+    example: 10,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(240)
+  bouquetApprovalWindowMinutes?: number;
+
+  @ApiPropertyOptional({
+    enum: ['ship', 'hold'],
+    description:
+      'Sem resposta no prazo: `ship` segue assim mesmo; `hold` espera a loja liberar.',
+  })
+  @IsOptional()
+  @IsIn(['ship', 'hold'])
+  bouquetApprovalOnTimeout?: 'ship' | 'hold';
+
   @ApiPropertyOptional({ description: 'Access Token do Mercado Pago (admin-only).' })
   @IsOptional()
   @IsString()

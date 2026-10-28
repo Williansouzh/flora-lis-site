@@ -14,6 +14,9 @@ export interface SettingsFormState {
   whatsappNumber: string
   dailyPick: string
   deliveryCutoff: string
+  bouquetApproval: boolean
+  bouquetWindow: string
+  bouquetOnTimeout: 'ship' | 'hold'
 }
 
 export function initialSettingsForm(settings: AdminAppSettings): SettingsFormState {
@@ -28,6 +31,9 @@ export function initialSettingsForm(settings: AdminAppSettings): SettingsFormSta
     pixCity: settings.pixCity ?? '', whatsappNumber: settings.whatsappNumber ?? '',
     dailyPick: settings.dailyPickProductId ?? '',
     deliveryCutoff: String(settings.deliveryTimeCutoffHour ?? 16),
+    bouquetApproval: settings.bouquetApprovalEnabled ?? false,
+    bouquetWindow: String(settings.bouquetApprovalWindowMinutes ?? 10),
+    bouquetOnTimeout: settings.bouquetApprovalOnTimeout ?? 'ship',
   }
 }
 
@@ -47,6 +53,14 @@ export function settingsPayload(form: SettingsFormState):
   if (Number.isNaN(deliveryTimeCutoffHour) || deliveryTimeCutoffHour < 0 || deliveryTimeCutoffHour > 23) {
     return { ok: false, error: 'Hora de corte inválida (0–23).' }
   }
+  const bouquetApprovalWindowMinutes = Number.parseInt(form.bouquetWindow, 10)
+  if (
+    Number.isNaN(bouquetApprovalWindowMinutes) ||
+    bouquetApprovalWindowMinutes < 1 ||
+    bouquetApprovalWindowMinutes > 240
+  ) {
+    return { ok: false, error: 'Prazo de aprovação do buquê inválido (1–240 minutos).' }
+  }
   const tokenPatch = form.mpToken.trim()
     ? { mercadoPagoAccessToken: form.mpToken.trim() }
     : form.removeMpToken ? { mercadoPagoAccessToken: '' } : {}
@@ -58,5 +72,8 @@ export function settingsPayload(form: SettingsFormState):
     pixKey: form.pixKey, pixReceiverName: form.pixReceiverName, pixCity: form.pixCity,
     whatsappNumber: form.whatsappNumber, deliveryTimeCutoffHour,
     dailyPickProductId: form.dailyPick,
+    bouquetApprovalEnabled: form.bouquetApproval,
+    bouquetApprovalWindowMinutes,
+    bouquetApprovalOnTimeout: form.bouquetOnTimeout,
   } }
 }

@@ -23,6 +23,7 @@ const PARAMS = {
   amount: 'R$ 10',
   when: 'amanhã',
   deadline: 'hoje',
+  time: '14:30',
   tier: 'Ouro',
   benefits: 'frete grátis',
   occasion: 'Dia das Mães',

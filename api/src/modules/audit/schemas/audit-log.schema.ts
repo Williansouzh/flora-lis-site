@@ -18,6 +18,7 @@ export const AUDIT_ACTIONS = [
   'order.refund_failed',
   'order.refund_partial',
   'order.substitution',
+  'order.bouquet_preview',
   'pos.sale',
   'cash.open',
   'cash.close',
