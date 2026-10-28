@@ -41,7 +41,15 @@ export class RealtimeService implements OnModuleDestroy {
         if (parsed.senderId !== this.senderId && parsed.event) this.broadcast(parsed.event);
       } catch { this.logger.warn('Mensagem realtime inválida recebida do Redis.'); }
     });
-    void this.subscriber.subscribe('flora:realtime');
+    // Assina só com a conexão pronta: com `enableOfflineQueue: false` o
+    // `subscribe` antes disso rejeita na hora, e a rejeição solta derrubava o
+    // processo no boot. `ready` volta a cada reconexão; assinar de novo é inócuo.
+    const subscriber = this.subscriber;
+    subscriber.on('ready', () => {
+      subscriber.subscribe('flora:realtime').catch((error: unknown) =>
+        this.logger.warn(`Assinatura realtime falhou: ${errorMessage(error)}`),
+      );
+    });
   }
 
   attach(server: HttpServer): void {

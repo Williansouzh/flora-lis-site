@@ -38,6 +38,12 @@ export class CacheInvalidationBus implements OnModuleDestroy {
     this.subscriber.on('error', (err) =>
       this.logger.warn(`Redis (sub): ${err.message}`),
     );
+    // Assina com a conexão pronta (e de novo a cada reconexão): antes disso,
+    // com a fila offline desligada, o `subscribe` só falha.
+    const subscriber = this.subscriber;
+    subscriber.on('ready', () => {
+      for (const channel of this.handlers.keys()) void this.subscribeNow(channel);
+    });
     this.subscriber.on('message', (channel: string, message: string) => {
       if (message === this.senderId) return; // eco da própria réplica
       this.handlers.get(channel)?.();
@@ -55,14 +61,17 @@ export class CacheInvalidationBus implements OnModuleDestroy {
    */
   async subscribe(channel: string, onInvalidate: () => void): Promise<void> {
     this.handlers.set(channel, onInvalidate);
-    if (this.subscriber) {
-      try {
-        await this.subscriber.subscribe(channel);
-      } catch (err) {
-        this.logger.warn(
-          `Falha ao assinar "${channel}": ${errMessage(err)} (só o TTL invalida).`,
-        );
-      }
+    // Fora do `ready`, o evento acima assina quando a conexão abrir.
+    if (this.subscriber?.status === 'ready') await this.subscribeNow(channel);
+  }
+
+  private async subscribeNow(channel: string): Promise<void> {
+    try {
+      await this.subscriber?.subscribe(channel);
+    } catch (err) {
+      this.logger.warn(
+        `Falha ao assinar "${channel}": ${errMessage(err)} (só o TTL invalida).`,
+      );
     }
   }
 
