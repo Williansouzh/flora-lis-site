@@ -7,6 +7,7 @@ jest.mock('ioredis', () => ({ __esModule: true, default: jest.fn() }));
 
 function redisClient() {
   return {
+    status: 'ready',
     on: jest.fn(),
     subscribe: jest.fn().mockResolvedValue(1),
     publish: jest.fn().mockResolvedValue(1),
@@ -154,6 +155,22 @@ describe('CacheInvalidationBus (com Redis)', () => {
     expect(Logger.prototype.warn).toHaveBeenCalledWith(
       `Falha ao assinar "tenant:cache": ${message} (só o TTL invalida).`,
     );
+  });
+
+  it('antes da conexão abrir não assina; assina tudo quando fica pronta', async () => {
+    // Com a fila offline desligada, assinar antes do `ready` rejeitava na hora
+    // e a rejeição solta derrubava a API no boot.
+    const { bus, subscriber } = busWithRedis();
+    subscriber.status = 'connecting';
+
+    await bus.subscribe('tenant:cache', jest.fn());
+    expect(subscriber.subscribe).not.toHaveBeenCalled();
+
+    const ready = subscriber.on.mock.calls.find(([event]) => event === 'ready')?.[1] as () => void;
+    subscriber.status = 'ready';
+    ready();
+    await Promise.resolve();
+    expect(subscriber.subscribe).toHaveBeenCalledWith('tenant:cache');
   });
 
   it.each([
