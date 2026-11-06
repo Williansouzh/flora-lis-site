@@ -1408,23 +1408,30 @@ describe('Flora & Lis API (e2e)', () => {
       const { OutboxWorkerService } = await import(
         '../src/modules/outbox/outbox-worker.service'
       );
-      await runWithTenant(defaultTenantStore, async () => {
-        // A fila é compartilhada com os outros testes: drena até esvaziar.
-        for (let round = 0; round < 5; round += 1) {
-          await app.get(OutboxWorkerService).processCurrentTenantBatch(100);
-        }
-      });
-
-      const lots = await http
-        .get(`/api/stock/${productId}/lots`)
-        .set('Authorization', `Bearer ${adminToken}`)
-        .expect(200);
-      const byNote = Object.fromEntries(
-        (lots.body.lots as { note: string; quantity: number }[]).map((lot) => [
-          lot.note,
-          lot.quantity,
-        ]),
-      );
+      // O cron do outbox também roda dentro do app de teste: se ele pegar o
+      // evento antes, o dreno manual o pula (está em lease) e a leitura chega
+      // antes da baixa. Por isso drena e relê até a baixa aparecer.
+      let byNote: Record<string, number> = {};
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        await runWithTenant(defaultTenantStore, async () => {
+          // A fila é compartilhada com os outros testes: drena até esvaziar.
+          for (let round = 0; round < 5; round += 1) {
+            await app.get(OutboxWorkerService).processCurrentTenantBatch(100);
+          }
+        });
+        const lots = await http
+          .get(`/api/stock/${productId}/lots`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .expect(200);
+        byNote = Object.fromEntries(
+          (lots.body.lots as { note: string; quantity: number }[]).map((lot) => [
+            lot.note,
+            lot.quantity,
+          ]),
+        );
+        if (byNote['Vence antes'] !== 3) break;
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
       expect(byNote['Vence antes']).toBe(1);
       expect(byNote['Vence depois']).toBe(3);
     });
