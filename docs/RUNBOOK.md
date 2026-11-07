@@ -1133,11 +1133,21 @@ num print) que o SaaS não entrega cinco vezes a mesma vitrine.
 
 | Loja | Slug | Cara |
 | --- | --- | --- |
-| Rosa & Espinho | `rosa-espinho` | Romântica sombria: vinho profundo + blush, banner imersivo, grade de 2, cards com sombra, densidade compacta |
-| Verde Vivo | `verde-vivo` | Tropical: verde-água + laranja, banner invertido, grade de 4, cards limpos, densidade compacta |
-| Atelier Floral | `atelier-floral` | Editorial: P&B + dourado, banner minimal (sem foto), grade de 3, cards editoriais, densidade aérea |
-| Flor do Campo | `flor-do-campo` | Rústica: terracota + off-white, banner lateral duplo, cards com moldura, densidade equilibrada |
-| Orquidário Real | `orquidario-real` | Luxo: roxo profundo + champagne, banner clássico, grade de 2, cards com sombra, densidade aérea |
+| Carta de Amor | `carta-de-amor` | Romântica: vinho + rosé, banner imersivo, grade de 2, cards com sombra |
+| Flor de Feira | `flor-de-feira` | Feira: verde-folha + girassol, fonte urbana, banner split sangrado, grade de 4, cards editoriais |
+| Casa dos Cactos | `casa-dos-cactos` | Solar: areia + terracota, banner lateral duplo, grade de 3, cards com moldura |
+| Jardim da Despedida | `jardim-da-despedida` | Funeral: azul ardósia + marfim, banner moldura, sem CTA de eventos, densidade aérea |
+| Miudezas Floridas | `miudezas-floridas` | Lembrancinhas: coral + azul-pó, banner invertido, densidade compacta |
+
+O mesmo seed grava os cinco cards do carrossel **"Lojas na plataforma"** da
+landing (coleção `showcaseitems`, upsert pelo nome da loja). As imagens são
+prints dessas lojas em `public/images/showcase/vitrines/` — mudou o tema de uma
+loja, tire o print de novo. As lojas do `showcase-v1` (Rosa & Espinho, Verde
+Vivo, Atelier Floral, Flor do Campo, Orquidário Real) continuam no banco de
+produção; o seed não as apaga.
+
+O gate `SEED_SHOWCASE` precisa estar no `.env` **e** no `environment:` da API em
+`docker-compose.prod.yml` — sem a segunda, o valor nunca chegava ao container.
 
 ```bash
 # Local, contra o Mongo de desenvolvimento:
