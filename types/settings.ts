@@ -570,6 +570,13 @@ export interface ThemePresetDefinition {
    * mesmo caminho). Aplicar o template escreve isto em `theme.heroImage`.
    */
   heroImage: string
+  /**
+   * Print de uma loja real vestida com este template (4:3), exibido na galeria
+   * pública `/templates`. Só vitrine: aplicar o template NÃO usa esta imagem.
+   * Fica em `/images/` porque `/templates/*` no host da plataforma é tratado
+   * como caminho de loja (301), e o `next/image` recusa SVG.
+   */
+  previewImage: string
   /** Conteúdo editorial completo que o template aplica (além do estilo). */
   content: {
     manifestoText: string
@@ -609,6 +616,7 @@ export const THEME_PRESET_DEFINITIONS: Record<
       tagline: 'Floricultura & atelier',
     },
     heroImage: '/templates/editorial/hero.svg',
+    previewImage: '/images/templates/editorial.webp',
     content: {
       manifestoText:
         'Cada arranjo nasce como uma composição autoral, pensada nos detalhes para durar na memória.',
@@ -650,6 +658,7 @@ export const THEME_PRESET_DEFINITIONS: Record<
       tagline: 'Flores & afeto',
     },
     heroImage: '/templates/romantico/hero.svg',
+    previewImage: '/images/templates/romantico.webp',
     content: {
       manifestoText:
         'Feito à mão, com o cuidado de quem entende que flores dizem o que as palavras não alcançam.',
@@ -691,6 +700,7 @@ export const THEME_PRESET_DEFINITIONS: Record<
       tagline: 'Flores & plantas',
     },
     heroImage: '/templates/botanico/hero.svg',
+    previewImage: '/images/templates/botanico.webp',
     content: {
       manifestoText:
         'Plantas e flores que trazem a natureza para dentro de casa, com origem e cuidado.',
@@ -732,6 +742,7 @@ export const THEME_PRESET_DEFINITIONS: Record<
       tagline: 'Estúdio floral',
     },
     heroImage: '/templates/moderno/hero.svg',
+    previewImage: '/images/templates/moderno.webp',
     content: {
       manifestoText:
         'Design floral direto ao ponto: seleção enxuta, entrega rápida, zero complicação.',
@@ -771,6 +782,7 @@ export const THEME_PRESET_DEFINITIONS: Record<
       tagline: 'Flores & festa',
     },
     heroImage: '/templates/vibrante/hero.svg',
+    previewImage: '/images/templates/vibrante.webp',
     content: {
       manifestoText:
         'Cor, alegria e energia em cada arranjo — para transformar qualquer dia em comemoração.',

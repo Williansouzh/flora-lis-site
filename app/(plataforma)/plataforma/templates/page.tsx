@@ -33,12 +33,13 @@ export default async function PublicTemplatesPage() {
               key={id}
               className="overflow-hidden rounded-xl border border-border bg-background shadow-sm"
             >
-              <div className="relative aspect-[4/3]">
+              <div className="relative aspect-[4/3] border-b border-border bg-secondary">
                 <Image
-                  src={template.heroImage}
-                  alt={`Template ${template.label}`}
+                  src={template.previewImage}
+                  alt={`Loja com o template ${template.label}`}
                   fill
-                  className="object-cover"
+                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  className="object-cover object-top"
                 />
               </div>
               <div className="p-5">
