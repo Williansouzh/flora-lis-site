@@ -105,6 +105,11 @@ services:
       PLATFORM_DOMAIN: ${PLATFORM_DOMAIN:-${DOMAIN:-floruna.com.br}}
       DEFAULT_TENANT_SLUG: ${DEFAULT_TENANT_SLUG:-flora-lis}
       DEFAULT_TENANT_NAME: ${DEFAULT_TENANT_NAME:-Flora & Lis}
+      # Gate do seed das lojas de demonstração + carrossel da landing
+      # (`dist/database/seed-showcase.js`, roda em todo deploy e se autopula
+      # sem isto). Sem esta linha o valor do .env nunca chegava ao container:
+      # o deploy pulava o seed em silêncio desde o showcase-v1.
+      SEED_SHOWCASE: ${SEED_SHOWCASE:-false}
       # URL pública da API para a notification_url dos webhooks do Mercado Pago.
       API_PUBLIC_URL: ${API_PUBLIC_URL:-${CORS_ORIGIN:-}}
       # Assinatura do SaaS (opcional — vazio desativa o billing self-service).
