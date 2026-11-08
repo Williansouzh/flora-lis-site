@@ -194,7 +194,9 @@ export function SiteHeader({
             <span
               className={cn(
                 'truncate text-[0.4375rem] font-medium uppercase tracking-[0.5em] transition-colors duration-500 ease-editorial',
-                solid ? 'text-texto-suave' : 'text-dourado-claro',
+                // Corpo de 7px: o `texto-suave` dava 3,9:1 sobre o fundo do
+                // cabeçalho (abaixo dos 4,5:1 da WCAG AA).
+                solid ? 'text-texto/75' : 'text-dourado-claro',
               )}
             >
               {tagline?.trim() || 'Floricultura artesanal'}
