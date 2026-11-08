@@ -21,6 +21,14 @@ export class CreateShowcaseItemDto {
   @MaxLength(500)
   imageUrl: string;
 
+  @ApiPropertyOptional({
+    description: 'URL do print da versão mobile (upload). Vazio = sem celular.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  mobileImageUrl?: string;
+
   @ApiPropertyOptional({ description: 'Link para a loja.' })
   @IsOptional()
   @IsString()

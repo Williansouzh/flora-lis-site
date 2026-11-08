@@ -20,6 +20,13 @@ export class ShowcaseItem {
   @Prop({ required: true })
   imageUrl: string;
 
+  /**
+   * Print da versão mobile (opcional). Com ele, o card da landing mostra um
+   * celular sobre a captura do desktop; vazio, só a captura do desktop.
+   */
+  @Prop({ default: '' })
+  mobileImageUrl: string;
+
   /** Link para a loja (opcional). */
   @Prop({ default: '' })
   url: string;

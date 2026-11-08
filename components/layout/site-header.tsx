@@ -147,7 +147,11 @@ export function SiteHeader({
       <div
         className={cn(
           'mx-auto max-w-7xl items-center gap-6 px-6 md:px-12',
-          centered ? 'grid grid-cols-[1fr_auto_1fr]' : 'flex justify-between',
+          // No celular a navegação some e sobram só o nome e os ícones: a
+          // grade de três colunas espremia o nome numa coluna de uma palavra.
+          centered
+            ? 'flex justify-between md:grid md:grid-cols-[1fr_auto_1fr]'
+            : 'flex justify-between',
         )}
       >
         {logoUrl ? (
@@ -174,14 +178,14 @@ export function SiteHeader({
           <LocaleLink
             href="/"
             className={cn(
-              'flex flex-col gap-1 leading-none',
+              'flex min-w-0 flex-col gap-1 leading-none',
               centered &&
-                'order-2 items-center justify-self-center text-center',
+                'order-2 md:items-center md:justify-self-center md:text-center',
             )}
           >
             <span
               className={cn(
-                'font-heading text-[1.375rem] font-light tracking-tight transition-colors duration-500 ease-editorial',
+                'truncate font-heading text-[1.125rem] font-light tracking-tight transition-colors duration-500 ease-editorial md:text-[1.375rem]',
                 solid ? 'text-vinho' : 'text-creme',
               )}
             >
@@ -189,8 +193,10 @@ export function SiteHeader({
             </span>
             <span
               className={cn(
-                'text-[0.4375rem] font-medium uppercase tracking-[0.5em] transition-colors duration-500 ease-editorial',
-                solid ? 'text-texto-suave' : 'text-dourado-claro',
+                'truncate text-[0.4375rem] font-medium uppercase tracking-[0.5em] transition-colors duration-500 ease-editorial',
+                // Corpo de 7px: o `texto-suave` dava 3,9:1 sobre o fundo do
+                // cabeçalho (abaixo dos 4,5:1 da WCAG AA).
+                solid ? 'text-texto/75' : 'text-dourado-claro',
               )}
             >
               {tagline?.trim() || 'Floricultura artesanal'}
@@ -200,8 +206,10 @@ export function SiteHeader({
 
         <nav
           className={cn(
-            'hidden items-center gap-10 md:flex',
-            centered && 'order-1 justify-self-start',
+            'hidden items-center md:flex',
+            // Centralizado, a navegação divide a barra com o logo: o respiro
+            // largo quebrava "Monte sua cesta" em duas linhas.
+            centered ? 'order-1 gap-6 justify-self-start lg:gap-8' : 'gap-10',
           )}
           aria-label={labels.mainNav}
         >
@@ -216,7 +224,7 @@ export function SiteHeader({
                 href={link.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'link-underline text-[0.6875rem] uppercase tracking-[0.15em] transition-colors duration-300 ease-editorial',
+                  'link-underline whitespace-nowrap text-[0.6875rem] uppercase tracking-[0.15em] transition-colors duration-300 ease-editorial',
                   solid
                     ? 'text-texto hover:text-vinho'
                     : 'text-creme/80 hover:text-creme',
@@ -247,14 +255,14 @@ export function SiteHeader({
           />
           <LocaleLink
             href="/produtos"
-            className="inline-flex size-11 items-center justify-center transition-opacity duration-300 ease-editorial hover:opacity-60"
+            className="inline-flex size-10 items-center justify-center md:size-11 transition-opacity duration-300 ease-editorial hover:opacity-60"
             aria-label={labels.search}
           >
             <Search className="size-[1.125rem]" strokeWidth={1.5} />
           </LocaleLink>
           <LocaleLink
             href="/conta"
-            className="inline-flex size-11 items-center justify-center transition-opacity duration-300 ease-editorial hover:opacity-60"
+            className="hidden size-11 items-center justify-center transition-opacity duration-300 ease-editorial hover:opacity-60 md:inline-flex"
             aria-label={labels.nav.account}
           >
             <User className="size-[1.125rem]" strokeWidth={1.5} />
@@ -262,7 +270,7 @@ export function SiteHeader({
           <button
             type="button"
             onClick={openCart}
-            className="relative inline-flex size-11 items-center justify-center transition-opacity duration-300 ease-editorial hover:opacity-60"
+            className="relative inline-flex size-10 items-center justify-center md:size-11 transition-opacity duration-300 ease-editorial hover:opacity-60"
             aria-label={
               mounted && totalItems > 0
                 ? plural(locale, totalItems, {
@@ -284,7 +292,7 @@ export function SiteHeader({
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
-            className="inline-flex size-11 items-center justify-center transition-opacity duration-300 ease-editorial hover:opacity-60 md:hidden"
+            className="inline-flex size-10 items-center justify-center md:size-11 transition-opacity duration-300 ease-editorial hover:opacity-60 md:hidden"
             aria-label={mobileOpen ? labels.closeMenu : labels.openMenu}
             aria-expanded={mobileOpen}
           >

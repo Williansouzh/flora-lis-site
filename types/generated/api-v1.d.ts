@@ -4452,6 +4452,8 @@ export interface components {
             active?: boolean;
             /** @description URL da imagem (upload). */
             imageUrl: string;
+            /** @description URL do print da versão mobile (upload). Vazio = sem celular. */
+            mobileImageUrl?: string;
             /** @description Ordem no carrossel. */
             order?: number;
             /** @example Floricultura Jardim Secreto */
@@ -5379,6 +5381,8 @@ export interface components {
             active?: boolean;
             /** @description URL da imagem (upload). */
             imageUrl?: string;
+            /** @description URL do print da versão mobile (upload). Vazio = sem celular. */
+            mobileImageUrl?: string;
             /** @description Ordem no carrossel. */
             order?: number;
             /** @example Floricultura Jardim Secreto */

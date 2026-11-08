@@ -15472,6 +15472,10 @@
             "type": "string",
             "description": "URL da imagem (upload)."
           },
+          "mobileImageUrl": {
+            "type": "string",
+            "description": "URL do print da versão mobile (upload). Vazio = sem celular."
+          },
           "url": {
             "type": "string",
             "description": "Link para a loja."
@@ -15499,6 +15503,10 @@
           "imageUrl": {
             "type": "string",
             "description": "URL da imagem (upload)."
+          },
+          "mobileImageUrl": {
+            "type": "string",
+            "description": "URL do print da versão mobile (upload). Vazio = sem celular."
           },
           "url": {
             "type": "string",
