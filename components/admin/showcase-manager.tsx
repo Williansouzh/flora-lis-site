@@ -15,13 +15,14 @@ import type { ShowcaseItem, ShowcaseItemInput } from '@/types/showcase'
 interface FormState {
   storeName: string
   imageUrl: string
+  mobileImageUrl: string
   url: string
   order: string
   active: boolean
 }
 
 function emptyForm(order: number): FormState {
-  return { storeName: '', imageUrl: '', url: '', order: String(order), active: true }
+  return { storeName: '', imageUrl: '', mobileImageUrl: '', url: '', order: String(order), active: true }
 }
 
 /**
@@ -50,6 +51,7 @@ export function ShowcaseManager({ initial }: { initial: ShowcaseItem[] }) {
       const payload: ShowcaseItemInput = {
         storeName: form.storeName.trim(),
         imageUrl: form.imageUrl,
+        mobileImageUrl: form.mobileImageUrl,
         url: form.url.trim(),
         order: Number(form.order) || 0,
         active: form.active,
@@ -142,12 +144,20 @@ export function ShowcaseManager({ initial }: { initial: ShowcaseItem[] }) {
         <p className="mb-4 flex items-center gap-2 text-sm font-medium text-foreground">
           <Plus className="size-4" />{ts('add')}</p>
         <div className="grid gap-4 md:grid-cols-2">
-          <ImageUploadField
-            label={ts('image')}
-            hint={ts('imageHint')}
-            value={form.imageUrl}
-            onChange={(url) => patch({ imageUrl: url })}
-          />
+          <div className="space-y-4">
+            <ImageUploadField
+              label={ts('image')}
+              hint={ts('imageHint')}
+              value={form.imageUrl}
+              onChange={(url) => patch({ imageUrl: url })}
+            />
+            <ImageUploadField
+              label={ts('mobileImage')}
+              hint={ts('mobileImageHint')}
+              value={form.mobileImageUrl}
+              onChange={(url) => patch({ mobileImageUrl: url })}
+            />
+          </div>
           <div className="space-y-4">
             <FormField id="sc-name" label={ts('storeName')}>
               <Input

@@ -2,6 +2,7 @@ import Image from 'next/image'
 import { getTranslations } from 'next-intl/server'
 import Link from 'next/link'
 import { ArrowRight, Check } from 'lucide-react'
+import { PhoneFrame } from '@/components/platform/phone-frame'
 import { PLATFORM_BASE } from '@/lib/platform-host'
 import { THEME_PRESET_DEFINITIONS, THEME_PRESETS } from '@/types/settings'
 
@@ -33,13 +34,17 @@ export default async function PublicTemplatesPage() {
               key={id}
               className="overflow-hidden rounded-xl border border-border bg-background shadow-sm"
             >
-              <div className="relative aspect-[4/3] border-b border-border bg-secondary">
+              <div className="relative aspect-[1440/1350] overflow-hidden border-b border-border bg-secondary">
                 <Image
                   src={template.previewImage}
-                  alt={`Loja com o template ${template.label}`}
+                  alt={`Loja com o template ${template.label} no computador`}
                   fill
                   sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                   className="object-cover object-top"
+                />
+                <PhoneFrame
+                  src={template.previewMobileImage}
+                  alt={`Loja com o template ${template.label} no celular`}
                 />
               </div>
               <div className="p-5">

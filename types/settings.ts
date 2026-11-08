@@ -571,12 +571,14 @@ export interface ThemePresetDefinition {
    */
   heroImage: string
   /**
-   * Print de uma loja real vestida com este template (4:3), exibido na galeria
+   * Print de uma loja real vestida com este template (desktop), exibido na galeria
    * pública `/templates`. Só vitrine: aplicar o template NÃO usa esta imagem.
    * Fica em `/images/` porque `/templates/*` no host da plataforma é tratado
    * como caminho de loja (301), e o `next/image` recusa SVG.
    */
   previewImage: string
+  /** Mesma loja no celular (390×844), desenhada num aparelho sobre o `previewImage`. */
+  previewMobileImage: string
   /** Conteúdo editorial completo que o template aplica (além do estilo). */
   content: {
     manifestoText: string
@@ -617,6 +619,7 @@ export const THEME_PRESET_DEFINITIONS: Record<
     },
     heroImage: '/templates/editorial/hero.svg',
     previewImage: '/images/templates/editorial.webp',
+    previewMobileImage: '/images/templates/editorial-mobile.webp',
     content: {
       manifestoText:
         'Cada arranjo nasce como uma composição autoral, pensada nos detalhes para durar na memória.',
@@ -659,6 +662,7 @@ export const THEME_PRESET_DEFINITIONS: Record<
     },
     heroImage: '/templates/romantico/hero.svg',
     previewImage: '/images/templates/romantico.webp',
+    previewMobileImage: '/images/templates/romantico-mobile.webp',
     content: {
       manifestoText:
         'Feito à mão, com o cuidado de quem entende que flores dizem o que as palavras não alcançam.',
@@ -701,6 +705,7 @@ export const THEME_PRESET_DEFINITIONS: Record<
     },
     heroImage: '/templates/botanico/hero.svg',
     previewImage: '/images/templates/botanico.webp',
+    previewMobileImage: '/images/templates/botanico-mobile.webp',
     content: {
       manifestoText:
         'Plantas e flores que trazem a natureza para dentro de casa, com origem e cuidado.',
@@ -743,6 +748,7 @@ export const THEME_PRESET_DEFINITIONS: Record<
     },
     heroImage: '/templates/moderno/hero.svg',
     previewImage: '/images/templates/moderno.webp',
+    previewMobileImage: '/images/templates/moderno-mobile.webp',
     content: {
       manifestoText:
         'Design floral direto ao ponto: seleção enxuta, entrega rápida, zero complicação.',
@@ -783,6 +789,7 @@ export const THEME_PRESET_DEFINITIONS: Record<
     },
     heroImage: '/templates/vibrante/hero.svg',
     previewImage: '/images/templates/vibrante.webp',
+    previewMobileImage: '/images/templates/vibrante-mobile.webp',
     content: {
       manifestoText:
         'Cor, alegria e energia em cada arranjo — para transformar qualquer dia em comemoração.',

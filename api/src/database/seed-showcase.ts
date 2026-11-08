@@ -11,7 +11,7 @@ import { ShowcaseItem, ShowcaseItemDocument } from '../modules/showcase/schemas/
 import { HomeSection, Settings, SettingsDocument, StoreTheme } from '../modules/settings/schemas/settings.schema';
 import { Tenant, TenantDocument } from '../modules/tenants/schemas/tenant.schema';
 
-const SHOWCASE_MARKER = 'showcase-v4';
+const SHOWCASE_MARKER = 'showcase-v5';
 interface SeedMarker { _id: string; seededAt: Date }
 
 interface ShowcaseStore {
@@ -37,17 +37,17 @@ const STORES: ShowcaseStore[] = [
     pitch: 'Romântica — cereja e rosé, banner imersivo e presentes para dois.',
     profile: { personality: 'romantica', occasions: ['namoro', 'aniversario', 'casamento'], goal: 'presentear', region: 'São Paulo, SP' },
     theme: {
-      primaryColor: '#7d2038', accentColor: '#e4a0b4', backgroundColor: '#fff5f6', fontPreset: 'elegante', cornerStyle: 'romantico', heroStyle: 'imersivo',
+      primaryColor: '#7d2038', accentColor: '#e4a0b4', backgroundColor: '#fff5f6', fontPreset: 'elegante', cornerStyle: 'romantico', heroStyle: 'imersivo', heroHeight: 'medio',
       productGridColumns: '2', headerLogoPosition: 'center', headerStyle: 'transparent', productCardStyle: 'shadow', contentDensity: 'airy',
       tagline: 'Flores para dizer eu te amo', heroTitle: 'Toda história de amor merece flores',
       heroSubtitle: 'Buquês exuberantes, caixas-surpresa e gestos pensados para transformar o dia de alguém.',
-      heroImage: '/images/showcase/carta-hero.png', heroEyebrow: 'Gestos que ficam', heroCtaLabel: 'Escolher um presente', heroOverlay: 'medio',
+      heroImage: '/images/showcase/carta-hero.png', heroEyebrow: 'Gestos que ficam', heroCtaLabel: 'Escolher um presente', heroOverlay: 'leve',
       productImageRatio: 'portrait45', stickyHeader: 'on', cardHover: 'zoom',
       manifestoText: 'Escolhemos cada flor como quem escolhe uma palavra: para o pedido de desculpas, a saudade e o começo de uma vida a dois.',
       ctaTitle: 'Monte uma surpresa inesquecível', ctaSubtitle: 'Conte a ocasião e criamos um presente com a sua história.',
       announcementText: 'Bilhete manuscrito grátis em todos os pedidos 💌', footerHours: 'Todos os dias: 9h às 20h', footerAddress: 'Rua dos Lírios, 180 — Pinheiros, São Paulo/SP',
     },
-    homeSections: sections('hero', 'manifesto', 'featured', 'stories', 'testimonials', 'cta'),
+    homeSections: sections('hero', 'featured', 'manifesto', 'stories', 'testimonials', 'cta'),
     campaign: { name: 'Cartas para Dois', slug: 'cartas-para-dois', collectionTitle: 'Cartas para Dois', announcementText: 'Cartas para Dois: um detalhe a mais em cada entrega 💌', accentColor: '#bd4564', startsInDays: 20, endsInDays: 34 },
     products: [
       { slug: 'buque-beijo-de-rosa', name: 'Buquê Beijo de Rosa', shortDescription: 'Rosas colombianas, astromélias e fita de cetim rosé.', description: 'Uma composição volumosa em tons de rosa e vinho para declarações que pedem presença.', category: 'romance', price: 22900, cost: 12400, discountPrice: 19900, images: ['/images/showcase/carta-product.png'], stock: 14, isActive: true, isFeatured: true },
@@ -63,8 +63,8 @@ const STORES: ShowcaseStore[] = [
     pitch: 'Cactos — areia e terracota, visual solar e guia de cuidados em cada vaso.',
     profile: { personality: 'natural', occasions: ['casa-nova', 'aniversario', 'presente'], goal: 'decorar', region: 'São Paulo, SP' },
     theme: {
-      primaryColor: '#3f6650', accentColor: '#d47b42', backgroundColor: '#f8f1e5', fontPreset: 'moderno', cornerStyle: 'suave', heroStyle: 'lateral_duplo', heroSecondaryCta: 'off',
-      productGridColumns: '3', headerLogoPosition: 'left', headerStyle: 'solid', productCardStyle: 'border', contentDensity: 'balanced',
+      primaryColor: '#3f6650', accentColor: '#d47b42', backgroundColor: '#f8f1e5', fontPreset: 'editorial', cornerStyle: 'suave', heroStyle: 'moldura', heroSecondaryCta: 'off', heroHeight: 'medio',
+      productGridColumns: '3', headerLogoPosition: 'center', headerStyle: 'transparent', productCardStyle: 'border', contentDensity: 'balanced',
       tagline: 'Cactos, vasos e sol', heroTitle: 'Pequenos desertos para morar',
       heroSubtitle: 'Cactos resistentes, vasos artesanais e presentes que ficam bonitos mesmo para quem esquece de regar.',
       heroImage: '/images/showcase/cactos-hero.png', heroEyebrow: 'Plantas com personalidade', heroCtaLabel: 'Ver os cactos', heroOverlay: 'leve',
@@ -89,8 +89,8 @@ const STORES: ShowcaseStore[] = [
     pitch: 'Lembrancinhas — coral e azul-pó, catálogo acessível para festas e eventos.',
     profile: { personality: 'vibrante', occasions: ['aniversario', 'casamento', 'eventos'], goal: 'lembrancinhas', region: 'São Paulo, SP' },
     theme: {
-      primaryColor: '#d45f55', accentColor: '#5f9fa5', backgroundColor: '#fff8f1', fontPreset: 'moderno', cornerStyle: 'romantico', heroStyle: 'padrao_invertido',
-      productGridColumns: '3', headerLogoPosition: 'left', headerStyle: 'solid', productCardStyle: 'clean', contentDensity: 'compact',
+      primaryColor: '#d45f55', accentColor: '#5f9fa5', backgroundColor: '#fff8f1', fontPreset: 'moderno', cornerStyle: 'romantico', heroStyle: 'faixa_compacta', heroHeight: 'medio',
+      productGridColumns: '3', headerLogoPosition: 'center', headerStyle: 'solid', productCardStyle: 'clean', contentDensity: 'compact',
       tagline: 'Pequenos presentes, grandes memórias', heroTitle: 'A festa termina, a lembrança fica',
       heroSubtitle: 'Lembrancinhas florais e kits personalizados para celebrar aniversários, casamentos e encontros.',
       heroImage: '/images/showcase/lembrancas-hero.png', heroEyebrow: 'Detalhes feitos sob medida', heroCtaLabel: 'Montar meu evento', heroOverlay: 'medio',
@@ -115,17 +115,17 @@ const STORES: ShowcaseStore[] = [
     pitch: 'Funeral — azul ardósia e marfim, linguagem serena e atendimento discreto.',
     profile: { personality: 'sofisticada', occasions: ['funeral', 'homenagem', 'condolencias'], goal: 'homenagear', region: 'São Paulo, SP' },
     theme: {
-      primaryColor: '#3d5360', accentColor: '#b5a78b', backgroundColor: '#f4f3ef', fontPreset: 'classico', cornerStyle: 'suave', heroStyle: 'moldura', heroSecondaryCta: 'off',
-      productGridColumns: '3', headerLogoPosition: 'left', headerStyle: 'solid', productCardStyle: 'border', contentDensity: 'airy',
+      primaryColor: '#3d5360', accentColor: '#b5a78b', backgroundColor: '#f4f3ef', fontPreset: 'classico', cornerStyle: 'suave', heroStyle: 'imersivo', heroSecondaryCta: 'off', heroHeight: 'medio',
+      productGridColumns: '3', headerLogoPosition: 'center', headerStyle: 'transparent', productCardStyle: 'border', contentDensity: 'airy',
       tagline: 'Homenagens florais com respeito', heroTitle: 'Uma despedida à altura de uma vida',
       heroSubtitle: 'Coroas, buquês e arranjos de condolências entregues com pontualidade, cuidado e discrição.',
-      heroImage: '/images/showcase/funeral-hero.png', heroEyebrow: 'Atendimento em todos os momentos', heroCtaLabel: 'Falar com a equipe', heroOverlay: 'leve',
+      heroImage: '/images/showcase/funeral-hero.png', heroEyebrow: 'Atendimento em todos os momentos', heroCtaLabel: 'Falar com a equipe', heroOverlay: 'medio',
       productImageRatio: 'portrait45', stickyHeader: 'on', cardHover: 'none',
       manifestoText: 'Em momentos difíceis, cuidamos do gesto para que a família possa cuidar do essencial. Cada homenagem é montada e entregue com atenção.',
       ctaTitle: 'Fale com nossa equipe', ctaSubtitle: 'Atendimento humano para escolher uma homenagem adequada à ocasião.',
       announcementText: 'Atendimento emergencial 24 horas · entrega em até 3h', footerHours: 'Atendimento: todos os dias, 7h às 22h', footerAddress: 'Av. Dr. Arnaldo, 640 — Sumaré, São Paulo/SP',
     },
-    homeSections: sections('hero', 'manifesto', 'featured', 'testimonials', 'process', 'cta'),
+    homeSections: sections('hero', 'featured', 'manifesto', 'testimonials', 'process', 'cta'),
     campaign: { name: 'Homenagens com Presença', slug: 'homenagens-com-presenca', collectionTitle: 'Homenagens com Presença', announcementText: 'Homenagens com Presença: entrega cuidadosa em toda a capital.', accentColor: '#8e8068', startsInDays: 45, endsInDays: 75 },
     products: [
       { slug: 'coroa-serenidade', name: 'Coroa Serenidade', shortDescription: 'Coroa de flores brancas e folhagens em acabamento discreto.', description: 'Homenagem clássica e respeitosa para cerimônias de despedida.', category: 'eventos', price: 42900, cost: 22600, discountPrice: null, images: ['/images/showcase/funeral-product.png'], stock: 5, isActive: true, isFeatured: true },
@@ -141,7 +141,7 @@ const STORES: ShowcaseStore[] = [
     pitch: 'Feira — girassol e verde-folha, tipografia urbana e flores colhidas no dia.',
     profile: { personality: 'vibrante', occasions: ['aniversario', 'presente', 'casa-nova'], goal: 'presentear', region: 'Belo Horizonte, MG' },
     theme: {
-      primaryColor: '#2f5d3a', accentColor: '#f2b632', backgroundColor: '#fffbea', fontPreset: 'urbano', cornerStyle: 'reto', heroStyle: 'split_sangrado',
+      primaryColor: '#2f5d3a', accentColor: '#f2b632', backgroundColor: '#fffbea', fontPreset: 'urbano', cornerStyle: 'reto', heroStyle: 'split_sangrado', heroHeight: 'medio',
       productGridColumns: '4', headerLogoPosition: 'left', headerStyle: 'solid', productCardStyle: 'editorial', contentDensity: 'compact',
       tagline: 'Flores frescas, direto da feira', heroTitle: 'Colhidas de manhã, na sua mesa à tarde',
       heroSubtitle: 'Buquês da estação montados na hora, a preço de feira. Tulipas, peônias e lírios que mudam toda semana.',
@@ -169,12 +169,12 @@ const STORES: ShowcaseStore[] = [
  * imagens são capturas das lojas acima, geradas com o seed rodando e salvas em
  * `public/images/showcase/vitrines/`. Trocar uma loja aqui pede um print novo.
  */
-const CAROUSEL: { slug: string; image: string }[] = [
-  { slug: 'carta-de-amor', image: '/images/showcase/vitrines/carta-de-amor.webp' },
-  { slug: 'flor-de-feira', image: '/images/showcase/vitrines/flor-de-feira.webp' },
-  { slug: 'casa-dos-cactos', image: '/images/showcase/vitrines/casa-dos-cactos.webp' },
-  { slug: 'jardim-da-despedida', image: '/images/showcase/vitrines/jardim-da-despedida.webp' },
-  { slug: 'miudezas-floridas', image: '/images/showcase/vitrines/miudezas-floridas.webp' },
+const CAROUSEL: { slug: string; image: string; mobile: string }[] = [
+  { slug: 'carta-de-amor', image: '/images/showcase/vitrines/carta-de-amor.webp', mobile: '/images/showcase/vitrines/carta-de-amor-mobile.webp' },
+  { slug: 'flor-de-feira', image: '/images/showcase/vitrines/flor-de-feira.webp', mobile: '/images/showcase/vitrines/flor-de-feira-mobile.webp' },
+  { slug: 'casa-dos-cactos', image: '/images/showcase/vitrines/casa-dos-cactos.webp', mobile: '/images/showcase/vitrines/casa-dos-cactos-mobile.webp' },
+  { slug: 'jardim-da-despedida', image: '/images/showcase/vitrines/jardim-da-despedida.webp', mobile: '/images/showcase/vitrines/jardim-da-despedida-mobile.webp' },
+  { slug: 'miudezas-floridas', image: '/images/showcase/vitrines/miudezas-floridas.webp', mobile: '/images/showcase/vitrines/miudezas-floridas-mobile.webp' },
 ];
 
 function inDays(days: number): Date { const date = new Date(); date.setDate(date.getDate() + days); return date; }
@@ -227,7 +227,7 @@ async function seedShowcase() {
       if (!store) throw new Error('Vitrine do carrossel sem loja: ' + entry.slug);
       await showcaseModel.findOneAndUpdate(
         { storeName: store.name },
-        { $set: { imageUrl: entry.image, url: 'https://' + store.slug + '.' + platformDomain, order, active: true } },
+        { $set: { imageUrl: entry.image, mobileImageUrl: entry.mobile, url: 'https://' + store.slug + '.' + platformDomain, order, active: true } },
         { upsert: true, setDefaultsOnInsert: true },
       );
     }
