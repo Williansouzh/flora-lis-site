@@ -75,7 +75,13 @@ export const PLATFORM_PAGES = [
  * subdomínio da loja padrão, e o buscador nunca chega ao arquivo que descreve
  * o site de vendas — ele só vê um redirecionamento para outro domínio.
  */
-export const ROOT_METADATA_PATHS = ['/robots.txt', '/sitemap.xml'] as const
+export const ROOT_METADATA_PATHS = [
+  '/robots.txt',
+  '/sitemap.xml',
+  // Verificação de propriedade do Google Search Console (arquivo em
+  // `public/`). Com 301 para a loja, o Google não valida o domínio.
+  '/google2922bbf075a9923c.html',
+] as const
 
 /**
  * A raiz do domínio serve o site do SaaS?
