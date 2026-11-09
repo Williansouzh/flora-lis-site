@@ -140,8 +140,11 @@ export function StoreShowcase({
       */}
       <ul
         ref={trackRef}
+        // `relative` prende os absolutos dos cards (o `sr-only` do link) dentro
+        // da faixa rolável. Sem ele, o texto oculto das lojas vizinhas ficava
+        // ~1600px à direita e o celular reduzia a página inteira para caber.
         className={cn(
-          'flex gap-5 md:gap-8',
+          'relative flex gap-5 md:gap-8',
           several
             ? 'snap-x snap-mandatory overflow-x-auto px-[7.5%] pb-4 [scrollbar-width:none] md:px-[calc((100%-min(58%,56rem))/2)] [&::-webkit-scrollbar]:hidden'
             : 'justify-center px-5',
