@@ -38,7 +38,7 @@ const homeSections: HomeSection[] = [
 const theme: Partial<StoreTheme> = {
   primaryColor: '#1478b3', accentColor: '#c1d13c', backgroundColor: '#f5f9fc',
   logoUrl: ASSETS + '/logo.svg', faviconUrl: ASSETS + '/logo.svg',
-  fontPreset: 'classico', cornerStyle: 'suave', heroStyle: 'imersivo', heroSecondaryCta: 'off', heroHeight: 'medio', heroOverlay: 'medio',
+  fontPreset: 'classico', cornerStyle: 'suave', heroStyle: 'imersivo', heroSecondaryCta: 'off', heroHeight: 'cheio', heroOverlay: 'medio',
   productGridColumns: '3', headerLogoPosition: 'center', headerStyle: 'solid', productCardStyle: 'border', contentDensity: 'airy',
   productImageRatio: 'square', stickyHeader: 'on', cardHover: 'zoom',
   tagline: 'Uma empresa do Grupo Digna',
