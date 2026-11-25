@@ -61,14 +61,16 @@ export default getRequestConfig(async () => {
       : DEFAULT_LOCALE
 
   /*
-   * Nível 3: na vitrine, a escolha acima só vale se a LOJA fala o idioma —
-   * ver `clampToStoreLocales`. Leitura cacheada por host (a mesma do layout
-   * da vitrine); falha na API = idioma escolhido, nunca tela quebrada.
+   * Nível 3: na vitrine, a escolha INFERIDA (conta, cookie, Accept-Language)
+   * só vale se a LOJA fala o idioma — ver `clampToStoreLocales`. O prefixo da
+   * URL continua mandando (nível 1): é um pedido explícito, e o link
+   * `/en/...` precisa significar o que diz. Leitura cacheada por host (a
+   * mesma do layout); falha na API = idioma escolhido, nunca tela quebrada.
    */
   const host = requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host')
   const pathname = requestHeaders.get(PATHNAME_HEADER) ?? ''
   const locale: Locale =
-    host && isStorefrontRequest(pathname, host)
+    !pinned && host && isStorefrontRequest(pathname, host)
       ? clampToStoreLocales(
           chosen,
           normalizeStoreLocales(
