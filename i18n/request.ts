@@ -1,8 +1,19 @@
 import { getRequestConfig } from 'next-intl/server'
 import { headers } from 'next/headers'
 import { IntlErrorCode } from 'next-intl'
-import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from '@/types/i18n'
-import { LOCALE_HEADER, LOCALE_PINNED_HEADER } from '@/lib/i18n/resolve-locale'
+import {
+  DEFAULT_LOCALE,
+  isSupportedLocale,
+  normalizeStoreLocales,
+  type Locale,
+} from '@/types/i18n'
+import {
+  LOCALE_HEADER,
+  LOCALE_PINNED_HEADER,
+  PATHNAME_HEADER,
+} from '@/lib/i18n/resolve-locale'
+import { clampToStoreLocales, isStorefrontRequest } from '@/lib/i18n/store-locale'
+import { tenantRepository } from '@/lib/repositories'
 import { loadMessages } from '@/lib/i18n/load-messages'
 import { recordI18nError } from '@/lib/i18n/telemetry'
 import { getCurrentSession } from '@/lib/services/auth.service'
@@ -43,11 +54,28 @@ export default getRequestConfig(async () => {
   const session = pinned ? null : await getCurrentSession().catch(() => null)
   const fromAccount = session?.locale
 
-  const locale: Locale = isSupportedLocale(fromAccount)
+  const chosen: Locale = isSupportedLocale(fromAccount)
     ? fromAccount
     : isSupportedLocale(fromEdge)
       ? fromEdge
       : DEFAULT_LOCALE
+
+  /*
+   * Nível 3: na vitrine, a escolha acima só vale se a LOJA fala o idioma —
+   * ver `clampToStoreLocales`. Leitura cacheada por host (a mesma do layout
+   * da vitrine); falha na API = idioma escolhido, nunca tela quebrada.
+   */
+  const host = requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host')
+  const pathname = requestHeaders.get(PATHNAME_HEADER) ?? ''
+  const locale: Locale =
+    host && isStorefrontRequest(pathname, host)
+      ? clampToStoreLocales(
+          chosen,
+          normalizeStoreLocales(
+            (await tenantRepository.currentCached(host).catch(() => null))?.locales,
+          ),
+        )
+      : chosen
 
   return {
     locale,
