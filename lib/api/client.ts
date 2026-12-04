@@ -6,14 +6,17 @@ import type {
 import { cookies, headers } from 'next/headers'
 import { SESSION_COOKIE } from '@/lib/services/session'
 import { CUSTOMER_COOKIE } from '@/lib/services/customer-session'
+import { resolveApiBase, routingFromEnv } from './routing'
 
 /**
- * Cliente HTTP da API NestJS. Roda SEMPRE no servidor (server-only): Server
+ * Cliente HTTP da API (NestJS ou, para lojas já migradas, a API .NET — ver
+ * `./routing.ts`). Roda SEMPRE no servidor (server-only): Server
  * Components, Route Handlers (BFF) e Server Actions. O token de admin/cliente
  * vive em cookie httpOnly e é encaminhado como Bearer aqui no servidor — o
  * browser nunca toca no token.
  */
-const API_URL = process.env.API_URL ?? 'http://localhost:4000/api/v1'
+/** Lido uma vez: trocar o roteamento de uma loja é mudar a env e reiniciar o BFF. */
+const ROUTING = routingFromEnv()
 
 /**
  * Código de erro da API. Vem do enum declarado no OpenAPI, então adicionar um
@@ -134,8 +137,8 @@ async function resolveForwardedRequest(): Promise<{
   }
 }
 
-function buildUrl(path: ApiV1RequestPath, query?: Query): string {
-  const url = new URL(`${API_URL}${path}`)
+function buildUrl(path: ApiV1RequestPath, query?: Query, tenantHost?: string): string {
+  const url = new URL(`${resolveApiBase(path, tenantHost, ROUTING)}${path}`)
   if (query) {
     for (const [key, value] of Object.entries(query)) {
       if (value !== undefined && value !== '') {
@@ -167,7 +170,7 @@ export async function apiFetch<T>(
     headers['x-forwarded-for'] = forwardedRequest.forwardedFor
   }
 
-  const res = await fetch(buildUrl(path, opts.query), {
+  const res = await fetch(buildUrl(path, opts.query, forwardedRequest.tenantHost), {
     method: opts.method ?? 'GET',
     headers,
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,

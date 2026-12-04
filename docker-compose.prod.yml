@@ -166,6 +166,11 @@ services:
     environment:
       NODE_ENV: production
       API_URL: http://api:4000/api/v1
+      # Migração para a API .NET (lib/api/routing.ts): vazio = tudo no Nest. A API .NET roda na mesma
+      # VPS e entra nesta rede como floruna-api (repositório floruna-dotnet-backend, docs/vps.md).
+      DOTNET_API_URL: ${DOTNET_API_URL:-}
+      DOTNET_TENANT_HOSTS: ${DOTNET_TENANT_HOSTS:-}
+      NEST_ONLY_MODULES: ${NEST_ONLY_MODULES:-i18n}
       AUTH_SECRET: *auth-secret
       # Roteamento por host no proxy do Next: distingue o site da plataforma
       # (domínio raiz) das vitrines das lojas (subdomínio/domínio próprio).
