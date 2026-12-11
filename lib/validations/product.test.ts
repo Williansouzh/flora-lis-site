@@ -51,3 +51,29 @@ describe('productSchema — identidade de variantes', () => {
     }
   })
 })
+
+describe('productSchema — vídeos curtos', () => {
+  const video = {
+    url: '/uploads/6b1b5449c14141b41a69af98/0b9f2c1e-7a4d-4f3e-9c1a-2d5b8e6f7a10.mp4',
+    posterUrl: '/uploads/6b1b5449c14141b41a69af98/5d1c3a9e-2b7f-4c60-8e1d-9a4f6b2c3d11.webp',
+    durationSec: 18.4,
+  }
+
+  it('vídeos são opcionais e o round-trip os preserva', () => {
+    expect(productSchema.parse(validProduct).videos).toBeUndefined()
+    expect(productSchema.parse({ ...validProduct, videos: [video] }).videos).toEqual([video])
+  })
+
+  it('recusa mais de 3 vídeos e duração acima de 30 s', () => {
+    expect(productSchema.safeParse({ ...validProduct, videos: [video, video, video, video] }).success).toBe(false)
+    const long = productSchema.safeParse({ ...validProduct, videos: [{ ...video, durationSec: 31 }] })
+    expect(long.success).toBe(false)
+    expect(JSON.stringify(long.error?.issues)).toContain('no máximo 30 segundos')
+  })
+
+  it('recusa vídeo sem pôster', () => {
+    const { posterUrl: _posterUrl, ...withoutPoster } = video
+    void _posterUrl
+    expect(productSchema.safeParse({ ...validProduct, videos: [withoutPoster] }).success).toBe(false)
+  })
+})

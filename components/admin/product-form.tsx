@@ -18,6 +18,7 @@ import { productSchema, type ProductFormValues } from '@/lib/validations/product
 import { formatCurrency } from '@/lib/utils/format'
 import { PRODUCT_CATEGORIES, type Product } from '@/types/product'
 import { ProductImagesField } from './product-images-field'
+import { ProductVideosField } from './product-videos-field'
 import { useTranslations } from 'next-intl'
 import { FALLBACK_FORMAT_CONTEXT } from '@/lib/i18n/format-context'
 
@@ -213,6 +214,7 @@ export function ProductForm({
           discountPrice: product.discountPrice ?? undefined,
           cost: product.cost ?? undefined,
           images: product.images,
+          videos: product.videos ?? [],
           stock: product.stock,
           lowStockThreshold: product.lowStockThreshold ?? 3,
           isActive: product.isActive,
@@ -237,6 +239,7 @@ export function ProductForm({
           category: 'romance',
           categoryIds: [],
           images: [],
+          videos: [],
           price: 0,
           stock: 0,
           lowStockThreshold: 3,
@@ -256,6 +259,7 @@ export function ProductForm({
   })
   // `useWatch` (e não `watch`): compatível com o React Compiler.
   const images = useWatch({ control, name: 'images' })
+  const videos = useWatch({ control, name: 'videos' })
   const name = useWatch({ control, name: 'name' })
   const price = useWatch({ control, name: 'price' })
   const discountPrice = useWatch({ control, name: 'discountPrice' })
@@ -287,6 +291,7 @@ export function ProductForm({
       }
       if (path === 'variants') return { fieldId: '', label: t('variants.title') }
       if (path === 'images') return { fieldId: '', label: t('images.title') }
+      if (path === 'videos') return { fieldId: '', label: tx('videos.title') }
       if (path === 'shortDescription') return { fieldId: path, label: tx('summary') }
 
       const key = FIELD_LABEL_KEYS[path]
@@ -596,6 +601,11 @@ export function ProductForm({
           onChange={(urls) => setValue('images', urls, { shouldValidate: true })}
           maxImages={maxImages}
           error={errors.images?.message ?? errors.images?.root?.message}
+        />
+        <ProductVideosField
+          value={videos ?? []}
+          onChange={(next) => setValue('videos', next, { shouldValidate: true, shouldDirty: true })}
+          error={errors.videos?.message ?? errors.videos?.root?.message}
         />
       </FormSection>
 

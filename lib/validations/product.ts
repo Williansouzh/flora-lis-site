@@ -50,6 +50,19 @@ export const productSchema = z.object({
   images: z
     .array(z.string().min(1, 'URL da imagem inválida.'))
     .min(1, 'Adicione ao menos uma imagem.'),
+  videos: z
+    .array(
+      z.object({
+        url: z.string().min(1, 'URL do vídeo inválida.'),
+        posterUrl: z.string().min(1, 'URL da capa do vídeo inválida.'),
+        durationSec: z
+          .number()
+          .min(0.5, 'O vídeo é curto demais.')
+          .max(30, 'O vídeo pode ter no máximo 30 segundos.'),
+      }),
+    )
+    .max(3, 'Cada produto aceita até 3 vídeos.')
+    .optional(),
   stock: z
     .number()
     .int('O estoque deve ser um número inteiro.')

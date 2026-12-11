@@ -8,10 +8,12 @@ import {
   IsEnum,
   IsInt,
   IsMongoId,
+  IsNumber,
   IsOptional,
   IsString,
   Matches,
   MaxLength,
+  Max,
   Min,
   MinLength,
   ValidateIf,
@@ -19,6 +21,10 @@ import {
 } from 'class-validator';
 import {
   PRODUCT_CATEGORIES,
+  PRODUCT_VIDEO_MAX_DURATION_SEC,
+  PRODUCT_VIDEO_MAX_PER_PRODUCT,
+  PRODUCT_VIDEO_POSTER_URL_PATTERN,
+  PRODUCT_VIDEO_URL_PATTERN,
   ProductCategory,
   VARIANT_INVENTORY_POLICIES,
   VariantInventoryPolicy,
@@ -62,6 +68,27 @@ export class ProductVariantDto {
   @IsOptional()
   @IsEnum(VARIANT_INVENTORY_POLICIES)
   inventoryPolicy?: VariantInventoryPolicy;
+}
+
+/** Vídeo curto do produto: arquivo + pôster gerados pelo upload do painel. */
+export class ProductVideoDto {
+  @ApiProperty({ example: '/uploads/6b1b5449c14141b41a69af98/0b9f2c1e-7a4d-4f3e-9c1a-2d5b8e6f7a10.mp4' })
+  @IsString()
+  @Matches(PRODUCT_VIDEO_URL_PATTERN, { message: 'URL de vídeo inválida.' })
+  url: string;
+
+  @ApiProperty({ example: '/uploads/6b1b5449c14141b41a69af98/5d1c3a9e-2b7f-4c60-8e1d-9a4f6b2c3d11.webp' })
+  @IsString()
+  @Matches(PRODUCT_VIDEO_POSTER_URL_PATTERN, { message: 'URL do pôster inválida.' })
+  posterUrl: string;
+
+  @ApiProperty({ description: 'Duração em segundos', example: 18.4 })
+  @IsNumber()
+  @Min(0.5)
+  @Max(PRODUCT_VIDEO_MAX_DURATION_SEC, {
+    message: `O vídeo pode ter no máximo ${PRODUCT_VIDEO_MAX_DURATION_SEC} segundos.`,
+  })
+  durationSec: number;
 }
 
 /**
@@ -134,6 +161,19 @@ export class CreateProductDto {
   @ArrayMinSize(1)
   @IsString({ each: true })
   images: string[];
+
+  @ApiPropertyOptional({
+    type: [ProductVideoDto],
+    description: `Vídeos curtos do produto (até ${PRODUCT_VIDEO_MAX_PER_PRODUCT}). Opcional.`,
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(PRODUCT_VIDEO_MAX_PER_PRODUCT, {
+    message: `Cada produto aceita até ${PRODUCT_VIDEO_MAX_PER_PRODUCT} vídeos.`,
+  })
+  @ValidateNested({ each: true })
+  @Type(() => ProductVideoDto)
+  videos?: ProductVideoDto[];
 
   @ApiProperty({ example: 12 })
   @IsInt()

@@ -14317,6 +14317,29 @@
           "password"
         ]
       },
+      "ProductVideoDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "example": "/uploads/6b1b5449c14141b41a69af98/0b9f2c1e-7a4d-4f3e-9c1a-2d5b8e6f7a10.mp4"
+          },
+          "posterUrl": {
+            "type": "string",
+            "example": "/uploads/6b1b5449c14141b41a69af98/5d1c3a9e-2b7f-4c60-8e1d-9a4f6b2c3d11.webp"
+          },
+          "durationSec": {
+            "type": "number",
+            "description": "Duração em segundos",
+            "example": 18.4
+          }
+        },
+        "required": [
+          "url",
+          "posterUrl",
+          "durationSec"
+        ]
+      },
       "ProductVariantDto": {
         "type": "object",
         "properties": {
@@ -14413,6 +14436,13 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "videos": {
+            "description": "Vídeos curtos do produto (até 3). Opcional.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductVideoDto"
             }
           },
           "stock": {
@@ -14537,6 +14567,13 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "videos": {
+            "description": "Vídeos curtos do produto (até 3). Opcional.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductVideoDto"
             }
           },
           "stock": {

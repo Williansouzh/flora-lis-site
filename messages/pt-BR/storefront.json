@@ -207,6 +207,8 @@
     },
     "product": {
       "breadcrumb": "Trilha de navegação",
+      "viewVideo": "Ver vídeo {number} de {name}",
+      "videoAlt": "Vídeo de {name}",
       "offer": "Oferta",
       "sameDay": "Entrega no mesmo dia para pedidos até as 15h",
       "fresh": "Flores fresquíssimas montadas à mão",

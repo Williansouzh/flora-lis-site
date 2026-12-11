@@ -15,6 +15,32 @@ export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
 
 export type ProductDocument = HydratedDocument<Product>;
 
+/** Vídeos curtos por produto, além das fotos (ADR-0005). */
+export const PRODUCT_VIDEO_MAX_PER_PRODUCT = 3;
+export const PRODUCT_VIDEO_MAX_DURATION_SEC = 30;
+/** Caminhos que o upload do painel gera: `/uploads/<loja>/<uuid>.<ext>`. */
+export const PRODUCT_VIDEO_URL_PATTERN =
+  /^\/uploads\/[a-f\d]{24}\/[a-f\d-]{36}\.(mp4|webm)$/i;
+export const PRODUCT_VIDEO_POSTER_URL_PATTERN =
+  /^\/uploads\/[a-f\d]{24}\/[a-f\d-]{36}\.webp$/i;
+
+/**
+ * Vídeo curto do produto. Sempre acompanha um pôster (imagem) para a vitrine
+ * não baixar o vídeo antes de ele aparecer na tela.
+ */
+@Schema({ _id: false })
+export class ProductVideo {
+  @Prop({ required: true, match: PRODUCT_VIDEO_URL_PATTERN })
+  url: string;
+
+  @Prop({ required: true, match: PRODUCT_VIDEO_POSTER_URL_PATTERN })
+  posterUrl: string;
+
+  @Prop({ required: true, min: 0.5, max: PRODUCT_VIDEO_MAX_DURATION_SEC })
+  durationSec: number;
+}
+const ProductVideoSchema = SchemaFactory.createForClass(ProductVideo);
+
 export const VARIANT_INVENTORY_POLICIES = ['shared_product'] as const;
 export type VariantInventoryPolicy =
   (typeof VARIANT_INVENTORY_POLICIES)[number];
@@ -116,6 +142,10 @@ export class Product {
 
   @Prop({ type: [String], required: true })
   images: string[];
+
+  /** Vídeos curtos (opcional). `images` continua sendo a fonte das fotos. */
+  @Prop({ type: [ProductVideoSchema], default: [] })
+  videos: ProductVideo[];
 
   /** Classificação tributária conferida pelo contador da loja. */
   @Prop({ default: '' }) ncm: string;

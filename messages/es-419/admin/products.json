@@ -118,6 +118,25 @@
     "formatsSingle": "JPG, PNG, WebP, AVIF o GIF — hasta 5 MB; convertido con seguridad.",
     "urlHint": "o indica una URL: /images/ejemplo.png"
   },
+  "videos": {
+    "title": "Videos cortos",
+    "count": "{count} de {max}",
+    "hint": "MP4 (H.264) o WebM, hasta {seconds} segundos y {mb} MB. Se muestra en la página del producto, después de las fotos.",
+    "send": "Subir video",
+    "add": "Agregar video",
+    "uploading": "Subiendo…",
+    "posterAlt": "Portada del video {number}",
+    "moveLeft": "Mover el video {number} a la izquierda",
+    "moveRight": "Mover el video {number} a la derecha",
+    "remove": "Quitar el video {number}",
+    "full": "Se alcanzó el límite de {max} videos por producto. Quita uno para agregar otro.",
+    "errors": {
+      "tooBig": "Video demasiado grande (máximo {mb} MB). Acórtalo o baja la calidad e inténtalo de nuevo.",
+      "tooLong": "El video dura {seconds} segundos; el máximo es {max}. Recórtalo e inténtalo de nuevo.",
+      "failed": "Falló la subida del video.",
+      "connection": "Error de conexión al subir el video."
+    }
+  },
   "summary": "Resumen",
   "summaryHint": "Aparece en las tarjetas de producto de la tienda."
 }

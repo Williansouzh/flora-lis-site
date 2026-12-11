@@ -207,6 +207,8 @@
     },
     "product": {
       "breadcrumb": "Breadcrumb",
+      "viewVideo": "View video {number} of {name}",
+      "videoAlt": "Video of {name}",
       "offer": "Sale",
       "sameDay": "Same-day delivery for orders placed by 3pm",
       "fresh": "Garden-fresh flowers arranged by hand",

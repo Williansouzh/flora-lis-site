@@ -1,37 +1,78 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Play } from 'lucide-react'
 import { SmartImage } from '@/components/ui/smart-image'
 import { cn } from '@/lib/utils'
+import type { ProductVideo } from '@/types/product'
+
+interface GalleryLabels {
+  /** "Ver vídeo N de <produto>" — já traduzido no servidor (sem provider no cliente). */
+  viewVideo: (number: number) => string
+  videoAlt: string
+}
+
+const DEFAULT_LABELS: GalleryLabels = {
+  viewVideo: (number) => `Ver vídeo ${number}`,
+  videoAlt: 'Vídeo do produto',
+}
+
+type MediaItem =
+  | { kind: 'photo'; url: string }
+  | { kind: 'video'; video: ProductVideo }
 
 /**
- * Galeria da página de produto: foto grande + miniaturas. Com uma única foto,
- * renderiza só a imagem principal (sem miniaturas).
+ * Galeria da página de produto: mídia grande + miniaturas. As fotos vêm
+ * primeiro, depois os vídeos. A área principal tem sempre a MESMA proporção,
+ * então trocar foto/vídeo não faz o layout pular. Com uma única mídia,
+ * renderiza só a principal (sem miniaturas).
  */
 export function ProductGallery({
   images,
+  videos = [],
   name,
   soldOut,
+  labels = DEFAULT_LABELS,
 }: {
   images: string[]
+  videos?: ProductVideo[]
   name: string
   soldOut: boolean
+  labels?: GalleryLabels
 }) {
   const photos = images.length > 0 ? images : ['/placeholder.svg']
+  const items: MediaItem[] = [
+    ...photos.map((url) => ({ kind: 'photo', url }) as const),
+    ...videos.map((video) => ({ kind: 'video', video }) as const),
+  ]
   const [active, setActive] = useState(0)
-  const current = photos[Math.min(active, photos.length - 1)]
+  const current = items[Math.min(active, items.length - 1)]
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative aspect-square overflow-hidden bg-muted">
-        <SmartImage
-          src={current}
-          alt={name}
-          fill
-          priority
-          sizes="(max-width: 768px) 100vw, 50vw"
-          className="object-cover"
-        />
+      <div
+        className={cn(
+          'relative aspect-square overflow-hidden',
+          current.kind === 'video' ? 'bg-tinta' : 'bg-muted',
+        )}
+      >
+        {current.kind === 'photo' ? (
+          <SmartImage
+            src={current.url}
+            alt={name}
+            fill
+            priority
+            sizes="(max-width: 768px) 100vw, 50vw"
+            className="object-cover"
+          />
+        ) : (
+          <GalleryVideo
+            // Trocar de vídeo remonta o elemento: nada do anterior continua tocando.
+            key={current.video.url}
+            video={current.video}
+            label={labels.videoAlt}
+          />
+        )}
         {soldOut && (
           <div className="absolute inset-0 flex items-center justify-center bg-background/60">
             <span className="rounded-full bg-foreground px-5 py-2 text-sm font-medium text-background">
@@ -41,14 +82,18 @@ export function ProductGallery({
         )}
       </div>
 
-      {photos.length > 1 && (
+      {items.length > 1 && (
         <ul className="flex flex-wrap gap-2">
-          {photos.map((url, index) => (
-            <li key={`${url}-${index}`}>
+          {items.map((item, index) => (
+            <li key={`${item.kind === 'photo' ? item.url : item.video.url}-${index}`}>
               <button
                 type="button"
                 onClick={() => setActive(index)}
-                aria-label={`Ver foto ${index + 1} de ${name}`}
+                aria-label={
+                  item.kind === 'photo'
+                    ? `Ver foto ${index + 1} de ${name}`
+                    : labels.viewVideo(index - photos.length + 1)
+                }
                 aria-current={index === active}
                 className={cn(
                   'relative size-16 overflow-hidden border-2 transition-colors',
@@ -58,17 +103,76 @@ export function ProductGallery({
                 )}
               >
                 <SmartImage
-                  src={url}
+                  src={item.kind === 'photo' ? item.url : item.video.posterUrl}
                   alt=""
                   fill
                   sizes="64px"
                   className="object-cover"
                 />
+                {item.kind === 'video' && (
+                  <span className="absolute inset-0 flex items-center justify-center bg-tinta/30">
+                    <Play className="size-4 fill-creme text-creme" aria-hidden />
+                  </span>
+                )}
               </button>
             </li>
           ))}
         </ul>
       )}
     </div>
+  )
+}
+
+function subscribeReducedMotion(onChange: () => void) {
+  const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
+/** No servidor assume "reduzir": o vídeo nunca começa sozinho antes de o cliente confirmar. */
+function usePrefersReducedMotion(): boolean {
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    () => true,
+  )
+}
+
+/**
+ * Vídeo sem som e em laço, que NÃO baixa nada até aparecer: `preload="none"` +
+ * pôster, e o play só roda enquanto o vídeo está visível. Quem pediu menos
+ * movimento recebe os controles e aperta o play se quiser.
+ */
+function GalleryVideo({ video, label }: { video: ProductVideo; label: string }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  const reduceMotion = usePrefersReducedMotion()
+
+  useEffect(() => {
+    const element = ref.current
+    if (!element || reduceMotion || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) void element.play().catch(() => {})
+        else element.pause()
+      },
+      { threshold: 0.5 },
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [reduceMotion])
+
+  return (
+    <video
+      ref={ref}
+      src={video.url}
+      poster={video.posterUrl}
+      muted
+      loop
+      playsInline
+      preload="none"
+      controls={reduceMotion}
+      aria-label={label}
+      className="size-full object-contain"
+    />
   )
 }

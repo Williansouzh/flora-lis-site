@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { LocaleLink } from '@/components/i18n/locale-link'
 import { cn } from '@/lib/utils'
 import { formatCurrency } from '@/lib/utils/format'
+import { Play } from 'lucide-react'
 import { SmartImage } from '@/components/ui/smart-image'
 import { AddToCartButton } from './add-to-cart-button'
 import { QuickView } from './quick-view'
@@ -90,6 +91,16 @@ export function ProductCard({
           {showFeaturedBadge && product.isFeatured && !soldOut && (
             <span className="absolute left-0 top-0 bg-creme px-3 py-1.5 text-[0.5rem] font-medium uppercase tracking-[0.2em] text-vinho">
               {t('featured')}
+            </span>
+          )}
+          {/* Só o pôster da foto: o vídeo em si não é baixado na listagem. */}
+          {Boolean(product.videos?.length) && (
+            <span
+              role="img"
+              aria-label={t('hasVideo')}
+              className="absolute bottom-3 left-3 flex size-7 items-center justify-center rounded-full bg-tinta/70 text-creme"
+            >
+              <Play className="size-3 fill-current" aria-hidden />
             </span>
           )}
           {soldOut && (
