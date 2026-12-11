@@ -8,7 +8,7 @@ import {
 import * as Sentry from '@sentry/node';
 import { AccountLockedException } from '../../modules/auth/account-locked.exception';
 import { runWithRequestContext } from '../request-context';
-import { runWithTenant } from '../tenant-context';
+import { runWithTenant, TenantContextMissingError } from '../tenant-context';
 import { AllExceptionsFilter } from './all-exceptions.filter';
 import { invalid, validationFailed } from '../errors/domain.exception';
 import { tenantStoreFixture } from 'src/common/tenant-context.fixture';
@@ -23,6 +23,7 @@ type RequestShape = {
   originalUrl: string;
   url: string;
   route?: { path?: string };
+  headers?: Record<string, string>;
 };
 
 function harness(requestOverrides: Partial<RequestShape> = {}) {
@@ -366,6 +367,40 @@ describe('AllExceptionsFilter', () => {
       expect(body).toMatchObject({ statusCode: 400, error: 'Cupom expirado.' });
       expect(body).not.toHaveProperty('code');
       expect(body).not.toHaveProperty('params');
+    });
+  });
+
+  describe('host que não é loja', () => {
+    it('responde 404 "Loja não encontrada" quando a query não tem loja no contexto', () => {
+      process.env.SENTRY_DSN = 'https://example.invalid/1';
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      const { host, status, json } = harness({
+        originalUrl: '/api/v1/settings',
+        url: '/api/v1/settings',
+        headers: { 'x-tenant-host': 'loja-removida.floruna.com.br' },
+      });
+
+      new AllExceptionsFilter().catch(new TenantContextMissingError('findOne'), host);
+
+      expect(status).toHaveBeenCalledWith(404);
+      expect(json).toHaveBeenCalledWith({
+        error: { code: 'NOT_FOUND', message: 'Loja não encontrada.' },
+        meta: expect.objectContaining({ version: '1' }),
+      });
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('loja-removida.floruna.com.br'));
+      expect(Logger.prototype.error).not.toHaveBeenCalled();
+      expect(Sentry.withScope).not.toHaveBeenCalled();
+    });
+
+    it('continua 500 se a loja estava no contexto (falha real de código)', () => {
+      const { host, status } = harness({ originalUrl: '/api/v1/settings', url: '/api/v1/settings' });
+
+      runWithTenant(tenantStoreFixture(), () =>
+        new AllExceptionsFilter().catch(new TenantContextMissingError('find'), host),
+      );
+
+      expect(status).toHaveBeenCalledWith(500);
+      expect(Logger.prototype.error).toHaveBeenCalled();
     });
   });
 });

@@ -9,7 +9,7 @@ import {
 import * as Sentry from '@sentry/node';
 import { Request, Response } from 'express';
 import { currentRequestId } from '../request-context';
-import { currentTenant } from '../tenant-context';
+import { currentTenant, TenantContextMissingError } from '../tenant-context';
 import { AccountLockedException } from '../../modules/auth/account-locked.exception';
 import {
   applyApiVersionHeaders,
@@ -69,6 +69,18 @@ export class AllExceptionsFilter implements ExceptionFilter {
           if (body.issues) issues = body.issues;
         }
       }
+    } else if (exception instanceof TenantContextMissingError && !currentTenant()) {
+      // Host que não é loja (loja removida, domínio velho apontando para a
+      // VPS, scanner batendo no IP) chamando uma rota da vitrine: o
+      // middleware deixa a request seguir sem contexto e a primeira query
+      // tenant-escopada falha de propósito. Para quem chamou, isso é "loja não
+      // encontrada", não erro do servidor. Continua no log (aviso, com host e
+      // rota) para uma rota de plataforma esquecida sem contexto não sumir.
+      status = HttpStatus.NOT_FOUND;
+      message = 'Loja não encontrada.';
+      this.logger.warn(
+        `Rota de loja sem loja resolvida: ${request.method} ${request.originalUrl} (host "${requestHost(request)}")`,
+      );
     } else if (exception instanceof Error) {
       this.logger.error(exception.message, exception.stack);
     }
@@ -138,4 +150,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
       Sentry.captureException(exception);
     });
   }
+}
+
+/** Host que o middleware usou para resolver a loja, limitado para o log. */
+function requestHost(request: Request): string {
+  const header = request.headers?.['x-tenant-host'] ?? request.headers?.host ?? '';
+  return String(header).slice(0, 120);
 }
