@@ -17,7 +17,7 @@ import { useProductsManager } from './products/use-products-manager'
 import { useTranslations } from 'next-intl'
 import { AdminPageHeader } from './admin-page-header'
 
-export function ProductsManager({ initial, maxImages, categoryAliases }: { initial: PaginatedProductsResult; maxImages: number; categoryAliases: CategoryAliases }) {
+export function ProductsManager({ initial, maxImages, categoryAliases, showFiscal = false }: { initial: PaginatedProductsResult; maxImages: number; categoryAliases: CategoryAliases; showFiscal?: boolean }) {
   const t = useTranslations('admin.products')
   const manager = useProductsManager(initial)
   return <div className="space-y-6">
@@ -38,7 +38,7 @@ export function ProductsManager({ initial, maxImages, categoryAliases }: { initi
     <AdminPagination page={manager.page} pages={manager.pages} onPageChange={manager.setPage} />
     <Modal open={manager.formOpen} onClose={() => manager.setFormOpen(false)} title={manager.editing ? 'Editar produto' : 'Novo produto'}>
       {manager.error && <p className="mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{manager.error}</p>}
-      <ProductForm product={manager.editing} onSubmit={manager.submit} submitting={manager.submitting} maxImages={maxImages} />
+      <ProductForm product={manager.editing} onSubmit={manager.submit} submitting={manager.submitting} maxImages={maxImages} showFiscal={showFiscal} />
     </Modal>
     <Modal open={!!manager.stockProduct} onClose={() => manager.setStockProduct(null)}
       title={manager.stockProduct ? `Estoque — ${manager.stockProduct.name}` : 'Estoque'}>

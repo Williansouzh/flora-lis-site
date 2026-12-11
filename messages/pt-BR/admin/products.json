@@ -81,7 +81,11 @@
     "preview": "Como aparece na loja",
     "validationSummary": "Revise os campos abaixo antes de salvar:",
     "draftSaved": "Rascunho salvo às {time}",
-    "previewNamePlaceholder": "Nome do produto"
+    "previewNamePlaceholder": "Nome do produto",
+    "advanced": {
+      "title": "Mais opções",
+      "description": "SKU, código de barras, custo e estoque mínimo"
+    }
   },
   "stock": {
     "history": "Histórico",

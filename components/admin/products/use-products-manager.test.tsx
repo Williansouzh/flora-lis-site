@@ -90,4 +90,25 @@ describe('useProductsManager', () => {
     expect(mutateListing).toHaveBeenCalled(); expect(mutateLowStock).toHaveBeenCalled()
     confirmMock.mockRestore()
   })
+
+  it('devolve os campos inválidos que o servidor apontou, em vez de só "Dados inválidos."', async () => {
+    fetchMock.mockResolvedValueOnce(response(false, {
+      error: 'Dados inválidos.',
+      issues: { formErrors: [], fieldErrors: { price: ['O preço deve ser maior que zero.'], sku: undefined } },
+    }))
+    const { result } = renderHook(() => useProductsManager(initial))
+    let outcome: unknown
+    await act(async () => { outcome = await result.current.submit(values) })
+    expect(outcome).toEqual({ ok: false, fieldErrors: { price: ['O preço deve ser maior que zero.'] } })
+    expect(result.current.error).toMatch(/campos precisam de ajuste/i)
+  })
+
+  it('devolve falha (sem erro de campo) quando o servidor recusa por regra de negócio', async () => {
+    fetchMock.mockResolvedValueOnce(response(false, { error: 'Limite de produtos do plano atingido.' }))
+    const { result } = renderHook(() => useProductsManager(initial))
+    let outcome: unknown
+    await act(async () => { outcome = await result.current.submit(values) })
+    expect(outcome).toEqual({ ok: false })
+    expect(result.current.error).toBe('Limite de produtos do plano atingido.')
+  })
 })
