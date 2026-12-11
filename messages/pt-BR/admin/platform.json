@@ -26,6 +26,8 @@
   "row": {
     "updating": "Atualizando loja",
     "impersonate": "Entrar como loja",
+    "impersonateFailed": "Não foi possível entrar como a loja. Tente de novo.",
+    "impersonateRateLimited": "Muitas tentativas seguidas. Espere um minuto e tente de novo.",
     "plan": "Plano",
     "free": "Grátis",
     "reactivate": "Reativar loja",

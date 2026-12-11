@@ -30,6 +30,12 @@ export default async function AdminLayout({
       if (error instanceof ApiError && error.status === 403) {
         redirect('/admin/loja-suspensa')
       }
+      // Sessão que a API não aceita mais (loja removida, sessão de outra loja
+      // neste host ou revogada): sai pelo handler que apaga o cookie, em vez
+      // de virar 500 ou voltar ao dashboard pela página de login.
+      if (error instanceof ApiError && error.status === 401) {
+        redirect('/admin/sessao-expirada')
+      }
       throw error
     }
   }

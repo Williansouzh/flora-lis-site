@@ -26,6 +26,8 @@
   "row": {
     "updating": "Updating store",
     "impersonate": "Sign in as store",
+    "impersonateFailed": "Could not sign in as this store. Try again.",
+    "impersonateRateLimited": "Too many attempts in a row. Wait a minute and try again.",
     "plan": "Plan",
     "free": "Free",
     "reactivate": "Reactivate store",
