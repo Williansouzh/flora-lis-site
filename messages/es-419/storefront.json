@@ -207,6 +207,8 @@
     },
     "product": {
       "breadcrumb": "Ruta de navegación",
+      "viewVideo": "Ver video {number} de {name}",
+      "videoAlt": "Video de {name}",
       "offer": "Oferta",
       "sameDay": "Entrega el mismo día para pedidos hasta las 15 h",
       "fresh": "Flores muy frescas armadas a mano",

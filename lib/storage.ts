@@ -1,5 +1,6 @@
 import 'server-only'
 import {
+  DeleteObjectCommand,
   DeleteObjectsCommand,
   ListObjectsV2Command,
   PutObjectCommand,
@@ -15,6 +16,7 @@ import {
 } from './upload-config'
 import { UPLOADS_DIR } from './uploads'
 import { storageRepository } from './repositories/storage.repository.api'
+import type { ValidatedVideo } from './video-upload'
 
 const s3Bucket = process.env.S3_BUCKET
 const s3Region = process.env.S3_REGION ?? process.env.AWS_REGION ?? 'us-east-1'
@@ -50,12 +52,62 @@ export async function saveImage(
   buffer: Buffer,
   tenantId: string,
 ): Promise<string> {
+  return saveUpload(buffer, tenantId, { extension: 'webp', contentType: 'image/webp' })
+}
+
+/**
+ * Grava um vídeo já validado (`validateVideoUpload`) no mesmo prefixo e na
+ * mesma cota das imagens: `uploads/<loja>/<uuid>.mp4|webm`.
+ */
+export async function saveVideo(
+  buffer: Buffer,
+  tenantId: string,
+  video: Pick<ValidatedVideo, 'extension' | 'mimeType'>,
+): Promise<string> {
+  return saveUpload(buffer, tenantId, {
+    extension: video.extension,
+    contentType: video.mimeType,
+  })
+}
+
+/**
+ * Remove um arquivo de upload da loja e devolve os bytes à cota. Usado para
+ * desfazer o pôster quando o vídeo que o acompanha falha ao gravar. Aceita só
+ * o caminho que `saveUpload` devolve para ESTA loja.
+ */
+export async function removeUpload(
+  url: string,
+  tenantId: string,
+  bytes: number,
+): Promise<void> {
+  const tenant = tenantUploadSegment(tenantId)
+  const match = /^\/uploads\/([a-f\d]{24})\/([a-f\d-]{36}\.(?:webp|mp4|webm))$/i.exec(url)
+  if (!match || match[1].toLowerCase() !== tenant) return
+  try {
+    if (s3 && s3Bucket) {
+      await s3.send(
+        new DeleteObjectCommand({ Bucket: s3Bucket, Key: `uploads/${tenant}/${match[2]}` }),
+      )
+    } else {
+      await rm(path.join(UPLOADS_DIR, tenant, match[2]), { force: true })
+    }
+    await storageRepository.release(bytes)
+  } catch {
+    // Limpeza best-effort: o objeto órfão só ocupa cota até a próxima conferência.
+  }
+}
+
+async function saveUpload(
+  buffer: Buffer,
+  tenantId: string,
+  { extension, contentType }: { extension: string; contentType: string },
+): Promise<string> {
   assertProductionUploadStorage()
   const tenant = tenantUploadSegment(tenantId)
   return withTenantLock(tenant, async () => {
     await reserveQuota(tenant, buffer.length)
     try {
-      const filename = `${randomUUID()}.webp`
+      const filename = `${randomUUID()}.${extension}`
       if (s3 && s3Bucket) {
         const key = `uploads/${tenant}/${filename}`
         await s3.send(
@@ -64,7 +116,7 @@ export async function saveImage(
             Key: key,
             Body: buffer,
             ContentLength: buffer.length,
-            ContentType: 'image/webp',
+            ContentType: contentType,
             ContentDisposition: 'inline',
             CacheControl: 'public, max-age=31536000, immutable',
             // O R2 cifra tudo em repouso e não aceita o header SSE da AWS.
@@ -154,7 +206,7 @@ async function deleteS3Prefix(prefix: string): Promise<void> {
 
 export class UploadQuotaExceededError extends Error {
   constructor() {
-    super('A quota de armazenamento de imagens desta loja foi atingida.')
+    super('A quota de armazenamento de arquivos desta loja foi atingida.')
     this.name = 'UploadQuotaExceededError'
   }
 }
@@ -191,7 +243,7 @@ async function localUsage(directory: string): Promise<number> {
   }
   const sizes = await Promise.all(
     entries
-      .filter((entry) => entry.isFile() && entry.name.endsWith('.webp'))
+      .filter((entry) => entry.isFile() && /\.(webp|mp4|webm)$/.test(entry.name))
       .map(async (entry) => (await stat(path.join(directory, entry.name))).size),
   )
   return sizes.reduce((total, size) => total + size, 0)

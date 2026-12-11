@@ -4432,6 +4432,8 @@ export interface components {
             unidade?: string;
             /** @description Variações (tamanho/cor). Vazio = sem variação. */
             variants?: components["schemas"]["ProductVariantDto"][];
+            /** @description Vídeos curtos do produto (até 3). Opcional. */
+            videos?: components["schemas"]["ProductVideoDto"][];
         };
         CreateProposalDto: Record<string, unknown>;
         CreatePurchaseDto: Record<string, unknown>;
@@ -4637,6 +4639,17 @@ export interface components {
             price: number;
             /** @example BUQ-001-M */
             sku?: string;
+        };
+        ProductVideoDto: {
+            /**
+             * @description Duração em segundos
+             * @example 18.4
+             */
+            durationSec: number;
+            /** @example /uploads/6b1b5449c14141b41a69af98/5d1c3a9e-2b7f-4c60-8e1d-9a4f6b2c3d11.webp */
+            posterUrl: string;
+            /** @example /uploads/6b1b5449c14141b41a69af98/0b9f2c1e-7a4d-4f3e-9c1a-2d5b8e6f7a10.mp4 */
+            url: string;
         };
         ProposeSubstitutionDto: {
             /**
@@ -5307,6 +5320,8 @@ export interface components {
             unidade?: string;
             /** @description Variações (tamanho/cor). Vazio = sem variação. */
             variants?: components["schemas"]["ProductVariantDto"][];
+            /** @description Vídeos curtos do produto (até 3). Opcional. */
+            videos?: components["schemas"]["ProductVideoDto"][];
         };
         UpdateSettingsDto: {
             /** @description Emails dos admins para alertas (separados por vírgula). */

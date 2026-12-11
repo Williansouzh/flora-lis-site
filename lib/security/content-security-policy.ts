@@ -45,6 +45,12 @@ export function buildContentSecurityPolicy(
     connectSources.add('wss:')
   }
 
+  // O vídeo do produto vem do CDN dos uploads (a rota /uploads redireciona para
+  // lá, e a CSP vale também para o destino do redirecionamento). Imagens já
+  // passam por `https:`; sem isto o <video> ficaria bloqueado em produção.
+  const mediaSources = new Set(["'self'", 'blob:'])
+  addHttpsOrigin(mediaSources, process.env.S3_BASE_URL)
+
   const scriptSources = [
     "'self'",
     `'nonce-${nonce}'`,
@@ -60,7 +66,7 @@ export function buildContentSecurityPolicy(
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
     `connect-src ${[...connectSources].join(' ')}`,
-    "media-src 'self' blob:",
+    `media-src ${[...mediaSources].join(' ')}`,
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     "object-src 'none'",

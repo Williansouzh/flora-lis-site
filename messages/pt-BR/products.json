@@ -8,6 +8,7 @@
   },
   "card": {
     "featured": "Destaque",
+    "hasVideo": "Tem vídeo",
     "details": "Ver detalhes",
     "add": "Adicionar",
     "soldOut": "Esgotado",

@@ -116,8 +116,14 @@ export default async function ProdutoPage({ params }: Params) {
       <div className="grid gap-8 md:grid-cols-2 md:gap-12">
         <ProductGallery
           images={product.images}
+          videos={product.videos}
           name={product.name}
           soldOut={isSoldOut(product)}
+          labels={{
+            // Gabarito com {number}: função não atravessa o limite servidor→cliente.
+            viewVideo: tpg('viewVideo', { number: '{number}', name: product.name }),
+            videoAlt: tpg('videoAlt', { name: product.name }),
+          }}
         />
 
         <div className="flex flex-col gap-5">

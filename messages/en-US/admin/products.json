@@ -118,6 +118,25 @@
     "formatsSingle": "JPG, PNG, WebP, AVIF or GIF — up to 5 MB; safely converted.",
     "urlHint": "or enter a URL: /images/example.png"
   },
+  "videos": {
+    "title": "Short videos",
+    "count": "{count} of {max}",
+    "hint": "MP4 (H.264) or WebM, up to {seconds} seconds and {mb} MB. Shown on the product page, after the photos.",
+    "send": "Upload video",
+    "add": "Add video",
+    "uploading": "Uploading…",
+    "posterAlt": "Cover of video {number}",
+    "moveLeft": "Move video {number} left",
+    "moveRight": "Move video {number} right",
+    "remove": "Remove video {number}",
+    "full": "Limit of {max} videos per product reached. Remove one to add another.",
+    "errors": {
+      "tooBig": "Video too large (max {mb} MB). Shorten it or lower the quality and try again.",
+      "tooLong": "The video is {seconds} seconds long; the maximum is {max}. Trim it and try again.",
+      "failed": "Video upload failed.",
+      "connection": "Connection error while uploading the video."
+    }
+  },
   "summary": "Summary",
   "summaryHint": "Appears on the store’s product cards."
 }

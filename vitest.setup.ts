@@ -8,7 +8,8 @@ import { afterEach, vi } from 'vitest'
  * renderizar qualquer seção da home no teste estoura antes da primeira
  * asserção. O default responde "não reduzir" — o mesmo que um navegador comum.
  */
-if (!window.matchMedia) {
+// Testes de rota (`@vitest-environment node`) não têm `window`.
+if (typeof window !== 'undefined' && !window.matchMedia) {
   window.matchMedia = (query: string) =>
     ({
       matches: false,

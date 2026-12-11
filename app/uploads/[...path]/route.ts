@@ -1,13 +1,14 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+import { parseRange } from '@/lib/http-range'
 import { CONTENT_TYPE_BY_EXT, UPLOADS_DIR } from '@/lib/uploads'
 
 /**
  * Compatível com arquivos legados planos e com o layout novo
- * `/uploads/<tenant>/<uuid>.webp`.
+ * `/uploads/<tenant>/<uuid>.(webp|mp4|webm)`.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ path: string[] }> },
 ) {
   const { path: parts } = await params
@@ -40,14 +41,33 @@ export async function GET(
 
   try {
     const data = await readFile(path.join(UPLOADS_DIR, ...parts))
-    return new Response(new Uint8Array(data), {
-      headers: {
-        'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=31536000, immutable',
-        'X-Content-Type-Options': 'nosniff',
-        'Content-Security-Policy': "default-src 'none'; sandbox",
-      },
-    })
+    const headers: Record<string, string> = {
+      'Content-Type': contentType,
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Accept-Ranges': 'bytes',
+    }
+    // O Safari só toca vídeo se o servidor responder a `Range`. Em produção o
+    // arquivo vem do CDN (que já responde); este caminho é o disco local.
+    const range = parseRange(request.headers.get('range'), data.length)
+    if (range === 'invalid') {
+      return new Response(null, {
+        status: 416,
+        headers: { ...headers, 'Content-Range': `bytes */${data.length}` },
+      })
+    }
+    if (range) {
+      return new Response(new Uint8Array(data.subarray(range.start, range.end + 1)), {
+        status: 206,
+        headers: {
+          ...headers,
+          'Content-Range': `bytes ${range.start}-${range.end}/${data.length}`,
+          'Content-Length': String(range.end - range.start + 1),
+        },
+      })
+    }
+    return new Response(new Uint8Array(data), { headers })
   } catch {
     return new Response('Not found', { status: 404 })
   }
@@ -60,6 +80,6 @@ function isSafeUploadPath(parts: string[]): boolean {
   if (parts.length !== 2) return false
   return (
     /^[a-f\d]{24}$/i.test(parts[0]) &&
-    /^[a-f\d-]{36}\.webp$/i.test(parts[1])
+    /^[a-f\d-]{36}\.(?:webp|mp4|webm)$/i.test(parts[1])
   )
 }

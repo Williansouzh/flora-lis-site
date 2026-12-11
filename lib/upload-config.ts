@@ -4,6 +4,19 @@ export const MAX_IMAGE_DIMENSION = 8_000
 export const MAX_IMAGE_PIXELS = 40_000_000
 export const MAX_IMAGE_FRAMES = 60
 
+/**
+ * Vídeo curto de produto (ADR-0005). A imagem Docker não tem ffmpeg, então o
+ * servidor NÃO converte: aceita só arquivo já dentro dos limites, e valida
+ * contêiner, duração e tamanho. A conversão é feita antes (script de
+ * importação ou a pessoa, no celular/editor).
+ */
+export const MAX_VIDEO_BYTES = 8 * 1024 * 1024
+export const MAX_VIDEO_DURATION_SEC = 30
+export const MIN_VIDEO_DURATION_SEC = 0.5
+export const MAX_VIDEOS_PER_PRODUCT = 3
+export const VIDEO_EXTENSIONS = ['mp4', 'webm'] as const
+export type VideoExtension = (typeof VIDEO_EXTENSIONS)[number]
+
 /** Dimensão máxima do arquivo normalizado entregue à vitrine. */
 export const NORMALIZED_IMAGE_DIMENSION = 2_560
 
