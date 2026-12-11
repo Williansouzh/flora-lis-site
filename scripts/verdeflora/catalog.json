@@ -1,0 +1,292 @@
+{
+  "_comment": "Material da Ana (VerdeFlora). Ordem: mais recente primeiro. Textos só do que aparece nas imagens. A foto de outra conta (fabianarossioficial) fica de fora de propósito.",
+  "tenantSlug": "verdeflora-buques",
+  "excluded": [
+    {
+      "file": "fabianarossioficial_1787517200_3970301595931275013_1001860187.jpg",
+      "reason": "Post de outra conta do Instagram (fabianarossioficial), não da VerdeFlora: fora até a Ana confirmar que a foto é dela."
+    }
+  ],
+  "products": [
+    {
+      "ts": "1795434049",
+      "kind": "video",
+      "name": "Buquê de noiva em tons de rosa e roxo",
+      "category": "eventos",
+      "shortDescription": "Buquê de noiva com flores em tons de rosa e roxo, mostrado no dia do casamento.",
+      "description": "Buquê de noiva com flores em tons de rosa e roxo, mostrado nas mãos da noiva durante o casamento.",
+      "slug": "buque-de-noiva-em-tons-de-rosa-e-roxo"
+    },
+    {
+      "ts": "1790539404",
+      "kind": "video",
+      "name": "Entrada da noiva em cerimônia ao ar livre",
+      "category": "eventos",
+      "shortDescription": "Cerimônia de casamento ao ar livre, com buquê de flores brancas e arranjos coloridos no corredor.",
+      "description": "Entrada da noiva em uma cerimônia ao ar livre, com buquê de flores brancas e arranjos em tons de azul, rosa e roxo ao longo do corredor.",
+      "trim": {
+        "start": 0,
+        "dur": 22
+      },
+      "posterAt": 3,
+      "slug": "entrada-da-noiva-em-cerimonia-ao-ar-livre"
+    },
+    {
+      "ts": "1789843215",
+      "kind": "video",
+      "name": "Buquê de rosas vermelhas com bombons dourados",
+      "category": "romance",
+      "shortDescription": "Rosas vermelhas com bombons dourados no centro, em papel vinho estampado.",
+      "description": "Buquê de rosas vermelhas com bombons dourados no centro, embalado em papel vinho estampado.",
+      "slug": "buque-de-rosas-vermelhas-com-bombons-dourados"
+    },
+    {
+      "ts": "1786280667",
+      "kind": "video",
+      "name": "Buquê de lírios e rosas em tons de rosa",
+      "category": "buques",
+      "shortDescription": "Buquê com lírios, rosas e outras flores em tons de rosa, em papel rosa com laço.",
+      "description": "Buquê com lírios, rosas e outras flores em tons de rosa, embalado em papel rosa e finalizado com laço.",
+      "trim": {
+        "start": 0,
+        "dur": 24
+      },
+      "posterAt": 10,
+      "slug": "buque-de-lirios-e-rosas-em-tons-de-rosa"
+    },
+    {
+      "ts": "1784141633",
+      "kind": "video",
+      "name": "Caixa coração de rosas vermelhas e bombons",
+      "category": "romance",
+      "shortDescription": "Caixa em formato de coração com rosas vermelhas e bombons dourados.",
+      "description": "Caixa em formato de coração preenchida com rosas vermelhas e bombons dourados.",
+      "slug": "caixa-coracao-de-rosas-vermelhas-e-bombons"
+    },
+    {
+      "ts": "1783461244",
+      "kind": "video",
+      "name": "Buquê grande de rosas vermelhas com gipsófila",
+      "category": "romance",
+      "shortDescription": "Buquê volumoso de rosas vermelhas com gipsófila, em papel jornal e balão rosa.",
+      "description": "Buquê volumoso de rosas vermelhas com gipsófila, embalado em papel jornal e com um balão rosa.",
+      "posterAt": 10,
+      "slug": "buque-grande-de-rosas-vermelhas-com-gipsofila"
+    },
+    {
+      "ts": "1771688318",
+      "kind": "video",
+      "name": "Buquê de rosas com gipsófila, balão de coração e ursinho",
+      "category": "romance",
+      "shortDescription": "Rosas vermelhas com gipsófila, balão em formato de coração e um ursinho.",
+      "description": "Buquê de rosas vermelhas com gipsófila, balão em formato de coração e um ursinho, em papel jornal com laço vermelho.",
+      "posterAt": 11.7,
+      "slug": "buque-de-rosas-com-gipsofila-balao-de-coracao-e-ursinho"
+    },
+    {
+      "ts": "1771026326",
+      "kind": "video",
+      "name": "Buquê de 100 rosas vermelhas",
+      "category": "romance",
+      "shortDescription": "Buquê com 100 rosas vermelhas, embalado em papel jornal com laço.",
+      "description": "Buquê com 100 rosas vermelhas, embalado em papel jornal e finalizado com laço.",
+      "trim": {
+        "start": 62,
+        "dur": 27
+      },
+      "posterAt": 23,
+      "slug": "buque-de-100-rosas-vermelhas"
+    },
+    {
+      "ts": "1767043918",
+      "kind": "video",
+      "name": "Buquê de rosas vermelhas com gipsófila em papel jornal",
+      "category": "romance",
+      "shortDescription": "Rosas vermelhas com gipsófila, embaladas em papel jornal com laço vinho.",
+      "description": "Buquê de rosas vermelhas com gipsófila, embalado em papel jornal e finalizado com laço vinho.",
+      "posterAt": 10.8,
+      "slug": "buque-de-rosas-vermelhas-com-gipsofila-em-papel-jornal"
+    },
+    {
+      "ts": "1765737298",
+      "kind": "video",
+      "name": "Buquê de flores do campo em tons de rosa",
+      "category": "buques",
+      "shortDescription": "Lírios brancos, rosas pink e flores rosa em papel rosa com laço.",
+      "description": "Buquê com lírios brancos, rosas pink e flores em tons de rosa, embalado em papel rosa e finalizado com laço.",
+      "slug": "buque-de-flores-do-campo-em-tons-de-rosa"
+    },
+    {
+      "ts": "1764434864",
+      "kind": "video",
+      "name": "Centro de mesa com gérberas",
+      "category": "eventos",
+      "shortDescription": "Arranjo de mesa com gérberas em tons de coral e rosa, em evento ao ar livre.",
+      "description": "Centro de mesa com gérberas em tons de coral e rosa sobre folhas de palmeira, com taças e velas, em um evento ao ar livre.",
+      "posterAt": 6.1,
+      "slug": "centro-de-mesa-com-gerberas"
+    },
+    {
+      "ts": "1757707734",
+      "kind": "video",
+      "name": "Buquê de rosas vermelhas e girassóis",
+      "category": "buques",
+      "shortDescription": "Rosas vermelhas, girassóis e solidago em papel jornal com fita dourada.",
+      "description": "Buquê com rosas vermelhas, girassóis e solidago, embalado em papel jornal branco e dourado com fita dourada.",
+      "slug": "buque-de-rosas-vermelhas-e-girassois"
+    },
+    {
+      "ts": "1754329804",
+      "kind": "video",
+      "name": "Buquê de noiva de rosas brancas com cabo de cetim",
+      "category": "eventos",
+      "shortDescription": "Buquê de noiva com rosas brancas e folhagem, cabo de cetim com pérolas.",
+      "description": "Buquê de noiva com rosas brancas e folhagem, com o cabo revestido de cetim e pérolas.",
+      "slug": "buque-de-noiva-de-rosas-brancas-com-cabo-de-cetim"
+    },
+    {
+      "ts": "1754158502",
+      "kind": "video",
+      "name": "Buquê de noiva de rosas e orquídeas brancas",
+      "category": "eventos",
+      "shortDescription": "Buquê de noiva com rosas e orquídeas brancas e folhas de eucalipto.",
+      "description": "Buquê de noiva com rosas e orquídeas brancas e folhas de eucalipto.",
+      "slug": "buque-de-noiva-de-rosas-e-orquideas-brancas"
+    },
+    {
+      "ts": "1746724351",
+      "kind": "photos",
+      "name": "Rosas vermelhas com balão de coração e chocolates",
+      "category": "romance",
+      "shortDescription": "Rosas vermelhas com solidago, balão de coração e chocolates, com laço vermelho.",
+      "description": "Arranjo com rosas vermelhas e solidago, acompanhado de balão metalizado em formato de coração e chocolates, finalizado com laço vermelho.",
+      "slug": "rosas-vermelhas-com-balao-de-coracao-e-chocolates"
+    },
+    {
+      "ts": "1746053359",
+      "kind": "photos",
+      "name": "Buquê de rosas com cédulas, papel vinho e dourado",
+      "category": "presentes",
+      "shortDescription": "Rosas vermelhas com cédulas entre as flores, em papel vinho e dourado.",
+      "description": "Buquê de rosas vermelhas com cédulas de dinheiro entre as flores, embalado em papel vinho e dourado com laço.",
+      "slug": "buque-de-rosas-com-cedulas-papel-vinho-e-dourado"
+    },
+    {
+      "ts": "1746048833",
+      "kind": "photos",
+      "name": "Buquê de rosas com cédulas, laço vermelho e dourado",
+      "category": "presentes",
+      "shortDescription": "Rosas vermelhas com cédulas entre as flores, laço vermelho e dourado.",
+      "description": "Buquê de rosas vermelhas com cédulas de dinheiro entre as flores, embalado em papel vinho e dourado com laço vermelho e dourado.",
+      "slug": "buque-de-rosas-com-cedulas-laco-vermelho-e-dourado"
+    },
+    {
+      "ts": "1745754938",
+      "kind": "photos",
+      "name": "Caixa de flores brancas e coloridas com bombons",
+      "category": "presentes",
+      "shortDescription": "Caixa com flores brancas, rosa pink e rosa alaranjada, bombons e cartão.",
+      "description": "Caixa de presente com flores brancas, uma rosa pink e uma rosa alaranjada, bombons e cartão de mensagem.",
+      "slug": "caixa-de-flores-brancas-e-coloridas-com-bombons"
+    },
+    {
+      "ts": "1745754822",
+      "kind": "photos",
+      "name": "Buquê de noiva de rosas brancas e gipsófila",
+      "category": "eventos",
+      "shortDescription": "Buquê de rosas brancas com gipsófila e fita rosa com pérolas.",
+      "description": "Buquê de rosas brancas com gipsófila, finalizado com fita rosa e detalhes de pérolas.",
+      "slug": "buque-de-noiva-de-rosas-brancas-e-gipsofila"
+    },
+    {
+      "ts": "1745718878",
+      "kind": "photos",
+      "name": "Buquê de rosas com coração de bombons",
+      "category": "romance",
+      "shortDescription": "Rosas vermelhas formando um coração de bombons dourados, em papel vermelho.",
+      "description": "Rosas vermelhas formando um coração de bombons dourados no centro, embaladas em papel vermelho com detalhes dourados.",
+      "slug": "buque-de-rosas-com-coracao-de-bombons"
+    },
+    {
+      "ts": "1745718502",
+      "kind": "photos",
+      "name": "Cesta com chocolates e coração de pelúcia",
+      "category": "presentes",
+      "shortDescription": "Cesta de vime com chocolates, bombons, biscoitos e coração de pelúcia.",
+      "description": "Cesta de vime com chocolates, bombons e biscoitos, coração de pelúcia vermelho e embalagem de celofane com laço vermelho.",
+      "slug": "cesta-com-chocolates-e-coracao-de-pelucia"
+    },
+    {
+      "ts": "1745718459",
+      "kind": "photos",
+      "name": "Cesta de petiscos e chocolates",
+      "category": "presentes",
+      "shortDescription": "Cesta de vime com salgadinhos, biscoitos e chocolates, em celofane com laço.",
+      "description": "Cesta de vime cheia de salgadinhos, biscoitos e chocolates, embalada em celofane com laço vermelho.",
+      "slug": "cesta-de-petiscos-e-chocolates"
+    },
+    {
+      "ts": "1745718358",
+      "kind": "photos",
+      "name": "Cesta de café da manhã com bolo",
+      "category": "presentes",
+      "shortDescription": "Cesta de vime com bolo, salgadinhos, biscoitos e bebidas, em celofane.",
+      "description": "Cesta de vime com bolo, salgadinhos, biscoitos e bebidas em caixinha, embalada em celofane com laço vermelho.",
+      "slug": "cesta-de-cafe-da-manha-com-bolo"
+    },
+    {
+      "ts": "1745718282",
+      "kind": "photos",
+      "name": "Buquê de rosas vermelhas com gipsófila e foto",
+      "category": "romance",
+      "shortDescription": "Rosas vermelhas com gipsófila e uma foto instantânea, em papel vermelho.",
+      "description": "Buquê de rosas vermelhas com gipsófila e uma foto instantânea, embalado em papel vermelho com laço.",
+      "slug": "buque-de-rosas-vermelhas-com-gipsofila-e-foto"
+    },
+    {
+      "ts": "1745716255",
+      "kind": "photos",
+      "name": "Buquê de rosas vermelhas com cartão",
+      "category": "romance",
+      "shortDescription": "Rosas vermelhas com gipsófila e solidago, acompanhadas de cartão escrito à mão.",
+      "description": "Rosas vermelhas com gipsófila e solidago, acompanhadas de um cartão escrito à mão.",
+      "slug": "buque-de-rosas-vermelhas-com-cartao"
+    },
+    {
+      "ts": "1745712764",
+      "kind": "photos",
+      "name": "Buquê redondo de rosas vermelhas com gipsófila",
+      "category": "romance",
+      "shortDescription": "Buquê redondo de rosas vermelhas com gipsófila e folhagem.",
+      "description": "Buquê redondo de rosas vermelhas com gipsófila e folhagem.",
+      "slug": "buque-redondo-de-rosas-vermelhas-com-gipsofila"
+    },
+    {
+      "ts": "1745712654",
+      "kind": "photos",
+      "name": "Cesta com urso rosa e chocolates",
+      "category": "presentes",
+      "shortDescription": "Cesta de vime com urso de pelúcia rosa, chocolates, biscoitos e flores.",
+      "description": "Cesta de vime com urso de pelúcia rosa, chocolates, biscoitos e flores em tons de rosa.",
+      "slug": "cesta-com-urso-rosa-e-chocolates"
+    },
+    {
+      "ts": "1745712447",
+      "kind": "photos",
+      "name": "Cesta com urso e doces em caixa listrada",
+      "category": "presentes",
+      "shortDescription": "Caixa listrada com urso de pelúcia, balas e doces, em celofane com laço rosa.",
+      "description": "Caixa listrada com coração, urso de pelúcia laranja, balas e doces, embalada em celofane com laço rosa.",
+      "slug": "cesta-com-urso-e-doces-em-caixa-listrada"
+    },
+    {
+      "ts": "1745712337",
+      "kind": "photos",
+      "name": "Buquê de rosas rosa e lilás com chocolates",
+      "category": "presentes",
+      "shortDescription": "Rosas rosa e lilás com gipsófila em caixa floral, papel rosa e chocolates.",
+      "description": "Arranjo de rosas em tons de rosa e lilás com gipsófila, em caixa estampada de flores, com papel rosa e chocolates.",
+      "slug": "buque-de-rosas-rosa-e-lilas-com-chocolates"
+    }
+  ]
+}
