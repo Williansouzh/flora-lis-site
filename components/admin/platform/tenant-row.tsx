@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ChevronDown, ChevronUp, Gem, LoaderCircle, LogIn, PauseCircle, PlayCircle, Sprout, Trash2 } from 'lucide-react'
 import { TENANT_PLANS } from '@/types/plan'
 import { useTranslations } from 'next-intl'
@@ -23,12 +24,27 @@ export function TenantRow({ tenant, platformDomain, requestHost = '', expanded, 
     : null
   const storeUrl = localStoreUrl ?? (tenant.customDomain ? `https://${tenant.customDomain}` : `https://${tenant.slug}.${platformDomain}`)
   const storeHost = new URL(storeUrl).host
+  const [impersonating, setImpersonating] = useState(false)
+  const [impersonateError, setImpersonateError] = useState<string | null>(null)
+  // Antes, qualquer falha era engolida e o botão seguia clicável: em 04/12 um
+  // 404 ("loja sem master") virou 15 cliques e 429. Agora trava enquanto
+  // espera e diz o motivo.
   async function handleImpersonate() {
-    const response = await adminFetch(`/api/admin/platform/tenants/${tenant.id}/impersonate`, { method: 'POST' })
-    const data = await response.json().catch(() => ({})) as { code?: string; storeUrl?: string }
-    if (response.ok && data.code && data.storeUrl) {
-      const destination = localStoreUrl ?? data.storeUrl
-      window.open(`${destination}/admin/entrar#g=${encodeURIComponent(data.code)}`, '_blank', 'noopener')
+    setImpersonating(true)
+    setImpersonateError(null)
+    try {
+      const response = await adminFetch(`/api/admin/platform/tenants/${tenant.id}/impersonate`, { method: 'POST' })
+      const data = await response.json().catch(() => ({})) as { code?: string; storeUrl?: string; error?: string }
+      if (response.ok && data.code && data.storeUrl) {
+        const destination = localStoreUrl ?? data.storeUrl
+        window.open(`${destination}/admin/entrar#g=${encodeURIComponent(data.code)}`, '_blank', 'noopener')
+        return
+      }
+      setImpersonateError(response.status === 429 ? t('row.impersonateRateLimited') : (data.error ?? t('row.impersonateFailed')))
+    } catch {
+      setImpersonateError(t('row.impersonateFailed'))
+    } finally {
+      setImpersonating(false)
     }
   }
   return <>
@@ -55,7 +71,9 @@ export function TenantRow({ tenant, platformDomain, requestHost = '', expanded, 
     </tr>
     {expanded && <tr className="border-b border-border/60 bg-creme/50"><td colSpan={8} className="px-4 py-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" onClick={handleImpersonate}><LogIn className="size-3.5" />{t('row.impersonate')}</Button>
+        <Button variant="outline" size="sm" onClick={handleImpersonate} disabled={impersonating} aria-busy={impersonating}>
+          {impersonating ? <LoaderCircle className="size-3.5 animate-spin" /> : <LogIn className="size-3.5" />}{t('row.impersonate')}
+        </Button>
         <label className="flex items-center gap-2 text-sm text-texto-suave">{t('row.plan')}
           <select value={tenant.plan} disabled={busy}
             onChange={(event) => onPatch({ plan: event.target.value as PlatformTenant['plan'] })}
@@ -80,6 +98,7 @@ export function TenantRow({ tenant, platformDomain, requestHost = '', expanded, 
           })}
         </span>
       </div>
+      {impersonateError && <p role="alert" className="mt-2 text-sm text-destructive">{impersonateError}</p>}
       <TenantUsers tenantId={tenant.id} />
     </td></tr>}
   </>

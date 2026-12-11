@@ -67,6 +67,30 @@ describe('TenantRow', () => {
     open.mockRestore()
   })
 
+  it('shows why impersonation failed instead of failing silently', async () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    vi.mocked(adminFetch).mockResolvedValue({ ok: false, status: 404, json: vi.fn().mockResolvedValue({ error: 'A loja não tem um administrador master.' }) } as unknown as Response)
+    renderRow()
+    fireEvent.click(screen.getByRole('button', { name: /Entrar como loja/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('A loja não tem um administrador master.')
+    expect(open).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /Entrar como loja/ })).toBeEnabled()
+    open.mockRestore()
+  })
+
+  it('explains the rate limit and locks the button while waiting', async () => {
+    let resolve: (value: Response) => void = () => {}
+    vi.mocked(adminFetch).mockReturnValue(new Promise<Response>((r) => { resolve = r }))
+    renderRow()
+    const button = screen.getByRole('button', { name: /Entrar como loja/ })
+    fireEvent.click(button)
+    await waitFor(() => expect(button).toBeDisabled())
+    fireEvent.click(button)
+    expect(adminFetch).toHaveBeenCalledTimes(1)
+    resolve({ ok: false, status: 429, json: vi.fn().mockResolvedValue({ error: 'Too Many Requests' }) } as unknown as Response)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Muitas tentativas seguidas')
+  })
+
   it('keeps collapsed rows inert and exposes busy state', () => {
     const props = renderRow({ ...tenant, customDomain: 'flores.test' }, { expanded: false, busy: true })
     expect(screen.queryByText('Usuários t1')).not.toBeInTheDocument()
