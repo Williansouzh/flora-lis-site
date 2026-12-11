@@ -8,8 +8,8 @@ import { SmartImage } from '@/components/ui/smart-image'
  */
 export function PhoneFrame({ src, alt }: { src: string; alt: string }) {
   return (
-    <div className="absolute right-[5%] top-[16%] w-[31%] rounded-[16%/7.5%] bg-neutral-900 p-[3%] shadow-[0_24px_48px_-12px_rgb(0_0_0/0.45)]">
-      <div className="relative aspect-[390/844] overflow-hidden rounded-[13%/6%] bg-background">
+    <div className="absolute right-[5%] top-[16%] w-[31%] rounded-[13%/6%] bg-neutral-900 p-[1.5%] shadow-[0_24px_48px_-12px_rgb(0_0_0/0.45)]">
+      <div className="relative aspect-[390/844] overflow-hidden rounded-[11.5%/5.3%] bg-background">
         <SmartImage
           src={src}
           alt={alt}
@@ -19,7 +19,7 @@ export function PhoneFrame({ src, alt }: { src: string; alt: string }) {
         />
         <span
           aria-hidden
-          className="absolute left-1/2 top-[1.8%] h-[3.2%] w-[32%] -translate-x-1/2 rounded-full bg-neutral-900"
+          className="absolute left-1/2 top-[1.6%] h-[2.6%] w-[28%] -translate-x-1/2 rounded-full bg-neutral-900"
         />
       </div>
     </div>

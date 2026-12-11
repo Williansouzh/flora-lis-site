@@ -79,3 +79,26 @@ describe('ProductForm — resumo de validação', () => {
     expect(screen.queryByRole('button', { name: /Imagens:/ })).toBeNull()
   })
 })
+
+describe('ProductForm — campos opcionais e fiscais', () => {
+  it('não mostra a seção fiscal quando a loja não usa nota fiscal', () => {
+    renderWithIntl(<ProductForm onSubmit={vi.fn()} submitting={false} maxImages={3} />)
+    expect(document.getElementById('ncm')).toBeNull()
+    expect(document.getElementById('cfop')).toBeNull()
+  })
+
+  it('mostra a seção fiscal quando a loja usa nota fiscal', () => {
+    renderWithIntl(<ProductForm onSubmit={vi.fn()} submitting={false} maxImages={3} showFiscal />)
+    expect(document.getElementById('ncm')).not.toBeNull()
+  })
+
+  it('recolhe SKU, código de barras, custo e estoque mínimo em "Mais opções"', () => {
+    renderWithIntl(<ProductForm onSubmit={vi.fn()} submitting={false} maxImages={3} />)
+    const bloco = screen.getByText('Mais opções').closest('details')
+    expect(bloco).not.toBeNull()
+    expect(bloco).not.toHaveAttribute('open')
+    expect(bloco?.querySelector('#sku')).not.toBeNull()
+    expect(bloco?.querySelector('#lowStockThreshold')).not.toBeNull()
+  })
+})
+

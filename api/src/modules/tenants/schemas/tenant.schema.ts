@@ -125,13 +125,22 @@ export class Tenant {
   pendingPlan: Exclude<TenantPlan, 'free'> | null;
 
   /**
-   * Fim do teste gratuito do plano Profissional. Enquanto está no futuro, a
-   * loja tem os limites do pro sem `plan` ser 'pro' — o campo `plan` continua
+   * Fim do teste gratuito. Enquanto está no futuro, a loja tem os limites do
+   * `trialPlan` (pro, por padrão) sem `plan` deixar de ser 'free' — o campo `plan` continua
    * refletindo apenas o que foi PAGO, o que mantém o billing simples de
    * auditar. Quem resolve os dois é o virtual `effectivePlan`.
    */
   @Prop({ type: Date, default: null })
   trialEndsAt: Date | null;
+
+  /**
+   * Plano que o teste gratuito libera. O cadastro comum ganha o Profissional
+   * (default); a plataforma pode conceder outro como cortesia (ex.: Completo
+   * para uma cliente parceira) sem marcar a loja como assinante. Ao vencer o
+   * `trialEndsAt` a loja volta ao Grátis pelo mesmo caminho do teste comum.
+   */
+  @Prop({ enum: TENANT_PLANS.filter((p) => p !== 'free'), type: String, default: 'pro' })
+  trialPlan: Exclude<TenantPlan, 'free'>;
 
   /**
    * Quando a cobrança começou a falhar (assinatura `paused`/`cancelled` pelo
@@ -253,7 +262,7 @@ TenantSchema.virtual('effectivePlan').get(function (this: Tenant): TenantPlan {
   }
 
   // Teste gratuito ainda válido.
-  if (this.trialEndsAt && this.trialEndsAt.getTime() > now) return 'pro';
+  if (this.trialEndsAt && this.trialEndsAt.getTime() > now) return this.trialPlan ?? 'pro';
 
   return 'free';
 });

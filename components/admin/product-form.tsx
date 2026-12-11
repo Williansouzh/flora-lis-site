@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Controller, useFieldArray, useForm, useWatch, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { LoaderCircle, Plus, Trash2 } from 'lucide-react'
@@ -21,13 +21,30 @@ import { ProductImagesField } from './product-images-field'
 import { useTranslations } from 'next-intl'
 import { FALLBACK_FORMAT_CONTEXT } from '@/lib/i18n/format-context'
 
+/**
+ * Resultado do envio. `void` (ou `ok: true`) é sucesso. `ok: false` mantém o
+ * formulário aberto e o rascunho intacto; `fieldErrors` são os erros de campo
+ * que o SERVIDOR devolveu, para aparecerem junto de cada campo.
+ */
+export type ProductSubmitResult =
+  | { ok: true }
+  | { ok: false; fieldErrors?: Record<string, string[]> }
+
 interface ProductFormProps {
   product?: Product | null
-  onSubmit: (values: ProductFormValues) => Promise<void>
+  onSubmit: (values: ProductFormValues) => Promise<void | ProductSubmitResult>
   submitting: boolean
+  /**
+   * A loja usa nota fiscal? Sem isso, NCM/CFOP/CST etc. não aparecem: uma
+   * floricultura que não emite nota não tem o que preencher ali.
+   */
+  showFiscal?: boolean
   /** Teto de fotos por produto do plano da loja. */
   maxImages: number
 }
+
+/* Opcionais de controle interno: ficam em "Mais opções". */
+const ADVANCED_FIELDS = ['sku', 'barcode', 'cost', 'lowStockThreshold'] as const
 
 /* Campos fiscais: só os nomes. Os rótulos vivem em `form.fiscal.<campo>`. */
 const FISCAL_FIELDS = [
@@ -165,6 +182,7 @@ export function ProductForm({
   onSubmit,
   submitting,
   maxImages,
+  showFiscal = false,
 }: ProductFormProps) {
   const tx = useTranslations('admin.products')
   const t = useTranslations('admin.products.form')
@@ -174,6 +192,7 @@ export function ProductForm({
   const {
     register,
     handleSubmit,
+    setError,
     setValue,
     control,
     watch,
@@ -280,6 +299,14 @@ export function ProductForm({
 
   const issues = collectValidationIssues(errors, describeField)
 
+  // Campos que o lojista raramente usa ficam recolhidos. Um erro neles abre o
+  // bloco sozinho: um campo inválido escondido seria um envio que "não faz nada".
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const advancedHasError = ADVANCED_FIELDS.some((field) => Boolean(errors[field]))
+  // Produto que já tem dado fiscal continua mostrando a seção, mesmo que a loja
+  // tenha desligado o fiscal depois: esconder o dado é perdê-lo de vista.
+  const fiscalVisible = showFiscal || (product ? FISCAL_FIELDS.some((f) => f !== 'unidade' && Boolean(product[f])) : false)
+
   /*
    * Rolar até o campo E focar. Só focar bastaria no desktop, mas dentro de um
    * modal com rolagem própria o `focus()` sozinho salta a página de um jeito
@@ -297,7 +324,15 @@ export function ProductForm({
   return (
     <form
       onSubmit={handleSubmit(async (values) => {
-        await onSubmit(values)
+        const result = await onSubmit(values)
+        if (result && result.ok === false) {
+          // Falhou: o rascunho fica (era apagado mesmo com erro) e cada erro
+          // do servidor vai para o seu campo.
+          for (const [field, messages] of Object.entries(result.fieldErrors ?? {})) {
+            if (messages[0]) setError(field as keyof ProductFormValues, { type: 'server', message: messages[0] })
+          }
+          return
+        }
         clearDraft()
       })}
       className="space-y-6"
@@ -369,16 +404,6 @@ export function ProductForm({
               </NativeSelect>
             </FormField>
           </FormGridItem>
-          <FormGridItem span={6}>
-            <FormField id="sku" label={t('pricing.sku')} helper={t('pricing.skuHelper')} error={errors.sku?.message}>
-              <Input placeholder={t('pricing.skuPlaceholder')} {...register('sku')} />
-            </FormField>
-          </FormGridItem>
-          <FormGridItem span={6}>
-            <FormField id="barcode" label={t('basics.barcode')} helper={t('basics.barcodeHelper')} error={errors.barcode?.message}>
-              <Input inputMode="numeric" placeholder="7891234567895" {...register('barcode')} />
-            </FormField>
-          </FormGridItem>
           <FormGridItem span={12}>
             <FormField id="shortDescription" label={tx('summary')} required helper={tx('summaryHint')} error={errors.shortDescription?.message}>
               <Input placeholder={t('basics.descriptionPlaceholder')} {...register('shortDescription')} />
@@ -417,6 +442,35 @@ export function ProductForm({
             </FormField>
           </FormGridItem>
           <FormGridItem span={4}>
+            <FormField id="stock" label={t('pricing.stock')} required error={errors.stock?.message}>
+              <Input type="number" {...register('stock', { valueAsNumber: true })} />
+            </FormField>
+          </FormGridItem>
+        </FormGrid>
+      </FormSection>
+
+      <details
+        open={advancedOpen || advancedHasError}
+        onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
+        className="rounded-xl border border-border bg-card px-4 py-3"
+      >
+        <summary className="cursor-pointer text-sm font-medium text-foreground">
+          {t('advanced.title')}
+          <span className="ml-2 font-normal text-muted-foreground">{t('advanced.description')}</span>
+        </summary>
+        <div className="mt-4">
+          <FormGrid>
+          <FormGridItem span={6}>
+            <FormField id="sku" label={t('pricing.sku')} helper={t('pricing.skuHelper')} error={errors.sku?.message}>
+              <Input placeholder={t('pricing.skuPlaceholder')} {...register('sku')} />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={6}>
+            <FormField id="barcode" label={t('basics.barcode')} helper={t('basics.barcodeHelper')} error={errors.barcode?.message}>
+              <Input inputMode="numeric" placeholder="7891234567895" {...register('barcode')} />
+            </FormField>
+          </FormGridItem>
+          <FormGridItem span={6}>
             <FormField id="cost" label={t('pricing.cost')} helper={t('pricing.costHelper')} error={errors.cost?.message}>
               <Controller
                 control={control}
@@ -428,17 +482,13 @@ export function ProductForm({
             </FormField>
           </FormGridItem>
           <FormGridItem span={6}>
-            <FormField id="stock" label={t('pricing.stock')} required error={errors.stock?.message}>
-              <Input type="number" {...register('stock', { valueAsNumber: true })} />
-            </FormField>
-          </FormGridItem>
-          <FormGridItem span={6}>
             <FormField id="lowStockThreshold" label={t('pricing.lowStockThreshold')} helper={t('pricing.lowStockHelper')} error={errors.lowStockThreshold?.message}>
               <Input type="number" {...register('lowStockThreshold', { valueAsNumber: true })} />
             </FormField>
           </FormGridItem>
-        </FormGrid>
-      </FormSection>
+          </FormGrid>
+        </div>
+      </details>
 
       <FormSection
         title={t('variants.title')}
@@ -568,6 +618,7 @@ export function ProductForm({
         </div>
       </FormSection>
 
+      {fiscalVisible && (
       <FormSection
         title={t('fiscal.title')}
         description={t('fiscal.description')}
@@ -586,6 +637,7 @@ export function ProductForm({
           ))}
         </FormGrid>
       </FormSection>
+      )}
 
       <FormActions
         status={
