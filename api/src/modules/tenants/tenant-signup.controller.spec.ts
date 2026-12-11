@@ -97,6 +97,18 @@ describe('Tenant signup controller', () => {
     expect(auth.createSignupLoginGrant).toHaveBeenCalledWith('tenant-1', { id: 'user-1' });
   });
 
+  it('usa o _id do admin quando o documento não traz o getter id', async () => {
+    const { controller, users, auth } = setup();
+    users.create.mockResolvedValue({ _id: { toString: () => 'oid-9' }, sessionVersion: 4 });
+
+    await controller.signup({ ...dto });
+
+    expect(auth.createSignupLoginGrant).toHaveBeenCalledWith('tenant-1', {
+      id: 'oid-9',
+      sessionVersion: 4,
+    });
+  });
+
   it('não derruba o cadastro se o grant do login automático falhar', async () => {
     const { controller, auth, tenants } = setup();
     auth.createSignupLoginGrant.mockRejectedValue(new Error('mongo fora'));
