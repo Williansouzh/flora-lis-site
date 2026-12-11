@@ -438,6 +438,33 @@ export class AuthService {
     return { code, expiresAt: expiresAt.toISOString() };
   }
 
+  /**
+   * Login automático logo após o cadastro: grant de uso único (2 min) que o site
+   * troca por sessão normal NO ENDEREÇO DA LOJA (o cookie é por host, então o
+   * cadastro em floruna.com.br não consegue logar em <loja>.floruna.com.br sem
+   * este grant). Usa o mesmo grant e a mesma troca do QR do app
+   * (`admin/app-pairing/exchange`), que devolve a sessão comum do painel.
+   *
+   * Nasce só na resposta do próprio cadastro, de quem acabou de definir a
+   * senha, então não dá poder novo. Pula o OTP por e-mail desta primeira
+   * entrada (o e-mail ainda nem foi usado); os logins seguintes seguem o 2FA.
+   */
+  async createSignupLoginGrant(
+    tenantId: string,
+    user: { id: string; sessionVersion?: number },
+  ): Promise<string> {
+    const code = generateOpaqueToken();
+    await this.appPairingGrants.create({
+      codeHash: hashOpaqueToken(code),
+      tenantId: new Types.ObjectId(tenantId),
+      adminUserId: new Types.ObjectId(user.id),
+      sessionVersion: user.sessionVersion ?? 0,
+      expiresAt: new Date(Date.now() + APP_PAIRING_TTL_MS),
+      used: false,
+    });
+    return code;
+  }
+
   async exchangeAppPairing(code: string): Promise<AuthResult> {
     const tenantId = currentTenantId();
     if (!tenantId) throw new UnauthorizedException('Loja não resolvida.');

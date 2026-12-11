@@ -5,6 +5,7 @@ import { Throttle } from '@nestjs/throttler';
 import * as bcrypt from 'bcryptjs';
 import { Public } from 'src/common/decorators/public.decorator';
 import { runWithTenant, tenantStoreOf } from 'src/common/tenant-context';
+import { AuthService } from '../auth/auth.service';
 import { MailService } from '../mail/mail.service';
 import { UsersService } from '../users/users.service';
 import { SignupTenantDto } from './dto/signup-tenant.dto';
@@ -19,6 +20,7 @@ export class TenantsController {
     private readonly users: UsersService,
     private readonly mail: MailService,
     private readonly config: ConfigService,
+    private readonly auth: AuthService,
   ) {}
 
   /** Cria atomicamente a loja e seu primeiro administrador lógico. */
@@ -34,9 +36,10 @@ export class TenantsController {
       referralCode: dto.referralCode,
     });
 
+    let admin: { id: string; sessionVersion?: number };
     try {
       const passwordHash = await bcrypt.hash(dto.password, 10);
-      await runWithTenant(tenantStoreOf(tenant), () =>
+      const created = await runWithTenant(tenantStoreOf(tenant), () =>
         this.users.create({
           name: dto.adminName,
           email: dto.email.toLowerCase().trim(),
@@ -44,6 +47,10 @@ export class TenantsController {
           role: 'master',
         }),
       );
+      admin = {
+        id: created.id ?? String(created._id),
+        sessionVersion: created.sessionVersion,
+      };
     } catch (error) {
       await this.tenants.remove(tenant.id as string);
       throw error;
@@ -72,7 +79,16 @@ export class TenantsController {
 
     const withTrial =
       (await this.tenants.findById(tenant.id as string)) ?? tenant;
-    return { tenant: this.toSafeTenant(withTrial) };
+
+    // Login automático: a loja já existe, então uma falha aqui NÃO derruba o
+    // cadastro. Sem o código, o site cai na tela de "entre no painel".
+    let loginCode: string | null = null;
+    try {
+      loginCode = await this.auth.createSignupLoginGrant(tenant.id as string, admin);
+    } catch {
+      loginCode = null;
+    }
+    return { tenant: this.toSafeTenant(withTrial), loginCode };
   }
 
   private toSafeTenant(tenant: TenantDocument) {

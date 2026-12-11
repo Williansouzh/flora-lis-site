@@ -1,6 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import { currentTenant } from 'src/common/tenant-context';
+import type { AuthService } from '../auth/auth.service';
 import type { MailService } from '../mail/mail.service';
 import type { UsersService } from '../users/users.service';
 import { TRIAL_DAYS, type TenantDocument } from './schemas/tenant.schema';
@@ -47,6 +48,7 @@ function setup() {
     findById: jest.fn().mockResolvedValue(created),
   };
   const users = { create: jest.fn().mockResolvedValue({ id: 'user-1' }) };
+  const auth = { createSignupLoginGrant: jest.fn().mockResolvedValue('grant-code') };
   const mail = { sendWelcome: jest.fn().mockResolvedValue(undefined) };
   const config = { get: jest.fn().mockReturnValue('shops.example') };
   return {
@@ -55,18 +57,20 @@ function setup() {
       users as unknown as UsersService,
       mail as unknown as MailService,
       config as unknown as ConfigService,
+      auth as unknown as AuthService,
     ),
     tenants,
     users,
     mail,
     config,
+    auth,
     created,
   };
 }
 
 describe('Tenant signup controller', () => {
   it('creates the tenant admin inside its context and starts the trial', async () => {
-    const { controller, tenants, users, mail } = setup();
+    const { controller, tenants, users, mail, auth } = setup();
     let observedContext: ReturnType<typeof currentTenant>;
     users.create.mockImplementation(async () => {
       observedContext = currentTenant();
@@ -89,6 +93,31 @@ describe('Tenant signup controller', () => {
       setupUrl: 'https://flora.shops.example/admin/comecar',
     });
     expect(result.tenant).toMatchObject({ id: 'tenant-1', effectivePlan: 'pro', live: false });
+    expect(result.loginCode).toBe('grant-code');
+    expect(auth.createSignupLoginGrant).toHaveBeenCalledWith('tenant-1', { id: 'user-1' });
+  });
+
+  it('usa o _id do admin quando o documento não traz o getter id', async () => {
+    const { controller, users, auth } = setup();
+    users.create.mockResolvedValue({ _id: { toString: () => 'oid-9' }, sessionVersion: 4 });
+
+    await controller.signup({ ...dto });
+
+    expect(auth.createSignupLoginGrant).toHaveBeenCalledWith('tenant-1', {
+      id: 'oid-9',
+      sessionVersion: 4,
+    });
+  });
+
+  it('não derruba o cadastro se o grant do login automático falhar', async () => {
+    const { controller, auth, tenants } = setup();
+    auth.createSignupLoginGrant.mockRejectedValue(new Error('mongo fora'));
+
+    const result = await controller.signup({ ...dto });
+
+    expect(result.loginCode).toBeNull();
+    expect(result.tenant).toMatchObject({ id: 'tenant-1' });
+    expect(tenants.remove).not.toHaveBeenCalled();
   });
 
   it('seeds the selected personality and serializes a live profile', async () => {
