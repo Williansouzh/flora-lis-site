@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 160" role="img" aria-label="VerdeFlora Buquês">
+  <g transform="translate(20 14)">
+    <path d="M66 126 C66 96 64 78 66 58" fill="none" stroke="#2f5d3a" stroke-width="5" stroke-linecap="round"/>
+    <path d="M66 100 C44 98 28 84 26 62 C48 62 64 76 66 100Z" fill="#2f5d3a"/>
+    <path d="M66 88 C86 86 102 72 104 52 C84 52 68 66 66 88Z" fill="#5f8f5a"/>
+    <g fill="#c27b8f">
+      <ellipse cx="66" cy="22" rx="12" ry="20"/>
+      <ellipse cx="66" cy="22" rx="12" ry="20" transform="rotate(72 66 42)"/>
+      <ellipse cx="66" cy="22" rx="12" ry="20" transform="rotate(144 66 42)"/>
+      <ellipse cx="66" cy="22" rx="12" ry="20" transform="rotate(216 66 42)"/>
+      <ellipse cx="66" cy="22" rx="12" ry="20" transform="rotate(288 66 42)"/>
+    </g>
+    <circle cx="66" cy="42" r="9" fill="#f5f2ea"/>
+    <circle cx="66" cy="42" r="4.5" fill="#c9a24a"/>
+  </g>
+  <text x="156" y="88" font-family="Georgia, 'Times New Roman', serif" font-size="58" fill="#2f5d3a" letter-spacing="-1">Verde<tspan fill="#c27b8f" font-style="italic">Flora</tspan></text>
+  <text x="160" y="124" font-family="Georgia, 'Times New Roman', serif" font-size="19" fill="#2f5d3a" letter-spacing="9">BUQUÊS</text>
+</svg>
