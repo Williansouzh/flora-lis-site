@@ -46,7 +46,7 @@ function FeatureValue({ value }: { value: Value }) {
 function BillingBanner({ status }: { status: BillingStatus }) {
   const tm = useTranslations('admin.plan')
   if (status.pastDueSince) return <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4"><p className="flex items-center gap-2 font-medium text-destructive"><AlertTriangle className="size-4" />{tm('renewalFailed')}</p><p className="mt-2 text-sm text-texto-suave">Sua loja mantém os recursos por mais {status.graceDaysLeft ?? 0} dia(s). Regularize a cobrança para evitar o retorno ao Grátis.</p></div>
-  if (status.inTrial) return <div className="rounded-xl border border-dourado/40 bg-dourado/5 p-4"><p className="flex items-center gap-2 font-medium text-bordo"><Gem className="size-4" />{tm('trial')}</p><p className="mt-2 text-sm text-texto-suave">{tm('trialRemaining')}<strong>{status.trialDaysLeft ?? 0} dia(s)</strong>. Depois, a loja volta ao Grátis sem apagar dados.</p></div>
+  if (status.inTrial) return <div className="rounded-xl border border-dourado/40 bg-dourado/5 p-4"><p className="flex items-center gap-2 font-medium text-bordo"><Gem className="size-4" />{tm('trial', { plan: status.planLabel })}</p><p className="mt-2 text-sm text-texto-suave">{tm('trialRemaining')}<strong>{status.trialDaysLeft ?? 0} dia(s)</strong>. Depois, a loja volta ao Grátis sem apagar dados.</p></div>
   return null
 }
 
