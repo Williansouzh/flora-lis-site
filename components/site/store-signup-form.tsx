@@ -108,6 +108,8 @@ export function StoreSignupForm({
     e.preventDefault()
     setLoading(true)
     setError(null)
+    // Navegando para o painel: o botão continua travado até a página trocar.
+    let redirecting = false
     try {
       const res = await fetch('/api/signup', {
         method: 'POST',
@@ -128,11 +130,28 @@ export function StoreSignupForm({
       if (!res.ok) {
         throw new Error(data.error ?? labels.failed)
       }
-      setCreatedSlug(data.tenant.slug)
+      const slug: string = data.tenant.slug
+      /*
+       * Login automático: se a API devolveu o código, leva direto ao assistente
+       * de primeiro acesso, já logado, no endereço da loja. Em ambiente local o
+       * endereço da loja vem de `storeOriginFor`, como na tela de sucesso.
+       */
+      if (typeof data.loginCode === 'string' && data.loginCode) {
+        const origin = localAddress
+          ? (storeOriginFor(slug, requestHost) ?? localAddress)
+          : `https://${slug}.${platformDomain}`
+        redirecting = true
+        // Outro host (a loja), não rota do Next: navegação de documento completa.
+        const target = new URL('/admin/primeiro-acesso', origin)
+        target.hash = `g=${encodeURIComponent(data.loginCode)}`
+        window.location.assign(target.href)
+        return
+      }
+      setCreatedSlug(slug)
     } catch (err) {
       setError(err instanceof Error ? err.message : labels.unexpected)
     } finally {
-      setLoading(false)
+      if (!redirecting) setLoading(false)
     }
   }
 

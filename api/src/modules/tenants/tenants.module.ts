@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AuthModule } from '../auth/auth.module';
 import { UsersModule } from '../users/users.module';
 import { ProductsModule } from '../products/products.module';
 import { Tenant, TenantSchema } from './schemas/tenant.schema';
@@ -29,6 +30,10 @@ import { TenantHostResolverService } from './tenant-host-resolver.service';
   imports: [
     MongooseModule.forFeature([{ name: Tenant.name, schema: TenantSchema }]),
     UsersModule,
+    // Só o cadastro usa: gera o grant do login automático pós-criação da loja.
+    // AuthModule não importa TenantsModule (o AuthService usa o TenantsService
+    // pelo escopo @Global), então não há ciclo.
+    AuthModule,
     // Só para contar o catálogo em GET /tenants/me (uso do plano). Não há
     // ciclo: ProductsModule consome o TenantsService pelo escopo @Global.
     ProductsModule,

@@ -50,6 +50,6 @@ import {
   ],
   controllers: [AuthController],
   providers: [AuthService, AuthAttemptService, JwtStrategy],
-  exports: [JwtModule],
+  exports: [JwtModule, AuthService],
 })
 export class AuthModule {}

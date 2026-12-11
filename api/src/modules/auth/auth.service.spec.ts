@@ -618,6 +618,20 @@ describe('AuthService — QR code do app móvel', () => {
       .rejects.toBeInstanceOf(UnauthorizedException);
   });
 
+  it('grant do login pós-cadastro: guarda só o hash, vale 2 min e é da loja/usuário', async () => {
+    const { service, appPairingGrants } = build();
+    const code = await service.createSignupLoginGrant(TENANT.tenantId, { id: USER.id, sessionVersion: 3 });
+
+    expect(code).toMatch(/^[a-f\d]{64}$/i);
+    const saved = (appPairingGrants.create as jest.Mock).mock.calls[0][0];
+    expect(saved.codeHash).not.toBe(code);
+    expect(saved).toMatchObject({ sessionVersion: 3, used: false });
+    expect(String(saved.tenantId)).toBe(TENANT.tenantId);
+    expect(String(saved.adminUserId)).toBe(USER.id);
+    expect(saved.expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(2 * 60 * 1000);
+    expect(saved.expiresAt.getTime() - Date.now()).toBeGreaterThan(60 * 1000);
+  });
+
   it('troca exige loja resolvida', async () => {
     const { service } = build();
     await expect(service.exchangeAppPairing('a'.repeat(64))).rejects.toBeInstanceOf(UnauthorizedException);

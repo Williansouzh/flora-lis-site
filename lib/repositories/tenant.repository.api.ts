@@ -431,8 +431,8 @@ export class ApiTenantRepository {
     password: string
     personality?: StoreProfile['personality']
     referralCode?: string
-  }): Promise<{ tenant: StoreInfo }> {
-    return apiFetch<{ tenant: StoreInfo }>('/tenants/signup', {
+  }): Promise<{ tenant: StoreInfo; loginCode: string | null }> {
+    return apiFetch<{ tenant: StoreInfo; loginCode: string | null }>('/tenants/signup', {
       method: 'POST',
       body: data,
     })
