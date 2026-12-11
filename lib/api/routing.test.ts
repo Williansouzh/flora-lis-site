@@ -14,6 +14,22 @@ describe('Strangler Fig: roteamento por loja', () => {
     expect(resolveApiBase('/products', 'flora-lis.floruna.com.br', r)).toBe(NEST)
   })
 
+  it('sem configuração nenhuma loja vai para o .NET (só as listadas explicitamente)', () => {
+    const hosts = ['verdeflora-buques.floruna.com.br', 'flora-lis.floruna.com.br', 'localhost']
+    const configs = [
+      {},
+      { DOTNET_TENANT_HOSTS: '' },
+      { DOTNET_TENANT_HOSTS: ' , ,' },
+      { DOTNET_TENANT_HOSTS: '*' },
+    ]
+    for (const env of configs) {
+      for (const host of hosts) {
+        expect(resolveApiBase('/products', host, routing(env))).toBe(NEST)
+      }
+    }
+    expect(routingFromEnv({ API_URL: NEST }).dotnetHosts.size).toBe(0)
+  })
+
   it('loja migrada vai inteira para o .NET', () => {
     const r = routing({ DOTNET_TENANT_HOSTS: 'flora-lis.floruna.com.br' })
     for (const path of ['/products', '/orders', '/auth/admin/login', '/payments/webhook', '/cash-sessions/current']) {
