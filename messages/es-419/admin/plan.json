@@ -1,7 +1,7 @@
 {
   "title": "Plan",
   "currentPlan": "Tu tienda está en el plan",
-  "trial": "Estás probando el Profesional",
+  "trial": "Estás probando el plan {plan}",
   "trialRemaining": "Faltan",
   "renewalFailed": "No pudimos renovar tu suscripción",
   "noAutoBilling": "Suscripciones automáticas no disponibles — contacta a soporte para un cambio manual.",
