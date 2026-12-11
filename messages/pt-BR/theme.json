@@ -85,6 +85,12 @@
     "left": "Logo à esquerda",
     "center": "Logo centralizado"
   },
+  "headerBrand": {
+    "auto": "Automático",
+    "logo": "Só o logo",
+    "name": "Só o nome",
+    "both": "Logo e nome"
+  },
   "headerStyle": {
     "transparent": "Transparente sobre o banner",
     "solid": "Sempre sólido"

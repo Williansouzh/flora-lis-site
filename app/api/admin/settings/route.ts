@@ -20,6 +20,7 @@ const THEME_KEYS: (keyof StoreTheme)[] = [
   'accentColor',
   'backgroundColor',
   'logoUrl',
+  'headerBrand',
   'tagline',
   'heroTitle',
   'heroSubtitle',

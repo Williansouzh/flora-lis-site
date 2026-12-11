@@ -14646,6 +14646,15 @@
           "logoUrl": {
             "type": "string"
           },
+          "headerBrand": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "logo",
+              "name",
+              "both"
+            ]
+          },
           "tagline": {
             "type": "string"
           },

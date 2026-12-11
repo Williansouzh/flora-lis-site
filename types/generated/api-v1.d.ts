@@ -4919,6 +4919,8 @@ export interface components {
             footerAddress?: string;
             footerHours?: string;
             /** @enum {string} */
+            headerBrand?: "auto" | "logo" | "name" | "both";
+            /** @enum {string} */
             headerLogoPosition?: "left" | "center";
             /** @enum {string} */
             headerStyle?: "transparent" | "solid";

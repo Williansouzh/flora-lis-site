@@ -14,6 +14,7 @@ import { LocaleSwitcher } from '@/components/i18n/locale-switcher'
 import { SmartImage } from '@/components/ui/smart-image'
 import { selectTotalItems, useCartStore } from '@/store/cart-store'
 import type {
+  HeaderBrandDisplay,
   HeaderLogoPosition,
   HeaderStyle,
   StickyHeaderMode,
@@ -43,6 +44,11 @@ const SCROLL_THRESHOLD = 80
 interface SiteHeaderProps {
   storeName?: string
   logoUrl?: string
+  /**
+   * O que a marca mostra: logo, nome ou os dois (painel Aparência). `auto`
+   * mantém o comportamento histórico: logo se a loja tiver, senão o nome.
+   */
+  brandDisplay?: HeaderBrandDisplay
   /** Linha sob o nome da loja (do painel Aparência). */
   tagline?: string
   /**
@@ -72,6 +78,7 @@ interface SiteHeaderProps {
 export function SiteHeader({
   storeName = STORE_NAME,
   logoUrl,
+  brandDisplay = 'auto',
   tagline,
   overDarkHero = false,
   logoPosition = 'left',
@@ -115,23 +122,32 @@ export function SiteHeader({
    * Em qualquer outro caso ela é sólida.
    */
   const isSticky = sticky !== 'off'
-  // Sem barra fixa não há foto passando por trás dela, então a transparência
-  // sobre o hero não se aplica — a barra é sempre sólida no modo `off`.
-  const overHero =
-    isSticky &&
-    headerStyle === 'transparent' &&
-    overDarkHero &&
-    pathname === '/' &&
-    !scrolled &&
-    !mobileOpen
+  /*
+   * Banner escuro por baixo da barra: no topo da home, só se a loja pediu barra
+   * transparente. Com a barra fixa, ela acompanha a rolagem e vira sólida ao
+   * descer. Sem a barra fixa ela flutua sobre o banner (fora do fluxo, ver o
+   * CSS `data-sticky-header='off'`) e vai embora junto com ele ao rolar — por
+   * isso não depende de `scrolled`. Em qualquer outra página ela é sólida.
+   */
+  const overDarkHeroTop =
+    headerStyle === 'transparent' && overDarkHero && pathname === '/'
+  const overHero = overDarkHeroTop && !mobileOpen && (!isSticky || !scrolled)
   const solid = !overHero
   const centered = logoPosition === 'center'
+  // `logo` sem imagem cai no nome: marca vazia deixaria a barra sem identidade.
+  const hasLogo = Boolean(logoUrl)
+  const showLogo = hasLogo && brandDisplay !== 'name'
+  const showName = brandDisplay === 'name' || brandDisplay === 'both' || !hasLogo
 
   return (
     <header
       className={cn(
         'z-50 transition-all duration-[600ms] ease-editorial',
-        isSticky ? 'fixed inset-x-0 top-0' : 'relative',
+        isSticky
+          ? 'fixed inset-x-0 top-0'
+          : overDarkHeroTop
+            ? 'absolute inset-x-0 top-0'
+            : 'relative',
         solid
           ? 'border-b border-border/60 bg-creme/92 py-4 backdrop-blur-[20px]'
           : 'border-b border-transparent py-6',
@@ -154,55 +170,67 @@ export function SiteHeader({
             : 'flex justify-between',
         )}
       >
-        {logoUrl ? (
-          <LocaleLink
-            href="/"
-            className={cn(
-              'relative block h-11 w-36',
-              centered && 'order-2 justify-self-center',
-            )}
-            aria-label={storeName}
-          >
-            <SmartImage
-              src={logoUrl}
-              alt={storeName}
-              fill
-              sizes="144px"
-              className={cn(
-                'object-contain',
-                centered ? 'object-center' : 'object-left',
-              )}
-            />
-          </LocaleLink>
-        ) : (
-          <LocaleLink
-            href="/"
-            className={cn(
-              'flex min-w-0 flex-col gap-1 leading-none',
-              centered &&
-                'order-2 md:items-center md:justify-self-center md:text-center',
-            )}
-          >
+        <LocaleLink
+          href="/"
+          className={cn(
+            'flex min-w-0 items-center gap-3',
+            centered && 'order-2 md:justify-self-center',
+          )}
+          aria-label={showName ? undefined : storeName}
+        >
+          {showLogo && (
             <span
               className={cn(
-                'truncate font-heading text-[1.125rem] font-light tracking-tight transition-colors duration-500 ease-editorial md:text-[1.375rem]',
-                solid ? 'text-vinho' : 'text-creme',
+                'relative block h-11 shrink-0',
+                // Logo + nome: caixa quadrada (o nome ocupa o resto da barra).
+                showName ? 'w-11' : 'w-36',
               )}
             >
-              {storeName}
+              <SmartImage
+                src={logoUrl as string}
+                alt={showName ? '' : storeName}
+                fill
+                sizes="144px"
+                // No celular o logo fica à esquerda mesmo com a marca
+                // centralizada no desktop: centralizado dentro da caixa de
+                // 144px ele aparecia solto, longe da borda.
+                className={cn(
+                  'object-contain',
+                  centered && !showName
+                    ? 'object-left md:object-center'
+                    : 'object-left',
+                )}
+              />
             </span>
+          )}
+          {showName && (
             <span
               className={cn(
-                'truncate text-[0.4375rem] font-medium uppercase tracking-[0.5em] transition-colors duration-500 ease-editorial',
-                // Corpo de 7px: o `texto-suave` dava 3,9:1 sobre o fundo do
-                // cabeçalho (abaixo dos 4,5:1 da WCAG AA).
-                solid ? 'text-texto/75' : 'text-dourado-claro',
+                'flex min-w-0 flex-col gap-1 leading-none',
+                centered && !showLogo && 'md:items-center md:text-center',
               )}
             >
-              {tagline?.trim() || 'Floricultura artesanal'}
+              <span
+                className={cn(
+                  'truncate font-heading text-[1.125rem] font-light tracking-tight transition-colors duration-500 ease-editorial md:text-[1.375rem]',
+                  solid ? 'text-vinho' : 'text-creme',
+                )}
+              >
+                {storeName}
+              </span>
+              <span
+                className={cn(
+                  'truncate text-[0.4375rem] font-medium uppercase tracking-[0.5em] transition-colors duration-500 ease-editorial',
+                  // Corpo de 7px: o `texto-suave` dava 3,9:1 sobre o fundo do
+                  // cabeçalho (abaixo dos 4,5:1 da WCAG AA).
+                  solid ? 'text-texto/75' : 'text-dourado-claro',
+                )}
+              >
+                {tagline?.trim() || 'Floricultura artesanal'}
+              </span>
             </span>
-          </LocaleLink>
-        )}
+          )}
+        </LocaleLink>
 
         <nav
           className={cn(

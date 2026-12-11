@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import {
+  HEADER_BRAND_DISPLAYS,
   HEADER_LOGO_POSITIONS,
   HEADER_STYLES,
   HERO_STYLES,
@@ -303,23 +304,78 @@ function HeaderPreview({
   )
 }
 
+/** Wireframe da marca: quadrado = logo, barra = nome da loja. */
+function HeaderBrandPreview({
+  display,
+  palette,
+}: {
+  display: NonNullable<StoreTheme['headerBrand']>
+  palette: PickerPalette
+}) {
+  const showLogo = display !== 'name'
+  const showName = display !== 'logo'
+  return (
+    <span
+      className="flex aspect-[16/10] flex-col"
+      style={{ background: palette.background }}
+    >
+      <span
+        className="flex items-center gap-1.5 px-2 py-2"
+        style={{ background: palette.primary, opacity: 0.92 }}
+      >
+        {showLogo && (
+          <span
+            className="size-3.5 rounded-[3px]"
+            style={{ background: palette.accent }}
+          />
+        )}
+        {showName && <Bar w="30%" color={palette.background} h={4} />}
+        <span className="ml-auto flex gap-1">
+          <Bar w="10px" color={palette.background} h={2} />
+          <Bar w="10px" color={palette.background} h={2} />
+        </span>
+      </span>
+    </span>
+  )
+}
+
 export function HeaderStylePicker({
   logoPosition,
   headerStyle,
+  brandDisplay,
   palette,
   onChangeLogoPosition,
   onChangeHeaderStyle,
+  onChangeBrandDisplay,
 }: {
   logoPosition: StoreTheme['headerLogoPosition']
   headerStyle: StoreTheme['headerStyle']
+  brandDisplay: NonNullable<StoreTheme['headerBrand']>
   palette: PickerPalette
   onChangeLogoPosition: (position: StoreTheme['headerLogoPosition']) => void
   onChangeHeaderStyle: (style: StoreTheme['headerStyle']) => void
+  onChangeBrandDisplay: (display: NonNullable<StoreTheme['headerBrand']>) => void
 }) {
   const ta = useTranslations('admin.appearance')
   const tt = useTranslations('theme')
   return (
     <div className="space-y-5">
+      <PickerGroup
+        label={ta('pickers.headerBrand')}
+        hint={ta('pickers.headerBrandHint')}
+        className="grid-cols-2 sm:max-w-xl sm:grid-cols-4"
+      >
+        {HEADER_BRAND_DISPLAYS.map((display) => (
+          <PickerOption
+            key={display}
+            selected={brandDisplay === display}
+            onSelect={() => onChangeBrandDisplay(display)}
+            label={tt(`headerBrand.${display}`)}
+            preview={<HeaderBrandPreview display={display} palette={palette} />}
+          />
+        ))}
+      </PickerGroup>
+
       <PickerGroup label={ta('pickers.logoPosition')} className="grid-cols-2 sm:max-w-md">
         {HEADER_LOGO_POSITIONS.map((position) => (
           <PickerOption
@@ -340,7 +396,7 @@ export function HeaderStylePicker({
 
       <PickerGroup
         label={ta('pickers.headerBackground')}
-        hint="Transparente só vale no topo da home, sobre banner escuro (imersivo ou minimal). Nas demais páginas a barra é sempre sólida."
+        hint={ta('pickers.headerBackgroundHint')}
         className="grid-cols-2 sm:max-w-md"
       >
         {HEADER_STYLES.map((style) => (

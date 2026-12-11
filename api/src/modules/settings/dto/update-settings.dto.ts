@@ -40,6 +40,7 @@ import {
   HERO_SECONDARY_CTAS,
   HERO_TITLE_ACCENTS,
   HERO_VERTICAL_ALIGNS,
+  HEADER_BRAND_DISPLAYS,
   HEADER_LOGO_POSITIONS,
   HEADER_STYLES,
   HERO_STYLES,
@@ -65,6 +66,7 @@ import {
   type MotionLevel,
   type OrderFieldKey,
   type FontPreset,
+  type HeaderBrandDisplay,
   type HeaderLogoPosition,
   type HeaderStyle,
   type HeroAlign,
@@ -108,6 +110,11 @@ export class StoreThemeDto {
   @IsString()
   @MaxLength(500)
   logoUrl?: string;
+
+  @ApiPropertyOptional({ enum: HEADER_BRAND_DISPLAYS })
+  @IsOptional()
+  @IsIn(HEADER_BRAND_DISPLAYS)
+  headerBrand?: HeaderBrandDisplay;
 
   @ApiPropertyOptional()
   @IsOptional()

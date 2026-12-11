@@ -75,6 +75,8 @@ export const PRODUCT_GRID_COLUMNS = ['2', '3', '4'] as const;
 export type ProductGridColumns = (typeof PRODUCT_GRID_COLUMNS)[number];
 
 /** Alinhamento do logo/nome no cabeçalho da loja. */
+export const HEADER_BRAND_DISPLAYS = ['auto', 'logo', 'name', 'both'] as const;
+export type HeaderBrandDisplay = (typeof HEADER_BRAND_DISPLAYS)[number];
 export const HEADER_LOGO_POSITIONS = ['left', 'center'] as const;
 export type HeaderLogoPosition = (typeof HEADER_LOGO_POSITIONS)[number];
 
@@ -222,6 +224,13 @@ export class StoreTheme {
   /** URL do logo (upload). Vazio = usa o nome da loja em texto. */
   @Prop({ default: '' })
   logoUrl: string;
+
+  /**
+   * O que a marca do cabeçalho mostra: `auto` (logo se houver, senão o nome),
+   * `logo`, `name` ou `both` (logo ao lado do nome).
+   */
+  @Prop({ enum: HEADER_BRAND_DISPLAYS, default: 'auto' })
+  headerBrand: HeaderBrandDisplay;
 
   /** Frase curta exibida sob o nome no rodapé/cabeçalho. */
   @Prop({ default: '' })
