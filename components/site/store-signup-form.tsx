@@ -148,12 +148,11 @@ export function StoreSignupForm({
           {labels.created}
         </h2>
         <p className="mt-2 text-sm text-texto-suave">{labels.createdOnline}</p>
-        <a
-          href={storeUrl}
-          className="mt-1 block font-medium text-vinho underline underline-offset-4"
-        >
-          {storeHost}
-        </a>
+        {/*
+          Texto, não link: a loja nasce em RASCUNHO e, sem login, o endereço mostra
+          "em preparação". O caminho é o botão abaixo (login → painel → publicar).
+        */}
+        <p className="mt-1 font-medium text-vinho">{storeHost}</p>
         {plan !== 'free' ? (
           <p className="mt-4 text-sm text-texto-suave">{labels.activateHint}</p>
         ) : (

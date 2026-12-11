@@ -7,7 +7,9 @@ import { CartDrawer } from '@/components/cart/cart-drawer'
 import { WhatsAppButton } from '@/components/site/whatsapp-button'
 import { CookieConsent } from '@/components/site/cookie-consent'
 import { StoreThemeStyle } from '@/components/site/store-theme-style'
+import { DraftPreviewBanner } from '@/components/site/draft-preview-banner'
 import { StoreComingSoon } from '@/components/site/store-coming-soon'
+import { requireAdminSession } from '@/lib/services/auth.service'
 import { AnnouncementBar } from '@/components/site/announcement-bar'
 import { RouteTransition } from '@/components/layout/route-transition'
 import { PageLoader } from '@/components/site/page-loader'
@@ -147,7 +149,10 @@ export default async function SiteLayout({
   // quando `live` é EXPLICITAMENTE false. Se o tenant não resolveu (store null)
   // ou o payload veio sem `live` (API antiga/erro transitório), NÃO bloqueia —
   // tirar uma loja no ar do ar por um erro seria pior que o problema.
-  if (store && store.live === false) {
+  // O dono logado enxerga a vitrine (com aviso de prévia); os demais, "em preparação".
+  const draftPreview =
+    store?.live === false ? Boolean(await requireAdminSession()) : false
+  if (store && store.live === false && !draftPreview) {
     return <StoreComingSoon storeName={storeName} />
   }
 
@@ -222,6 +227,7 @@ export default async function SiteLayout({
         >
           Ir para o conteúdo
         </a>
+        {draftPreview ? <DraftPreviewBanner /> : null}
         <AnnouncementBar
           text={announcement}
           countdownTo={countdownTo}
