@@ -392,6 +392,19 @@ describe('AllExceptionsFilter', () => {
       expect(Sentry.withScope).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['usa o Host quando o BFF não manda x-tenant-host', { host: 'ip-da-vps' }, 'host "ip-da-vps"'],
+      ['registra host vazio quando a request não traz nenhum', undefined, 'host ""'],
+    ])('%s', (_name, headers, expected) => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      const { host, status } = harness({ originalUrl: '/api/v1/settings', url: '/api/v1/settings', headers });
+
+      new AllExceptionsFilter().catch(new TenantContextMissingError('findOne'), host);
+
+      expect(status).toHaveBeenCalledWith(404);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(expected));
+    });
+
     it('continua 500 se a loja estava no contexto (falha real de código)', () => {
       const { host, status } = harness({ originalUrl: '/api/v1/settings', url: '/api/v1/settings' });
 
