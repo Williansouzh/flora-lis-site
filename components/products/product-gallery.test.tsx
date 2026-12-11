@@ -13,7 +13,7 @@ const video = {
   durationSec: 18,
 }
 
-const labels = { viewVideo: (n: number) => `Ver vídeo ${n} de Buquê`, videoAlt: 'Vídeo de Buquê' }
+const labels = { viewVideo: 'Ver vídeo {number} de Buquê', videoAlt: 'Vídeo de Buquê' }
 
 type IOCallback = (entries: { isIntersecting: boolean }[]) => void
 let observed: { callback: IOCallback; disconnect: ReturnType<typeof vi.fn> } | null = null

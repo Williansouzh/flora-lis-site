@@ -7,13 +7,13 @@ import { cn } from '@/lib/utils'
 import type { ProductVideo } from '@/types/product'
 
 interface GalleryLabels {
-  /** "Ver vídeo N de <produto>" — já traduzido no servidor (sem provider no cliente). */
-  viewVideo: (number: number) => string
+  /** "Ver vídeo {number} de <produto>" — traduzido no servidor; `{number}` é trocado aqui (função não passa de servidor a cliente). */
+  viewVideo: string
   videoAlt: string
 }
 
 const DEFAULT_LABELS: GalleryLabels = {
-  viewVideo: (number) => `Ver vídeo ${number}`,
+  viewVideo: 'Ver vídeo {number}',
   videoAlt: 'Vídeo do produto',
 }
 
@@ -92,7 +92,7 @@ export function ProductGallery({
                 aria-label={
                   item.kind === 'photo'
                     ? `Ver foto ${index + 1} de ${name}`
-                    : labels.viewVideo(index - photos.length + 1)
+                    : labels.viewVideo.replace('{number}', String(index - photos.length + 1))
                 }
                 aria-current={index === active}
                 className={cn(

@@ -120,7 +120,8 @@ export default async function ProdutoPage({ params }: Params) {
           name={product.name}
           soldOut={isSoldOut(product)}
           labels={{
-            viewVideo: (number) => tpg('viewVideo', { number, name: product.name }),
+            // Gabarito com {number}: função não atravessa o limite servidor→cliente.
+            viewVideo: tpg('viewVideo', { number: '{number}', name: product.name }),
             videoAlt: tpg('videoAlt', { name: product.name }),
           }}
         />
