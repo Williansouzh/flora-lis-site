@@ -78,7 +78,7 @@ export class CreateProductDto {
   @ApiPropertyOptional({ example: '7891234567895' })
   @IsOptional()
   @IsString()
-  @Matches(/^\d{8,14}$/, { message: 'Código de barras deve ter de 8 a 14 dígitos.' })
+  @Matches(/^(?:\d{8,14})?$/, { message: 'Código de barras deve ter de 8 a 14 dígitos.' })
   barcode?: string;
 
   @ApiProperty({ example: 'Buquê Romance Eterno' })
@@ -172,11 +172,11 @@ export class CreateProductDto {
   @Type(() => ProductVariantDto)
   variants?: ProductVariantDto[];
 
-  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^\d{8}$/) ncm?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^\d{7}$/) cest?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^[0-8]$/) origem?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^\d{4}$/) cfop?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^\d{3}$/) csosn?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^\d{2,3}$/) cst?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^(?:\d{8})?$/, { message: 'NCM deve ter 8 dígitos.' }) ncm?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^(?:\d{7})?$/, { message: 'CEST deve ter 7 dígitos.' }) cest?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^[0-8]?$/, { message: 'Origem inválida.' }) origem?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^(?:\d{4})?$/, { message: 'CFOP deve ter 4 dígitos.' }) cfop?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^(?:\d{3})?$/, { message: 'CSOSN deve ter 3 dígitos.' }) csosn?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Matches(/^(?:\d{2,3})?$/, { message: 'CST inválido.' }) cst?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(6) unidade?: string;
 }
