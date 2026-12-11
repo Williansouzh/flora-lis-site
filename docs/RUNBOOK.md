@@ -284,7 +284,14 @@ internet → Caddy (economize-caddy-1, TLS) ─┬─ economizze.tech → Econom
   repassa para `GET /api/v1/tenants/tls-allowed`: 200 só para a raiz da
   plataforma e hosts que resolvem para uma loja. Não existe certbot, cron de
   certificado nem wildcard por DNS.
-- DNS no registro.br: `A floruna.com.br` e `A *.floruna.com.br` → IP da VPS.
+- **DNS no Cloudflare** (zona de `floruna.com.br`; no registro.br só ficam os
+  servidores de nome do Cloudflare). Registros: `A floruna.com.br` e
+  `A *.floruna.com.br` → IP da VPS. O wildcard é o que faz loja nova abrir sem
+  criar DNS à mão. Todos em **"somente DNS"** (nuvem cinza): com o proxy ligado o
+  Cloudflare termina o TLS e o Caddy não consegue emitir/renovar o certificado,
+  além de o IP do cliente chegar mascarado à API. Registro explícito (ex.:
+  `verdeflora-buques`) ganha do wildcard. DNSSEC desligado: se for ligar, cadastre
+  no registro.br o DS que o Cloudflare mostrar (um DS velho derruba o domínio).
 
 ### Setup do host (uma vez)
 
