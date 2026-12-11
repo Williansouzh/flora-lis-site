@@ -302,11 +302,13 @@ export function AppearanceIdentitySections({
         <HeaderStylePicker
           logoPosition={theme.headerLogoPosition}
           headerStyle={theme.headerStyle}
+          brandDisplay={theme.headerBrand ?? 'auto'}
           palette={palette}
           onChangeLogoPosition={(headerLogoPosition) =>
             patchTheme({ headerLogoPosition })
           }
           onChangeHeaderStyle={(headerStyle) => patchTheme({ headerStyle })}
+          onChangeBrandDisplay={(headerBrand) => patchTheme({ headerBrand })}
         />
         <StickyHeaderPicker
           value={theme.stickyHeader}

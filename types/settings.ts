@@ -250,6 +250,14 @@ export const HERO_CTA_DEFAULTS = {
 export const PRODUCT_GRID_COLUMNS = ['2', '3', '4'] as const
 export type ProductGridColumns = (typeof PRODUCT_GRID_COLUMNS)[number]
 
+/**
+ * O que a marca do cabeçalho mostra: `auto` usa o logo se houver, senão o nome
+ * (comportamento histórico); `logo` e `name` forçam um dos dois; `both` põe o
+ * logo ao lado do nome.
+ */
+export const HEADER_BRAND_DISPLAYS = ['auto', 'logo', 'name', 'both'] as const
+export type HeaderBrandDisplay = (typeof HEADER_BRAND_DISPLAYS)[number]
+
 /** Posição do logo/nome no cabeçalho da loja. */
 export const HEADER_LOGO_POSITIONS = ['left', 'center'] as const
 export type HeaderLogoPosition = (typeof HEADER_LOGO_POSITIONS)[number]
@@ -314,6 +322,8 @@ export interface StoreTheme {
   accentColor: string
   backgroundColor: string
   logoUrl: string
+  /** O que a marca do cabeçalho mostra (logo, nome ou os dois). */
+  headerBrand?: HeaderBrandDisplay
   tagline: string
   heroTitle: string
   heroSubtitle: string

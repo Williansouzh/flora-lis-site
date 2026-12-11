@@ -52,17 +52,19 @@ describe('storefront structural pickers', () => {
   })
 
   it('selects grid, header and card alternatives', () => {
-    const grid = vi.fn(), logo = vi.fn(), header = vi.fn(), card = vi.fn()
+    const grid = vi.fn(), logo = vi.fn(), header = vi.fn(), card = vi.fn(), brand = vi.fn()
     const { rerender } = renderWithIntl(<ProductGridDensityPicker value="3" palette={palette} onChange={grid} />)
     clickLabel(ptBR.theme.productGridColumn['4'])
     expect(grid).toHaveBeenCalledWith('4')
 
-    rerender(<HeaderStylePicker logoPosition="left" headerStyle="transparent" palette={palette}
-      onChangeLogoPosition={logo} onChangeHeaderStyle={header} />)
+    rerender(<HeaderStylePicker logoPosition="left" headerStyle="transparent" brandDisplay="auto" palette={palette}
+      onChangeLogoPosition={logo} onChangeHeaderStyle={header} onChangeBrandDisplay={brand} />)
     clickLabel(ptBR.theme.headerLogoPosition.center)
     clickLabel(ptBR.theme.headerStyle.solid)
     expect(logo).toHaveBeenCalledWith('center')
     expect(header).toHaveBeenCalledWith('solid')
+    clickLabel(ptBR.theme.headerBrand.both)
+    expect(brand).toHaveBeenCalledWith('both')
 
     rerender(<CardStylePicker value="clean" palette={palette} onChange={card} />)
     clickLabel(ptBR.theme.productCardStyle.editorial)

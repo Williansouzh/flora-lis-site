@@ -231,6 +231,7 @@ export default async function SiteLayout({
           labels={headerLabels}
           storeName={storeName}
           logoUrl={theme?.logoUrl}
+          brandDisplay={theme?.headerBrand}
           tagline={theme?.tagline}
           overDarkHero={isDarkHero}
           logoPosition={layoutValue(theme, 'headerLogoPosition')}

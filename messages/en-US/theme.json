@@ -85,6 +85,12 @@
     "left": "Logo on the left",
     "center": "Logo centered"
   },
+  "headerBrand": {
+    "auto": "Automatic",
+    "logo": "Logo only",
+    "name": "Name only",
+    "both": "Logo and name"
+  },
   "headerStyle": {
     "transparent": "Transparent over the banner",
     "solid": "Always solid"

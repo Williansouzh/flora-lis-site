@@ -45,6 +45,7 @@ export const DEFAULT_THEME: StoreTheme = {
   accentColor: '#b8956a',
   backgroundColor: '#f3ede4',
   logoUrl: '',
+  headerBrand: 'auto',
   tagline: '',
   heroTitle: '',
   heroSubtitle: '',
