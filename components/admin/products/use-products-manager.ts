@@ -4,6 +4,7 @@ import { adminFetch } from '@/lib/api/admin-fetch'
 import type { PaginatedProductsResult } from '@/lib/repositories/product.repository.api'
 import type { Product } from '@/types/product'
 import type { ProductFormValues } from '@/lib/validations/product'
+import type { ProductSubmitResult } from '@/components/admin/product-form'
 import { productsKey } from './product-model'
 
 export interface ExpiringLot { id: string; productName: string; quantity: number; expiresAt: string | null }
@@ -34,7 +35,7 @@ export function useProductsManager(initial: PaginatedProductsResult) {
   function openCreate() { setEditing(null); setError(null); setFormOpen(true) }
   function openEdit(product: Product) { setEditing(product); setError(null); setFormOpen(true) }
 
-  async function submit(values: ProductFormValues) {
+  async function submit(values: ProductFormValues): Promise<ProductSubmitResult> {
     setSubmitting(true); setError(null)
     try {
       const payload = editing && values.category !== editing.category
@@ -44,14 +45,29 @@ export function useProductsManager(initial: PaginatedProductsResult) {
         method: editing ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       })
       if (!response.ok) {
-        const body = await response.json().catch(() => ({})) as { error?: string }
-        throw new Error(body.error ?? 'Erro ao salvar produto.')
+        const body = await response.json().catch(() => ({})) as {
+          error?: string
+          issues?: { fieldErrors?: Record<string, string[] | undefined>; formErrors?: string[] }
+        }
+        // 422 traz QUAIS campos falharam (`issues`). Antes só `error` era lido, e a
+        // tela dizia "Dados inválidos." sem apontar nada.
+        const fieldErrors = Object.fromEntries(
+          Object.entries(body.issues?.fieldErrors ?? {}).filter(([, messages]) => messages?.length),
+        ) as Record<string, string[]>
+        if (Object.keys(fieldErrors).length > 0) {
+          setError('Alguns campos precisam de ajuste. Veja a lista no topo do formulário.')
+          return { ok: false, fieldErrors }
+        }
+        setError(body.issues?.formErrors?.[0] ?? body.error ?? 'Erro ao salvar produto.')
+        return { ok: false }
       }
       if (!editing) setPage(1)
       setFormOpen(false)
       await refresh()
+      return { ok: true }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Erro inesperado.')
+      return { ok: false }
     } finally { setSubmitting(false) }
   }
 

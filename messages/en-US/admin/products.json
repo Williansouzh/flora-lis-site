@@ -81,7 +81,11 @@
     "preview": "How it looks in the store",
     "validationSummary": "Review the fields below before saving:",
     "draftSaved": "Draft saved at {time}",
-    "previewNamePlaceholder": "Product name"
+    "previewNamePlaceholder": "Product name",
+    "advanced": {
+      "title": "More options",
+      "description": "SKU, barcode, cost and low-stock limit"
+    }
   },
   "stock": {
     "history": "History",
