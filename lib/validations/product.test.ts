@@ -77,3 +77,14 @@ describe('productSchema — vídeos curtos', () => {
     expect(productSchema.safeParse({ ...validProduct, videos: [withoutPoster] }).success).toBe(false)
   })
 })
+
+describe('productSchema — categorias adicionais', () => {
+  it('aceita id do Nest (ObjectId) e da API .NET (UUID)', () => {
+    const categoryIds = ['6b1b5449c14141b41a69af98', '3f2b8c1e-7a4d-4f3e-9c1a-2d5b8e6f7a10']
+    expect(productSchema.parse({ ...validProduct, categoryIds }).categoryIds).toEqual(categoryIds)
+  })
+
+  it('recusa id em outro formato', () => {
+    expect(productSchema.safeParse({ ...validProduct, categoryIds: ['flores'] }).success).toBe(false)
+  })
+})

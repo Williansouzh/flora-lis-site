@@ -14,6 +14,7 @@ import {
   tenantUploadSegment,
   UPLOAD_QUOTA_BYTES,
 } from './upload-config'
+import { ENTITY_ID_SOURCE } from './entity-id'
 import { UPLOADS_DIR } from './uploads'
 import { storageRepository } from './repositories/storage.repository.api'
 import type { ValidatedVideo } from './video-upload'
@@ -81,7 +82,10 @@ export async function removeUpload(
   bytes: number,
 ): Promise<void> {
   const tenant = tenantUploadSegment(tenantId)
-  const match = /^\/uploads\/([a-f\d]{24})\/([a-f\d-]{36}\.(?:webp|mp4|webm))$/i.exec(url)
+  const match = new RegExp(
+    `^/uploads/(${ENTITY_ID_SOURCE})/([a-f\\d-]{36}\\.(?:webp|mp4|webm))$`,
+    'i',
+  ).exec(url)
   if (!match || match[1].toLowerCase() !== tenant) return
   try {
     if (s3 && s3Bucket) {
