@@ -85,6 +85,13 @@ describe('SiteHeader transparency', () => {
     expect(header().className).toContain('border-transparent')
   })
 
+  it('floating header hangs from a zero-height anchor, so it sits below the announcement bar', () => {
+    mount({ overDarkHero: true, headerStyle: 'transparent', sticky: 'off' })
+    const anchor = header().parentElement!
+    expect(anchor.className).toContain('relative')
+    expect(anchor.className).toContain('h-0')
+  })
+
   it('header not fixed on another page: solid and in the normal flow', () => {
     pathname = '/produtos'
     mount({ overDarkHero: true, headerStyle: 'transparent', sticky: 'off' })

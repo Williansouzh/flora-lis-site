@@ -139,7 +139,7 @@ export function SiteHeader({
   const showLogo = hasLogo && brandDisplay !== 'name'
   const showName = brandDisplay === 'name' || brandDisplay === 'both' || !hasLogo
 
-  return (
+  const bar = (
     <header
       className={cn(
         'z-50 transition-all duration-[600ms] ease-editorial',
@@ -355,5 +355,17 @@ export function SiteHeader({
         </nav>
       )}
     </header>
+  )
+
+  /*
+   * Flutuando sobre o banner (sem cabeçalho fixo): `absolute top-0` sozinho
+   * ancora no TOPO DA PÁGINA e ignora a faixa de aviso, que fica antes dele no
+   * fluxo — a marca caía em cima da faixa. A ponte de altura zero ancora a
+   * barra logo abaixo da faixa, e o banner (`margin-top: 0` no CSS) começa ali.
+   */
+  return !isSticky && overDarkHeroTop ? (
+    <div className="relative z-50 h-0">{bar}</div>
+  ) : (
+    bar
   )
 }
