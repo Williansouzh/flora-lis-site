@@ -1,0 +1,5 @@
+# EXCEÇÃO TEMPORÁRIA, vence em 2027-01-10 (decisão do dono em 2026-12-11).
+# mongodb 6.20.0 via mongoose 8.24.x; correção real = mongoose 9 (driver 7.x),
+# que exige refazer o plugin tenant-scope com testes. Ver pnpm-workspace.yaml.
+CVE-2026-126837 exp:2027-01-10
+CVE-2026-119179 exp:2027-01-10

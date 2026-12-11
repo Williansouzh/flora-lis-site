@@ -34,3 +34,14 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - nodemailer@10.1.7
+
+# EXCEÇÃO TEMPORÁRIA, vence em 2027-01-10 (decisão do dono em 2026-12-11).
+# mongodb 6.20.0 (via mongoose 8.24.x) tem duas advisories novas que travaram o
+# deploy: GHSA-qmhq-mh7j-xr7c (crítica, SRV; corrigida só no 7.8.0) e
+# GHSA-77w5-j825-v4qm (alta; 6.22.0 ou 7.8.0). A correção real é o mongoose 9
+# (driver 7.x), que quebra o plugin de isolamento por loja (tenant-scope) e
+# precisa de testes próprios. Remover este bloco e o .trivyignore ao migrar.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-qmhq-mh7j-xr7c
+    - GHSA-77w5-j825-v4qm
