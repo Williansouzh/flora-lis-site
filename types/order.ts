@@ -1,3 +1,4 @@
+import type { GiftCardTemplateSnapshot } from './gift-card'
 import type { OrderExtraField } from './order-fields'
 
 export interface OrderItem {
@@ -67,6 +68,8 @@ export interface GiftCard {
   message: string
   from?: string
   to?: string
+  /** Cópia do modelo escolhido no checkout. Ausente = cartão só com texto. */
+  template?: GiftCardTemplateSnapshot | null
 }
 
 export const ORDER_STATUSES = [

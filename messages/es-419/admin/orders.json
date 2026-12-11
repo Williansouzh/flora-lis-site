@@ -39,7 +39,11 @@
     "giftCardTo": " — para {name}",
     "giftCardFrom": ", de {name}",
     "printReceipt": "Imprimir recibo",
-    "changeStatus": "Cambiar el estado manualmente"
+    "changeStatus": "Cambiar el estado manualmente",
+    "giftCardTemplate": "Modelo: {name} · {finish}",
+    "finishPrinted": "impreso",
+    "finishHandwritten": "a mano",
+    "printCard": "Imprimir tarjeta"
   },
   "actions": {
     "pendente": "Confirmar",
@@ -136,5 +140,14 @@
     "history": "{count, plural, one {# ronda anterior} other {# rondas anteriores}}",
     "uploadFailed": "No se pudo subir la foto.",
     "failed": "No se pudo completar."
+  },
+  "cardPrint": {
+    "title": "Tarjeta del pedido #{id}",
+    "printedHint": "Coloca la tarjeta {name} en la impresora con el reverso hacia arriba. Solo se imprime el mensaje, al tamaño real de la tarjeta.",
+    "handwrittenHint": "Escribe a mano en el reverso de la tarjeta {name}. La vista previa muestra dónde cabe el mensaje.",
+    "showBackground": "Mostrar el fondo de la tarjeta en pantalla",
+    "noTemplate": "Este pedido no tiene modelo de tarjeta: el mensaje va solo como texto.",
+    "toLine": "Para {name},",
+    "fromLine": "— {name}"
   }
 }

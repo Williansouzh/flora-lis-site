@@ -588,6 +588,48 @@ describe('CheckoutService', () => {
     );
   });
 
+  it('copia para o pedido o modelo de cartão escolhido, lido da loja', async () => {
+    const { service, repo, settingsService } = build();
+    (settingsService.getCheckoutSettings as jest.Mock).mockResolvedValue({
+      settings: {
+        giftCardPrice: 500,
+        giftCardTemplates: [{
+          id: 'peonias', name: 'Peônias', frontImage: '/cartoes/redoute-peonias.jpg',
+          backImage: '', finish: 'handwritten', textBox: { x: 10, y: 12, w: 80, h: 70 },
+          inkColor: '#26304f', widthMm: 100, heightMm: 140, active: true,
+        }],
+      },
+      mercadoPagoAccessToken: 'mp-token',
+    });
+
+    await service.create({
+      ...DTO,
+      giftCard: { message: 'Com carinho', to: 'Ana', templateId: 'peonias' },
+    }, CUSTOMER_ID);
+
+    expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({
+      giftCardFee: 500,
+      giftCard: expect.objectContaining({
+        message: 'Com carinho',
+        template: expect.objectContaining({ id: 'peonias', finish: 'handwritten' }),
+      }),
+    }), undefined);
+  });
+
+  it('recusa o pedido quando o modelo de cartão foi desligado', async () => {
+    const { service, repo, settingsService } = build();
+    (settingsService.getCheckoutSettings as jest.Mock).mockResolvedValue({
+      settings: { giftCardPrice: 500, giftCardTemplates: [] },
+      mercadoPagoAccessToken: 'mp-token',
+    });
+
+    await expect(service.create({
+      ...DTO,
+      giftCard: { message: 'Com carinho', templateId: 'peonias' },
+    }, CUSTOMER_ID)).rejects.toThrow('modelo de cartão');
+    expect(repo.create).not.toHaveBeenCalled();
+  });
+
   it('a fila de montagem só recebe job quando a loja liga o painel', async () => {
     const { service, production, settingsService } = build();
     (settingsService.getCheckoutSettings as jest.Mock).mockResolvedValue({

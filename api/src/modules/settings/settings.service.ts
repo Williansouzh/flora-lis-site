@@ -172,6 +172,19 @@ export class SettingsService {
 
     const patch: Record<string, unknown> = {};
     if (dto.giftCardPrice !== undefined) patch.giftCardPrice = dto.giftCardPrice;
+    if (dto.giftCardTemplates !== undefined) {
+      this.assertValidGiftCardTemplates(dto.giftCardTemplates.map((t) => t.id));
+      // A área de texto nunca passa da borda do verso.
+      patch.giftCardTemplates = dto.giftCardTemplates.map((template) => ({
+        ...template,
+        inkColor: template.inkColor.toLowerCase(),
+        textBox: {
+          ...template.textBox,
+          w: Math.min(template.textBox.w, 100 - template.textBox.x),
+          h: Math.min(template.textBox.h, 100 - template.textBox.y),
+        },
+      }));
+    }
     if (dto.deliveryFee !== undefined) patch.deliveryFee = dto.deliveryFee;
     if (dto.alertEmails !== undefined) patch.alertEmails = dto.alertEmails;
     if (dto.paymentGateway !== undefined) patch.paymentGateway = dto.paymentGateway;
@@ -339,6 +352,15 @@ export class SettingsService {
    * a lista completa transformaria cada lançamento num erro de validação para
    * o lojista. O que falta é completado na leitura (`mergeHomeSections`).
    */
+  /** O pedido referencia o modelo pelo id: dois iguais tornariam a escolha ambígua. */
+  private assertValidGiftCardTemplates(ids: string[]): void {
+    if (new Set(ids).size !== ids.length) {
+      throw new BadRequestException(
+        'giftCardTemplates não pode repetir o mesmo id.',
+      );
+    }
+  }
+
   private assertValidHomeSections(keys: string[]): void {
     if (new Set(keys).size !== keys.length) {
       throw new BadRequestException(

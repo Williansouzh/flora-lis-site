@@ -6,6 +6,7 @@ import { readJson, withAdminSession } from '@/lib/api/route-helpers'
 import type { HomeSection, SavedTheme, StoreTheme, ThemeStyle } from '@/types/settings'
 import { HOME_SECTION_KEYS, THEME_STYLE_KEYS } from '@/types/settings'
 import { ORDER_FIELD_KEYS, type OrderFieldConfig } from '@/types/order-fields'
+import { sanitizeGiftCardTemplates } from '@/types/gift-card'
 import {
   MESSAGE_TEMPLATE_KEYS,
   type MessageTemplate,
@@ -159,6 +160,7 @@ function sanitizeHomeSections(input: unknown): HomeSection[] | undefined {
 export const PUT = withAdminSession(async ({ request }) => {
   const {
     giftCardPrice,
+    giftCardTemplates,
     deliveryFee,
     alertEmails,
     paymentGateway,
@@ -186,6 +188,14 @@ export const PUT = withAdminSession(async ({ request }) => {
   if (typeof pixCity === 'string') patch.pixCity = pixCity
   if (typeof giftCardPrice === 'number' && Number.isInteger(giftCardPrice) && giftCardPrice >= 0) {
     patch.giftCardPrice = giftCardPrice
+  }
+  // Lista inteira, como `homeSections`: [] é como a loja apaga o último modelo.
+  if (giftCardTemplates !== undefined) {
+    const sanitized = sanitizeGiftCardTemplates(giftCardTemplates)
+    if (!sanitized) {
+      throw new ApiError(422, 'VALIDATION_FAILED', 'Modelos de cartão inválidos. Revise as fotos e a área do texto.')
+    }
+    patch.giftCardTemplates = sanitized
   }
   if (typeof deliveryFee === 'number' && Number.isInteger(deliveryFee) && deliveryFee >= 0) {
     patch.deliveryFee = deliveryFee

@@ -4511,8 +4511,39 @@ export interface components {
             from?: string;
             /** @example Feliz aniversário! Com amor. */
             message: string;
+            /**
+             * @description Modelo de cartão da loja. A API copia o modelo para o pedido; um id inexistente ou desligado é recusado.
+             * @example redoute-rosas-brancas
+             */
+            templateId?: string;
             /** @example Maria */
             to?: string;
+        };
+        GiftCardTemplateDto: {
+            active: boolean;
+            /** @description Foto do verso. Vazio = papel padrão. */
+            backImage: string;
+            /** @enum {string} */
+            finish: "printed" | "handwritten";
+            /** @description Foto da frente: caminho do site ou URL https. */
+            frontImage: string;
+            /** @example 140 */
+            heightMm: number;
+            /** @example redoute-rosas-brancas */
+            id: string;
+            /** @example #3b2a24 */
+            inkColor: string;
+            /** @example Rosas brancas */
+            name: string;
+            textBox: components["schemas"]["GiftCardTextBoxDto"];
+            /** @example 100 */
+            widthMm: number;
+        };
+        GiftCardTextBoxDto: {
+            h: number;
+            w: number;
+            x: number;
+            y: number;
         };
         HomeSectionDto: {
             enabled: boolean;
@@ -5361,6 +5392,8 @@ export interface components {
              * @example 590
              */
             giftCardPrice?: number;
+            /** @description Modelos de cartão do checkout. Substitui a lista inteira. */
+            giftCardTemplates?: components["schemas"]["GiftCardTemplateDto"][];
             /** @description Ordem e visibilidade das seções da home. */
             homeSections?: components["schemas"]["HomeSectionDto"][];
             /**

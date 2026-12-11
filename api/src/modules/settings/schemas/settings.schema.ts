@@ -560,6 +560,65 @@ export class SavedTheme {
 }
 const SavedThemeSchema = SchemaFactory.createForClass(SavedTheme);
 
+export const GIFT_CARD_FINISHES = ['printed', 'handwritten'] as const;
+export type GiftCardFinish = (typeof GIFT_CARD_FINISHES)[number];
+export const MAX_GIFT_CARD_TEMPLATES = 8;
+
+/** Onde a mensagem cabe no verso, em % da largura/altura (0–100). */
+@Schema({ _id: false })
+export class GiftCardTextBox {
+  @Prop({ required: true, min: 0, max: 90 })
+  x: number;
+  @Prop({ required: true, min: 0, max: 90 })
+  y: number;
+  @Prop({ required: true, min: 10, max: 100 })
+  w: number;
+  @Prop({ required: true, min: 10, max: 100 })
+  h: number;
+}
+export const GiftCardTextBoxSchema =
+  SchemaFactory.createForClass(GiftCardTextBox);
+
+/**
+ * Modelo de cartão que a loja vende: foto real da frente e do verso, área da
+ * mensagem e acabamento. O checkout desenha a prévia 3D com ele e o pedido
+ * guarda uma CÓPIA (ver `Order.giftCard.template`).
+ */
+@Schema({ _id: false })
+export class GiftCardTemplate {
+  @Prop({ required: true, match: /^[a-z0-9-]{1,40}$/ })
+  id: string;
+
+  @Prop({ required: true, maxlength: 40 })
+  name: string;
+
+  @Prop({ required: true, maxlength: 500 })
+  frontImage: string;
+
+  /** Vazio = papel padrão da plataforma. */
+  @Prop({ default: '', maxlength: 500 })
+  backImage: string;
+
+  @Prop({ required: true, enum: GIFT_CARD_FINISHES, default: 'printed' })
+  finish: GiftCardFinish;
+
+  @Prop({ type: GiftCardTextBoxSchema, required: true })
+  textBox: GiftCardTextBox;
+
+  @Prop({ required: true, match: /^#[0-9a-f]{6}$/i, default: '#3b2a24' })
+  inkColor: string;
+
+  @Prop({ required: true, min: 50, max: 250, default: 100 })
+  widthMm: number;
+
+  @Prop({ required: true, min: 50, max: 250, default: 140 })
+  heightMm: number;
+
+  @Prop({ required: true, default: true })
+  active: boolean;
+}
+const GiftCardTemplateSchema = SchemaFactory.createForClass(GiftCardTemplate);
+
 export const DEFAULT_HOME_SECTIONS: HomeSection[] = HOME_SECTION_KEYS.map(
   (key) => ({ key, enabled: true }),
 );
@@ -569,6 +628,13 @@ export const DEFAULT_HOME_SECTIONS: HomeSection[] = HOME_SECTION_KEYS.map(
 export class Settings {
   @Prop({ required: true, min: 0, default: 590 })
   giftCardPrice: number;
+
+  /**
+   * Modelos de cartão oferecidos no checkout. Vazio = o cartão de sempre, só
+   * com o texto (sem prévia 3D). Substituído inteiro a cada gravação.
+   */
+  @Prop({ type: [GiftCardTemplateSchema], default: [] })
+  giftCardTemplates: GiftCardTemplate[];
 
   /** Taxa de entrega em centavos. 0 = frete grátis. */
   @Prop({ required: true, min: 0, default: 0 })

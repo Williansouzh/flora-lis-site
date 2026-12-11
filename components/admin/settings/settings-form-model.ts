@@ -1,7 +1,9 @@
 import type { AdminAppSettings } from '@/types/settings'
+import type { GiftCardTemplate } from '@/types/gift-card'
 
 export interface SettingsFormState {
   priceInput: string
+  giftCardTemplates: GiftCardTemplate[]
   deliveryFeeInput: string
   alertEmails: string
   paymentGateway: 'none' | 'mercadopago'
@@ -22,6 +24,7 @@ export interface SettingsFormState {
 export function initialSettingsForm(settings: AdminAppSettings): SettingsFormState {
   return {
     priceInput: (settings.giftCardPrice / 100).toFixed(2),
+    giftCardTemplates: settings.giftCardTemplates ?? [],
     deliveryFeeInput: ((settings.deliveryFee ?? 0) / 100).toFixed(2),
     alertEmails: settings.alertEmails ?? '',
     paymentGateway: (settings.paymentGateway as SettingsFormState['paymentGateway']) ?? 'none',
@@ -61,11 +64,15 @@ export function settingsPayload(form: SettingsFormState):
   ) {
     return { ok: false, error: 'Prazo de aprovação do buquê inválido (1–240 minutos).' }
   }
+  if (form.giftCardTemplates.some((template) => !template.name.trim() || !template.frontImage.trim())) {
+    return { ok: false, error: 'Todo modelo de cartão precisa de nome e foto da frente.' }
+  }
   const tokenPatch = form.mpToken.trim()
     ? { mercadoPagoAccessToken: form.mpToken.trim() }
     : form.removeMpToken ? { mercadoPagoAccessToken: '' } : {}
   return { ok: true, payload: {
     giftCardPrice, deliveryFee, alertEmails: form.alertEmails,
+    giftCardTemplates: form.giftCardTemplates.map((template) => ({ ...template, name: template.name.trim() })),
     paymentGateway: form.paymentGateway,
     mercadoPagoOfflineFallbackEnabled: form.mpOfflineFallback,
     ...tokenPatch,

@@ -134,6 +134,81 @@ describe('CheckoutGiftCardSection', () => {
   })
 })
 
+describe('CheckoutGiftCardSection com modelos de cartão', () => {
+  const template = {
+    id: 'rosas-brancas',
+    name: 'Rosas brancas',
+    frontImage: '/cartoes/redoute-rosas-brancas.jpg',
+    backImage: '',
+    finish: 'printed' as const,
+    textBox: { x: 12, y: 16, w: 76, h: 70 },
+    inkColor: '#3b2a24',
+    widthMm: 100,
+    heightMm: 140,
+    active: true,
+  }
+  const templates = [template, { ...template, id: 'peonias', name: 'Peônias' }]
+
+  it('mostra a escolha de modelo e troca a prévia de texto pelo cartão', () => {
+    render(
+      <CheckoutGiftCardSection
+        labels={CHECKOUT_LABELS_FIXTURE}
+        enabled
+        price={500}
+        message="Com carinho"
+        recipient="Ana"
+        templates={templates}
+        templateId="peonias"
+        register={register}
+        errors={{}}
+      />,
+    )
+    expect(screen.getByText('Modelo do cartão')).toBeInTheDocument()
+    expect(screen.getAllByRole('radio')).toHaveLength(2)
+    // A frase "Para: Ana." era a prévia do cartão sem modelo; agora é o 3D.
+    expect(screen.queryByText('Para: Ana. Com carinho')).not.toBeInTheDocument()
+  })
+
+  it('com um modelo só, não pede escolha', () => {
+    render(
+      <CheckoutGiftCardSection
+        labels={CHECKOUT_LABELS_FIXTURE}
+        enabled
+        price={500}
+        message=""
+        recipient=""
+        templates={[template]}
+        templateId="rosas-brancas"
+        register={register}
+        errors={{}}
+      />,
+    )
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+  })
+
+  it('focar a mensagem vira o cartão para o verso; escolher modelo, para a frente', () => {
+    const onFaceChange = vi.fn()
+    render(
+      <CheckoutGiftCardSection
+        labels={CHECKOUT_LABELS_FIXTURE}
+        enabled
+        price={500}
+        message=""
+        recipient=""
+        templates={templates}
+        templateId="rosas-brancas"
+        onFaceChange={onFaceChange}
+        register={register}
+        errors={{}}
+      />,
+    )
+    fireEvent.focus(screen.getByLabelText('Mensagem'))
+    expect(onFaceChange).toHaveBeenLastCalledWith('back')
+    fireEvent.click(screen.getAllByRole('radio')[1])
+    expect(onFaceChange).toHaveBeenLastCalledWith('front')
+  })
+})
+
 describe('checkout support presentation', () => {
   const point = {
     id: 'point-1',

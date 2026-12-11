@@ -24,6 +24,8 @@ export const giftCardSchema = z.object({
   message: z.string().max(300, 'Mensagem muito longa.').optional().or(z.literal('')),
   from: z.string().max(60).optional().or(z.literal('')),
   to: z.string().max(60).optional().or(z.literal('')),
+  /** Modelo escolhido; a API confere se existe e está ligado. */
+  templateId: z.string().regex(/^[a-z0-9-]{1,40}$/).optional().or(z.literal('')),
 })
 
 const baseSchema = z.object({
