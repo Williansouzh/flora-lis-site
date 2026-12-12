@@ -116,6 +116,10 @@
     "placeholder": "/images/products/ejemplo.png",
     "formats": "JPG, PNG, WebP, AVIF o GIF — hasta 5 MB cada una; conversión segura.",
     "formatsSingle": "JPG, PNG, WebP, AVIF o GIF — hasta 5 MB; convertido con seguridad.",
+    "cutoutButton": "Subir y quitar el fondo",
+    "cutoutBusy": "Recortando… tarda unos segundos",
+    "cutoutHint": "Crea una foto con fondo transparente, ideal para destacar el ramo en la tienda.",
+    "cutoutError": "No se pudo recortar la imagen.",
     "urlHint": "o indica una URL: /images/ejemplo.png"
   },
   "videos": {

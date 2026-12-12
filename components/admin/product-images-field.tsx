@@ -1,8 +1,8 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, ArrowRight, LoaderCircle, Star, UploadCloud, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, LoaderCircle, Scissors, Star, UploadCloud, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
@@ -29,7 +29,22 @@ export function ProductImagesField({
 }: ProductImagesFieldProps) {
   const tx = useTranslations('admin.products')
   const inputRef = useRef<HTMLInputElement>(null)
+  const cutoutInputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
+  const [cutting, setCutting] = useState(false)
+  // O recorte depende de um serviço opcional: o botão só aparece se estiver ligado.
+  const [cutoutEnabled, setCutoutEnabled] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    adminFetch('/api/admin/upload/cutout')
+      .then((res) => (res.ok ? res.json() : { enabled: false }))
+      .then((data) => alive && setCutoutEnabled(Boolean(data.enabled)))
+      .catch(() => alive && setCutoutEnabled(false))
+    return () => {
+      alive = false
+    }
+  }, [])
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [urlInput, setUrlInput] = useState('')
 
@@ -63,6 +78,27 @@ export function ProductImagesField({
       setUploadError('Erro de conexão ao enviar a imagem.')
     } finally {
       setUploading(false)
+    }
+  }
+
+  async function handleCutout(file: File) {
+    setUploadError(null)
+    if (value.length >= maxImages) return
+    setCutting(true)
+    try {
+      const body = new FormData()
+      body.append('file', file)
+      const res = await adminFetch('/api/admin/upload/cutout', { method: 'POST', body })
+      const data = await res.json()
+      if (!res.ok) {
+        setUploadError(data.error ?? tx('images.cutoutError'))
+        return
+      }
+      onChange([...value, data.url])
+    } catch {
+      setUploadError('Erro de conexão ao enviar a imagem.')
+    } finally {
+      setCutting(false)
     }
   }
 
@@ -174,6 +210,37 @@ export function ProductImagesField({
         </Button>
         <span className="text-xs text-muted-foreground">{tx('images.formats')}</span>
       </div>
+
+      {cutoutEnabled && (
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            ref={cutoutInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/avif"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) void handleCutout(file)
+              e.target.value = ''
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            disabled={cutting || uploading || isFull}
+            onClick={() => cutoutInputRef.current?.click()}
+          >
+            {cutting ? (
+              <LoaderCircle className="size-4 animate-spin" />
+            ) : (
+              <Scissors className="size-4" />
+            )}
+            {cutting ? tx('images.cutoutBusy') : tx('images.cutoutButton')}
+          </Button>
+          <span className="text-xs text-muted-foreground">{tx('images.cutoutHint')}</span>
+        </div>
+      )}
 
       <div className="flex items-end gap-2">
         <div className="flex-1">
