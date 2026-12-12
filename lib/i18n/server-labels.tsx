@@ -18,6 +18,7 @@ import type {
   CustomOrderOccasion,
   CustomOrderSize,
   CustomOrderStatus,
+  CustomOrderRibbonPreset,
 } from '@/types/custom-order'
 
 /**
@@ -90,6 +91,8 @@ export const CUSTOM_ORDER_FORM_KEYS = [
   'notes',
 ] as const
 
+export const CUSTOM_ORDER_PREVIEW_KEYS = ['label', 'hint', 'unavailable', 'note'] as const
+
 export interface CustomOrderLabels {
   form: Labels<(typeof CUSTOM_ORDER_FORM_KEYS)[number]>
   occasion: Labels<CustomOrderOccasion>
@@ -99,6 +102,8 @@ export interface CustomOrderLabels {
   flowerPreference: Labels<CustomOrderFlowerPreference>
   budget: Labels<CustomOrderBudgetRange>
   status: Labels<CustomOrderStatus>
+  preview: Labels<(typeof CUSTOM_ORDER_PREVIEW_KEYS)[number]>
+  ribbonPreset: Labels<CustomOrderRibbonPreset>
 }
 
 export async function customOrderLabels(keys: {
@@ -109,6 +114,7 @@ export async function customOrderLabels(keys: {
   flowerPreference: readonly CustomOrderFlowerPreference[]
   budget: readonly CustomOrderBudgetRange[]
   status: readonly CustomOrderStatus[]
+  ribbonPreset: readonly CustomOrderRibbonPreset[]
 }): Promise<CustomOrderLabels> {
   const [
     form,
@@ -119,6 +125,8 @@ export async function customOrderLabels(keys: {
     flowerPreference,
     budget,
     status,
+    preview,
+    ribbonPreset,
   ] = await Promise.all([
     serverLabels('customOrder.form', CUSTOM_ORDER_FORM_KEYS),
     serverLabels('customOrder.occasion', keys.occasion),
@@ -128,6 +136,8 @@ export async function customOrderLabels(keys: {
     serverLabels('customOrder.flowerPreference', keys.flowerPreference),
     serverLabels('customOrder.budget', keys.budget),
     serverLabels('customOrder.status', keys.status),
+    serverLabels('customOrder.preview', CUSTOM_ORDER_PREVIEW_KEYS),
+    serverLabels('customOrder.ribbonPreset', keys.ribbonPreset),
   ])
   return {
     form,
@@ -138,6 +148,8 @@ export async function customOrderLabels(keys: {
     flowerPreference,
     budget,
     status,
+    preview,
+    ribbonPreset,
   }
 }
 

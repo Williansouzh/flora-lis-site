@@ -50,6 +50,14 @@ export const CUSTOM_ORDER_FLOWER_PREFERENCES = [
 export type CustomOrderFlowerPreference = (typeof CUSTOM_ORDER_FLOWER_PREFERENCES)[number]
 
 
+/*
+ * Sugestões de fita do configurador. O pedido guarda o TEXTO (campo `ribbon`,
+ * livre, até 80 caracteres): o chip só preenche o campo com o nome da cor.
+ */
+export const CUSTOM_ORDER_RIBBON_PRESETS = ['vinho', 'rose', 'dourada', 'musgo', 'branca'] as const
+export type CustomOrderRibbonPreset = (typeof CUSTOM_ORDER_RIBBON_PRESETS)[number]
+
+
 export const CUSTOM_ORDER_BUDGET_RANGES = [
   'ate_100',
   '100_200',
