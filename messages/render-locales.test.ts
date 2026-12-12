@@ -26,6 +26,7 @@ function flatten(value: unknown, prefix = ''): [string, string][] {
  */
 const VALUES: Record<string, unknown> = {
   count: 2,
+  status: 503,
   min: 3,
   max: 10,
   name: 'Ana',
