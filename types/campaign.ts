@@ -10,6 +10,14 @@ export const CAMPAIGN_STATE_LABELS: Record<CampaignState, string> = {
   ended: 'Encerrada',
 }
 
+/**
+ * Desenho do banner da campanha. `padrao` é o de sempre (e o que toda campanha
+ * anterior usa); `em_flor` é o hero com buquê recortado, gradiente da cor e
+ * pétalas. Os valores são os mesmos aceitos pela API.
+ */
+export const CAMPAIGN_LAYOUTS = ['padrao', 'em_flor'] as const
+export type CampaignLayout = (typeof CAMPAIGN_LAYOUTS)[number]
+
 /** Campanha sazonal que veste a vitrine (Dia das Mães, Namorados…). */
 export interface Campaign {
   id: string
@@ -28,6 +36,8 @@ export interface Campaign {
   showCountdown: boolean
   collectionTitle: string
   productIds: string[]
+  /** Ausente em respostas antigas da API = `padrao`. */
+  layout?: CampaignLayout
   /** Derivados no servidor. */
   state: CampaignState
   isActiveNow: boolean
@@ -69,6 +79,7 @@ export type CampaignInput = Partial<
     | 'showCountdown'
     | 'collectionTitle'
     | 'productIds'
+    | 'layout'
   >
 >
 

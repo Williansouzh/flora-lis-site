@@ -42,7 +42,8 @@ export default async function CampaignPage({
         title={campaign.heroTitle}
         subtitle={campaign.heroSubtitle}
         image={campaign.heroImage}
-        style="imersivo"
+        style={campaign.layout === 'em_flor' ? 'em_flor' : 'imersivo'}
+        flowerAccent={campaign.accentColor}
         storeName={storeName}
         eyebrow={campaign.name}
         ctaLabel={campaign.ctaLabel || undefined}

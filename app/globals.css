@@ -852,6 +852,70 @@
   animation-delay: var(--delay, 0ms);
 }
 
+/*
+  Hero "em flor": raios de luz, grão e flutuação do buquê. Só CSS, para entrar
+  junto com o HTML. Os três param com `prefers-reduced-motion` e com os níveis
+  `off`/`subtle` da loja (o tom Sóbrio não pode ter nada girando na tela).
+*/
+.flower-rays {
+  filter: blur(14px);
+  opacity: 0.55;
+  -webkit-mask: radial-gradient(closest-side, #000 5%, transparent 72%);
+  mask: radial-gradient(closest-side, #000 5%, transparent 72%);
+  animation: flora-flower-rays 90s linear infinite;
+}
+@keyframes flora-flower-rays {
+  to {
+    rotate: 360deg;
+  }
+}
+.flower-grain {
+  mix-blend-mode: overlay;
+  opacity: 0.16;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+/*
+  Texto do hero "em flor": a descrição e o filete usam a tinta DERIVADA da cor
+  (contraste conferido em `lib/flower-theme.test.ts`), não o cinza fixo do tema
+  da loja — que, sobre um gradiente rosa-claro, caía abaixo de 4,5:1.
+*/
+.flower-copy p {
+  color: color-mix(in srgb, var(--flower-ink) 90%, var(--flower-bg));
+}
+
+.flower-float {
+  animation: flora-flower-float 6s ease-in-out infinite 1s;
+}
+.flower-floor {
+  animation: flora-flower-floor 6s ease-in-out infinite 1s;
+}
+@keyframes flora-flower-float {
+  50% {
+    translate: 0 -10px;
+  }
+}
+@keyframes flora-flower-floor {
+  50% {
+    scale: 0.86 1;
+    opacity: 0.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flower-rays,
+  .flower-float,
+  .flower-floor {
+    animation: none;
+  }
+}
+[data-motion='off'] .flower-rays,
+[data-motion='off'] .flower-float,
+[data-motion='off'] .flower-floor,
+[data-motion='subtle'] .flower-rays,
+[data-motion='subtle'] .flower-float,
+[data-motion='subtle'] .flower-floor {
+  animation: none !important;
+}
+
 /* Zoom lento e infinito da foto de fundo do hero. */
 @keyframes flora-slow-zoom {
   from {

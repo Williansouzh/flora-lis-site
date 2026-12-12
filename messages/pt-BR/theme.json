@@ -21,7 +21,8 @@
     "lateral_duplo": "Lateral duplo",
     "split_sangrado": "Split sangrado",
     "faixa_compacta": "Faixa compacta",
-    "moldura": "Moldura sobre foto"
+    "moldura": "Moldura sobre foto",
+    "em_flor": "Em flor"
   },
   "heroStyleHint": {
     "padrao": "Texto à esquerda, foto à direita.",
@@ -31,7 +32,8 @@
     "lateral_duplo": "Texto centralizado entre duas faixas laterais.",
     "split_sangrado": "Meio a meio, foto colada na borda e altura cheia.",
     "faixa_compacta": "Banner baixo — os produtos sobem para a primeira tela.",
-    "moldura": "Foto sangrada com o texto dentro de uma moldura."
+    "moldura": "Foto sangrada com o texto dentro de uma moldura.",
+    "em_flor": "Buquê recortado sobre um gradiente da sua cor, com pétalas caindo. Use uma foto sem fundo."
   },
   "heroAlign": {
     "auto": "Padrão do layout",

@@ -21,7 +21,8 @@
     "lateral_duplo": "Doble franja lateral",
     "split_sangrado": "Split a sangre",
     "faixa_compacta": "Franja compacta",
-    "moldura": "Marco sobre la foto"
+    "moldura": "Marco sobre la foto",
+    "em_flor": "En flor"
   },
   "heroStyleHint": {
     "padrao": "Texto a la izquierda, foto a la derecha.",
@@ -31,7 +32,8 @@
     "lateral_duplo": "Texto centrado entre dos franjas laterales.",
     "split_sangrado": "Mitad y mitad, foto pegada al borde y a altura completa.",
     "faixa_compacta": "Banner bajo — los productos suben a la primera pantalla.",
-    "moldura": "Foto a sangre con el texto dentro de un marco."
+    "moldura": "Foto a sangre con el texto dentro de un marco.",
+    "em_flor": "Ramo recortado sobre un degradado de tu color, con pétalos cayendo. Usa una foto sin fondo."
   },
   "heroAlign": {
     "auto": "Predeterminado del diseño",

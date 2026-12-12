@@ -3,10 +3,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { FormField } from '@/components/ui/form-field'
+import { RadioCardGroup } from '@/components/ui/radio-card-group'
 import { FormSection, FormGrid, FormGridItem } from '@/components/ui/form-section'
 import { ImageUploadField } from '@/components/admin/image-upload-field'
 import { ColorField } from '@/components/admin/appearance/color-field'
-import { CAMPAIGN_TEMPLATES, type Campaign } from '@/types/campaign'
+import { CAMPAIGN_TEMPLATES, type Campaign, type CampaignLayout } from '@/types/campaign'
 import type { Product } from '@/types/product'
 import { ProductPicker, ToggleRow } from './campaign-controls'
 import { useCampaignForm } from './use-campaign-form'
@@ -119,6 +120,18 @@ export function CampaignForm({
               value={form.accentColor || '#c67b6a'}
               onChange={(v) => patch({ accentColor: v })}
             />
+            <FormField id="c-layout" label={t('form.layout')} helper={t('form.layoutHelper')}>
+              <RadioCardGroup
+                id="c-layout"
+                className="grid-cols-1 sm:grid-cols-2"
+                value={form.layout}
+                onChange={(value) => patch({ layout: value as CampaignLayout })}
+                options={[
+                  { value: 'padrao', label: t('form.layoutDefault'), description: t('form.layoutDefaultHint') },
+                  { value: 'em_flor', label: t('form.layoutEmFlor'), description: t('form.layoutEmFlorHint') },
+                ]}
+              />
+            </FormField>
             <FormField id="c-hero-title" label={t('form.heroTitle')}>
               <Input
                 value={form.heroTitle}

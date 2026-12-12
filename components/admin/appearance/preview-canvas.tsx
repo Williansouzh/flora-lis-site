@@ -172,6 +172,7 @@ function PreviewHome({
         subtitle={theme.heroSubtitle}
         image={theme.heroImage}
         style={theme.heroStyle}
+        flowerAccent={theme.primaryColor}
         storeName={storeName}
         eyebrow={theme.heroEyebrow || theme.tagline}
         ctaLabel={theme.heroCtaLabel || undefined}

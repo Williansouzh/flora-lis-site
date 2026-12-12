@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils'
 import { SmartImage } from '@/components/ui/smart-image'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
 import { Magnetic } from '@/components/ui/magnetic'
+import { HeroEmFlorStage } from '@/components/home/hero-em-flor-stage'
+import { deriveFlowerTheme } from '@/lib/flower-theme'
 import {
   HERO_CTA_DEFAULTS,
   HERO_HEIGHT_CLASS,
@@ -37,6 +39,11 @@ interface HeroProps {
   verticalAlign?: HeroVerticalAlign
   height?: HeroHeight
   titleAccent?: HeroTitleAccent
+  /**
+   * Cor-base do layout `em_flor`: dela saem o gradiente, a luz, o texto e as
+   * pétalas. Campanha manda a cor da campanha; senão, a cor principal da loja.
+   */
+  flowerAccent?: string
 }
 
 type SolidAlign = Exclude<HeroAlign, 'auto'>
@@ -55,6 +62,7 @@ const NATURAL_ALIGN: Record<HeroStyle, SolidAlign> = {
   split_sangrado: 'esquerda',
   faixa_compacta: 'esquerda',
   moldura: 'centro',
+  em_flor: 'esquerda',
 }
 
 /** Altura natural de cada layout (só os de foto cheia reservam tela). */
@@ -67,6 +75,7 @@ const NATURAL_HEIGHT: Record<HeroStyle, string> = {
   split_sangrado: 'md:min-h-[80vh]',
   faixa_compacta: 'md:min-h-[38vh]',
   moldura: 'min-h-[85vh]',
+  em_flor: '',
 }
 
 const ALIGN_CLASS: Record<SolidAlign, string> = {
@@ -121,6 +130,7 @@ export function Hero({
   verticalAlign = 'auto',
   height = 'auto',
   titleAccent = 'on',
+  flowerAccent,
 }: HeroProps) {
   const t = useTranslations('storefront.home.hero')
   const heading = title?.trim() || t('title')
@@ -146,6 +156,28 @@ export function Hero({
     secondaryCta,
     secondaryCtaLabel,
     secondaryCtaHref,
+  }
+
+  /*
+   * Variante "em flor": buquê recortado sobre um gradiente derivado de UMA cor,
+   * com raios de luz e pétalas. O palco é client (animação); o texto continua
+   * sendo o `HeroText`, só com o tom claro/escuro que a paleta pede. Não passa
+   * sob a barra fixa — o gradiente tem fundo próprio.
+   */
+  if (style === 'em_flor') {
+    const flower = deriveFlowerTheme(flowerAccent)
+    return (
+      <HeroEmFlorStage
+        theme={flower}
+        slides={[{ src: heroImage, alt }]}
+      >
+        <HeroText
+          {...text}
+          tone={flower.mode === 'deep' ? 'light' : 'dark'}
+          animated
+        />
+      </HeroEmFlorStage>
+    )
   }
 
   // Variantes claras lado a lado. `padrao_invertido` só troca a ORDEM das

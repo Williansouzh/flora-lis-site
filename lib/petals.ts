@@ -105,3 +105,21 @@ export function stepPetal(
 export function allFallen(petals: readonly Petal[], height: number): boolean {
   return petals.every((p) => p.y > height + p.size * 2)
 }
+
+/**
+ * Pétala que saiu pela borda volta ao topo, com posição e ritmo novos e sem
+ * atraso. É o que torna a queda contínua (hero) em vez de única (confirmação).
+ */
+export function recyclePetal(
+  p: Petal,
+  width: number,
+  height: number,
+  rand: () => number = Math.random,
+): void {
+  const between = (a: number, b: number) => a + rand() * (b - a)
+  p.x = between(-20, width)
+  p.y = between(-height * 0.1, -12)
+  p.vx = between(-10, 24)
+  p.phase = between(0, Math.PI * 2)
+  p.delay = 0
+}
