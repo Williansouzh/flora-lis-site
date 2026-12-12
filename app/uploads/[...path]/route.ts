@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+import { isEntityId } from '@/lib/entity-id'
 import { parseRange } from '@/lib/http-range'
 import { CONTENT_TYPE_BY_EXT, UPLOADS_DIR } from '@/lib/uploads'
 
@@ -79,7 +80,7 @@ function isSafeUploadPath(parts: string[]): boolean {
   }
   if (parts.length !== 2) return false
   return (
-    /^[a-f\d]{24}$/i.test(parts[0]) &&
+    isEntityId(parts[0]) &&
     /^[a-f\d-]{36}\.(?:webp|mp4|webm)$/i.test(parts[1])
   )
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ENTITY_ID_PATTERN } from '@/lib/entity-id'
 import { PRODUCT_CATEGORIES } from '@/types/product'
 
 /**
@@ -28,7 +29,7 @@ export const productSchema = z.object({
   description: z.string().min(10, 'Descreva o produto com ao menos 10 caracteres.'),
   category: z.enum(PRODUCT_CATEGORIES),
   categoryIds: z
-    .array(z.string().regex(/^[a-f0-9]{24}$/, 'Categoria adicional inválida.'))
+    .array(z.string().regex(ENTITY_ID_PATTERN, 'Categoria adicional inválida.'))
     .max(8, 'No máximo 8 categorias adicionais.')
     .optional(),
   price: z

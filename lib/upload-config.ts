@@ -1,3 +1,5 @@
+import { isEntityId } from './entity-id'
+
 /** Limites de entrada antes e durante a decodificação. */
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 export const MAX_IMAGE_DIMENSION = 8_000
@@ -59,7 +61,7 @@ export function assertProductionUploadStorage(): void {
 
 /** Segmento não controlável usado no prefixo do tenant no storage. */
 export function tenantUploadSegment(tenantId: string): string {
-  if (!/^[a-f\d]{24}$/i.test(tenantId)) {
+  if (!isEntityId(tenantId)) {
     throw new Error('Sessão administrativa sem tenant válido para upload.')
   }
   return tenantId.toLowerCase()
