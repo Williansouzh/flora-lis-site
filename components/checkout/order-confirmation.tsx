@@ -12,7 +12,7 @@ import {
 import { formatCurrency } from '@/lib/utils/format'
 import { useCartStore } from '@/store/cart-store'
 import { Button } from '@/components/ui/button'
-import { ConfettiBurst } from './confetti-burst'
+import { PetalFall } from './petal-fall'
 
 /**
  * Confirmação do pedido. Os dados de pagamento são SEMPRE os da loja
@@ -63,7 +63,7 @@ export function OrderConfirmation({
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 text-center">
-      <ConfettiBurst />
+      <PetalFall />
       <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-rosa-claro">
         <Check className="size-8 text-vinho" />
       </div>

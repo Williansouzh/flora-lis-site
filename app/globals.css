@@ -1198,26 +1198,6 @@
   animation: flora-status-pulse 1800ms var(--easing) infinite;
 }
 
-/* Confete da confirmação de pedido (ConfettiBurst) — ver o componente. */
-.confetti-piece {
-  position: absolute;
-  top: -10px;
-  width: 8px;
-  height: 8px;
-  opacity: 0;
-  animation: flora-confetti-fall 1400ms var(--easing) forwards;
-}
-@keyframes flora-confetti-fall {
-  0% {
-    opacity: 1;
-    transform: translateY(0) rotate(0deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(220px) rotate(360deg);
-  }
-}
-
 /* ─────────────────────────────────────────────────────────────────────────
    Carregamento e transições (painel Aparência → "Carregamento").
 
