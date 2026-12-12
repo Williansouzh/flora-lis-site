@@ -102,5 +102,14 @@
     "previous": "Previous",
     "next": "Next",
     "unavailable": "Could not load the logs."
+  },
+  "loadError": {
+    "title": "Couldn't load the stores.",
+    "statusHint": "The API returned error {status}. The numbers below don't reflect the platform.",
+    "networkHint": "No response from the API. Check the connection and try again.",
+    "sessionTitle": "Your session was not accepted by the API.",
+    "sessionHint": "Sign out and sign in again to load the stores.",
+    "retry": "Try again",
+    "login": "Sign in again"
   }
 }

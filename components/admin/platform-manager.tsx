@@ -17,7 +17,8 @@ import type {
   PaginatedPlatformTenants,
 } from '@/lib/repositories/tenant.repository.api'
 import { DeleteTenantModal } from './platform/delete-tenant-modal'
-import { platformFetcher } from './platform/platform-fetcher'
+import { loadErrorStatus, platformFetcher } from './platform/platform-fetcher'
+import { PlatformLoadErrorNotice } from './platform/platform-load-error'
 import { TenantRow } from './platform/tenant-row'
 import { AdminPageHeader } from './admin-page-header'
 
@@ -27,23 +28,32 @@ import { AdminPageHeader } from './admin-page-header'
  */
 export function PlatformManager({
   initial,
+  initialErrorStatus,
   platformDomain,
   requestHost = '',
 }: {
   initial: PaginatedPlatformTenants
+  /** Status da falha ao carregar no servidor (a lista inicial então é vazia e não deve parecer real). */
+  initialErrorStatus?: number
   platformDomain: string
   requestHost?: string
 }) {
   const t = useTranslations('admin.platform')
   const [page, setPage] = useState(initial.page)
-  const { data, mutate, isLoading } = useSWR<PaginatedPlatformTenants>(
+  const failedOnServer = initialErrorStatus !== undefined
+  const { data, mutate, isLoading, error: loadError } = useSWR<PaginatedPlatformTenants>(
     `/api/admin/platform/tenants?page=${page}&limit=${initial.limit}`,
     platformFetcher,
     {
-      fallbackData: page === initial.page ? initial : undefined,
+      fallbackData: page === initial.page && !failedOnServer ? initial : undefined,
       keepPreviousData: true,
     },
   )
+  const failureStatus: number | null = loadError
+    ? loadErrorStatus(loadError)
+    : !data && failedOnServer
+      ? initialErrorStatus
+      : null
   const tenants = data?.tenants ?? []
   const summary = data?.summary ?? initial.summary
   const total = data?.total ?? initial.total
@@ -106,6 +116,10 @@ export function PlatformManager({
   return (
     <div className="space-y-8">
       <AdminPageHeader title={t('title')} description={t('description')} />
+
+      {failureStatus !== null && (
+        <PlatformLoadErrorNotice status={failureStatus} onRetry={() => void mutate()} />
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         <StatCard label={t('metrics.mrr')} value={formatCurrency(summary.mrrCents)} />

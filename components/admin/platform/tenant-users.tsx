@@ -6,7 +6,8 @@ import { adminFetch } from '@/lib/api/admin-fetch'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { PlatformTenantUser } from '@/lib/repositories/tenant.repository.api'
-import { platformFetcher } from './platform-fetcher'
+import { loadErrorStatus, platformFetcher } from './platform-fetcher'
+import { PlatformLoadErrorNotice } from './platform-load-error'
 
 const ROLE_LABELS: Record<PlatformTenantUser['role'], string> = {
   superadmin: 'Superadmin', master: 'Proprietário', gerente: 'Gerente',
@@ -14,7 +15,7 @@ const ROLE_LABELS: Record<PlatformTenantUser['role'], string> = {
 
 export function TenantUsers({ tenantId }: { tenantId: string }) {
   const t = useTranslations('admin.platform')
-  const { data, isLoading } = useSWR<{ users: PlatformTenantUser[] }>(
+  const { data, isLoading, error, mutate } = useSWR<{ users: PlatformTenantUser[] }>(
     `/api/admin/platform/tenants/${tenantId}/users`, platformFetcher,
   )
   const users = data?.users ?? []
@@ -46,7 +47,8 @@ export function TenantUsers({ tenantId }: { tenantId: string }) {
     <p className="mb-2 flex items-center gap-1.5 text-sm font-medium text-foreground">
       <Users className="size-4" /> {t('users.title')}
     </p>
-    {isLoading ? <p className="text-sm text-texto-suave">{t('users.loading')}</p> : users.length === 0 ?
+    {error ? <PlatformLoadErrorNotice status={loadErrorStatus(error)} onRetry={() => void mutate()} /> :
+      isLoading ? <p className="text-sm text-texto-suave">{t('users.loading')}</p> : users.length === 0 ?
       <p className="text-sm text-texto-suave">{t('users.empty')}</p> :
       <ul className="divide-y divide-border rounded-lg border border-border bg-background">
         {users.map((user) => <li key={user.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5">

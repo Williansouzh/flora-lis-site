@@ -102,5 +102,14 @@
     "previous": "Anterior",
     "next": "Siguiente",
     "unavailable": "No se pudieron cargar los logs."
+  },
+  "loadError": {
+    "title": "No fue posible cargar las tiendas.",
+    "statusHint": "La API respondió con error {status}. Los números de abajo no reflejan la plataforma.",
+    "networkHint": "Sin respuesta de la API. Verifica la conexión e inténtalo de nuevo.",
+    "sessionTitle": "La API no aceptó tu sesión.",
+    "sessionHint": "Cierra sesión y vuelve a entrar para cargar las tiendas.",
+    "retry": "Intentar de nuevo",
+    "login": "Entrar de nuevo"
   }
 }
