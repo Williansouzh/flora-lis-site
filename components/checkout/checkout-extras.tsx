@@ -21,6 +21,9 @@ import { FieldError } from '@/components/ui/field-error'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import type { GiftCardTemplate } from '@/types/gift-card'
+import { GiftCard3DLazy } from '@/components/gift-card/gift-card-3d-lazy'
+import type { GiftCardFace } from '@/components/gift-card/gift-card-3d'
 
 export function CheckoutCouponSection({
   input,
@@ -158,6 +161,11 @@ export function CheckoutGiftCardSection({
   price,
   message,
   recipient,
+  sender = '',
+  templates = [],
+  templateId = '',
+  face = 'front',
+  onFaceChange,
   register,
   errors,
   labels,
@@ -166,10 +174,65 @@ export function CheckoutGiftCardSection({
   price: number
   message: string
   recipient: string
+  sender?: string
+  /** Modelos ATIVOS da loja. Vazio = o cartão de sempre, só com texto. */
+  templates?: GiftCardTemplate[]
+  templateId?: string
+  /** Face do cartão 3D — o formulário vira o cartão quando o cliente digita. */
+  face?: GiftCardFace
+  onFaceChange?: (face: GiftCardFace) => void
   register: UseFormRegister<CheckoutFormValues>
   errors: FieldErrors<CheckoutFormValues>
   labels: CheckoutLabels
 }) {
+  const selected = templates.find((template) => template.id === templateId) ?? templates[0]
+  const showBack = () => onFaceChange?.('back')
+  const templateField = register('giftCard.templateId')
+
+  const fields = (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <Label htmlFor="giftMessage">{labels.giftCard.message}</Label>
+          <span className="checkout-tabular text-xs text-muted-foreground">
+            {message.length}/300
+          </span>
+        </div>
+        <Textarea
+          id="giftMessage"
+          rows={selected ? 5 : 3}
+          maxLength={300}
+          placeholder={labels.giftCard.messagePlaceholder}
+          onFocus={showBack}
+          {...register('giftCard.message')}
+        />
+        <FieldError message={errors.giftCard?.message?.message} />
+        {!selected && (recipient.trim() || message.trim()) && (
+          <p className="mt-1 rounded-lg bg-rosa-claro/40 px-3 py-2 text-sm italic text-foreground">
+            {recipient.trim() && (
+              <>
+                {interpolate(labels.giftCard.preview, {
+                  name: recipient.trim(),
+                })}{' '}
+              </>
+            )}
+            {message.trim()}
+          </p>
+        )}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="giftTo">{labels.giftCard.to}</Label>
+          <Input id="giftTo" onFocus={showBack} {...register('giftCard.to')} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="giftFrom">{labels.giftCard.from}</Label>
+          <Input id="giftFrom" onFocus={showBack} {...register('giftCard.from')} />
+        </div>
+      </div>
+    </div>
+  )
+
   return (
     <fieldset className="flex flex-col gap-4">
       <legend className="font-serif text-xl text-vinho">
@@ -198,45 +261,61 @@ export function CheckoutGiftCardSection({
           + {formatCurrency(price)}
         </span>
       </label>
-      {enabled && (
-        <div className="flex flex-col gap-4 rounded-xl border border-border bg-rosa-claro/20 p-4">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-baseline justify-between gap-2">
-              <Label htmlFor="giftMessage">{labels.giftCard.message}</Label>
-              <span className="checkout-tabular text-xs text-muted-foreground">
-                {message.length}/300
-              </span>
-            </div>
-            <Textarea
-              id="giftMessage"
-              rows={3}
-              maxLength={300}
-              placeholder={labels.giftCard.messagePlaceholder}
-              {...register('giftCard.message')}
+      {enabled && !selected && (
+        <div className="rounded-xl border border-border bg-rosa-claro/20 p-4">{fields}</div>
+      )}
+      {enabled && selected && (
+        <div className="grid gap-6 rounded-xl border border-border bg-rosa-claro/20 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:p-5">
+          <div className="md:order-2">
+            <GiftCard3DLazy
+              template={selected}
+              to={recipient}
+              message={message}
+              from={sender}
+              face={face}
+              onFaceChange={(next) => onFaceChange?.(next)}
+              labels={labels.giftCard}
+              maxWidth={280}
             />
-            <FieldError message={errors.giftCard?.message?.message} />
-            {(recipient.trim() || message.trim()) && (
-              <p className="mt-1 rounded-lg bg-rosa-claro/40 px-3 py-2 text-sm italic text-foreground">
-                {recipient.trim() && (
-                  <>
-                    {interpolate(labels.giftCard.preview, {
-                      name: recipient.trim(),
-                    })}{' '}
-                  </>
-                )}
-                {message.trim()}
-              </p>
-            )}
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="giftFrom">{labels.giftCard.from}</Label>
-              <Input id="giftFrom" {...register('giftCard.from')} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="giftTo">{labels.giftCard.to}</Label>
-              <Input id="giftTo" {...register('giftCard.to')} />
-            </div>
+          <div className="flex flex-col gap-5">
+            {templates.length > 1 && (
+              <fieldset className="flex flex-col gap-2.5">
+                <legend className="mb-2.5 text-sm font-medium text-foreground">
+                  {labels.giftCard.chooseTemplate}
+                </legend>
+                <div className="grid grid-cols-3 gap-2.5">
+                  {templates.map((template) => (
+                    <label
+                      key={template.id}
+                      className="flex cursor-pointer flex-col gap-1.5 rounded-lg border-2 border-transparent bg-background p-1.5 text-xs text-foreground transition-colors has-[:checked]:border-vinho has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-vinho/40"
+                    >
+                      <input
+                        type="radio"
+                        value={template.id}
+                        className="sr-only"
+                        {...templateField}
+                        onChange={(event) => {
+                          void templateField.onChange(event)
+                          onFaceChange?.('front')
+                        }}
+                      />
+                      {/* eslint-disable-next-line @next/next/no-img-element -- foto enviada pela loja */}
+                      <img
+                        src={template.frontImage}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="block w-full rounded-sm object-cover"
+                        style={{ aspectRatio: `${template.widthMm} / ${template.heightMm}` }}
+                      />
+                      <span className="truncate px-0.5">{template.name}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            {fields}
           </div>
         </div>
       )}

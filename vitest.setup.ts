@@ -23,6 +23,20 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
     }) as unknown as MediaQueryList
 }
 
+/*
+ * `next/font/local` só existe compilado pelo Next (o SWC troca a chamada pela
+ * fonte já processada). No Vitest a função não existe; o stub devolve o mesmo
+ * formato, com nomes de classe fixos — o suficiente para renderizar quem usa
+ * fonte própria, como o cartão do pedido.
+ */
+vi.mock('next/font/local', () => ({
+  default: () => ({
+    className: 'font-local',
+    variable: 'font-local-variable',
+    style: { fontFamily: 'local' },
+  }),
+}))
+
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()

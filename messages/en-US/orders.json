@@ -98,7 +98,16 @@
       "from": "From (optional)",
       "to": "To (optional)",
       "description": "A handwritten message, delivered with the arrangement.",
-      "preview": "To: {name}."
+      "preview": "To: {name}.",
+      "chooseTemplate": "Card design",
+      "front": "Front",
+      "back": "Back",
+      "replay": "Watch it being written",
+      "dragHint": "Drag the card to turn it.",
+      "printed": "The shop prints your message just like this on the chosen card.",
+      "handwritten": "Illustration: the florist handwrites your message on this card.",
+      "toLine": "To {name},",
+      "fromLine": "— {name}"
     },
     "summary": {
       "empty": "Your cart is empty.",

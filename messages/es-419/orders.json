@@ -98,7 +98,16 @@
       "from": "De (opcional)",
       "to": "Para (opcional)",
       "description": "Un mensaje escrito a mano, entregado junto con el arreglo.",
-      "preview": "Para: {name}."
+      "preview": "Para: {name}.",
+      "chooseTemplate": "Modelo de tarjeta",
+      "front": "Frente",
+      "back": "Reverso",
+      "replay": "Ver la escritura",
+      "dragHint": "Arrastra la tarjeta para girarla.",
+      "printed": "La tienda imprime el mensaje así, en la tarjeta elegida.",
+      "handwritten": "Vista ilustrativa: la florista escribe tu mensaje a mano en esta tarjeta.",
+      "toLine": "Para {name},",
+      "fromLine": "— {name}"
     },
     "summary": {
       "empty": "Tu carrito está vacío.",

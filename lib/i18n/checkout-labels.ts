@@ -70,6 +70,17 @@ export interface CheckoutLabels {
     messagePlaceholder: string
     from: string
     to: string
+    /** Modelos de cartão (prévia 3D) — só aparecem se a loja cadastrou. */
+    chooseTemplate: string
+    front: string
+    back: string
+    replay: string
+    dragHint: string
+    printed: string
+    handwritten: string
+    /** Templates com `{name}`: o que vai escrito no cartão. */
+    toLine: string
+    fromLine: string
   }
   summary: {
     empty: string

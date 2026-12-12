@@ -34,6 +34,7 @@ import { OrdersRepository } from './orders.repository';
 import { OrderLoyaltyService } from './order-loyalty.service';
 import { PaymentInitializationService } from './payment-initialization.service';
 import { OrderSnapshotService } from './order-snapshot.service';
+import { resolveGiftCardTemplate } from './gift-card-template';
 import type { ProductVariant } from '../products/schemas/product.schema';
 
 /**
@@ -115,12 +116,17 @@ export class CheckoutService {
     await this.workflow.step(attempt, 'quote');
     step = 'validate';
 
-    // Cartão (opcional) — taxa vem das configurações do BD, nunca do cliente.
+    // Cartão (opcional) — taxa e modelo vêm das configurações do BD, nunca do
+    // cliente: o navegador só diz QUAL modelo escolheu.
     const giftCard: GiftCard | null = dto.giftCard
       ? {
           message: dto.giftCard.message,
           from: dto.giftCard.from ?? '',
           to: dto.giftCard.to ?? '',
+          template: resolveGiftCardTemplate(
+            settings.giftCardTemplates,
+            dto.giftCard.templateId,
+          ),
         }
       : null;
     // Frete: zona correspondente ao CEP quando cadastrada, senão taxa padrão.

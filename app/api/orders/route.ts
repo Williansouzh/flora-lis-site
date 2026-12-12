@@ -62,6 +62,7 @@ export async function POST(request: Request) {
           message: giftCard.message.trim(),
           from: giftCard.from?.trim() || undefined,
           to: giftCard.to?.trim() || undefined,
+          templateId: giftCard.templateId || undefined,
         }
       : undefined
 

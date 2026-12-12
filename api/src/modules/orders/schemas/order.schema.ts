@@ -2,6 +2,12 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types, Schema as MongooseSchema } from 'mongoose';
 import { baseToJSON } from 'src/common/schema.helpers';
 import { tenantScoped } from 'src/common/tenant-scope.plugin';
+import {
+  GIFT_CARD_FINISHES,
+  GiftCardTextBox,
+  GiftCardTextBoxSchema,
+  type GiftCardFinish,
+} from '../../settings/schemas/settings.schema';
 
 export const DELIVERY_TIME_WINDOWS = ['manha', 'tarde', 'noite'] as const;
 export type DeliveryTimeWindow = (typeof DELIVERY_TIME_WINDOWS)[number];
@@ -417,6 +423,44 @@ export class PickupSnapshot {
 }
 const PickupSnapshotSchema = SchemaFactory.createForClass(PickupSnapshot);
 
+/**
+ * Cópia do modelo de cartão no momento da compra. CÓPIA, e não referência:
+ * a loja pode trocar a foto ou apagar o modelo amanhã, e a produção de hoje
+ * precisa imprimir o que o cliente viu na prévia.
+ */
+@Schema({ _id: false })
+export class GiftCardTemplateSnapshot {
+  @Prop({ required: true })
+  id: string;
+
+  @Prop({ required: true })
+  name: string;
+
+  @Prop({ required: true })
+  frontImage: string;
+
+  @Prop({ default: '' })
+  backImage: string;
+
+  @Prop({ required: true, enum: GIFT_CARD_FINISHES })
+  finish: GiftCardFinish;
+
+  @Prop({ type: GiftCardTextBoxSchema, required: true })
+  textBox: GiftCardTextBox;
+
+  @Prop({ required: true })
+  inkColor: string;
+
+  @Prop({ required: true })
+  widthMm: number;
+
+  @Prop({ required: true })
+  heightMm: number;
+}
+const GiftCardTemplateSnapshotSchema = SchemaFactory.createForClass(
+  GiftCardTemplateSnapshot,
+);
+
 /** Cartão com mensagem que acompanha as flores (opcional). */
 @Schema({ _id: false })
 export class GiftCard {
@@ -428,6 +472,10 @@ export class GiftCard {
 
   @Prop({ default: '' })
   to: string;
+
+  /** Modelo escolhido no checkout. `null` = cartão só com texto (legado). */
+  @Prop({ type: GiftCardTemplateSnapshotSchema, default: null })
+  template?: GiftCardTemplateSnapshot | null;
 }
 const GiftCardSchema = SchemaFactory.createForClass(GiftCard);
 

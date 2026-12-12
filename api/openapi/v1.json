@@ -14628,6 +14628,99 @@
           }
         }
       },
+      "GiftCardTextBoxDto": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 90
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 90
+          },
+          "w": {
+            "type": "number",
+            "minimum": 10,
+            "maximum": 100
+          },
+          "h": {
+            "type": "number",
+            "minimum": 10,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "w",
+          "h"
+        ]
+      },
+      "GiftCardTemplateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "redoute-rosas-brancas"
+          },
+          "name": {
+            "type": "string",
+            "example": "Rosas brancas"
+          },
+          "frontImage": {
+            "type": "string",
+            "description": "Foto da frente: caminho do site ou URL https."
+          },
+          "backImage": {
+            "type": "string",
+            "description": "Foto do verso. Vazio = papel padrão."
+          },
+          "finish": {
+            "type": "string",
+            "enum": [
+              "printed",
+              "handwritten"
+            ]
+          },
+          "textBox": {
+            "$ref": "#/components/schemas/GiftCardTextBoxDto"
+          },
+          "inkColor": {
+            "type": "string",
+            "example": "#3b2a24"
+          },
+          "widthMm": {
+            "type": "number",
+            "minimum": 50,
+            "maximum": 250,
+            "example": 100
+          },
+          "heightMm": {
+            "type": "number",
+            "minimum": 50,
+            "maximum": 250,
+            "example": 140
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "frontImage",
+          "backImage",
+          "finish",
+          "textBox",
+          "inkColor",
+          "widthMm",
+          "heightMm",
+          "active"
+        ]
+      },
       "StoreThemeDto": {
         "type": "object",
         "properties": {
@@ -15109,6 +15202,13 @@
             "type": "number",
             "description": "Preço do cartão com mensagem em centavos",
             "example": 590
+          },
+          "giftCardTemplates": {
+            "description": "Modelos de cartão do checkout. Substitui a lista inteira.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GiftCardTemplateDto"
+            }
           },
           "deliveryFee": {
             "type": "number",
@@ -15624,6 +15724,11 @@
           "to": {
             "type": "string",
             "example": "Maria"
+          },
+          "templateId": {
+            "type": "string",
+            "example": "redoute-rosas-brancas",
+            "description": "Modelo de cartão da loja. A API copia o modelo para o pedido; um id inexistente ou desligado é recusado."
           }
         },
         "required": [

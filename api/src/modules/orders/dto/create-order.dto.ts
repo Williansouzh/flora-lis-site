@@ -124,6 +124,16 @@ export class GiftCardDto {
   @IsString()
   @MaxLength(60)
   to?: string;
+
+  @ApiPropertyOptional({
+    example: 'redoute-rosas-brancas',
+    description:
+      'Modelo de cartão da loja. A API copia o modelo para o pedido; um id inexistente ou desligado é recusado.',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-z0-9-]{1,40}$/)
+  templateId?: string;
 }
 
 /**

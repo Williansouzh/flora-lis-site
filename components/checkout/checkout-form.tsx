@@ -14,6 +14,8 @@ import { DynamicOrderFields } from '@/components/order-fields/dynamic-order-fiel
 import { useCartStore, selectSubtotal } from '@/store/cart-store'
 import { useCheckoutUiStore } from '@/store/checkout-ui-store'
 import type { PickupPoint } from '@/types/pickup-point'
+import type { GiftCardTemplate } from '@/types/gift-card'
+import type { GiftCardFace } from '@/components/gift-card/gift-card-3d'
 import { useCepLookup } from './hooks/use-cep-lookup'
 import { useCoupon } from './hooks/use-coupon'
 import { useCashback } from './hooks/use-cashback'
@@ -36,6 +38,7 @@ import {
 export function CheckoutForm({
   pickupPoints,
   giftCardPrice,
+  giftCardTemplates = [],
   deliveryFee: initialDeliveryFee,
   deliveryTimeCutoffHour = 16,
   orderFields,
@@ -45,6 +48,8 @@ export function CheckoutForm({
 }: {
   pickupPoints: PickupPoint[]
   giftCardPrice: number
+  /** Modelos ATIVOS de cartão da loja (prévia 3D). Vazio = cartão só texto. */
+  giftCardTemplates?: GiftCardTemplate[]
   deliveryFee: number
   deliveryTimeCutoffHour?: number
   /** Campos extras ligados pela loja (Aparência → Campos do pedido). */
@@ -91,7 +96,7 @@ export function CheckoutForm({
       deliveryMethod: 'entrega',
       address: { state: 'SP' },
       giftCardEnabled: false,
-      giftCard: { message: '', from: '', to: '' },
+      giftCard: { message: '', from: '', to: '', templateId: giftCardTemplates[0]?.id ?? '' },
       deliveryTimeWindow: null,
       extraFields: {},
     },
@@ -105,6 +110,10 @@ export function CheckoutForm({
   const pickupPointId = useWatch({ control, name: 'pickupPointId' })
   const giftMessage = useWatch({ control, name: 'giftCard.message' }) ?? ''
   const giftTo = useWatch({ control, name: 'giftCard.to' }) ?? ''
+  const giftFrom = useWatch({ control, name: 'giftCard.from' }) ?? ''
+  const giftTemplateId = useWatch({ control, name: 'giftCard.templateId' }) ?? ''
+  // Face do cartão 3D: o formulário a controla (focar a mensagem vira o cartão).
+  const [cardFace, setCardFace] = useState<GiftCardFace>('front')
   const extraFields = useWatch({ control, name: 'extraFields' }) ?? {}
   const isPickup = deliveryMethod === 'retirada'
   const [step, setStep] = useState(0)
@@ -258,6 +267,11 @@ export function CheckoutForm({
           price={giftCardPrice}
           message={giftMessage}
           recipient={giftTo}
+          sender={giftFrom}
+          templates={giftCardTemplates}
+          templateId={giftTemplateId}
+          face={cardFace}
+          onFaceChange={setCardFace}
           register={register}
           errors={errors}
         />

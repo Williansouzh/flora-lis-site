@@ -98,7 +98,16 @@
       "from": "De (opcional)",
       "to": "Para (opcional)",
       "description": "Uma mensagem escrita à mão, entregue junto com o arranjo.",
-      "preview": "Para: {name}."
+      "preview": "Para: {name}.",
+      "chooseTemplate": "Modelo do cartão",
+      "front": "Frente",
+      "back": "Verso",
+      "replay": "Rever a escrita",
+      "dragHint": "Arraste o cartão para girar.",
+      "printed": "A loja imprime a mensagem assim, no cartão escolhido.",
+      "handwritten": "Prévia ilustrativa: a florista escreve a sua mensagem à mão neste cartão.",
+      "toLine": "Para {name},",
+      "fromLine": "— {name}"
     },
     "summary": {
       "empty": "Seu carrinho está vazio.",

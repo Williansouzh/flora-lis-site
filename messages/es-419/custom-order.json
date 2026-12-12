@@ -37,6 +37,8 @@
   },
   "budget": {
     "ate_100": "Hasta R$ 100",
+    "100_200": "R$ 100 a R$ 200",
+    "200_350": "R$ 200 a R$ 350",
     "acima_350": "Más de R$ 350",
     "sem_preferencia": "No sé, sugiéranme"
   },
@@ -67,5 +69,18 @@
     "date": "Fecha deseada (opcional)",
     "cardMessage": "Mensaje de la tarjeta (opcional)",
     "notes": "Otras observaciones (opcional)"
+  },
+  "preview": {
+    "label": "Vista previa en 3D de tu canasta. Usa las flechas del teclado para girarla.",
+    "hint": "Arrastra para girar",
+    "unavailable": "La vista previa en 3D no abre en este navegador, pero tu pedido funciona con normalidad.",
+    "note": "Ilustración de tu idea, no foto del producto. La florista arma con las flores de temporada más parecidas a lo que elegiste y confirma todo en el presupuesto."
+  },
+  "ribbonPreset": {
+    "vinho": "Vino",
+    "rose": "Satén rosado",
+    "dourada": "Dorada",
+    "musgo": "Verde musgo",
+    "branca": "Blanca"
   }
 }

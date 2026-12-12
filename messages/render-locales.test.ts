@@ -78,6 +78,7 @@ const VALUES: Record<string, unknown> = {
   id: 'A1B2C3',
   doc: 'NFC-e',
   comment: 'mais rosas',
+  finish: 'impresso',
 }
 
 /**

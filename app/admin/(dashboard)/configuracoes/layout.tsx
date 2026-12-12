@@ -11,6 +11,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <AdminMessages
       namespaces={[
         'admin.domain',
+        'admin.products',
         'admin.settings',
         'locales',
       ]}

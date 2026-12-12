@@ -7,6 +7,7 @@ import {
   CUSTOM_ORDER_CONTAINERS,
   CUSTOM_ORDER_FLOWER_PREFERENCES,
   CUSTOM_ORDER_OCCASIONS,
+  CUSTOM_ORDER_RIBBON_PRESETS,
   CUSTOM_ORDER_SIZES,
   CUSTOM_ORDER_STATUSES,
 } from '@/types/custom-order'
@@ -34,11 +35,12 @@ export default async function CustomOrderPage() {
       flowerPreference: CUSTOM_ORDER_FLOWER_PREFERENCES,
       budget: CUSTOM_ORDER_BUDGET_RANGES,
       status: CUSTOM_ORDER_STATUSES,
+      ribbonPreset: CUSTOM_ORDER_RIBBON_PRESETS,
     }),
   ])
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12 sm:py-16">
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
       <SectionHeading
         eyebrow={tp('eyebrow')}
         title={tp('title')}

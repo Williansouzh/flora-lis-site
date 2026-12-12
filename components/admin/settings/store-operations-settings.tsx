@@ -10,6 +10,7 @@ import type { AdminAppSettings } from '@/types/settings'
 import type { SettingsFormState } from './settings-form-model'
 import { isSoldOut } from '@/lib/product-availability'
 import { useTranslations } from 'next-intl'
+import { GiftCardTemplatesField } from './gift-card-templates-field'
 
 interface ProductOption { id: string; name: string; stock: number }
 
@@ -46,6 +47,12 @@ export function StoreOperationsSettings({ settings, form, products, patch }: Pro
             onChange={(cents) => patch({ priceInput: fromCents(cents) })}
           />
         </FormField>
+      </div>
+      <div className="mt-6">
+        <GiftCardTemplatesField
+          templates={form.giftCardTemplates}
+          onChange={(giftCardTemplates) => patch({ giftCardTemplates })}
+        />
       </div>
     </FormSection>
 

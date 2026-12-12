@@ -96,6 +96,18 @@ export function OrderDetails({
               {order.giftCard.from
                 ? td('giftCardFrom', { name: order.giftCard.from })
                 : ''}
+              {order.giftCard.template && (
+                <span className="mt-1 block text-foreground">
+                  {td('giftCardTemplate', {
+                    name: order.giftCard.template.name,
+                    finish: td(
+                      order.giftCard.template.finish === 'printed'
+                        ? 'finishPrinted'
+                        : 'finishHandwritten',
+                    ),
+                  })}
+                </span>
+              )}
             </p>
           )}
         </section>
@@ -152,6 +164,16 @@ export function OrderDetails({
         >
           <Printer className="size-3.5" /> {td('printReceipt')}
         </a>
+        {order.giftCard?.template && (
+          <a
+            href={`/admin/pedidos/${order.id}/cartao`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-xs font-medium text-foreground transition-colors hover:border-vinho hover:text-vinho"
+          >
+            <Printer className="size-3.5" /> {td('printCard')}
+          </a>
+        )}
         </div>
       </div>
 

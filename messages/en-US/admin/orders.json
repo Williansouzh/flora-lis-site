@@ -39,7 +39,11 @@
     "giftCardTo": " — for {name}",
     "giftCardFrom": ", from {name}",
     "printReceipt": "Print receipt",
-    "changeStatus": "Change status manually"
+    "changeStatus": "Change status manually",
+    "giftCardTemplate": "Design: {name} · {finish}",
+    "finishPrinted": "printed",
+    "finishHandwritten": "handwritten",
+    "printCard": "Print card"
   },
   "actions": {
     "pendente": "Confirm",
@@ -136,5 +140,14 @@
     "history": "{count, plural, one {# previous round} other {# previous rounds}}",
     "uploadFailed": "Could not upload the photo.",
     "failed": "Could not complete the action."
+  },
+  "cardPrint": {
+    "title": "Card for order #{id}",
+    "printedHint": "Put the {name} card in the printer, back side up. Only the message is printed, at the card's real size.",
+    "handwrittenHint": "Handwrite the message on the back of the {name} card. The preview shows where it fits.",
+    "showBackground": "Show the card background on screen",
+    "noTemplate": "This order has no card design: the message goes as text only.",
+    "toLine": "To {name},",
+    "fromLine": "— {name}"
   }
 }

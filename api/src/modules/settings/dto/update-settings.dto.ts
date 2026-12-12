@@ -6,6 +6,7 @@ import {
   IsEnum,
   IsIn,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   Matches,
@@ -33,6 +34,8 @@ import {
   MOTION_LEVELS,
   ORDER_FIELD_KEYS,
   FONT_PRESETS,
+  GIFT_CARD_FINISHES,
+  MAX_GIFT_CARD_TEMPLATES,
   HERO_ALIGNS,
   HERO_FONT_PRESETS,
   HERO_HEIGHTS,
@@ -66,6 +69,7 @@ import {
   type MotionLevel,
   type OrderFieldKey,
   type FontPreset,
+  type GiftCardFinish,
   type HeaderBrandDisplay,
   type HeaderLogoPosition,
   type HeaderStyle,
@@ -506,12 +510,105 @@ export class SavedThemeDto {
   style: SavedThemeStyleDto;
 }
 
+/** Área da mensagem no verso, em % (0–100). */
+export class GiftCardTextBoxDto {
+  @ApiProperty({ minimum: 0, maximum: 90 })
+  @IsNumber()
+  @Min(0)
+  @Max(90)
+  x: number;
+
+  @ApiProperty({ minimum: 0, maximum: 90 })
+  @IsNumber()
+  @Min(0)
+  @Max(90)
+  y: number;
+
+  @ApiProperty({ minimum: 10, maximum: 100 })
+  @IsNumber()
+  @Min(10)
+  @Max(100)
+  w: number;
+
+  @ApiProperty({ minimum: 10, maximum: 100 })
+  @IsNumber()
+  @Min(10)
+  @Max(100)
+  h: number;
+}
+
+/** Modelo de cartão oferecido no checkout (foto real da frente e do verso). */
+export class GiftCardTemplateDto {
+  @ApiProperty({ example: 'redoute-rosas-brancas' })
+  @IsString()
+  @Matches(/^[a-z0-9-]{1,40}$/)
+  id: string;
+
+  @ApiProperty({ example: 'Rosas brancas' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(40)
+  name: string;
+
+  @ApiProperty({ description: 'Foto da frente: caminho do site ou URL https.' })
+  @IsString()
+  @MaxLength(500)
+  @Matches(/^(\/\S*|https:\/\/\S+)$/)
+  frontImage: string;
+
+  @ApiProperty({ description: 'Foto do verso. Vazio = papel padrão.' })
+  @IsString()
+  @MaxLength(500)
+  @Matches(/^$|^(\/\S*|https:\/\/\S+)$/)
+  backImage: string;
+
+  @ApiProperty({ enum: GIFT_CARD_FINISHES })
+  @IsIn(GIFT_CARD_FINISHES)
+  finish: GiftCardFinish;
+
+  @ApiProperty({ type: GiftCardTextBoxDto })
+  @ValidateNested()
+  @Type(() => GiftCardTextBoxDto)
+  textBox: GiftCardTextBoxDto;
+
+  @ApiProperty({ example: '#3b2a24' })
+  @Matches(HEX_COLOR, { message: HEX_COLOR_MSG })
+  inkColor: string;
+
+  @ApiProperty({ minimum: 50, maximum: 250, example: 100 })
+  @IsNumber()
+  @Min(50)
+  @Max(250)
+  widthMm: number;
+
+  @ApiProperty({ minimum: 50, maximum: 250, example: 140 })
+  @IsNumber()
+  @Min(50)
+  @Max(250)
+  heightMm: number;
+
+  @ApiProperty()
+  @IsBoolean()
+  active: boolean;
+}
+
 export class UpdateSettingsDto {
   @ApiPropertyOptional({ description: 'Preço do cartão com mensagem em centavos', example: 590 })
   @IsOptional()
   @IsInt()
   @Min(0)
   giftCardPrice?: number;
+
+  @ApiPropertyOptional({
+    type: [GiftCardTemplateDto],
+    description: 'Modelos de cartão do checkout. Substitui a lista inteira.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_GIFT_CARD_TEMPLATES)
+  @ValidateNested({ each: true })
+  @Type(() => GiftCardTemplateDto)
+  giftCardTemplates?: GiftCardTemplateDto[];
 
   @ApiPropertyOptional({ description: 'Taxa de entrega em centavos. 0 = grátis.', example: 1500 })
   @IsOptional()
