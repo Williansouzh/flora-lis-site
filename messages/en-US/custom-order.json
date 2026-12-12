@@ -37,6 +37,8 @@
   },
   "budget": {
     "ate_100": "Up to R$ 100",
+    "100_200": "R$ 100 to R$ 200",
+    "200_350": "R$ 200 to R$ 350",
     "acima_350": "Over R$ 350",
     "sem_preferencia": "Not sure, suggest something"
   },
@@ -67,5 +69,18 @@
     "date": "Preferred date (optional)",
     "cardMessage": "Card message (optional)",
     "notes": "Other notes (optional)"
+  },
+  "preview": {
+    "label": "3D preview of your basket. Use the arrow keys to turn it.",
+    "hint": "Drag to turn",
+    "unavailable": "The 3D preview does not open in this browser, but your request works as usual.",
+    "note": "An illustration of your idea, not a product photo. The florist uses the in-season flowers closest to your choices and confirms everything in the quote."
+  },
+  "ribbonPreset": {
+    "vinho": "Burgundy",
+    "rose": "Blush satin",
+    "dourada": "Gold",
+    "musgo": "Moss green",
+    "branca": "White"
   }
 }
