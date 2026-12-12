@@ -513,12 +513,9 @@ jobs:
               docker compose -f docker-compose.prod.yml \
                 --env-file .env --env-file .image-tags \
                 ps -a || true
-              docker inspect flora-lis-api-1 \
-                --format 'API status={{.State.Status}} exit={{.State.ExitCode}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}n/a{{end}}' \
-                2>/dev/null || true
               docker compose -f docker-compose.prod.yml \
                 --env-file .env --env-file .image-tags \
-                logs --no-color --tail=200 api web || true
+                logs --no-color --tail=200 web nginx || true
               echo "::endgroup::"
             }
 
@@ -558,41 +555,8 @@ jobs:
               --env-file .env --env-file .image-tags \
               pull
 
-            # Valida o ambiente já renderizado pelo Docker Compose, usando o
-            # mesmo schema Joi da imagem nova. A checagem textual acima vê o
-            # valor bruto do .env, mas o Compose ainda pode alterá-lo durante
-            # a interpolação (por exemplo, segredos contendo `$`). Tem de
-            # falhar antes das migrações e, principalmente, antes do `up -d`.
-            if ! docker compose -f docker-compose.prod.yml \
-              --env-file .env --env-file .image-tags \
-              run --rm --no-deps api node -e \
-              "const schema=require('./dist/config/env.validation').envValidationSchema;const result=schema.validate(process.env,{abortEarly:true,allowUnknown:true});if(result.error){console.error(result.error.message);process.exit(1)}"; then
-              echo "::error::Ambiente renderizado da API é inválido — confira placeholders, tamanho e caracteres '$' no /home/deploy/flora-lis/.env."
-              rollback_predeploy
-              exit 1
-            fi
-
-            # Migrações versionadas de schema: rodam com a imagem NOVA antes
-            # de trocar os containers — o schema precisa existir antes de o
-            # código novo receber tráfego. O runner usa lock global e é
-            # idempotente; falha aqui deixa os containers atuais no ar.
-            if ! docker compose -f docker-compose.prod.yml \
-              --env-file .env --env-file .image-tags \
-              run --rm --no-deps api node dist/database/migrate.js; then
-              echo "::error::Migração de schema falhou — deploy abortado com a versão anterior no ar."
-              rollback_predeploy
-              exit 1
-            fi
-
-            # Seed idempotente da vitrine de demonstração: cria as 5 lojas de
-            # exemplo APENAS na primeira vez (marcador em seed_markers) e só se
-            # SEED_SHOWCASE=true no .env — senão se autopula. NÃO aborta o
-            # deploy: dado de demonstração não é crítico, um aviso basta.
-            if ! docker compose -f docker-compose.prod.yml \
-              --env-file .env --env-file .image-tags \
-              run --rm --no-deps api node dist/database/seed-showcase.js; then
-              echo "::warning::seed-showcase não concluiu — verifique os logs; o deploy segue."
-            fi
+            # A API NestJS foi aposentada (perfil `nest` no compose): sem validação do ambiente dela, sem
+            # migrações do Mongo e sem seed. O backend é a API .NET, com deploy próprio.
 
             # Troca os containers (downtime mínimo: só o tempo de restart).
             if ! docker compose -f docker-compose.prod.yml \
@@ -602,6 +566,11 @@ jobs:
               rollback_deploy || true
               exit 1
             fi
+
+            # Para e remove o container do Nest que ainda estiver de pé (deploys anteriores à aposentadoria).
+            docker compose -f docker-compose.prod.yml \
+              --env-file .env --env-file .image-tags \
+              --profile nest rm -sf api || true
 
             # Rede de segurança do nginx: o app.conf deixou de ser imutável,
             # então uma config inválida agora é capaz de derrubar o site.
@@ -615,19 +584,18 @@ jobs:
               exit 1
             fi
 
-            # Smoke interno evita depender de DNS/TLS externo, mas confirma:
-            # API pronta, web respondendo e as DUAS imagens no SHA esperado.
+            # Smoke interno evita depender de DNS/TLS externo, mas confirma: web no SHA esperado e a API .NET
+            # pronta e alcançável a partir do web (é por ela que passa todo o tráfego).
             smoke_ok=false
             for attempt in $(seq 1 12); do
               api_smoke=$(docker compose -f docker-compose.prod.yml \
                 --env-file .env --env-file .image-tags \
-                exec -T api wget -qO- http://localhost:4000/api/v1/health/ready 2>/dev/null || true)
+                exec -T web wget -qO- http://floruna-api:4000/api/v1/health/ready 2>/dev/null || true)
               web_smoke=$(docker compose -f docker-compose.prod.yml \
                 --env-file .env --env-file .image-tags \
                 exec -T web wget -qO- http://127.0.0.1:3000/api/version 2>/dev/null || true)
 
               if echo "$api_smoke" | grep -q '"status":"ok"' &&
-                echo "$api_smoke" | grep -q "\"version\":\"${SHA}\"" &&
                 echo "$web_smoke" | grep -q "\"version\":\"${SHA}\""; then
                 smoke_ok=true
                 break
@@ -637,12 +605,12 @@ jobs:
             done
 
             if [ "$smoke_ok" != "true" ]; then
-              echo "::error::API/web não ficaram prontas na revisão ${SHA}."
+              echo "::error::web não ficou pronto na revisão ${SHA} ou a API .NET não respondeu."
               diagnose_deploy
               rollback_deploy || true
               exit 1
             fi
-            echo "Smoke pós-deploy aprovado para API e web em ${SHA}."
+            echo "Smoke pós-deploy aprovado: web em ${SHA} e API .NET pronta."
 
             # Serviços de backup: sobem DEPOIS da aplicação e num comando que
             # não aborta o deploy. `compose pull`/`up` falham por inteiro

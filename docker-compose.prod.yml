@@ -83,8 +83,12 @@ name: flora-lis
 x-auth-secret: &auth-secret ${AUTH_SECRET:?defina AUTH_SECRET no .env}
 
 services:
+  # API NestJS (Mongo): APOSENTADA. Todas as lojas rodam na API .NET (floruna-dotnet-backend), que entra nesta
+  # rede como floruna-api. O serviço fica no perfil `nest` (o `up -d` padrão não o sobe) só para consulta ao
+  # histórico do Mongo: `docker compose --profile nest up -d api`. O Mongo segue intacto e com backup.
   api:
     image: ${API_IMAGE:?API_IMAGE não definido — rode o deploy via CI}
+    profiles: ['nest']
     restart: unless-stopped
     environment:
       NODE_ENV: production
@@ -160,17 +164,14 @@ services:
   web:
     image: ${WEB_IMAGE:?WEB_IMAGE não definido — rode o deploy via CI}
     restart: unless-stopped
-    depends_on:
-      api:
-        condition: service_healthy
     environment:
       NODE_ENV: production
-      API_URL: http://api:4000/api/v1
-      # Migração para a API .NET (lib/api/routing.ts): vazio = tudo no Nest. A API .NET roda na mesma
-      # VPS e entra nesta rede como floruna-api (repositório floruna-dotnet-backend, docs/vps.md).
-      DOTNET_API_URL: ${DOTNET_API_URL:-}
+      # Backend padrão do BFF: a API .NET (o Nest foi aposentado). Com API_URL e DOTNET_API_URL apontando para o
+      # .NET, toda chamada vai para lá: plataforma, cadastro de loja nova, i18n e qualquer host.
+      API_URL: ${API_URL:-http://floruna-api:4000/api/v1}
+      DOTNET_API_URL: ${DOTNET_API_URL:-http://floruna-api:4000/api/v1}
       DOTNET_TENANT_HOSTS: ${DOTNET_TENANT_HOSTS:-}
-      NEST_ONLY_MODULES: ${NEST_ONLY_MODULES:-i18n}
+      NEST_ONLY_MODULES: ${NEST_ONLY_MODULES:-}
       AUTH_SECRET: *auth-secret
       # Roteamento por host no proxy do Next: distingue o site da plataforma
       # (domínio raiz) das vitrines das lojas (subdomínio/domínio próprio).
