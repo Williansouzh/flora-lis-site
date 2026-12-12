@@ -114,13 +114,13 @@ function ReviewsTab({
                   {productNames[r.productId] ?? 'Produto removido'}
                 </p>
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex shrink-0 gap-1">
                 {canApprove && (
                   <button
                     type="button"
                     onClick={() => void approve(r.id)}
                     aria-label={tr('approve')}
-                    className="rounded-md p-1.5 text-green-600 hover:bg-green-50"
+                    className="inline-flex size-10 items-center justify-center rounded-md text-green-600 hover:bg-green-50"
                   >
                     <Check className="size-4" />
                   </button>
@@ -129,7 +129,7 @@ function ReviewsTab({
                   type="button"
                   onClick={() => void reject(r.id)}
                   aria-label={tr('remove')}
-                  className="rounded-md p-1.5 text-texto-suave hover:bg-destructive/10 hover:text-destructive"
+                  className="inline-flex size-10 items-center justify-center rounded-md text-texto-suave hover:bg-destructive/10 hover:text-destructive"
                 >
                   <Trash2 className="size-4" />
                 </button>

@@ -118,7 +118,7 @@ export function OrderConfirmation({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="mt-3"
+                className="mt-3 min-h-11 w-full sm:w-auto"
                 onClick={() => copy(order.pixCode as string, 'brcode')}
               >
                 {copied === 'brcode' ? (
@@ -132,8 +132,8 @@ export function OrderConfirmation({
           ) : null}
 
           {store.pixKey && order.paymentRail !== 'mercadopago' && (
-            <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-rosa-claro/60 px-4 py-3">
-              <div className="min-w-0">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-rosa-claro/60 px-4 py-3">
+              <div className="min-w-0 flex-1">
                 <p className="text-xs uppercase tracking-wide text-muted-foreground">
                   Chave Pix
                 </p>
@@ -145,6 +145,7 @@ export function OrderConfirmation({
                 type="button"
                 variant="outline"
                 size="sm"
+                className="min-h-11 w-full shrink-0 sm:w-auto"
                 onClick={() => copy(store.pixKey as string, 'key')}
               >
                 {copied === 'key' ? (

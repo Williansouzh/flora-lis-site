@@ -35,7 +35,7 @@ export function FeaturedProducts({ products }: { products: Product[] }) {
           </LocaleLink>
         </ScrollReveal>
 
-        <ul className="product-grid mt-16 gap-x-8 gap-y-14">
+        <ul className="product-grid mt-12 gap-x-3.5 gap-y-8 sm:mt-16 sm:gap-x-8 sm:gap-y-14">
           {products.map((product, index) => (
             <ScrollReveal as="li" key={product.id} delay={index * 100}>
               <ProductCard

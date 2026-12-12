@@ -40,7 +40,7 @@ export function CartItem({
           <button
             type="button"
             onClick={() => removeItem(item.productId, item.variantLabel)}
-            className="shrink-0 text-texto-suave transition-colors hover:text-destructive"
+            className="-mr-2 -mt-2 inline-flex size-10 shrink-0 items-center justify-center rounded-full text-texto-suave transition-colors hover:bg-destructive/10 hover:text-destructive"
             aria-label={`Remover ${item.name} do carrinho`}
           >
             <Trash2 className="size-4" />
@@ -62,7 +62,7 @@ export function CartItem({
                   item.quantity - 1,
                 )
               }
-              className="inline-flex size-8 items-center justify-center rounded-full text-vinho hover:bg-rosa-suave"
+              className="inline-flex size-10 items-center justify-center rounded-full text-vinho hover:bg-rosa-suave sm:size-8"
               aria-label={labels.decrease}
             >
               <Minus className="size-3.5" />
@@ -83,7 +83,7 @@ export function CartItem({
                 )
               }
               disabled={item.quantity >= item.stock}
-              className="inline-flex size-8 items-center justify-center rounded-full text-vinho hover:bg-rosa-suave disabled:opacity-40"
+              className="inline-flex size-10 items-center justify-center rounded-full text-vinho hover:bg-rosa-suave disabled:opacity-40 sm:size-8"
               aria-label={labels.increase}
             >
               <Plus className="size-3.5" />

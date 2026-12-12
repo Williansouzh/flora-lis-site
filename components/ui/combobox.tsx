@@ -55,7 +55,7 @@ export function Combobox({
           placeholder={placeholder}
           disabled={disabled}
           className={cn(
-            'flex h-11 w-full rounded-lg border border-input bg-card py-2 pl-4 pr-16 text-sm text-foreground shadow-sm transition-colors',
+            'flex h-11 w-full rounded-lg border border-input bg-card py-2 pl-4 pr-16 text-base sm:text-sm text-foreground shadow-sm transition-colors',
             'placeholder:text-muted-foreground',
             'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none',
             'disabled:cursor-not-allowed disabled:opacity-50',
@@ -66,7 +66,7 @@ export function Combobox({
         />
         <ComboboxPrimitive.Clear
           aria-label="Limpar seleção"
-          className="absolute right-8 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          className="absolute right-8 top-1/2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
         >
           <X className="size-4" />
         </ComboboxPrimitive.Clear>

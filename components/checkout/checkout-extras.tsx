@@ -1,3 +1,5 @@
+import { useEffect, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import type { FieldErrors, UseFormRegister } from 'react-hook-form'
 import { interpolate, interpolateParts } from '@/lib/i18n/interpolate'
 import type { CheckoutLabels } from '@/lib/i18n/checkout-labels'
@@ -45,14 +47,14 @@ export function CheckoutCouponSection({
   labels: CheckoutLabels
 }) {
   return (
-    <fieldset className="flex flex-col gap-4">
+    <fieldset className="flex min-w-0 flex-col gap-4">
       <legend className="font-serif text-xl text-vinho">
         {labels.coupon.legend}
       </legend>
       {status === 'applied' ? (
         <div className="flex items-center gap-2 rounded-xl border border-dourado/50 bg-dourado/10 px-4 py-3">
           <Tag className="size-4 shrink-0 text-dourado" />
-          <span className="flex-1 text-sm font-medium text-foreground">
+          <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
             {interpolateParts(labels.coupon.applied, {
               code: appliedCode ?? '',
             }).map((part, index) =>
@@ -67,25 +69,26 @@ export function CheckoutCouponSection({
             type="button"
             onClick={remove}
             aria-label={labels.coupon.remove}
-            className="text-muted-foreground hover:text-foreground"
+            className="-mr-2 inline-flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-dourado/15 hover:text-foreground"
           >
             <X className="size-4" />
           </button>
         </div>
       ) : (
-        <div className="flex gap-2 sm:max-w-sm">
+        <div className="flex items-stretch gap-2 sm:max-w-sm">
           <Input
             aria-label={labels.coupon.label}
             placeholder={labels.coupon.placeholder}
             value={input}
             onChange={(event) => setInput(event.target.value.toUpperCase())}
-            className="uppercase tracking-wider"
+            className="min-w-0 flex-1 uppercase tracking-wider"
           />
           <Button
             type="button"
             variant="outline"
             onClick={() => void apply()}
             disabled={status === 'loading' || !input.trim()}
+            className="h-auto min-h-[3.25rem] shrink-0 px-4"
           >
             {status === 'loading' ? (
               <LoaderCircle className="size-4 animate-spin" />
@@ -125,7 +128,7 @@ export function CheckoutCashbackSection({
   labels: CheckoutLabels
 }) {
   return (
-    <fieldset className="flex flex-col gap-3">
+    <fieldset className="flex min-w-0 flex-col gap-3">
       <legend className="font-serif text-xl text-vinho">
         {labels.wallet.legend}
       </legend>
@@ -234,7 +237,7 @@ export function CheckoutGiftCardSection({
   )
 
   return (
-    <fieldset className="flex flex-col gap-4">
+    <fieldset className="flex min-w-0 flex-col gap-4">
       <legend className="font-serif text-xl text-vinho">
         {labels.giftCard.legend}
       </legend>
@@ -247,17 +250,17 @@ export function CheckoutGiftCardSection({
         <input
           type="checkbox"
           {...register('giftCardEnabled')}
-          className="mt-1 size-4"
+          className="mt-1 size-4 shrink-0"
         />
-        <span className="flex-1">
+        <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2 font-medium text-foreground">
-            <Gift className="size-4" /> {labels.giftCard.legend}
+            <Gift className="size-4 shrink-0" /> {labels.giftCard.legend}
           </span>
           <span className="mt-0.5 block text-sm text-muted-foreground">
             {labels.giftCard.description}
           </span>
         </span>
-        <span className="shrink-0 font-medium text-vinho">
+        <span className="shrink-0 font-medium tabular-nums text-vinho">
           + {formatCurrency(price)}
         </span>
       </label>
@@ -265,8 +268,8 @@ export function CheckoutGiftCardSection({
         <div className="rounded-xl border border-border bg-rosa-claro/20 p-4">{fields}</div>
       )}
       {enabled && selected && (
-        <div className="grid gap-6 rounded-xl border border-border bg-rosa-claro/20 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:p-5">
-          <div className="md:order-2">
+        <div className="grid min-w-0 gap-6 overflow-x-clip rounded-xl border border-border bg-rosa-claro/20 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:p-5">
+          <div className="min-w-0 md:order-2">
             <GiftCard3DLazy
               template={selected}
               to={recipient}
@@ -278,13 +281,13 @@ export function CheckoutGiftCardSection({
               maxWidth={280}
             />
           </div>
-          <div className="flex flex-col gap-5">
+          <div className="flex min-w-0 flex-col gap-5">
             {templates.length > 1 && (
-              <fieldset className="flex flex-col gap-2.5">
+              <fieldset className="flex min-w-0 flex-col gap-2.5">
                 <legend className="mb-2.5 text-sm font-medium text-foreground">
                   {labels.giftCard.chooseTemplate}
                 </legend>
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                   {templates.map((template) => (
                     <label
                       key={template.id}
@@ -323,45 +326,74 @@ export function CheckoutGiftCardSection({
   )
 }
 
+const emptySubscribe = () => () => {}
+
 export function CheckoutActions({
+  formId,
   loading,
   buttonLoaderStyle,
   labels,
 }: {
+  formId?: string
   loading: boolean
   /** Estilo de espera escolhido pela loja (Aparência → Carregamento). */
   buttonLoaderStyle?: ButtonLoaderStyle
   labels: CheckoutLabels
 }) {
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  )
+
+  useEffect(() => {
+    document.documentElement.dataset.buyBar = ''
+    return () => {
+      delete document.documentElement.dataset.buyBar
+    }
+  }, [])
+
+  const mobileBar = (
+    <div
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-4 backdrop-blur-sm lg:hidden"
+      style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
+    >
+      <SubmitButton
+        formId={formId}
+        loading={loading}
+        buttonLoaderStyle={buttonLoaderStyle}
+        labels={labels}
+      />
+    </div>
+  )
+
   return (
     <>
-      <div className="hidden flex-col gap-4 lg:flex">
-        <SubmitButton
-          loading={loading}
-          buttonLoaderStyle={buttonLoaderStyle}
-          labels={labels}
-        />
+      <div className="flex flex-col gap-4">
+        <div className="hidden lg:block">
+          <SubmitButton
+            formId={formId}
+            loading={loading}
+            buttonLoaderStyle={buttonLoaderStyle}
+            labels={labels}
+          />
+        </div>
         <TrustSignals labels={labels} />
       </div>
-      <div
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 p-4 backdrop-blur-sm lg:hidden"
-        style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
-      >
-        <SubmitButton
-          loading={loading}
-          buttonLoaderStyle={buttonLoaderStyle}
-          labels={labels}
-        />
-      </div>
+      {/* Portal no body: `.checkout-stagger` e `.route-transition` usam transform,
+          que quebraria `position: fixed` se a barra ficasse dentro do form. */}
+      {mounted ? createPortal(mobileBar, document.body) : mobileBar}
     </>
   )
 }
 
 function SubmitButton({
+  formId,
   loading,
   buttonLoaderStyle,
   labels,
 }: {
+  formId?: string
   loading: boolean
   buttonLoaderStyle?: ButtonLoaderStyle
   labels: CheckoutLabels
@@ -369,6 +401,7 @@ function SubmitButton({
   return (
     <button
       type="submit"
+      form={formId}
       disabled={loading}
       style={{ '--fill': 'var(--vinho-escuro)' } as React.CSSProperties}
       className="btn-fill flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-vinho px-8 text-base font-semibold tracking-[0.02em] text-primary-foreground transition-colors duration-500 ease-editorial disabled:opacity-60"

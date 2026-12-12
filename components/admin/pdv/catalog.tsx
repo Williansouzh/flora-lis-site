@@ -25,20 +25,19 @@ export function SearchBar({ inputRef }: { inputRef: RefObject<HTMLInputElement |
       <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-neutral-400" />
       <input
         ref={inputRef}
-        autoFocus
         value={value}
         onChange={(event) => setValue(event.target.value)}
         placeholder={t('search.placeholder')}
         aria-label={t('search.label')}
-        className="h-12 w-full rounded-[var(--radius-lg)] border border-neutral-200 bg-white pl-12 pr-20 text-sm font-medium shadow-sm outline-none transition focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--color-primary)_20%,transparent)]"
+        className="h-12 w-full rounded-[var(--radius-lg)] border border-neutral-200 bg-white pl-12 pr-14 text-base font-medium shadow-sm outline-none transition focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--color-primary)_20%,transparent)] sm:pr-20 sm:text-sm"
       />
-      <div className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-2">
+      <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-2">
         {value && (
-          <button type="button" onClick={() => setValue('')} aria-label={t('search.clear')} className="grid size-8 place-items-center rounded-full hover:bg-neutral-100">
+          <button type="button" onClick={() => setValue('')} aria-label={t('search.clear')} className="grid size-10 place-items-center rounded-full hover:bg-neutral-100">
             <X className="size-4" />
           </button>
         )}
-        {!value && <kbd className="rounded border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-xs text-neutral-500">/</kbd>}
+        {!value && <kbd className="hidden rounded border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-xs text-neutral-500 lg:inline">/</kbd>}
       </div>
     </div>
   )
@@ -123,7 +122,7 @@ export function ProductCard({
       <div className="relative aspect-[4/5] overflow-hidden rounded-t-[var(--radius-md)] bg-neutral-100">
         <Image src={product.images[0] || '/placeholder.svg'} alt={product.name} fill sizes="(max-width: 768px) 50vw, 260px" className="object-cover transition-transform duration-[600ms] ease-out group-hover:scale-[1.03]" />
         {shortcut && (
-          <span className="absolute left-2.5 top-2.5 z-20 grid size-6 place-items-center rounded-full border border-white/60 bg-black/25 text-[11px] font-medium text-white backdrop-blur-sm">
+          <span className="absolute left-2.5 top-2.5 z-20 hidden size-6 place-items-center rounded-full border border-white/60 bg-black/25 text-[11px] font-medium text-white backdrop-blur-sm lg:grid">
             {shortcut}
           </span>
         )}
@@ -133,19 +132,19 @@ export function ProductCard({
         {out && <div className="absolute inset-0 grid place-items-center bg-black/55 text-sm font-extrabold tracking-widest text-white">{t('catalog.soldOutBadge')}</div>}
         {flying && <div className="pointer-events-none absolute inset-4 z-30 rounded-full bg-[var(--color-primary)]/70 animate-[pdv-fly_.4s_ease-in_forwards]" />}
       </div>
-      <div className="flex min-h-40 flex-col gap-1.5 p-4">
+      <div className="flex min-h-36 flex-col gap-1.5 p-3 sm:min-h-40 sm:p-4">
         <h3 className="line-clamp-2 min-h-10 font-heading text-sm font-semibold leading-5 text-neutral-900">{product.name}</h3>
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-base font-bold tabular-nums text-[var(--color-primary)]">{formatCurrency(price)}</p>
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <p className="text-sm font-bold tabular-nums text-[var(--color-primary)] sm:text-base">{formatCurrency(price)}</p>
           <StockIndicator stock={availableOf(product)} out={out} />
         </div>
         {!out && (
           activeVariants.length ? (
-            <div className="mt-auto grid grid-cols-2 gap-1.5 pt-3">
+            <div className="mt-auto grid grid-cols-1 gap-1.5 pt-2 sm:grid-cols-2 sm:pt-3">
               {activeVariants
                 .slice(0, 4)
                 .map((variant) => (
-                  <button key={variant.id ?? variant.label} type="button" onClick={() => add(variant.label, variant.price)} className="min-h-12 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-1 text-xs font-semibold text-white transition-colors duration-300 group-hover:bg-[#c9974d] active:scale-[.98]" aria-label={t('catalog.addProduct', {
+                  <button key={variant.id ?? variant.label} type="button" onClick={() => add(variant.label, variant.price)} className="min-h-10 truncate rounded-[var(--radius-md)] bg-[var(--color-primary)] px-2 text-xs font-semibold text-white transition-colors duration-300 group-hover:bg-[#c9974d] active:scale-[.98] sm:min-h-12" aria-label={t('catalog.addProduct', {
                     product: product.name,
                     variant: variant.label,
                   })}>
@@ -154,7 +153,7 @@ export function ProductCard({
                 ))}
             </div>
           ) : (
-            <button type="button" onClick={() => add()} className="mt-auto flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-2 py-3 font-semibold text-white transition-colors duration-300 group-hover:bg-[#c9974d] active:scale-[.98]">
+            <button type="button" onClick={() => add()} className="mt-auto flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-2 py-2.5 text-sm font-semibold text-white transition-colors duration-300 group-hover:bg-[#c9974d] active:scale-[.98] sm:min-h-12 sm:gap-2 sm:py-3 sm:text-base">
               <Plus className="size-4" /> {t('catalog.add')}
             </button>
           )
@@ -182,7 +181,7 @@ export function ProductGrid({
   const t = useTranslations('admin.pdv')
   return (
     <>
-      <div className={`grid grid-cols-2 gap-4 transition-opacity sm:gap-5 xl:grid-cols-3 ${loading ? 'opacity-50' : ''}`} aria-busy={loading}>
+      <div className={`grid grid-cols-2 gap-3 transition-opacity sm:gap-5 xl:grid-cols-3 ${loading ? 'opacity-50' : ''}`} aria-busy={loading}>
         {products.map((product, index) => <ProductCard key={product.id} product={product} shortcut={index < 9 ? index + 1 : undefined} />)}
         {!products.length && !loading && <div className="col-span-full rounded-2xl border border-dashed border-neutral-300 bg-white py-16 text-center text-sm text-neutral-500">{t('catalog.empty')}</div>}
       </div>

@@ -79,9 +79,9 @@ export function PlatformHeader({
           className={cn(
             'items-center gap-8 text-sm',
             // Celular: painel sob o header, aberto pelo botão.
-            'absolute inset-x-0 top-full flex-col items-stretch gap-5 border-b border-border bg-background px-5 py-5',
+            'absolute inset-x-0 top-full z-50 flex-col items-stretch gap-2 border-b border-border bg-background px-5 py-4 shadow-lg',
             open ? 'flex' : 'hidden',
-            'md:static md:flex md:flex-row md:items-center md:border-0 md:p-0',
+            'md:static md:flex md:flex-row md:items-center md:gap-8 md:border-0 md:p-0 md:shadow-none',
           )}
         >
           {LINKS.map((link) => {
@@ -94,7 +94,7 @@ export function PlatformHeader({
                 href={`${base}${link.href}`}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'text-texto underline-offset-[5px] transition-colors hover:text-vinho hover:underline',
+                  'py-2.5 text-texto underline-offset-[5px] transition-colors hover:text-vinho hover:underline md:py-0',
                   active && 'text-vinho underline',
                 )}
               >

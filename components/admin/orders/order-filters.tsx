@@ -1,4 +1,5 @@
-import { LayoutGrid, List as ListIcon, Search } from 'lucide-react'
+import { useState } from 'react'
+import { LayoutGrid, List as ListIcon, Search, SlidersHorizontal } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
@@ -30,20 +31,46 @@ export function OrderFilters({
 }) {
   const t = useTranslations('orders')
   const tf = useTranslations('admin.orders.filters')
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const activeCount =
+    (statusFilter !== 'todos' ? 1 : 0) + (minReais ? 1 : 0) + (maxReais ? 1 : 0)
+
   return (
     <section className="rounded-md border border-border bg-card p-3">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-      <div className="relative min-w-0 flex-1">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-texto-suave" />
-        <Input
-          aria-label={tf('searchLabel')}
-          placeholder={tf('searchPlaceholder')}
-          value={search}
-          onChange={(e) => onSearch(e.target.value)}
-          className="pl-9"
-        />
+      <div className="flex items-center gap-2 lg:flex-1">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-texto-suave" />
+          <Input
+            aria-label={tf('searchLabel')}
+            placeholder={tf('searchPlaceholder')}
+            value={search}
+            onChange={(e) => onSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => setFiltersOpen((v) => !v)}
+          aria-expanded={filtersOpen}
+          className={cn(
+            'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors lg:hidden',
+            filtersOpen || activeCount > 0
+              ? 'border-vinho bg-vinho/5 text-vinho'
+              : 'border-border bg-card text-foreground',
+          )}
+        >
+          <SlidersHorizontal className="size-4" />
+          <span>Filtros</span>
+          {activeCount > 0 && (
+            <span className="grid size-5 place-items-center rounded-full bg-vinho text-[11px] font-semibold text-primary-foreground">
+              {activeCount}
+            </span>
+          )}
+        </button>
       </div>
 
+      <div className={cn('flex-col gap-3 sm:flex-row sm:items-center lg:flex', filtersOpen ? 'flex' : 'hidden')}>
       <NativeSelect
         aria-label={tf('statusLabel')}
         value={statusFilter}
@@ -91,7 +118,7 @@ export function OrderFilters({
           aria-pressed={view === 'card'}
           title={tf('viewCards')}
           className={cn(
-            'flex size-9 items-center justify-center transition-colors',
+            'flex size-10 items-center justify-center transition-colors sm:size-9',
             view === 'card'
               ? 'bg-vinho text-primary-foreground'
               : 'text-texto-suave hover:bg-creme',
@@ -105,7 +132,7 @@ export function OrderFilters({
           aria-pressed={view === 'lista'}
           title={tf('viewList')}
           className={cn(
-            'flex size-9 items-center justify-center border-l border-border transition-colors',
+            'flex size-10 items-center justify-center border-l border-border transition-colors sm:size-9',
             view === 'lista'
               ? 'bg-vinho text-primary-foreground'
               : 'text-texto-suave hover:bg-creme',
@@ -113,6 +140,7 @@ export function OrderFilters({
         >
           <ListIcon className="size-4" strokeWidth={1.5} />
         </button>
+      </div>
       </div>
       </div>
     </section>

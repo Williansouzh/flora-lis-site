@@ -44,21 +44,27 @@ export default async function CheckoutPage() {
   return (
     // `checkout-page`: escopo do refinamento premium (globals.css). O padding
     // inferior extra no mobile abre espaço para o botão fixo no rodapé.
-    <div className="checkout-page min-h-dvh">
+    <div className="checkout-page min-h-dvh overflow-x-clip">
       <FunnelTracker event="begin_checkout" />
-      <div className="mx-auto max-w-6xl px-4 py-12 pb-28 sm:py-14 lg:pb-14">
+      <div className="mx-auto max-w-6xl px-4 py-6 pb-28 sm:py-12 lg:py-14 lg:pb-14">
         <header className="mb-4">
-          <h1 className="font-serif text-3xl font-light text-vinho text-balance sm:text-4xl">
+          <h1 className="font-serif text-2xl font-light text-vinho text-balance sm:text-4xl">
             {tco('title')}
           </h1>
-          <p className="mt-2 text-muted-foreground">{tco('subtitle')}</p>
+          <p className="mt-1.5 text-sm text-muted-foreground sm:mt-2 sm:text-base">{tco('subtitle')}</p>
         </header>
 
         {/* Linha decorativa em gradiente — detalhe de acabamento. */}
-        <div className="checkout-rule mb-10" aria-hidden />
+        <div className="checkout-rule mb-6 sm:mb-10" aria-hidden />
 
-        <div className="grid gap-10 lg:grid-cols-[1fr_22rem]">
-          <div className="flex flex-col">
+        <div className="grid gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-10">
+          {/* Resumo: no mobile fica no topo (recolhido) sem empurrar o formulário;
+              no desktop ocupa a coluna direita. */}
+          <div className="min-w-0 order-1 lg:col-start-2 lg:row-start-1">
+            <CheckoutSummary labels={checkoutLabels} />
+          </div>
+
+          <div className="flex min-w-0 flex-col order-2 lg:col-start-1 lg:row-start-1 lg:row-span-2">
             <CheckoutForm
               pickupPoints={pickupPoints}
               giftCardPrice={settings.giftCardPrice}
@@ -74,10 +80,9 @@ export default async function CheckoutPage() {
             />
           </div>
 
-          {/* Resumo: sticky no desktop; no mobile vai para o topo (order-first)
-              como accordion recolhível (ver CheckoutSummary). */}
-          <div className="flex flex-col gap-6 max-lg:order-first lg:sticky lg:top-24 lg:self-start">
-            <CheckoutSummary labels={checkoutLabels} />
+          {/* Sugestões: no mobile ficam abaixo do formulário para não empurrar
+              os campos para baixo da dobra; no desktop acompanham o resumo. */}
+          <div className="min-w-0 order-3 lg:col-start-2 lg:row-start-2">
             <CheckoutUpsell
               products={suggestions}
               labels={{

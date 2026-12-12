@@ -39,8 +39,9 @@ export function ProductFilters({
     [router, pathname, searchParams],
   )
 
-  // Preço em estado local com debounce: sem isso a página recarregaria a cada
-  // dígito digitado no campo de valor.
+  // Busca e preço em estado local com debounce: evita navegar a cada tecla
+  // no teclado mobile e usa replace para não poluir o histórico do Voltar.
+  const [searchText, setSearchText] = useState(activeSearch)
   const [minPrice, setMinPrice] = useState(searchParams.get('min') ?? '')
   const [maxPrice, setMaxPrice] = useState(searchParams.get('max') ?? '')
 
@@ -49,16 +50,17 @@ export function ProductFilters({
       const params = new URLSearchParams(searchParams.toString())
       const apply = (key: string, val: string) =>
         val.trim() ? params.set(key, val.trim()) : params.delete(key)
+      apply('busca', searchText)
       apply('min', minPrice)
       apply('max', maxPrice)
-      // Só navega se algo de fato mudou — evita empurrar a mesma URL no
-      // histórico quando o efeito roda por outro motivo.
       const next = params.toString()
-      if (next !== searchParams.toString()) router.push(`${pathname}?${next}`)
-    }, 500)
+      if (next !== searchParams.toString()) {
+        router.replace(next ? `${pathname}?${next}` : pathname)
+      }
+    }, 350)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [minPrice, maxPrice])
+  }, [searchText, minPrice, maxPrice])
 
   return (
     <div className="flex flex-col gap-4">
@@ -66,16 +68,16 @@ export function ProductFilters({
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <input
           type="search"
-          defaultValue={activeSearch}
+          value={searchText}
           placeholder={labels.searchPlaceholder}
           aria-label={labels.search}
-          onChange={(e) => setParam('busca', e.target.value)}
-          className="h-11 w-full rounded-full border border-input bg-card pl-10 pr-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onChange={(e) => setSearchText(e.target.value)}
+          className="h-11 w-full rounded-full border border-input bg-card pl-10 pr-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
         />
       </div>
 
       <div
-        className="flex flex-wrap gap-2"
+        className="flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
         role="tablist"
         aria-label={labels.categories}
       >
@@ -157,7 +159,7 @@ function PriceInput({
           placeholder={placeholder}
           aria-label={`Preço ${label.toLowerCase()}`}
           onChange={(e) => onChange(e.target.value)}
-          className="h-11 w-28 rounded-lg border border-input bg-card pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-11 w-28 rounded-lg border border-input bg-card pl-9 pr-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
         />
       </span>
     </label>
@@ -180,7 +182,7 @@ function CategoryChip({
       aria-selected={active}
       onClick={onClick}
       className={cn(
-        'rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
+        'min-h-10 shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors sm:min-h-0 sm:py-1.5',
         active
           ? 'border-vinho bg-vinho text-primary-foreground'
           : 'border-border bg-card text-foreground hover:border-vinho/40',

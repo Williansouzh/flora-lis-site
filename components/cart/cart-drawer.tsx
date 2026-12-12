@@ -108,7 +108,7 @@ export function CartDrawer({ labels }: { labels: CartLabels }) {
           <button
             type="button"
             onClick={closeCart}
-            className="inline-flex size-9 items-center justify-center rounded-full text-vinho hover:bg-rosa-suave"
+            className="inline-flex size-11 items-center justify-center rounded-full text-vinho hover:bg-rosa-suave"
             aria-label={labels.close}
           >
             <X className="size-5" />
@@ -145,7 +145,7 @@ export function CartDrawer({ labels }: { labels: CartLabels }) {
               ))}
             </ul>
 
-            <div className="border-t border-border bg-card px-5 py-5">
+            <div className="border-t border-border bg-card px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
               <div className="mb-4 flex items-center justify-between">
                 <span className="text-sm text-texto-suave">
                   {labels.subtotal}

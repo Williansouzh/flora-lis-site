@@ -1,11 +1,25 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { usePathname } from 'next/navigation'
-import { Menu, PanelLeftClose, PanelLeftOpen, ShieldAlert, X } from 'lucide-react'
+import {
+  Building2,
+  ClipboardList,
+  LayoutDashboard,
+  Menu,
+  Package,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ShieldAlert,
+  Store,
+  Wallet,
+  X,
+} from 'lucide-react'
 import { AdminNav } from '@/components/admin/admin-nav'
 import { logoutAction } from '@/app/admin/actions'
+import { cn } from '@/lib/utils'
 import type { PlanLimits } from '@/lib/repositories/tenant.repository.api'
 
 /**
@@ -63,19 +77,54 @@ export function AdminShell({
     if (open) setOpen(false)
   }
 
-  // Trava o scroll do body enquanto o drawer está aberto.
+  // Trava o scroll do body enquanto o drawer está aberto e fecha com Escape.
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''
-    if (open) closeMenuRef.current?.focus()
+    if (!open) return () => {
+      document.body.style.overflow = ''
+    }
+    closeMenuRef.current?.focus()
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
     return () => {
+      document.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = ''
     }
   }, [open])
 
+  const allowPdv = !planLimits || isSuperAdmin || planLimits.allowPdv
+  const showBottomNav = pathname !== '/admin/pdv'
+
+  const quickLinks = isCaixa
+    ? [
+        { href: '/admin/pdv', label: 'PDV', icon: Store },
+        { href: '/admin/caixa', label: 'Caixa', icon: Wallet },
+      ]
+    : isSuperAdmin
+      ? [
+          { href: '/admin/dashboard', label: 'Início', icon: LayoutDashboard },
+          { href: '/admin/pedidos', label: 'Pedidos', icon: ClipboardList },
+          { href: '/admin/plataforma', label: 'Plataforma', icon: Building2 },
+        ]
+      : allowPdv
+        ? [
+            { href: '/admin/dashboard', label: 'Início', icon: LayoutDashboard },
+            { href: '/admin/pedidos', label: 'Pedidos', icon: ClipboardList },
+            { href: '/admin/pdv', label: 'PDV', icon: Store },
+            { href: '/admin/caixa', label: 'Caixa', icon: Wallet },
+          ]
+        : [
+            { href: '/admin/dashboard', label: 'Início', icon: LayoutDashboard },
+            { href: '/admin/pedidos', label: 'Pedidos', icon: ClipboardList },
+            { href: '/admin/produtos', label: 'Produtos', icon: Package },
+          ]
+
   return (
-    <div className="admin-shell flex min-h-screen bg-background">
+    <div className="admin-shell flex min-h-dvh bg-background">
       {/* Sidebar — desktop */}
-      <aside className={`sticky top-0 hidden h-screen shrink-0 border-r border-border bg-card p-3 transition-[width] duration-200 lg:flex ${collapsed ? 'w-20' : 'w-64'}`}>
+      <aside className={`sticky top-0 hidden h-dvh shrink-0 border-r border-border bg-card p-3 transition-[width] duration-200 lg:flex ${collapsed ? 'w-20' : 'w-64'}`}>
         <button type="button" onClick={toggleCollapsed} className="absolute right-[-14px] top-5 z-20 grid size-7 place-items-center rounded-full border border-border bg-background text-texto-suave shadow-sm hover:text-foreground" aria-label={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'} title={collapsed ? 'Expandir menu' : 'Recolher menu'}>
           {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
         </button>
@@ -86,50 +135,90 @@ export function AdminShell({
           empurrar o layout para fora da viewport). */}
       <div className="flex min-w-0 flex-1 flex-col">
         {impersonating && (
-          <div className="flex items-center justify-between gap-3 bg-amber-500 px-4 py-2 text-sm text-amber-950">
-            <span className="flex items-center gap-2 font-medium">
-              <ShieldAlert className="size-4" />{ts('impersonating')}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-amber-500 px-4 py-2 text-sm text-amber-950">
+            <span className="flex min-w-0 items-center gap-2 font-medium">
+              <ShieldAlert className="size-4 shrink-0" />
+              <span className="truncate">{ts('impersonating')}</span>
+            </span>
             <form action={logoutAction}>
               <button
                 type="submit"
-                className="rounded-md bg-amber-950/10 px-3 py-1 font-medium hover:bg-amber-950/20"
+                className="min-h-9 rounded-md bg-amber-950/10 px-3 py-1.5 font-medium hover:bg-amber-950/20"
               >{ts('exitImpersonation')}</button>
             </form>
           </div>
         )}
-        {/* Top bar — mobile */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-card px-4 py-3 lg:hidden">
-          <p className="font-heading text-lg text-bordo">{storeName}</p>
+        {/* Top bar — mobile e tablet (< lg) */}
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 lg:hidden">
+          <p className="min-w-0 truncate font-heading text-lg text-bordo">{storeName}</p>
           <button
             type="button"
             onClick={() => setOpen(true)}
             aria-label={ts('openMenu')}
             aria-expanded={open}
-            className="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <Menu className="size-5" />
           </button>
         </header>
 
-        <main className="admin-main min-w-0 flex-1 px-4 py-5 md:px-8 md:py-7">{children}</main>
+        <main className={cn('admin-main min-w-0 flex-1 px-4 py-5 md:px-8 md:py-7', showBottomNav && 'pb-24 lg:pb-7')}>
+          {children}
+        </main>
       </div>
 
-      {/* Drawer — mobile */}
+      {/* Bottom navigation — mobile e tablet (< lg) */}
+      {showBottomNav && (
+        <nav
+          aria-label="Acesso rápido"
+          className="fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around border-t border-border bg-card/95 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-sm lg:hidden"
+        >
+          {quickLinks.map(({ href, label, icon: Icon }) => {
+            const active = pathname === href || pathname.startsWith(`${href}/`)
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1 text-[0.6875rem] font-medium transition-colors',
+                  active ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <Icon className="size-5" strokeWidth={active ? 2 : 1.5} />
+                <span className="truncate">{label}</span>
+              </Link>
+            )
+          })}
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label={ts('openMenu')}
+            aria-expanded={open}
+            className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1 text-[0.6875rem] font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <Menu className="size-5" strokeWidth={1.5} />
+            <span>Menu</span>
+          </button>
+        </nav>
+      )}
+
+      {/* Drawer — mobile e tablet (< lg) */}
       {open && (
-        <div className="fixed inset-0 z-50 md:hidden">
+        <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
             aria-label={ts('closeMenu')}
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-foreground/40 backdrop-blur-sm"
           />
-          <aside role="dialog" aria-modal="true" aria-label={ts('openMenu')} className="absolute left-0 top-0 h-full w-72 max-w-[88vw] border-r border-border bg-card p-4 shadow-xl">
+          <aside role="dialog" aria-modal="true" aria-label={ts('openMenu')} className="absolute left-0 top-0 h-full w-72 max-w-[88vw] border-r border-border bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl">
             <button
               type="button"
               ref={closeMenuRef}
               onClick={() => setOpen(false)}
               aria-label={ts('closeMenu')}
-              className="absolute right-3 top-3 inline-flex size-9 items-center justify-center rounded-lg text-texto-suave transition-colors hover:bg-creme hover:text-foreground"
+              className="absolute right-3 top-3 inline-flex size-10 items-center justify-center rounded-lg text-texto-suave transition-colors hover:bg-creme hover:text-foreground"
             >
               <X className="size-5" />
             </button>

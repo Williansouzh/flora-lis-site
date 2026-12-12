@@ -448,7 +448,7 @@ export function ProductForm({
           </FormGridItem>
           <FormGridItem span={4}>
             <FormField id="stock" label={t('pricing.stock')} required error={errors.stock?.message}>
-              <Input type="number" {...register('stock', { valueAsNumber: true })} />
+              <Input type="number" inputMode="numeric" {...register('stock', { valueAsNumber: true })} />
             </FormField>
           </FormGridItem>
         </FormGrid>
@@ -488,7 +488,7 @@ export function ProductForm({
           </FormGridItem>
           <FormGridItem span={6}>
             <FormField id="lowStockThreshold" label={t('pricing.lowStockThreshold')} helper={t('pricing.lowStockHelper')} error={errors.lowStockThreshold?.message}>
-              <Input type="number" {...register('lowStockThreshold', { valueAsNumber: true })} />
+              <Input type="number" inputMode="numeric" {...register('lowStockThreshold', { valueAsNumber: true })} />
             </FormField>
           </FormGridItem>
           </FormGrid>
@@ -522,7 +522,7 @@ export function ProductForm({
         ) : (
           <div className="space-y-3">
             {variantsField.fields.map((field, index) => (
-              <div key={field.fieldKey} className="flex items-start gap-2">
+              <div key={field.fieldKey} className="grid grid-cols-1 gap-3 rounded-lg border border-border p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-start sm:border-0 sm:p-0">
                 <input type="hidden" {...register(`variants.${index}.id`)} />
                 <input
                   type="hidden"
@@ -534,7 +534,7 @@ export function ProductForm({
                   type="hidden"
                   {...register(`variants.${index}.inventoryPolicy`)}
                 />
-                <div className="flex-1">
+                <div className="min-w-0">
                   <FormField
                     id={`variant-label-${index}`}
                     label={t('variants.label', { index: index + 1 })}
@@ -543,7 +543,7 @@ export function ProductForm({
                     <Input placeholder={t('variants.labelPlaceholder')} {...register(`variants.${index}.label`)} />
                   </FormField>
                 </div>
-                <div className="flex-1">
+                <div className="min-w-0">
                   <FormField
                     id={`variant-sku-${index}`}
                     label={t('variants.sku', { index: index + 1 })}
@@ -555,7 +555,7 @@ export function ProductForm({
                     />
                   </FormField>
                 </div>
-                <div className="flex-1">
+                <div className="min-w-0">
                   <FormField
                     id={`variant-price-${index}`}
                     label={t('variants.price', { index: index + 1 })}
@@ -578,7 +578,7 @@ export function ProductForm({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="mt-1"
+                  className="justify-self-end sm:mt-6"
                   onClick={() => variantsField.remove(index)}
                   aria-label={t('variants.remove', { index: index + 1 })}
                 >

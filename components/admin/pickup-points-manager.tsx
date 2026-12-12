@@ -85,14 +85,14 @@ export function PickupPointsManager({ initial }: { initial: PickupPoint[] }) {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center justify-between">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-heading text-3xl text-bordo">{t('pickup.title')}</h1>
+          <h1 className="font-heading text-2xl text-bordo sm:text-3xl">{t('pickup.title')}</h1>
           <p className="text-texto-suave">
             {points.length} local(is) disponível(is) no checkout.
           </p>
         </div>
-        <Button onClick={openCreate}>
+        <Button onClick={openCreate} className="w-full sm:w-auto">
           <Plus className="size-4" />{t('pickup.new')}</Button>
       </header>
 
@@ -131,7 +131,7 @@ export function PickupPointsManager({ initial }: { initial: PickupPoint[] }) {
                   type="button"
                   onClick={() => openEdit(point)}
                   aria-label={`Editar ${point.name}`}
-                  className="rounded-md p-1.5 text-texto-suave hover:bg-creme hover:text-foreground"
+                  className="inline-flex size-10 items-center justify-center rounded-md text-texto-suave hover:bg-creme hover:text-foreground"
                 >
                   <Pencil className="size-4" />
                 </button>
@@ -139,7 +139,7 @@ export function PickupPointsManager({ initial }: { initial: PickupPoint[] }) {
                   type="button"
                   onClick={() => handleDelete(point)}
                   aria-label={`Excluir ${point.name}`}
-                  className="rounded-md p-1.5 text-texto-suave hover:bg-destructive/10 hover:text-destructive"
+                  className="inline-flex size-10 items-center justify-center rounded-md text-texto-suave hover:bg-destructive/10 hover:text-destructive"
                 >
                   <Trash2 className="size-4" />
                 </button>

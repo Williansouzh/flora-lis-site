@@ -208,20 +208,20 @@ function OpenSession({
           <Button variant="outline" size="sm" onClick={() => setMvType('suprimento')}>
             <ArrowUpCircle className="size-4" /> {t('opened.supply')}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setClosing(true)} className="ml-auto">
+          <Button variant="outline" size="sm" onClick={() => setClosing(true)} className="sm:ml-auto">
             <Lock className="size-4" /> {t('opened.close')}
           </Button>
         </div>
       )}
 
       {mvType && (
-        <div className="mt-4 flex flex-wrap items-end gap-2 rounded-lg border border-border p-3">
+        <div className="mt-4 grid grid-cols-1 items-end gap-3 rounded-lg border border-border p-3 sm:grid-cols-[9rem_1fr_auto_auto]">
           <div>
             <Label htmlFor="mv-amount">{mvType === 'sangria' ? t('opened.withdraw') : t('opened.reinforce')}</Label>
-            <Input id="mv-amount" type="number" min="0" step="0.01" value={mvAmount}
-              onChange={(e) => setMvAmount(e.target.value)} className="w-32" placeholder="0,00" />
+            <Input id="mv-amount" type="number" inputMode="decimal" min="0" step="0.01" value={mvAmount}
+              onChange={(e) => setMvAmount(e.target.value)} className="w-full" placeholder="0,00" />
           </div>
-          <div className="flex-1">
+          <div className="min-w-0">
             <Label htmlFor="mv-reason">{t('opened.reason')}</Label>
             <Input id="mv-reason" value={mvReason} onChange={(e) => setMvReason(e.target.value)}
               placeholder={t('opened.reasonPlaceholder')} />
@@ -238,11 +238,11 @@ function OpenSession({
       )}
 
       {closing && (
-        <div className="mt-4 flex flex-wrap items-end gap-2 rounded-lg border border-dourado/40 bg-dourado/5 p-3">
+        <div className="mt-4 grid grid-cols-1 items-end gap-3 rounded-lg border border-dourado/40 bg-dourado/5 p-3 sm:grid-cols-[10rem_auto_auto]">
           <div>
             <Label htmlFor="counted">{t('opened.countedCash')}</Label>
-            <Input id="counted" type="number" min="0" step="0.01" value={counted}
-              onChange={(e) => setCounted(e.target.value)} className="w-36" placeholder="0,00" />
+            <Input id="counted" type="number" inputMode="decimal" min="0" step="0.01" value={counted}
+              onChange={(e) => setCounted(e.target.value)} className="w-full" placeholder="0,00" />
           </div>
           <Button size="sm" disabled={busy || !counted.trim()} onClick={() => onClose(toCents(counted))}>
             {busy && <LoaderCircle className="size-4 animate-spin" />}
@@ -280,9 +280,37 @@ function ClosingSummary({ session }: { session: CashSession }) {
 function ClosedReport({ sessions }: { sessions: CashSession[] }) {
   const t = useTranslations('admin.register')
   return (
-    <section className="rounded-xl border border-border bg-background p-5">
+    <section className="rounded-xl border border-border bg-background p-4 sm:p-5">
       <h2 className="mb-3 font-heading text-lg text-bordo">{t('closed.recent')}</h2>
-      <div className="overflow-x-auto">
+      {/* Mobile: cards empilhados */}
+      <ul className="space-y-3 md:hidden">
+        {sessions.map((s) => (
+          <li key={s.id} className="rounded-lg border border-border bg-card p-3 text-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate font-medium text-foreground">{s.operatorName}</span>
+              <span className="shrink-0 text-xs text-texto-suave">{s.closedAt ? formatDateTime(s.closedAt) : '—'}</span>
+            </div>
+            <dl className="mt-2 grid grid-cols-3 gap-2 border-t border-border/60 pt-2 text-xs">
+              <div>
+                <dt className="text-texto-suave">{t('closed.expected')}</dt>
+                <dd className="mt-0.5 font-medium tabular-nums">{formatCurrency(s.expectedCash ?? 0)}</dd>
+              </div>
+              <div>
+                <dt className="text-texto-suave">{t('closed.counted')}</dt>
+                <dd className="mt-0.5 font-medium tabular-nums">{formatCurrency(s.countedCash ?? 0)}</dd>
+              </div>
+              <div className="text-right">
+                <dt className="text-texto-suave">{t('closed.difference')}</dt>
+                <dd className={`mt-0.5 font-semibold tabular-nums ${(s.difference ?? 0) < 0 ? 'text-destructive' : ''}`}>
+                  {formatCurrency(s.difference ?? 0)}
+                </dd>
+              </div>
+            </dl>
+          </li>
+        ))}
+      </ul>
+      {/* Desktop: tabela */}
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-texto-suave">
@@ -297,10 +325,10 @@ function ClosedReport({ sessions }: { sessions: CashSession[] }) {
             {sessions.map((s) => (
               <tr key={s.id} className="border-t border-border">
                 <td className="py-1.5 pr-3">{s.operatorName}</td>
-                <td className="py-1.5 pr-3 text-texto-suave">{s.closedAt ? formatDateTime(s.closedAt) : '—'}</td>
-                <td className="py-1.5 pr-3 text-right tabular-nums">{formatCurrency(s.expectedCash ?? 0)}</td>
-                <td className="py-1.5 pr-3 text-right tabular-nums">{formatCurrency(s.countedCash ?? 0)}</td>
-                <td className={`py-1.5 text-right tabular-nums ${(s.difference ?? 0) < 0 ? 'text-destructive' : ''}`}>
+                <td className="whitespace-nowrap py-1.5 pr-3 text-texto-suave">{s.closedAt ? formatDateTime(s.closedAt) : '—'}</td>
+                <td className="whitespace-nowrap py-1.5 pr-3 text-right tabular-nums">{formatCurrency(s.expectedCash ?? 0)}</td>
+                <td className="whitespace-nowrap py-1.5 pr-3 text-right tabular-nums">{formatCurrency(s.countedCash ?? 0)}</td>
+                <td className={`whitespace-nowrap py-1.5 text-right tabular-nums ${(s.difference ?? 0) < 0 ? 'text-destructive' : ''}`}>
                   {formatCurrency(s.difference ?? 0)}
                 </td>
               </tr>

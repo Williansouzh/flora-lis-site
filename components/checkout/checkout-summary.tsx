@@ -44,12 +44,12 @@ export function CheckoutSummary({ labels }: { labels: CheckoutLabels }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 p-6 text-left lg:pointer-events-none"
+        className="flex w-full items-center justify-between gap-3 p-4 text-left sm:p-6 lg:pointer-events-none"
       >
-        <h2 className="font-serif text-xl font-light text-vinho">
+        <h2 className="min-w-0 truncate font-serif text-lg font-light text-vinho sm:text-xl">
           Resumo do pedido
         </h2>
-        <span className="flex items-center gap-3 lg:hidden">
+        <span className="flex shrink-0 items-center gap-2.5 lg:hidden">
           <span className="checkout-tabular font-medium text-vinho">
             {formatCurrency(total)}
           </span>
@@ -63,7 +63,7 @@ export function CheckoutSummary({ labels }: { labels: CheckoutLabels }) {
         </span>
       </button>
 
-      <div className={cn('px-6 pb-6', !open && 'hidden lg:block')}>
+      <div className={cn('px-4 pb-4 sm:px-6 sm:pb-6', !open && 'hidden lg:block')}>
         <ul className="flex flex-col divide-y divide-[color:var(--creme-escuro)]">
           {items.map((item) => (
             <li
@@ -88,7 +88,7 @@ export function CheckoutSummary({ labels }: { labels: CheckoutLabels }) {
                   {item.quantity} × {formatCurrency(item.unitPrice)}
                 </p>
               </div>
-              <span className="checkout-tabular text-sm font-medium text-foreground">
+              <span className="checkout-tabular shrink-0 text-sm font-medium text-foreground">
                 {formatCurrency(item.unitPrice * item.quantity)}
               </span>
             </li>

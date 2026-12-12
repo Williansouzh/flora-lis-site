@@ -193,7 +193,7 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
             )}
           />
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" disabled={saving}>
               {saving ? <LoaderCircle className="size-4 animate-spin" /> : <Plus className="size-4" />}
               {editingId ? 'Salvar alterações' : 'Adicionar zona'}
@@ -207,46 +207,37 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
       </FormSection>
 
       {/* ─── Lista ─── */}
-      <section className="overflow-x-auto rounded-xl border border-border bg-background">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border text-left text-texto-suave">
-              <th className="px-4 py-3 font-medium">{t('zones.name')}</th>
-              <th className="px-4 py-3 font-medium">{t('zones.range')}</th>
-              <th className="px-4 py-3 font-medium">{t('zones.fee')}</th>
-              <th className="px-4 py-3 font-medium">{t('zones.status')}</th>
-              <th className="px-4 py-3" />
-            </tr>
-          </thead>
-          <tbody>
-            {zones.length === 0 && (
-              <tr>
-                <td colSpan={5} className="p-0">
-                  <EmptyState
-                    icon={Truck}
-                    title={t('zones.empty')}
-                    description="Enquanto não houver zonas, todo pedido usa a taxa de entrega padrão das Configurações. Com zonas, cada faixa de CEP tem o seu valor."
-                    className="border-0"
-                  />
-                </td>
-              </tr>
-            )}
+      {zones.length === 0 ? (
+        <section className="rounded-xl border border-border bg-background">
+          <EmptyState
+            icon={Truck}
+            title={t('zones.empty')}
+            description="Enquanto não houver zonas, todo pedido usa a taxa de entrega padrão das Configurações. Com zonas, cada faixa de CEP tem o seu valor."
+            className="border-0"
+          />
+        </section>
+      ) : (
+        <>
+          {/* Mobile: cards empilhados */}
+          <ul className="space-y-3 md:hidden">
             {zones.map((zone) => (
-              <tr key={zone.id} className="border-b border-border/60 last:border-0">
-                <td className="px-4 py-3 font-medium text-foreground">{zone.name}</td>
-                <td className="px-4 py-3 text-texto-suave">
-                  {numberToCep(zone.zipStart)} — {numberToCep(zone.zipEnd)}
-                </td>
-                <td className="px-4 py-3">
-                  {zone.fee === 0 ? 'Grátis' : formatCurrency(zone.fee)}
-                </td>
-                <td className="px-4 py-3">
+              <li key={zone.id} className="rounded-xl border border-border bg-card p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-foreground">{zone.name}</p>
+                    <p className="mt-0.5 text-xs tabular-nums text-texto-suave">
+                      CEP {numberToCep(zone.zipStart)} — {numberToCep(zone.zipEnd)}
+                    </p>
+                  </div>
                   <Badge variant={zone.isActive ? 'vinho' : 'neutral'}>
                     {zone.isActive ? 'Ativa' : 'Inativa'}
                   </Badge>
-                </td>
-                <td className="px-4 py-3">
-                  <span className="flex justify-end gap-1">
+                </div>
+                <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3">
+                  <span className="text-sm font-semibold text-foreground">
+                    {zone.fee === 0 ? 'Grátis' : formatCurrency(zone.fee)}
+                  </span>
+                  <span className="flex items-center gap-1">
                     <Button
                       variant="ghost"
                       size="icon"
@@ -264,12 +255,64 @@ export function DeliveryZonesManager({ initial }: { initial: DeliveryZone[] }) {
                       <Trash2 className="size-4 text-destructive" />
                     </Button>
                   </span>
-                </td>
-              </tr>
+                </div>
+              </li>
             ))}
-          </tbody>
-        </table>
-      </section>
+          </ul>
+          {/* Desktop: tabela */}
+          <section className="hidden overflow-x-auto rounded-xl border border-border bg-background md:block">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-texto-suave">
+                  <th className="px-4 py-3 font-medium">{t('zones.name')}</th>
+                  <th className="px-4 py-3 font-medium">{t('zones.range')}</th>
+                  <th className="px-4 py-3 font-medium">{t('zones.fee')}</th>
+                  <th className="px-4 py-3 font-medium">{t('zones.status')}</th>
+                  <th className="px-4 py-3" />
+                </tr>
+              </thead>
+              <tbody>
+                {zones.map((zone) => (
+                  <tr key={zone.id} className="border-b border-border/60 last:border-0">
+                    <td className="px-4 py-3 font-medium text-foreground">{zone.name}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-texto-suave">
+                      {numberToCep(zone.zipStart)} — {numberToCep(zone.zipEnd)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      {zone.fee === 0 ? 'Grátis' : formatCurrency(zone.fee)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant={zone.isActive ? 'vinho' : 'neutral'}>
+                        {zone.isActive ? 'Ativa' : 'Inativa'}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => startEdit(zone)}
+                          aria-label={`Editar ${zone.name}`}
+                        >
+                          <Pencil className="size-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => void handleDelete(zone)}
+                          aria-label={`Remover ${zone.name}`}
+                        >
+                          <Trash2 className="size-4 text-destructive" />
+                        </Button>
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </>
+      )}
     </div>
   )
 }

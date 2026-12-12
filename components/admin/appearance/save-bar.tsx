@@ -29,8 +29,8 @@ export function SaveBar({
   return (
     <div
       className={cn(
-        'fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-4 py-3 backdrop-blur',
-        'md:sticky md:inset-x-auto md:bottom-auto md:top-0 md:-mx-8 md:border-b md:border-t-0 md:px-8',
+        'fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background/95 px-4 py-3 backdrop-blur',
+        'lg:sticky lg:inset-x-auto lg:bottom-auto lg:top-0 lg:z-40 lg:-mx-8 lg:border-b lg:border-t-0 lg:px-8',
       )}
     >
       <div className="flex items-center justify-between gap-4">

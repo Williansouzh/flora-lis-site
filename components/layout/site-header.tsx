@@ -298,7 +298,7 @@ export function SiteHeader({
           <button
             type="button"
             onClick={openCart}
-            className="relative inline-flex size-10 items-center justify-center md:size-11 transition-opacity duration-300 ease-editorial hover:opacity-60"
+            className="relative inline-flex size-11 items-center justify-center transition-opacity duration-300 ease-editorial hover:opacity-60"
             aria-label={
               mounted && totalItems > 0
                 ? plural(locale, totalItems, {
@@ -320,7 +320,7 @@ export function SiteHeader({
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
-            className="inline-flex size-10 items-center justify-center md:size-11 transition-opacity duration-300 ease-editorial hover:opacity-60 md:hidden"
+            className="inline-flex size-11 items-center justify-center transition-opacity duration-300 ease-editorial hover:opacity-60 md:hidden"
             aria-label={mobileOpen ? labels.closeMenu : labels.openMenu}
             aria-expanded={mobileOpen}
           >
@@ -334,25 +334,34 @@ export function SiteHeader({
       </div>
 
       {mobileOpen && (
-        <nav
-          className="border-t border-border bg-creme md:hidden"
-          aria-label={labels.mobileNav}
-        >
-          <ul className="mx-auto flex max-w-7xl flex-col px-6 py-4">
-            {[...NAV_LINKS, { href: '/conta', key: 'account' as const }].map(
-              (link) => (
-                <li key={link.href}>
-                  <LocaleLink
-                    href={link.href}
-                    className="block py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-texto transition-colors duration-300 ease-editorial hover:text-vinho"
-                  >
-                    {labels.nav[link.key]}
-                  </LocaleLink>
-                </li>
-              ),
-            )}
-          </ul>
-        </nav>
+        <>
+          <button
+            type="button"
+            aria-label={labels.closeMenu}
+            onClick={() => setMobileOpen(false)}
+            className="fixed inset-0 top-full z-40 bg-tinta/40 backdrop-blur-[1px] md:hidden"
+          />
+          <nav
+            className="relative z-50 border-t border-border bg-creme md:hidden"
+            aria-label={labels.mobileNav}
+          >
+            <ul className="mx-auto flex max-w-7xl flex-col px-6 py-4">
+              {[...NAV_LINKS, { href: '/conta', key: 'account' as const }].map(
+                (link) => (
+                  <li key={link.href}>
+                    <LocaleLink
+                      href={link.href}
+                      onClick={() => setMobileOpen(false)}
+                      className="block py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-texto transition-colors duration-300 ease-editorial hover:text-vinho"
+                    >
+                      {labels.nav[link.key]}
+                    </LocaleLink>
+                  </li>
+                ),
+              )}
+            </ul>
+          </nav>
+        </>
       )}
     </header>
   )
