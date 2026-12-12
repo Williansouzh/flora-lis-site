@@ -32,26 +32,26 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   const tl = useTranslations('customOrder')
   return (
     <div className="flex justify-between gap-3 text-sm">
-      <span className="text-texto-suave">{label}</span>
-      <span className="text-right font-medium text-foreground">{value}</span>
+      <span className="shrink-0 text-texto-suave">{label}</span>
+      <span className="min-w-0 break-words text-right font-medium text-foreground">{value}</span>
     </div>
   )
 }
 
-function QuoteForm({ onQuote }: { onQuote: (cents: number) => Promise<void> }) {
+function QuoteForm({ id, onQuote }: { id: string; onQuote: (cents: number) => Promise<void> }) {
   const t = useTranslations('admin.customOrders')
-  const tl = useTranslations('customOrder')
   const [cents, setCents] = useState<number | undefined>(undefined)
   const [saving, setSaving] = useState(false)
+  const inputId = `quote-value-${id}`
 
   return (
-    <div className="flex items-center gap-2">
-      <label htmlFor="quote-value" className="sr-only">{t('quote.amount')}</label>
+    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+      <label htmlFor={inputId} className="sr-only">{t('quote.amount')}</label>
       <InputCurrency
-        id="quote-value"
+        id={inputId}
         value={cents}
         onChange={setCents}
-        className="h-9 w-32 pl-8 text-sm"
+        className="h-10 w-36 pl-9 text-base sm:text-sm"
       />
       <button
         type="button"
@@ -61,7 +61,7 @@ function QuoteForm({ onQuote }: { onQuote: (cents: number) => Promise<void> }) {
           await onQuote(cents ?? 0)
           setSaving(false)
         }}
-        className="rounded-md bg-vinho px-3 py-2 text-xs font-semibold text-creme disabled:opacity-40"
+        className="min-h-10 rounded-md bg-vinho px-4 py-2 text-sm font-semibold text-creme disabled:opacity-40 sm:text-xs"
       >
         {t('quote.send')}
       </button>
@@ -84,9 +84,9 @@ function CustomOrderRow({ request, onUpdated }: { request: CustomOrderRequest; o
   return (
     <li className="rounded-xl border border-border bg-background p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <p className="font-medium text-foreground">{request.customerName}</p>
-          <p className="text-xs text-texto-suave">{request.customerPhone}{request.customerEmail ? ` · ${request.customerEmail}` : ''}</p>
+          <p className="break-all text-xs text-texto-suave">{request.customerPhone}{request.customerEmail ? ` · ${request.customerEmail}` : ''}</p>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant={STATUS_BADGE[request.status]}>{tl(`status.${request.status}`)}</Badge>
@@ -122,7 +122,7 @@ function CustomOrderRow({ request, onUpdated }: { request: CustomOrderRequest; o
 
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
         {request.status === 'pending' && (
-          <QuoteForm onQuote={(cents) => patch({ status: 'quoted', quotedPrice: cents })} />
+          <QuoteForm id={request.id} onQuote={(cents) => patch({ status: 'quoted', quotedPrice: cents })} />
         )}
         {request.status === 'quoted' && (
           <>
@@ -132,7 +132,7 @@ function CustomOrderRow({ request, onUpdated }: { request: CustomOrderRequest; o
             <button
               type="button"
               onClick={() => patch({ status: 'approved' })}
-              className="inline-flex items-center gap-1 rounded-md p-1.5 text-green-600 hover:bg-green-50"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-green-200 bg-green-50/60 px-3 text-sm font-medium text-green-700 hover:bg-green-100"
               aria-label={t('actions.approveConfirm')}
             >
               <Check className="size-4" /> {t('actions.approve')}
@@ -140,7 +140,7 @@ function CustomOrderRow({ request, onUpdated }: { request: CustomOrderRequest; o
             <button
               type="button"
               onClick={() => patch({ status: 'rejected' })}
-              className="inline-flex items-center gap-1 rounded-md p-1.5 text-texto-suave hover:bg-destructive/10 hover:text-destructive"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium text-texto-suave hover:bg-destructive/10 hover:text-destructive"
               aria-label={t('actions.rejectConfirm')}
             >
               <X className="size-4" /> {t('actions.reject')}
@@ -216,13 +216,13 @@ export function CustomOrdersManager() {
         </p>
       </header>
 
-      <div className="flex flex-wrap gap-1 rounded-lg border border-border bg-creme/40 p-1 w-fit">
+      <div className="flex w-full gap-1 overflow-x-auto rounded-lg border border-border bg-creme/40 p-1 sm:w-fit">
         {TABS.map((t) => (
           <button
             key={t.value}
             type="button"
             onClick={() => setTab(t.value)}
-            className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+            className={`min-h-10 shrink-0 rounded-md px-4 py-2 text-sm font-medium transition-colors sm:min-h-0 sm:py-1.5 ${
               tab === t.value
                 ? 'bg-background text-foreground shadow-sm'
                 : 'text-texto-suave hover:text-foreground'

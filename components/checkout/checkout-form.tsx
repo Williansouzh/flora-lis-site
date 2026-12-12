@@ -179,28 +179,41 @@ export function CheckoutForm({
     ['deliveryMethod', 'pickupPointId', 'address'],
   ] as const
 
+  function goToStep(next: number) {
+    setStep(next)
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
+
   async function nextStep() {
     const valid = await trigger(stepFields[step] as never)
-    if (valid) setStep((current) => Math.min(current + 1, steps.length - 1))
+    if (valid) goToStep(Math.min(step + 1, steps.length - 1))
   }
 
   return (
     <form
+      id="checkout-form"
       // Composto no evento (e não no render): `onSubmit` lê refs, e o React
       // Compiler só aceita isso em código que comprovadamente roda em evento.
       onSubmit={(e) => void handleSubmit(onSubmit)(e)}
-      className="checkout-stagger flex flex-col gap-8"
+      className="checkout-stagger flex min-w-0 flex-col gap-6 sm:gap-8"
       noValidate
     >
-      <nav aria-label="Etapas do checkout" className="border-b border-border pb-5">
+      <nav aria-label="Etapas do checkout" className="border-b border-border pb-4 sm:pb-5">
         <ol className="grid grid-cols-3 gap-2">
           {steps.map((label, index) => {
             const current = index === step
             const completed = index < step
             return <li key={label} className="min-w-0">
-              <button type="button" disabled={index > step} onClick={() => index < step && setStep(index)} className="flex w-full items-center gap-2 text-left disabled:cursor-default">
+              <button
+                type="button"
+                disabled={index > step}
+                onClick={() => index < step && goToStep(index)}
+                className="flex w-full flex-col items-center gap-1.5 text-center disabled:cursor-default sm:flex-row sm:gap-2 sm:text-left"
+              >
                 <span className={`grid size-8 shrink-0 place-items-center rounded-full border text-xs font-semibold ${current ? 'border-vinho bg-vinho text-primary-foreground' : completed ? 'border-musgo bg-musgo text-white' : 'border-border text-muted-foreground'}`}>{completed ? '✓' : index + 1}</span>
-                <span className={`truncate text-xs sm:text-sm ${current ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>{label}</span>
+                <span className={`w-full text-xs leading-tight sm:truncate sm:text-sm ${current ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>{label}</span>
               </button>
             </li>
           })}
@@ -294,20 +307,39 @@ export function CheckoutForm({
         sempre ao alcance (`safe-area-inset-bottom` respeita o notch/gesto).
       */}
       {step < 2 ? (
-        <div className="flex justify-end border-t border-border pt-5">
-          <Button type="button" onClick={() => void nextStep()} className="min-h-12 gap-2 px-6">
+        <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+          {step > 0 ? (
+            <button
+              type="button"
+              onClick={() => goToStep(step - 1)}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground sm:justify-start"
+            >
+              <ArrowLeft className="size-4" />{labels.steps.back}
+            </button>
+          ) : (
+            <span className="hidden sm:block" />
+          )}
+          <Button type="button" onClick={() => void nextStep()} className="min-h-12 w-full gap-2 px-6 sm:w-auto">
             {labels.steps.next}<ArrowRight className="size-4" />
           </Button>
         </div>
-      ) : <CheckoutActions
-          labels={labels}
-          loading={isSubmitting}
-          buttonLoaderStyle={buttonLoaderStyle}
-        />}
-
-      {step > 0 && <button type="button" onClick={() => setStep((current) => current - 1)} className="-mt-5 self-start inline-flex min-h-10 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" />{labels.steps.back}
-      </button>}
+      ) : (
+        <div className="flex flex-col gap-4 border-t border-border pt-5">
+          <button
+            type="button"
+            onClick={() => goToStep(step - 1)}
+            className="inline-flex min-h-11 self-start items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="size-4" />{labels.steps.back}
+          </button>
+          <CheckoutActions
+            formId="checkout-form"
+            labels={labels}
+            loading={isSubmitting}
+            buttonLoaderStyle={buttonLoaderStyle}
+          />
+        </div>
+      )}
     </form>
   )
 }

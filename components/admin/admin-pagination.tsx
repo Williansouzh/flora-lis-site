@@ -33,7 +33,7 @@ export function AdminPagination({ page, pages, onPageChange }: AdminPaginationPr
   return (
     <nav
       aria-label={tx('pagination.label')}
-      className="mt-6 flex items-center justify-center gap-1"
+      className="mt-6 flex flex-wrap items-center justify-center gap-1.5 sm:gap-1"
     >
       <Button
         variant="outline"
@@ -45,24 +45,30 @@ export function AdminPagination({ page, pages, onPageChange }: AdminPaginationPr
         <ChevronLeft className="h-4 w-4" />
       </Button>
 
-      {visible.map((p, i) =>
-        p === '...' ? (
-          <span key={`ellipsis-${i}`} className="px-2 text-texto-suave">
-            …
-          </span>
-        ) : (
-          <Button
-            key={p}
-            variant={p === page ? 'default' : 'outline'}
-            size="icon"
-            aria-label={`Página ${p}`}
-            aria-current={p === page ? 'page' : undefined}
-            onClick={() => onPageChange(p)}
-          >
-            {p}
-          </Button>
-        ),
-      )}
+      <span className="px-3 text-sm tabular-nums text-muted-foreground sm:hidden">
+        {page} / {pages}
+      </span>
+
+      <div className="hidden items-center gap-1 sm:flex">
+        {visible.map((p, i) =>
+          p === '...' ? (
+            <span key={`ellipsis-${i}`} className="px-2 text-texto-suave">
+              …
+            </span>
+          ) : (
+            <Button
+              key={p}
+              variant={p === page ? 'default' : 'outline'}
+              size="icon"
+              aria-label={`Página ${p}`}
+              aria-current={p === page ? 'page' : undefined}
+              onClick={() => onPageChange(p)}
+            >
+              {p}
+            </Button>
+          ),
+        )}
+      </div>
 
       <Button
         variant="outline"

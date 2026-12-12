@@ -138,14 +138,14 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-heading text-3xl text-bordo">{t('title')}</h1>
+          <h1 className="font-heading text-2xl text-bordo sm:text-3xl">{t('title')}</h1>
           <p className="text-texto-suave">
             {plural(total, 'cupom cadastrado', 'cupons cadastrados')}
           </p>
         </div>
-        <Button onClick={() => setShowForm((v) => !v)} size="sm">
+        <Button onClick={() => setShowForm((v) => !v)} size="sm" className="w-full sm:w-auto">
           <Plus className="size-4" />
           {t('new')}
         </Button>
@@ -265,9 +265,9 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
           {coupons.map((c) => (
             <li
               key={c.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background px-5 py-4"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-4 sm:px-5"
             >
-              <div className="flex items-center gap-3">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="font-mono font-bold tracking-wider text-bordo">{c.code}</span>
                 <Badge variant={c.isActive ? 'sucesso' : 'esgotado'}>
                   {c.isActive ? 'Ativo' : 'Inativo'}
@@ -283,18 +283,22 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
                   {c.expiresAt ? ` · expira ${new Date(c.expiresAt).toLocaleDateString('pt-BR')}` : ''}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1">
                 <button
+                  type="button"
                   onClick={() => toggleActive(c)}
-                  className="text-texto-suave hover:text-bordo"
+                  className="inline-flex size-10 items-center justify-center rounded-md text-texto-suave hover:bg-muted hover:text-bordo"
                   title={c.isActive ? 'Desativar' : 'Ativar'}
+                  aria-label={c.isActive ? `Desativar cupom ${c.code}` : `Ativar cupom ${c.code}`}
                 >
                   {c.isActive ? <ToggleRight className="size-5 text-bordo" /> : <ToggleLeft className="size-5" />}
                 </button>
                 <button
+                  type="button"
                   onClick={() => remove(c)}
-                  className="text-texto-suave hover:text-destructive"
+                  className="inline-flex size-10 items-center justify-center rounded-md text-texto-suave hover:bg-destructive/10 hover:text-destructive"
                   title={t('delete')}
+                  aria-label={`Excluir cupom ${c.code}`}
                 >
                   <Trash2 className="size-4" />
                 </button>

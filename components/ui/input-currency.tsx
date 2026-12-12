@@ -59,7 +59,7 @@ export const InputCurrency = React.forwardRef<HTMLInputElement, InputCurrencyPro
           disabled={disabled}
           placeholder={placeholder}
           className={cn(
-            'flex h-11 w-full rounded-lg border border-input bg-card py-2 pl-10 pr-4 text-right text-sm tabular-nums text-foreground shadow-sm transition-colors',
+            'flex h-11 w-full rounded-lg border border-input bg-card py-2 pl-10 pr-4 text-right text-base sm:text-sm tabular-nums text-foreground shadow-sm transition-colors',
             'placeholder:text-muted-foreground',
             'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none',
             'disabled:cursor-not-allowed disabled:opacity-50',

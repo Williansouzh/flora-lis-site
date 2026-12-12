@@ -40,7 +40,7 @@ export function OnboardingWizard({
             <Sparkles className="size-4" /> {current.phase}
           </span>
           <button type="button" onClick={wizard.skip} disabled={wizard.saving}
-            className="text-xs text-texto-suave underline underline-offset-4 hover:text-foreground disabled:opacity-50">{to('wizard.skip')}</button>
+            className="min-h-10 px-2 text-xs text-texto-suave underline underline-offset-4 hover:text-foreground disabled:opacity-50">{to('wizard.skip')}</button>
         </div>
         <div className="mt-3 flex gap-1.5" aria-hidden>
           {ONBOARDING_STEPS.map((_, index) => (
@@ -89,7 +89,7 @@ export function OnboardingWizard({
 
       {wizard.error && <p role="alert" className="mt-6 text-sm text-destructive">{wizard.error}</p>}
 
-      <footer className="mt-8 flex items-center justify-between gap-4 border-t border-border pt-6">
+      <footer className="sticky bottom-0 -mx-4 mt-8 flex items-center justify-between gap-4 border-t border-border bg-background/95 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pt-6 sm:pb-0 sm:backdrop-blur-none">
         <Button type="button" variant="ghost"
           onClick={() => wizard.setStep((step) => Math.max(0, step - 1))}
           disabled={wizard.step === 0 || wizard.saving}>

@@ -41,24 +41,28 @@ export function CheckoutCustomerSection({
   labels: CheckoutLabels
 }) {
   return (
-    <fieldset className="flex flex-col gap-4">
+    <fieldset className="flex min-w-0 flex-col gap-4">
       <legend className="font-serif text-xl text-vinho">
         {labels.customer.legend}
       </legend>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <Label htmlFor="customerName">{labels.customer.name}</Label>
           <Input
             id="customerName"
+            autoComplete="name"
             {...register('customerName')}
             aria-invalid={!!errors.customerName}
           />
           <FieldError message={errors.customerName?.message} />
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <Label htmlFor="customerPhone">{labels.customer.phone}</Label>
           <Input
             id="customerPhone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
             placeholder={labels.customer.phonePlaceholder}
             {...register('customerPhone')}
             aria-invalid={!!errors.customerPhone}
@@ -66,19 +70,19 @@ export function CheckoutCustomerSection({
           <FieldError message={errors.customerPhone?.message} />
         </div>
       </div>
-      <div className="flex flex-col gap-1.5 sm:max-w-sm">
+      <div className="flex min-w-0 flex-col gap-1.5 sm:max-w-sm">
         <span className="flex items-center gap-1.5">
           <Label htmlFor="customerEmail">{labels.customer.email}</Label>
           <span className="group relative inline-flex">
             <HelpCircle
-              className="size-3.5 cursor-help text-texto-suave"
+              className="size-4 cursor-help text-texto-suave"
               strokeWidth={1.5}
               tabIndex={0}
               aria-label={labels.customer.emailHelp}
             />
             <span
               role="tooltip"
-              className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 w-56 -translate-x-1/2 rounded-lg bg-tinta px-3 py-2 text-xs normal-case tracking-normal text-creme opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+              className="pointer-events-none absolute bottom-full left-0 z-10 mb-2 w-56 max-w-[calc(100vw-2rem)] rounded-lg bg-tinta px-3 py-2 text-xs normal-case tracking-normal text-creme opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 sm:left-1/2 sm:-translate-x-1/2"
             >
               {labels.customer.emailTooltip}
             </span>
@@ -87,14 +91,15 @@ export function CheckoutCustomerSection({
         <Input
           id="customerEmail"
           type="email"
+          autoComplete="email"
           placeholder={labels.customer.emailPlaceholder}
           {...register('customerEmail')}
           aria-invalid={!!errors.customerEmail}
         />
         <FieldError message={errors.customerEmail?.message} />
       </div>
-      <div className="grid gap-4 sm:max-w-sm sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
+      <div className="grid gap-4 sm:max-w-md sm:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <Label htmlFor="deliveryDate">{labels.customer.date}</Label>
           <Input
             id="deliveryDate"
@@ -103,7 +108,7 @@ export function CheckoutCustomerSection({
             {...register('deliveryDate')}
           />
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <Label htmlFor="deliveryTimeWindow">{labels.customer.window}</Label>
           <NativeSelect
             id="deliveryTimeWindow"
@@ -154,7 +159,7 @@ export function CheckoutFulfillmentSection({
 
   return (
     <>
-      <fieldset className="flex flex-col gap-4">
+      <fieldset className="flex min-w-0 flex-col gap-4">
         <legend className="font-serif text-xl text-vinho">
           {labels.fulfillment.legend}
         </legend>
@@ -216,7 +221,7 @@ export function CheckoutFulfillmentSection({
       </fieldset>
 
       {isPickup ? (
-        <fieldset className="flex flex-col gap-4">
+        <fieldset className="flex min-w-0 flex-col gap-4">
           <legend className="font-serif text-xl text-vinho">
             {labels.fulfillment.pickupLegend}
           </legend>
@@ -273,11 +278,11 @@ function CheckoutAddressSection({
   labels: CheckoutLabels
 }) {
   return (
-    <fieldset className="flex flex-col gap-4">
+    <fieldset className="flex min-w-0 flex-col gap-4">
       <legend className="font-serif text-xl text-vinho">
         {labels.address.legend}
       </legend>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex min-w-0 flex-col gap-1.5">
         <Label htmlFor="recipientName">{labels.address.recipient}</Label>
         <Input
           id="recipientName"
@@ -287,7 +292,7 @@ function CheckoutAddressSection({
         <FieldError message={errors.address?.recipientName?.message} />
       </div>
       <div className="grid gap-4 sm:grid-cols-6">
-        <div className="flex flex-col gap-1.5 sm:col-span-2">
+        <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
           <Label htmlFor="zipCode">CEP</Label>
           <div className="relative">
             {(() => {
@@ -295,8 +300,15 @@ function CheckoutAddressSection({
               return (
                 <Input
                   id="zipCode"
+                  inputMode="numeric"
+                  autoComplete="postal-code"
                   placeholder={labels.address.zipPlaceholder}
                   {...zipCodeField}
+                  onChange={(event) => {
+                    void zipCodeField.onChange(event)
+                    const digits = event.currentTarget.value.replace(/\D/g, '')
+                    if (digits.length === 8) void lookupCep(digits)
+                  }}
                   onBlur={(event) => {
                     void zipCodeField.onBlur(event)
                     void lookupCep(event.currentTarget.value)
@@ -323,19 +335,21 @@ function CheckoutAddressSection({
           )}
           <FieldError message={errors.address?.zipCode?.message} />
         </div>
-        <div className="flex flex-col gap-1.5 sm:col-span-3">
+        <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-3">
           <Label htmlFor="street">{labels.address.street}</Label>
           <Input
             id="street"
+            autoComplete="street-address"
             {...register('address.street')}
             aria-invalid={!!errors.address?.street}
           />
           <FieldError message={errors.address?.street?.message} />
         </div>
-        <div className="flex flex-col gap-1.5 sm:col-span-1">
+        <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-1">
           <Label htmlFor="number">{labels.address.number}</Label>
           <Input
             id="number"
+            inputMode="numeric"
             {...register('address.number')}
             aria-invalid={!!errors.address?.number}
           />

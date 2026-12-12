@@ -162,46 +162,52 @@ export function OrderTracker({
 
         {/* Progresso: uma linha, cinco marcos. */}
         {!isCancelled && (
-          <div className="relative mt-8">
-            <div aria-hidden className="absolute left-[10%] right-[10%] top-4 h-0.5 bg-border">
+          <div className="relative mt-6 sm:mt-8">
+            <div aria-hidden className="absolute left-[10%] right-[10%] top-4 hidden h-0.5 bg-border sm:block">
               <div
                 className="h-full bg-vinho transition-[width] duration-700"
                 style={{ width: `${progress * 100}%` }}
               />
             </div>
-          <ol className="relative grid grid-cols-5" aria-label={labels.eyebrow}>
-            {STATUS_ORDER.map((status, index) => {
-              const done = index < currentIndex
-              const active = index === currentIndex
-              const Icon = STATUS_ICONS[status]
-              return (
-                <li
-                  key={status}
-                  className="relative flex flex-col items-center gap-2 text-center"
-                  aria-current={active ? 'step' : undefined}
-                >
-                  <span
-                    className={`flex size-8 items-center justify-center rounded-full border-2 transition-colors ${
-                      done
-                        ? 'border-vinho bg-vinho text-white'
-                        : active
-                          ? 'border-vinho bg-background text-vinho'
-                          : 'border-border bg-background text-texto-suave'
-                    }`}
+            <div aria-hidden className="absolute bottom-4 left-4 top-4 w-0.5 bg-border sm:hidden">
+              <div
+                className="w-full bg-vinho transition-[height] duration-700"
+                style={{ height: `${progress * 100}%` }}
+              />
+            </div>
+            <ol className="relative flex flex-col gap-4 sm:grid sm:grid-cols-5 sm:gap-0" aria-label={labels.eyebrow}>
+              {STATUS_ORDER.map((status, index) => {
+                const done = index < currentIndex
+                const active = index === currentIndex
+                const Icon = STATUS_ICONS[status]
+                return (
+                  <li
+                    key={status}
+                    className="relative flex flex-row items-center gap-3 text-left sm:flex-col sm:gap-2 sm:text-center"
+                    aria-current={active ? 'step' : undefined}
                   >
-                    {done ? <Check className="size-4" /> : <Icon className="size-4" />}
-                  </span>
-                  <span
-                    className={`text-[0.6875rem] leading-tight sm:text-xs ${
-                      done || active ? 'font-medium text-foreground' : 'text-texto-suave'
-                    }`}
-                  >
-                    {statusLabels[status]}
-                  </span>
-                </li>
-              )
-            })}
-          </ol>
+                    <span
+                      className={`flex size-8 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                        done
+                          ? 'border-vinho bg-vinho text-white'
+                          : active
+                            ? 'border-vinho bg-background text-vinho'
+                            : 'border-border bg-background text-texto-suave'
+                      }`}
+                    >
+                      {done ? <Check className="size-4" /> : <Icon className="size-4" />}
+                    </span>
+                    <span
+                      className={`text-sm leading-tight sm:text-xs ${
+                        done || active ? 'font-medium text-foreground' : 'text-texto-suave'
+                      }`}
+                    >
+                      {statusLabels[status]}
+                    </span>
+                  </li>
+                )
+              })}
+            </ol>
           </div>
         )}
       </header>

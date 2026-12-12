@@ -51,14 +51,14 @@ export function OrderItem({
   const capa = productImages[order.items[0]?.productId]
 
   const actions = (
-    <div className="flex items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1.5">
       <a
         href={waLink(order.customerPhone)}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Falar com ${order.customerName} no WhatsApp`}
         title={order.customerPhone}
-        className="inline-flex size-9 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:border-musgo hover:text-musgo"
+        className="inline-flex size-10 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:border-musgo hover:text-musgo sm:size-9"
       >
         <MessageCircle className="size-4" strokeWidth={1.5} />
       </a>
@@ -72,7 +72,7 @@ export function OrderItem({
         onClick={onToggle}
         aria-expanded={aberto}
         aria-label={aberto ? ta('item.hideDetails') : ta('item.showDetails')}
-        className="inline-flex size-9 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:border-vinho hover:text-vinho"
+        className="inline-flex size-10 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:border-vinho hover:text-vinho sm:size-9"
       >
         <ChevronDown
           className={`size-4 transition-transform ${aberto ? 'rotate-180' : ''}`}
@@ -187,7 +187,7 @@ export function OrderItem({
           </p>
         )}
 
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-4">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
           <span className="text-xl font-semibold tabular-nums text-foreground">
             {formatCurrency(order.total)}
           </span>

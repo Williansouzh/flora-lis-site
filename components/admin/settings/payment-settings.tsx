@@ -64,7 +64,7 @@ export function PaymentSettings({ settings, form, patch }: Props) {
         <div className="flex items-center gap-2 text-sm font-medium text-bordo"><ShieldCheck className="size-4" />
           {t('gateway.accessToken')}</div>
         <p className="text-xs text-texto-suave">Acesse: Mercado Pago → Desenvolvedores → Credenciais → Access Token de Produção.{' '}
-          Configure o webhook: <code className="rounded bg-creme px-1">https://SEU_DOMINIO/api/payments/webhook</code></p>
+          Configure o webhook: <code className="break-all rounded bg-creme px-1">https://SEU_DOMINIO/api/payments/webhook</code></p>
         {settings.mercadoPagoAccessTokenConfigured && !form.removeMpToken &&
           <p className="text-xs font-medium text-foreground">{t('gateway.tokenStored')}</p>}
         <Input
@@ -76,7 +76,7 @@ export function PaymentSettings({ settings, form, patch }: Props) {
           onChange={(event) => patch({ mpToken: event.target.value, removeMpToken: false })}
         />
         {settings.mercadoPagoAccessTokenConfigured && <button type="button"
-          className="text-xs font-medium text-destructive underline underline-offset-4"
+          className="inline-flex min-h-10 items-center text-xs font-medium text-destructive underline underline-offset-4"
           onClick={() => patch({ mpToken: '', removeMpToken: !form.removeMpToken })}>
           {form.removeMpToken ? 'Manter token salvo' : 'Remover token salvo'}
         </button>}

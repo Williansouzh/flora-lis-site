@@ -42,7 +42,7 @@ export function NextStepsCard() {
         type="button"
         onClick={() => setHidden(true)}
         aria-label={ts('nextSteps.hide')}
-        className="absolute right-4 top-4 text-texto-suave hover:text-foreground"
+        className="absolute right-2 top-2 grid size-10 place-items-center rounded-md text-texto-suave hover:bg-muted hover:text-foreground"
       >
         <X className="size-4" />
       </button>

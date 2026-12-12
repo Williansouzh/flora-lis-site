@@ -60,7 +60,7 @@ export const InputCEP = React.forwardRef<HTMLInputElement, InputCEPProps>(
             disabled={disabled}
             placeholder="00000-000"
             className={cn(
-              'flex h-11 w-full rounded-lg border border-input bg-card py-2 pl-10 pr-9 text-sm text-foreground shadow-sm transition-colors',
+              'flex h-11 w-full rounded-lg border border-input bg-card py-2 pl-10 pr-9 text-base sm:text-sm text-foreground shadow-sm transition-colors',
               'placeholder:text-muted-foreground',
               'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none',
               'disabled:cursor-not-allowed disabled:opacity-50',

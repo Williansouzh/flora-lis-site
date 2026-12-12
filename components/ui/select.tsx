@@ -8,7 +8,7 @@ function Select({ className, children, ...props }: React.ComponentProps<'select'
       <select
         data-slot="select"
         className={cn(
-          'flex h-11 w-full appearance-none rounded-lg border border-input bg-card px-4 pr-10 text-sm text-foreground shadow-sm transition-colors',
+          'flex h-11 w-full appearance-none rounded-lg border border-input bg-card px-4 pr-10 text-base sm:text-sm text-foreground shadow-sm transition-colors',
           'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none',
           'disabled:cursor-not-allowed disabled:opacity-50',
           'aria-[invalid=true]:border-destructive aria-[invalid=true]:ring-destructive/20',

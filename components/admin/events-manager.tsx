@@ -139,12 +139,12 @@ export function EventsManager({ initial }: { initial: PaginatedEvents }) {
                   </Badge>
                 </td>
                 <td className="px-4 py-3">
-                  <div className="flex justify-end gap-2">
+                  <div className="flex justify-end gap-1">
                     <button
                       type="button"
                       onClick={() => openEdit(event)}
                       aria-label={`Editar ${event.title}`}
-                      className="rounded-md p-1.5 text-texto-suave hover:bg-creme hover:text-foreground"
+                      className="inline-flex size-10 items-center justify-center rounded-md text-texto-suave hover:bg-creme hover:text-foreground"
                     >
                       <Pencil className="size-4" />
                     </button>
@@ -152,7 +152,7 @@ export function EventsManager({ initial }: { initial: PaginatedEvents }) {
                       type="button"
                       onClick={() => handleDelete(event)}
                       aria-label={`Excluir ${event.title}`}
-                      className="rounded-md p-1.5 text-texto-suave hover:bg-destructive/10 hover:text-destructive"
+                      className="inline-flex size-10 items-center justify-center rounded-md text-texto-suave hover:bg-destructive/10 hover:text-destructive"
                     >
                       <Trash2 className="size-4" />
                     </button>

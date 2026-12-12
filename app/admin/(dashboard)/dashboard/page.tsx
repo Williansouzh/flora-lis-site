@@ -197,10 +197,10 @@ export default async function DashboardPage() {
             {recent.map((order) => (
               <li
                 key={order.id}
-                className="flex items-center justify-between px-5 py-4"
+                className="flex items-center justify-between gap-3 px-4 py-4 sm:px-5"
               >
-                <div>
-                  <p className="font-medium text-foreground">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium text-foreground">
                     {order.customerName}
                   </p>
                   <p className="text-sm text-texto-suave">
@@ -208,7 +208,7 @@ export default async function DashboardPage() {
                     {t(`status.${order.status}`)}
                   </p>
                 </div>
-                <span className="font-medium text-bordo">
+                <span className="shrink-0 font-medium tabular-nums text-bordo">
                   {formatCurrency(order.total)}
                 </span>
               </li>
@@ -232,15 +232,15 @@ function StatCard({
   hint?: string
 }) {
   return (
-    <div className="rounded-md border border-border bg-card p-4 sm:p-5">
+    <div className="min-w-0 rounded-md border border-border bg-card p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm text-texto-suave">{label}</span>
+        <span className="truncate text-xs text-texto-suave sm:text-sm">{label}</span>
         <Icon className="size-4 shrink-0 text-dourado" />
       </div>
-      <p className="mt-2 font-heading text-xl text-foreground sm:text-2xl">
+      <p className="mt-2 truncate font-heading text-lg tabular-nums text-foreground sm:text-2xl">
         {value}
       </p>
-      {hint && <p className="mt-1 text-xs text-texto-suave">{hint}</p>}
+      {hint && <p className="mt-1 truncate text-xs text-texto-suave">{hint}</p>}
     </div>
   )
 }

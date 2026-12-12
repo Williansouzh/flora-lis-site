@@ -201,8 +201,8 @@ export function AdminNav({
       className="flex h-full flex-col overflow-y-auto"
       aria-label={t('label')}
     >
-      <div className={`mb-7 ${collapsed ? 'px-0 text-center' : 'px-3'}`}>
-        <p className="font-sans text-base font-semibold tracking-tight text-foreground">{collapsed ? initialsOf(storeName) : storeName}</p>
+      <div className={`mb-7 ${collapsed ? 'px-0 text-center' : 'px-3 pr-10 lg:pr-3'}`}>
+        <p className="truncate font-sans text-base font-semibold tracking-tight text-foreground">{collapsed ? initialsOf(storeName) : storeName}</p>
         {!collapsed && (
           <p className="text-xs text-texto-suave">{t('subtitle')}</p>
         )}
@@ -228,7 +228,7 @@ export function AdminNav({
                        * de "onde estou".
                        */
                       className={cn(
-                        'flex items-center gap-3 border-l-2 py-2 text-sm transition-colors',
+                        'flex min-h-11 items-center gap-3 border-l-2 py-2.5 text-sm transition-colors lg:min-h-0 lg:py-2',
                         collapsed ? 'justify-center px-2' : 'pl-3 pr-3',
                         active
                           ? 'border-primary bg-primary/8 font-medium text-primary'
@@ -272,7 +272,7 @@ export function AdminNav({
         <form action={logoutAction}>
           <button
             type="submit"
-            className={`flex w-full items-center gap-3 border-l-2 border-transparent py-2 text-sm text-texto-suave transition-colors hover:bg-creme hover:text-foreground ${collapsed ? 'justify-center px-2' : 'pl-3 pr-3'}`}
+            className={`flex min-h-11 w-full items-center gap-3 border-l-2 border-transparent py-2.5 text-sm text-texto-suave transition-colors hover:bg-creme hover:text-foreground lg:min-h-0 lg:py-2 ${collapsed ? 'justify-center px-2' : 'pl-3 pr-3'}`}
             aria-label={t('signOut')}
           >
             <LogOut className="size-4" strokeWidth={1.5} />

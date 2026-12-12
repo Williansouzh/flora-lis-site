@@ -273,9 +273,9 @@ export function StoreSignupForm({
             }
             placeholder={labels.addressPlaceholder}
             required
-            className="flex-1"
+            className="min-w-0 flex-1"
           />
-          <span className="text-sm text-texto-suave">{addressSuffix}</span>
+          <span className="shrink-0 text-xs text-texto-suave sm:text-sm">{addressSuffix}</span>
         </div>
       </div>
 

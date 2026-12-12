@@ -1,6 +1,6 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { LocaleLink } from '@/components/i18n/locale-link'
 import { Button } from '@/components/ui/button'
 import {
@@ -31,13 +31,21 @@ export function CookieConsent({
     notifyConsent(choice)
   }
 
+  useEffect(() => {
+    if (choice !== null) return
+    document.documentElement.dataset.cookieBanner = ''
+    return () => {
+      delete document.documentElement.dataset.cookieBanner
+    }
+  }, [choice])
+
   if (choice !== null) return null
 
   return (
     <div
       role="dialog"
       aria-label={noticeLabel}
-      className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background px-4 py-4 shadow-lg sm:px-6"
+      className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lg sm:px-6"
     >
       <div className="mx-auto flex max-w-5xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-texto-suave">

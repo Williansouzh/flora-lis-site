@@ -32,6 +32,12 @@ export function PreviewPane({ draft }: { draft: PreviewDraft }) {
   const shellRef = useRef<HTMLDivElement>(null)
   const [device, setDevice] = useState<DeviceKey>('desktop')
   const [scale, setScale] = useState(1)
+
+  useEffect(() => {
+    if (!window.matchMedia('(max-width: 767px)').matches) return
+    const frame = window.requestAnimationFrame(() => setDevice('mobile'))
+    return () => window.cancelAnimationFrame(frame)
+  }, [])
   /*
    * Quantas vezes o iframe se anunciou pronto. É contador e não booleano de
    * propósito: recarregar o iframe (botão "atualizar") emite READY de novo, e

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import useSWR from 'swr'
-import { Check, CircleHelp, LockKeyhole, Maximize2, Minimize2, Wallet, X } from 'lucide-react'
+import { Check, CircleHelp, LockKeyhole, Maximize2, Minimize2, ShoppingBasket, Wallet, X } from 'lucide-react'
 import { adminFetch } from '@/lib/api/admin-fetch'
 import { formatCurrency } from '@/lib/utils/format'
 import { pdvTotals, usePdvStore } from '@/stores/pdv-store'
@@ -66,13 +66,15 @@ export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefaul
   const searchRef = useRef<HTMLInputElement>(null)
   const [discountOpen, setDiscountOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [comandaOpen, setComandaOpen] = useState(false)
   const [success, setSuccess] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<{ text: string; receiptUrl?: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [fiscalSale, setFiscalSale] = useState(fiscalDefault)
   const [buyerCnpj, setBuyerCnpj] = useState('')
   const store = usePdvStore()
   const { discount, total } = pdvTotals(store)
+  const itemCount = store.cart.reduce((sum, item) => sum + item.quantity, 0)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -117,13 +119,15 @@ export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefaul
       const body = await response.json().catch(() => null) as { order?: { id: string }; error?: string } | null
       if (!response.ok || !body?.order) throw new Error(body?.error ?? t('terminal.saleFailed'))
       setSuccess(true)
-      setToast(`Venda finalizada! #${body.order.id.slice(-4).toUpperCase()}`)
+      const receiptUrl = `/admin/pedidos/${body.order.id}/recibo`
+      setToast({ text: `Venda finalizada! #${body.order.id.slice(-4).toUpperCase()}`, receiptUrl })
       window.setTimeout(() => {
         store.resetSale()
         setSuccess(false)
-        window.open(`/admin/pedidos/${body.order!.id}/recibo`, '_blank', 'noopener')
+        setComandaOpen(false)
+        window.open(receiptUrl, '_blank', 'noopener')
       }, 650)
-      window.setTimeout(() => setToast(null), 4000)
+      window.setTimeout(() => setToast(null), 6000)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Erro inesperado.')
       store.setProcessing(false)
@@ -141,6 +145,7 @@ export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefaul
     onEscape: () => {
       if (discountOpen) setDiscountOpen(false)
       else if (helpOpen) setHelpOpen(false)
+      else if (comandaOpen) setComandaOpen(false)
       else store.setSearchQuery('')
     },
     onDiscount: () => store.cart.length && setDiscountOpen(true),
@@ -150,34 +155,79 @@ export function PdvTerminal({ cashSession, fiscalAvailable = false, fiscalDefaul
     },
     onEnter: finalize,
     onHelp: () => setHelpOpen(true),
-  }), [products, store, discountOpen, helpOpen, finalize])
+  }), [products, store, discountOpen, helpOpen, comandaOpen, finalize])
   useKeyboardShortcuts(shortcutOptions)
 
   return (
-    <div ref={terminalRef} className="relative -m-4 min-h-[calc(100vh-4rem)] overflow-auto bg-[#FAFAF8] fullscreen:m-0 fullscreen:h-screen md:-m-8">
-      <div className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <section className="min-w-0 p-4 md:p-6 xl:p-8">
+    <div ref={terminalRef} className="relative -mx-4 -my-5 min-h-[calc(100dvh-4rem)] bg-[#FAFAF8] fullscreen:m-0 fullscreen:h-dvh fullscreen:overflow-auto md:-mx-8 md:-my-7 lg:overflow-auto">
+      <div className="grid min-h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <section className="min-w-0 p-4 pb-28 md:p-6 md:pb-28 lg:pb-8 xl:p-8">
           <header className="mb-5 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
               {logoUrl && <span className="relative block size-12 shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-white"><Image src={logoUrl} alt={`Logo ${storeName}`} fill sizes="48px" className="object-contain p-1" /></span>}
-              <div><h1 className="font-heading text-2xl text-[var(--color-primary)] md:text-3xl">{storeName} · PDV</h1><p className="mt-1 text-sm text-neutral-500">{t('subtitle')}</p></div>
+              <div className="min-w-0"><h1 className="truncate font-heading text-2xl text-[var(--color-primary)] md:text-3xl">{storeName} · PDV</h1><p className="mt-1 text-sm text-neutral-500">{t('subtitle')}</p></div>
             </div>
-            <div className="flex items-center justify-between gap-2 sm:justify-end"><CashierStatus cashSession={cashSession} /><button type="button" onClick={toggleFullscreen} className="grid size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50" aria-label={fullscreen ? 'Sair da tela cheia' : 'Abrir PDV em tela cheia'} title={fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}>{fullscreen ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}</button><button type="button" onClick={() => setHelpOpen(true)} className="grid size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50" aria-label={t('terminal.showShortcuts')}><CircleHelp className="size-5" /></button></div>
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+              <CashierStatus cashSession={cashSession} />
+              <button type="button" onClick={toggleFullscreen} className="hidden size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50 lg:grid" aria-label={fullscreen ? 'Sair da tela cheia' : 'Abrir PDV em tela cheia'} title={fullscreen ? 'Sair da tela cheia' : 'Tela cheia'}>{fullscreen ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}</button>
+              <button type="button" onClick={() => setHelpOpen(true)} className="hidden size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50 lg:grid" aria-label={t('terminal.showShortcuts')}><CircleHelp className="size-5" /></button>
+            </div>
           </header>
-          {fiscalAvailable && <div className="mb-4 flex flex-wrap items-center gap-4 rounded-xl border border-neutral-200 bg-white p-3 text-sm"><label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={fiscalSale} onChange={(e) => setFiscalSale(e.target.checked)} className="size-5" />{t('terminal.issueInvoice')}</label>{fiscalSale && <label className="flex items-center gap-2 text-neutral-600">{t('terminal.buyerTaxId')}<input value={buyerCnpj} onChange={(e) => setBuyerCnpj(e.target.value.replace(/\D/g, '').slice(0, 14))} placeholder="{t('terminal.buyerTaxIdHelper')}" className="h-10 rounded-lg border border-neutral-200 px-3" /></label>}</div>}
-          <div className="sticky top-0 z-30 -mx-2 space-y-3 bg-[#FAFAF8]/95 px-2 pb-4 pt-1 backdrop-blur md:top-2">
+          {fiscalAvailable && <div className="mb-4 flex flex-wrap items-center gap-4 rounded-xl border border-neutral-200 bg-white p-3 text-sm"><label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={fiscalSale} onChange={(e) => setFiscalSale(e.target.checked)} className="size-5" />{t('terminal.issueInvoice')}</label>{fiscalSale && <label className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-neutral-600 sm:flex-initial">{t('terminal.buyerTaxId')}<input inputMode="numeric" value={buyerCnpj} onChange={(e) => setBuyerCnpj(e.target.value.replace(/\D/g, '').slice(0, 14))} placeholder={t('terminal.buyerTaxIdHelper')} className="h-10 min-w-0 flex-1 rounded-lg border border-neutral-200 px-3 text-base sm:text-sm" /></label>}</div>}
+          <div className="sticky top-16 z-20 -mx-2 space-y-3 bg-[#FAFAF8]/95 px-2 pb-4 pt-1 backdrop-blur lg:top-0">
             <SearchBar inputRef={searchRef} />
             <CategoryPills onChange={() => setPage(1)} />
           </div>
           <ProductGrid products={products} page={data?.page ?? page} pages={data?.pages ?? 1} total={data?.total ?? 0} loading={isLoading} onPageChange={setPage} />
         </section>
-        <div className="border-t border-neutral-200 lg:sticky lg:top-0 lg:h-screen lg:border-t-0"><ComandaPanel onFinalize={finalize} onDiscount={() => setDiscountOpen(true)} success={success} orderFields={orderFields} /></div>
+        {/* Desktop: Comanda fixa na coluna direita */}
+        <div className="hidden border-t border-neutral-200 lg:sticky lg:top-0 lg:block lg:h-dvh lg:border-t-0">
+          <ComandaPanel onFinalize={finalize} onDiscount={() => setDiscountOpen(true)} success={success} orderFields={orderFields} />
+        </div>
       </div>
+
+      {/* Mobile/Tablet (< lg): barra fixa inferior para abrir a Comanda */}
+      {cashSession && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,.08)] backdrop-blur lg:hidden">
+          <button
+            type="button"
+            onClick={() => setComandaOpen(true)}
+            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg bg-[var(--color-primary)] px-4 text-sm font-bold text-white shadow-sm active:scale-[.99]"
+          >
+            <span className="flex items-center gap-2">
+              <ShoppingBasket className="size-5" />
+              <span>{t('order.title')} · {t('order.itemCount', { count: itemCount })}</span>
+            </span>
+            <span className="text-base tabular-nums">{formatCurrency(total)}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Mobile/Tablet (< lg): Bottom Sheet da Comanda */}
+      {comandaOpen && (
+        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-neutral-950/50 backdrop-blur-sm lg:hidden" role="dialog" aria-modal="true" aria-label={t('order.title')}>
+          <button type="button" className="flex-1" onClick={() => setComandaOpen(false)} aria-label={t('terminal.close')} />
+          <div className="relative flex max-h-[90dvh] flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl">
+            <button
+              type="button"
+              onClick={() => setComandaOpen(false)}
+              aria-label={t('terminal.close')}
+              className="absolute right-3 top-3 z-10 grid size-10 place-items-center rounded-full bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
+            >
+              <X className="size-5" />
+            </button>
+            <div className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+              <ComandaPanel onFinalize={finalize} onDiscount={() => setDiscountOpen(true)} success={success} orderFields={orderFields} />
+            </div>
+          </div>
+        </div>
+      )}
+
       {!cashSession && <div className="fixed inset-0 z-[60] grid place-items-center bg-neutral-950/55 p-4 backdrop-blur-sm"><div className="w-full max-w-md rounded-2xl bg-white p-7 text-center shadow-2xl"><div className="mx-auto grid size-16 place-items-center rounded-full bg-amber-50 text-amber-700"><LockKeyhole className="size-8" /></div><h2 className="mt-5 font-sans text-2xl font-bold">{t('terminal.registerClosed')}</h2><p className="mt-2 text-sm leading-6 text-neutral-600">{t('terminal.registerClosedHint')}</p><Link href="/admin/caixa" className="mt-6 flex min-h-14 w-full items-center justify-center gap-2 rounded-lg bg-[var(--color-primary)] font-bold text-white hover:brightness-110"><Wallet className="size-5" /> {t('terminal.openRegister')}</Link></div></div>}
       <DiscountModal open={discountOpen} onClose={() => setDiscountOpen(false)} />
       <KeyboardShortcuts open={helpOpen} onClose={() => setHelpOpen(false)} />
-      {error && <div role="alert" className="fixed bottom-5 left-1/2 z-[90] -translate-x-1/2 rounded-xl bg-red-700 px-4 py-3 text-sm font-semibold text-white shadow-xl">{error}</div>}
-      {toast && <div role="status" className="fixed bottom-5 left-1/2 z-[90] flex -translate-x-1/2 items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white shadow-xl"><Check className="size-5" />{toast}</div>}
+      {error && <div role="alert" className="fixed bottom-20 left-1/2 z-[90] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-xl bg-red-700 px-4 py-3 text-center text-sm font-semibold text-white shadow-xl lg:bottom-5">{error}</div>}
+      {toast && <div role="status" className="fixed bottom-20 left-1/2 z-[90] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white shadow-xl lg:bottom-5"><span className="flex items-center gap-2"><Check className="size-5 shrink-0" />{toast.text}</span>{toast.receiptUrl && <a href={toast.receiptUrl} target="_blank" rel="noopener noreferrer" className="rounded-md bg-white/20 px-3 py-1.5 text-xs font-semibold hover:bg-white/30">Recibo</a>}</div>}
     </div>
   )
 }
