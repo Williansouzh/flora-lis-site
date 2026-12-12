@@ -43,7 +43,11 @@ curl -s --data-binary @foto.jpg localhost:8090/cutout -o recorte.png
 
 - **Não expor na internet.** Só o servidor do Next chama; use rede interna do
   Docker e o token.
-- Uma inferência por vez. Reserve cerca de 1 GB de RAM para o contêiner antes
-  de colocá-lo numa máquina compartilhada.
-- Não está no `docker-compose.prod.yml` de propósito: colocar em produção é uma
-  decisão de capacidade da VPS, não deste código.
+- Uma inferência por vez. Medido em contêiner: ~0,5 GB ocioso e pico de ~1,1 GB
+  com uma foto de 1100 px. Em produção o compose limita a 1,8 GB (`mem_limit`) e
+  1 CPU, para que um estouro derrube só este contêiner e não os vizinhos.
+- Em produção entra pelo `docker-compose.prod.yml` (serviço `cutout`) e é
+  construído pelo CI (`Docker — Cutout`). O `web` o alcança em `http://cutout:8090`
+  e o token é `CUTOUT_SERVICE_TOKEN`, o mesmo valor nos dois lados.
+- O cache do `numba` fica em `/models/numba`: o contêiner roda como usuário
+  não-root e, sem um diretório gravável para o cache, cai no boot.

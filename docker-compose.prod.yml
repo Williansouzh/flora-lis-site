@@ -199,6 +199,10 @@ services:
       S3_BASE_URL: ${S3_BASE_URL:-}
       S3_ENDPOINT: ${S3_ENDPOINT:-}
       UPLOAD_QUOTA_BYTES: ${UPLOAD_QUOTA_BYTES:-262144000}
+      # Recorte de fundo (botão "Enviar e tirar o fundo"). Rede interna do compose; o token é o mesmo
+      # nos dois lados. Sem a URL o botão some do admin.
+      CUTOUT_SERVICE_URL: ${CUTOUT_SERVICE_URL:-http://cutout:8090}
+      CUTOUT_SERVICE_TOKEN: ${CUTOUT_SERVICE_TOKEN:-}
       CSP_MODE: ${CSP_MODE:-enforce}
       # Sentry
       NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
@@ -245,6 +249,34 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+
+  # ── Recorte de fundo ─────────────────────────────────────────────────────
+  # Python + rembg (modelo isnet já dentro da imagem). Uma inferência por vez,
+  # pico medido de ~1,2 GB de RAM (foto pequena; reserva folga para 1600 px): a VPS é compartilhada, então o teto é duro (mem_limit/cpus) —
+  # se estourar, quem cai é este container, não os vizinhos. Sem `ports`: só o
+  # web o alcança (cutout:8090). O web NÃO depende dele: se estiver fora, só o
+  # botão do admin falha, a vitrine segue. O default da imagem (`:latest`) existe
+  # para o rollback, cujo .image-tags anterior ainda não conhecia esta variável.
+  cutout:
+    image: ${CUTOUT_IMAGE:-ghcr.io/williansouzh/flora-lis-site/cutout:latest}
+    restart: unless-stopped
+    environment:
+      CUTOUT_SERVICE_TOKEN: ${CUTOUT_SERVICE_TOKEN:-}
+    mem_limit: 1800m
+    cpus: 1.0
+    expose:
+      - "8090"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/healthz', timeout=3)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      # O modelo carrega na subida.
+      start_period: 40s
 
   # ── Reverse proxy interno ────────────────────────────────────────────────
   # Sem portas no host: quem fala com a internet é o Caddy de borda da VPS
