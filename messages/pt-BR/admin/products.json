@@ -116,6 +116,10 @@
     "placeholder": "/images/products/exemplo.png",
     "formats": "JPG, PNG, WebP, AVIF ou GIF — até 5 MB cada; conversão segura.",
     "formatsSingle": "JPG, PNG, WebP, AVIF ou GIF — até 5 MB; convertido com segurança.",
+    "cutoutButton": "Enviar e tirar o fundo",
+    "cutoutBusy": "Recortando… leva alguns segundos",
+    "cutoutHint": "Gera uma foto com fundo transparente, ideal para destacar o buquê na vitrine.",
+    "cutoutError": "Falha ao recortar a imagem.",
     "urlHint": "ou informe uma URL: /images/exemplo.png"
   },
   "videos": {

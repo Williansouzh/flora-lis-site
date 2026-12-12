@@ -116,6 +116,10 @@
     "placeholder": "/images/products/example.png",
     "formats": "JPG, PNG, WebP, AVIF or GIF — up to 5 MB each; safe conversion.",
     "formatsSingle": "JPG, PNG, WebP, AVIF or GIF — up to 5 MB; safely converted.",
+    "cutoutButton": "Upload and remove background",
+    "cutoutBusy": "Cutting out… takes a few seconds",
+    "cutoutHint": "Creates a transparent-background photo, ideal for featuring the bouquet on the storefront.",
+    "cutoutError": "Could not cut out the image.",
     "urlHint": "or enter a URL: /images/example.png"
   },
   "videos": {
