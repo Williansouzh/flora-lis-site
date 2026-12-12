@@ -141,3 +141,33 @@ describe('Hero — layouts', () => {
     expect(section?.className).not.toContain('min-h-dvh')
   })
 })
+
+describe('Hero — estilo "em flor"', () => {
+  it('mostra o mesmo título e os mesmos botões dos outros estilos', () => {
+    renderWithIntl(
+      <Hero {...BASE} style="em_flor" flowerAccent="#a3235f" ctaLabel="Ver presentes" ctaHref="/produtos" />,
+    )
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/flores que contam/i)
+    expect(screen.getByRole('link', { name: /ver presentes/i })).toHaveAttribute('href', '/produtos')
+  })
+
+  it('cor escura vira palco profundo; cor clara vira palco suave', () => {
+    const { container, rerender } = renderWithIntl(
+      <Hero {...BASE} style="em_flor" flowerAccent="#a3235f" />,
+    )
+    expect(container.querySelector('[data-flower-mode]')).toHaveAttribute('data-flower-mode', 'deep')
+    rerender(<Hero {...BASE} style="em_flor" flowerAccent="#f4a3b5" />)
+    expect(container.querySelector('[data-flower-mode]')).toHaveAttribute('data-flower-mode', 'soft')
+  })
+
+  it('sem cor definida ainda desenha um palco válido', () => {
+    const { container } = renderWithIntl(<Hero {...BASE} style="em_flor" />)
+    expect(container.querySelector('[data-flower-mode]')).not.toBeNull()
+  })
+
+  it('o buquê tem texto alternativo com o nome da loja', () => {
+    renderWithIntl(<Hero {...BASE} style="em_flor" flowerAccent="#a3235f" image="/uploads/x/y.webp" />)
+    expect(screen.getAllByRole('img').some((img) => /loja teste/i.test(img.getAttribute('alt') ?? ''))).toBe(true)
+  })
+})
+

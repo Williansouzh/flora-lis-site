@@ -36,6 +36,17 @@ describe('campaign model', () => {
     expect(validateCampaignForm(form)).toBeNull()
   })
 
+  it('keeps the banner layout: old campaigns open as padrao and em_flor goes to the API', () => {
+    // A API antiga não devolve `layout`: a campanha continua com o banner de sempre.
+    expect(campaignToForm(campaign).layout).toBe('padrao')
+    expect(emptyCampaignForm().layout).toBe('padrao')
+
+    const form = campaignToForm({ ...campaign, layout: 'em_flor' })
+    expect(form.layout).toBe('em_flor')
+    expect(campaignPayload(form)).toMatchObject({ layout: 'em_flor' })
+    expect(campaignPayload({ ...form, layout: 'padrao' })).toMatchObject({ layout: 'padrao' })
+  })
+
   it('normalizes payload and conditionally includes a valid accent', () => {
     const form = campaignToForm(campaign)
     expect(campaignPayload({ ...form, name: ' Natal ', slug: ' ', accentColor: 'red' }))

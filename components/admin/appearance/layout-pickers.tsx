@@ -148,6 +148,43 @@ function HeroPreview({
     )
   }
 
+  // Em flor: gradiente da cor principal, texto à esquerda e o buquê (a bolinha
+  // grande) à direita, com pétalas soltas — é o que distingue do `padrao`.
+  if (style === 'em_flor') {
+    return (
+      <span
+        className="relative flex aspect-[16/10] items-center gap-1.5 overflow-hidden p-2"
+        style={{
+          background: `linear-gradient(155deg, ${palette.accent}, ${palette.primary} 70%)`,
+        }}
+      >
+        <span className="flex flex-1 flex-col justify-center gap-1">
+          <Bar w="45%" color={palette.accent} h={2} />
+          <Bar w="90%" color={onDark} h={5} />
+          <Bar w="65%" color={onDark} h={2} />
+        </span>
+        <span className="flex flex-1 items-center justify-center">
+          <span
+            className="size-[62%] rounded-full"
+            style={{ background: onDark, opacity: 0.85 }}
+          />
+        </span>
+        {[
+          'left-[48%] top-[12%]',
+          'left-[86%] top-[22%]',
+          'left-[58%] top-[74%]',
+        ].map((pos) => (
+          <span
+            key={pos}
+            aria-hidden
+            className={cn('absolute size-1.5 rounded-full', pos)}
+            style={{ background: onDark, opacity: 0.7 }}
+          />
+        ))}
+      </span>
+    )
+  }
+
   // moldura
   return (
     <span

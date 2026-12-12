@@ -1,15 +1,18 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import type { MotionLevel } from '@/types/brand-tone'
 import {
   allFallen,
   createPetals,
   petalBudget,
   speedFactor,
   stepPetal,
-  type Petal,
 } from '@/lib/petals'
+import {
+  drawPetal,
+  motionLevelOf,
+  prefersReducedMotion,
+} from '@/lib/petal-canvas'
 
 /**
  * Pétalas que caem na confirmação do pedido — puramente decorativas.
@@ -44,35 +47,13 @@ function readPalette(el: HTMLElement): string[] {
   return found.length > 0 ? found : FALLBACK_PALETTE
 }
 
-function motionLevelOf(el: HTMLElement): MotionLevel {
-  const raw = el.closest('[data-motion]')?.getAttribute('data-motion')
-  return raw === 'off' || raw === 'subtle' ? raw : 'full'
-}
-
-function drawPetal(ctx: CanvasRenderingContext2D, p: Petal, color: string) {
-  const s = p.size
-  // Achata no eixo Y para fingir o giro em 3D.
-  const squash = Math.abs(Math.cos(p.flip)) * 0.7 + 0.3
-  ctx.save()
-  ctx.translate(p.x, p.y)
-  ctx.rotate(p.rot)
-  ctx.scale(1, squash)
-  ctx.fillStyle = color
-  ctx.beginPath()
-  ctx.moveTo(0, -s)
-  ctx.bezierCurveTo(s * 0.9, -s * 0.7, s * 0.8, s * 0.6, 0, s)
-  ctx.bezierCurveTo(-s * 0.8, s * 0.6, -s * 0.9, -s * 0.7, 0, -s)
-  ctx.fill()
-  ctx.restore()
-}
-
 export function PetalFall() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (prefersReducedMotion()) return
 
     const level = motionLevelOf(canvas)
     const width = window.innerWidth

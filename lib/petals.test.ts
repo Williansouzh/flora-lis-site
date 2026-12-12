@@ -3,6 +3,7 @@ import {
   allFallen,
   createPetals,
   petalBudget,
+  recyclePetal,
   speedFactor,
   stepPetal,
 } from './petals'
@@ -103,5 +104,25 @@ describe('allFallen', () => {
 
   it('considera vazio como terminado', () => {
     expect(allFallen([], 800)).toBe(true)
+  })
+})
+
+describe('recyclePetal', () => {
+  it('manda a pétala de volta para cima da tela, sem atraso', () => {
+    const [p] = createPetals(1, 390, 800, 2, seeded())
+    p.y = 950
+    p.x = 400
+    recyclePetal(p, 390, 800, seeded(5))
+    expect(p.y).toBeLessThan(0)
+    expect(p.x).toBeGreaterThanOrEqual(-20)
+    expect(p.x).toBeLessThanOrEqual(390)
+    expect(p.delay).toBe(0)
+  })
+
+  it('mantém o tamanho e a cor da pétala (só muda de lugar)', () => {
+    const [p] = createPetals(1, 390, 800, 4, seeded())
+    const { size, color, vy } = p
+    recyclePetal(p, 390, 800, seeded(9))
+    expect({ size: p.size, color: p.color, vy: p.vy }).toEqual({ size, color, vy })
   })
 })

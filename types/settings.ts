@@ -120,6 +120,7 @@ export const HERO_STYLES = [
   'split_sangrado',
   'faixa_compacta',
   'moldura',
+  'em_flor',
 ] as const
 export type HeroStyle = (typeof HERO_STYLES)[number]
 
@@ -138,6 +139,9 @@ export const HERO_STYLE_UNDER_HEADER: Record<HeroStyle, boolean> = {
   split_sangrado: false,
   faixa_compacta: false,
   moldura: true,
+  // Tem fundo próprio (gradiente da cor), sempre abaixo da barra: o texto da
+  // barra transparente não saberia se o gradiente é claro ou escuro.
+  em_flor: false,
 }
 
 /*

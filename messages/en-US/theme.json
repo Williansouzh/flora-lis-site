@@ -21,7 +21,8 @@
     "lateral_duplo": "Double side bands",
     "split_sangrado": "Full-bleed split",
     "faixa_compacta": "Compact band",
-    "moldura": "Frame over photo"
+    "moldura": "Frame over photo",
+    "em_flor": "In bloom"
   },
   "heroStyleHint": {
     "padrao": "Text on the left, photo on the right.",
@@ -31,7 +32,8 @@
     "lateral_duplo": "Centered text between two side bands.",
     "split_sangrado": "Half and half, photo flush to the edge and full height.",
     "faixa_compacta": "Short banner — products move up to the first screen.",
-    "moldura": "Full-bleed photo with the text inside a frame."
+    "moldura": "Full-bleed photo with the text inside a frame.",
+    "em_flor": "Cut-out bouquet over a gradient of your color, with falling petals. Use a photo with no background."
   },
   "heroAlign": {
     "auto": "Layout default",

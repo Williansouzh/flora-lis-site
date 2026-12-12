@@ -81,7 +81,12 @@ export default async function HomePage() {
           title={campaign?.heroTitle || theme?.heroTitle}
           subtitle={campaign?.heroSubtitle || theme?.heroSubtitle}
           image={campaign?.heroImage || theme?.heroImage}
-          style={theme?.heroStyle}
+          /*
+           * Campanha com layout "em flor" veste o banner com o gradiente da cor
+           * DELA; sem campanha, vale o estilo escolhido pela loja.
+           */
+          style={campaign?.layout === 'em_flor' ? 'em_flor' : theme?.heroStyle}
+          flowerAccent={campaign?.accentColor || theme?.primaryColor}
           storeName={storeName}
           /*
            * Campanha ativa manda; senão vale o que a loja escreveu; e por

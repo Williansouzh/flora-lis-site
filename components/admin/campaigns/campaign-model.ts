@@ -1,4 +1,4 @@
-import type { Campaign, CampaignInput, CampaignTemplate } from '@/types/campaign'
+import type { Campaign, CampaignInput, CampaignLayout, CampaignTemplate } from '@/types/campaign'
 
 export interface CampaignFormState {
   name: string
@@ -16,6 +16,7 @@ export interface CampaignFormState {
   showCountdown: boolean
   collectionTitle: string
   productIds: string[]
+  layout: CampaignLayout
 }
 
 export function toLocalInput(iso?: string): string {
@@ -33,7 +34,7 @@ export function emptyCampaignForm(now = new Date()): CampaignFormState {
     startsAt: toLocalInput(now.toISOString()), endsAt: toLocalInput(end.toISOString()),
     heroTitle: '', heroSubtitle: '', heroImage: '', ctaLabel: '', ctaHref: '',
     accentColor: '', announcementText: '', showCountdown: false,
-    collectionTitle: '', productIds: [],
+    collectionTitle: '', productIds: [], layout: 'padrao',
   }
 }
 
@@ -46,6 +47,7 @@ export function campaignToForm(campaign: Campaign): CampaignFormState {
     accentColor: campaign.accentColor, announcementText: campaign.announcementText,
     showCountdown: campaign.showCountdown, collectionTitle: campaign.collectionTitle,
     productIds: campaign.productIds ?? [],
+    layout: campaign.layout ?? 'padrao',
   }
 }
 
@@ -83,6 +85,7 @@ export function campaignPayload(form: CampaignFormState): CampaignInput {
     ctaLabel: form.ctaLabel, ctaHref: form.ctaHref, ...accentColor,
     announcementText: form.announcementText, showCountdown: form.showCountdown,
     collectionTitle: form.collectionTitle, productIds: form.productIds,
+    layout: form.layout,
   }
 }
 
