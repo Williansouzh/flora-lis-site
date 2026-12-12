@@ -2,11 +2,17 @@ FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    U2NET_HOME=/models
+    U2NET_HOME=/models \
+    NUMBA_CACHE_DIR=/models/numba
 
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
+
+# NUMBA_CACHE_DIR: o numba (dependência do rembg) grava cache ao importar e o usuário
+# não-root não escreve em site-packages; sem isso o contêiner cai no boot. Fica dentro
+# de /models de propósito: o build importa o rembg como root, e é o `chown -R` de
+# /models, no fim, que entrega esse cache (já aquecido) ao usuário do serviço.
 
 # Baixa o modelo na construção da imagem: o contêiner sobe sem depender de
 # internet e o primeiro pedido não espera download.
