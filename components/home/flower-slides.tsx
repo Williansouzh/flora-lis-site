@@ -196,7 +196,7 @@ export function FlowerSlides({
               {/* Texto */}
               <div className="flower-copy md:order-1">
                 <div className={cn('flex flex-col gap-4 md:gap-6', on && 'flower-slide-in')}>
-                  <div className="flex items-center gap-3 text-[0.6875rem] uppercase tracking-[0.2em]" style={{ color: slide.theme.accent }}>
+                  <div className="flex items-center gap-3 text-micro uppercase tracking-caps-wide" style={{ color: slide.theme.accent }}>
                     <span aria-hidden className="tabular-nums">
                       {String(i + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
                     </span>
@@ -216,7 +216,7 @@ export function FlowerSlides({
                   </h2>
 
                   {slide.description && (
-                    <p className="max-w-md text-sm leading-[1.8] text-pretty md:text-base">{slide.description}</p>
+                    <p className="max-w-md text-sm leading-prose text-pretty md:text-base">{slide.description}</p>
                   )}
 
                   <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -234,7 +234,7 @@ export function FlowerSlides({
                     <LocaleLink
                       href={slide.href}
                       style={{ '--fill': 'var(--vinho)' } as CSSProperties}
-                      className="btn-fill group inline-flex min-h-12 items-center gap-3 bg-creme px-8 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-tinta transition-colors duration-500 ease-editorial hover:text-creme"
+                      className="btn-fill group inline-flex min-h-12 items-center gap-3 bg-creme px-8 py-4 text-micro uppercase tracking-caps text-tinta transition-colors duration-500 ease-editorial hover:text-creme"
                     >
                       {labels.cta}
                       <ArrowRight

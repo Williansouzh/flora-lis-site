@@ -144,7 +144,7 @@ function PriceInput({
 }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground">
+      <span className="text-nano uppercase tracking-wider text-muted-foreground">
         {label}
       </span>
       <span className="relative">

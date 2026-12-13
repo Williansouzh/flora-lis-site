@@ -22,7 +22,7 @@ export function Manifesto({ quote, author }: ManifestoProps) {
           {quote?.trim() || t('text')}
         </blockquote>
         {author && (
-          <p className="mt-10 text-[0.625rem] font-medium uppercase tracking-[0.3em] text-texto">
+          <p className="mt-10 text-nano font-medium uppercase tracking-caps-xwide text-texto">
             {author}
           </p>
         )}

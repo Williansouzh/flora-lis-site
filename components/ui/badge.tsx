@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
  * informação que se lê sem ler a palavra.
  */
 const badgeVariants = cva(
-  'inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[0.6875rem] font-medium tracking-wide',
+  'inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-micro font-medium tracking-wide',
   {
     variants: {
       variant: {

@@ -162,7 +162,7 @@ export function StoreSignupForm({
     const storeHost = new URL(storeUrl).host
     return (
       <div className="rounded-xl border border-border bg-card p-8 text-center">
-        <CheckCircle2 className="mx-auto size-12 text-green-600" />
+        <CheckCircle2 className="mx-auto size-12 text-musgo" />
         <h2 className="mt-4 font-heading text-2xl text-vinho">
           {labels.created}
         </h2>

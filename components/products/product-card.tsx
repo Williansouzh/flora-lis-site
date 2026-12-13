@@ -89,7 +89,7 @@ export function ProductCard({
           </span>
 
           {showFeaturedBadge && product.isFeatured && !soldOut && (
-            <span className="absolute left-0 top-0 bg-creme px-3 py-1.5 text-[0.5rem] font-medium uppercase tracking-[0.2em] text-vinho">
+            <span className="absolute left-0 top-0 bg-creme px-3 py-1.5 text-[0.5rem] font-medium uppercase tracking-caps-wide text-vinho">
               {t('featured')}
             </span>
           )}
@@ -105,7 +105,7 @@ export function ProductCard({
           )}
           {soldOut && (
             <span className="absolute inset-0 flex items-center justify-center bg-creme/70">
-              <span className="bg-tinta px-4 py-1.5 text-[0.5rem] font-medium uppercase tracking-[0.2em] text-creme">
+              <span className="bg-tinta px-4 py-1.5 text-[0.5rem] font-medium uppercase tracking-caps-wide text-creme">
                 {t('soldOut')}
               </span>
             </span>
@@ -125,7 +125,7 @@ export function ProductCard({
       </div>
 
       <div className="product-card__body flex flex-1 flex-col gap-2 py-6">
-        <span className="text-[0.625rem] uppercase tracking-[0.2em] text-texto-suave">
+        <span className="text-nano uppercase tracking-caps-wide text-texto-suave">
           {categoryLabel}
         </span>
         <h3 className="font-heading text-lg font-light leading-snug text-texto text-balance">
@@ -136,13 +136,13 @@ export function ProductCard({
             {product.name}
           </LocaleLink>
         </h3>
-        <p className="line-clamp-2 text-xs leading-[1.8] text-muted-foreground">
+        <p className="line-clamp-2 text-xs leading-prose text-muted-foreground">
           {product.shortDescription}
         </p>
 
         <div className="mt-auto flex flex-col gap-3 pt-4">
           <p className="flex items-baseline gap-2">
-            <span className="text-[0.625rem] uppercase tracking-[0.1em] text-texto-suave">
+            <span className="text-nano uppercase tracking-[0.1em] text-texto-suave">
               {t('from')}
             </span>
             <span className="text-[0.8125rem] font-medium tracking-[0.05em] text-texto">

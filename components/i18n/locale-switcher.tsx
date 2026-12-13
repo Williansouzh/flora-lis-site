@@ -111,7 +111,7 @@ export function LocaleSwitcher({
         aria-label={`${labels.language}: ${current?.full ?? locale}`}
         onClick={() => setOpen((was) => !was)}
         className={cn(
-          'flex h-11 items-center gap-1.5 rounded px-2 text-[0.6875rem] uppercase tracking-[0.15em] transition-opacity duration-300',
+          'flex h-11 items-center gap-1.5 rounded px-2 text-micro uppercase tracking-caps transition-opacity duration-300',
           'hover:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2',
         )}
       >

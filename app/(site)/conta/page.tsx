@@ -76,7 +76,7 @@ export default async function ContaPage({
         {excluida && (
           <p
             role="status"
-            className="mx-auto mt-6 max-w-md rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-center text-sm text-green-800"
+            className="mx-auto mt-6 max-w-md rounded-xl border border-musgo/30 bg-musgo/10 px-4 py-3 text-center text-sm text-musgo"
           >
             Sua conta foi excluída e seus dados pessoais, anonimizados.
           </p>

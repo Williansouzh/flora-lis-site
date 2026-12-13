@@ -44,7 +44,7 @@ export function PickerOption({ selected, onSelect, label, hint, preview }: {
       selected ? 'border-vinho bg-rosa-suave/40' : 'border-border hover:border-vinho/50')}>
     <span aria-hidden className="block overflow-hidden rounded-md border border-border/70">{preview}</span>
     <span className="text-xs font-medium leading-tight text-foreground">{label}</span>
-    {hint && <span className="text-[0.6875rem] leading-snug text-texto-suave">{hint}</span>}
+    {hint && <span className="text-micro leading-snug text-texto-suave">{hint}</span>}
   </button>
 }
 

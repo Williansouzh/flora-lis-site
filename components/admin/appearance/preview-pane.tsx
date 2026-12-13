@@ -148,7 +148,7 @@ export function PreviewPane({ draft }: { draft: PreviewDraft }) {
         />
       </div>
 
-      <p className="text-[0.6875rem] leading-snug text-texto-suave">
+      <p className="text-micro leading-snug text-texto-suave">
         Prévia com os seus produtos reais. Seções que dependem de outros dados
         (números da loja, arranjo do dia) aparecem como marcador.
       </p>

@@ -102,7 +102,7 @@ export function StoreShowcase({
     <section className="w-full py-14 md:py-[5.3rem]">
       <div className="mx-auto mb-7 flex max-w-7xl flex-col gap-5 px-5 md:mb-10 md:flex-row md:items-end md:justify-between md:px-12">
         <div>
-          <p className="mb-4 text-[0.6875rem] font-bold uppercase tracking-[0.16em]">
+          <p className="mb-4 text-micro font-bold uppercase tracking-caps">
             {labels.title}
           </p>
           <h2 className="max-w-[40rem] font-heading text-[clamp(2rem,3.1vw,2.75rem)] text-balance">

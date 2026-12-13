@@ -94,7 +94,7 @@ export function OrderConfirmation({
           {order.paymentFallbackUsed && (
             <p
               role="status"
-              className="mt-3 border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+              className="mt-3 border border-dourado/40 bg-dourado/10 px-3 py-2 text-sm text-tinta"
             >
               O Mercado Pago ficou indisponível e a loja ativou o Pix direto
               como contingência. O valor e o pedido não mudaram.

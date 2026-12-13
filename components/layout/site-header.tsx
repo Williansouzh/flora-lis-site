@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Menu, Search, ShoppingBag, User, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { STORE_NAME } from '@/lib/constants'
@@ -96,6 +96,7 @@ export function SiteHeader({
   const pathname = splitLocalePath(rawPathname).pathname
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const headerRef = useRef<HTMLElement>(null)
   const mounted = useMounted()
 
   const totalItems = useCartStore(selectTotalItems)
@@ -122,6 +123,29 @@ export function SiteHeader({
    * Em qualquer outro caso ela é sólida.
    */
   const isSticky = sticky !== 'off'
+
+  /*
+   * Cabeçalho fixo com faixa de avisos: a faixa vive no fluxo, no mesmo topo, e
+   * o cabeçalho `fixed top-0` a cobria. O `top` acompanha a faixa enquanto ela
+   * está na tela (altura − rolagem) e chega a 0 quando ela sai. Escrito direto
+   * no elemento: nada de setState a cada quadro de rolagem.
+   */
+  useEffect(() => {
+    const el = headerRef.current
+    if (!el || !isSticky) return
+    const place = () => {
+      const bar = document.querySelector<HTMLElement>('[data-announcement-bar]')
+      const offset = bar ? Math.max(0, bar.offsetHeight - window.scrollY) : 0
+      el.style.top = offset ? `${offset}px` : ''
+    }
+    place()
+    window.addEventListener('scroll', place, { passive: true })
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('scroll', place)
+      window.removeEventListener('resize', place)
+    }
+  }, [isSticky])
   /*
    * Banner escuro por baixo da barra: no topo da home, só se a loja pediu barra
    * transparente. Com a barra fixa, ela acompanha a rolagem e vira sólida ao
@@ -141,8 +165,9 @@ export function SiteHeader({
 
   const bar = (
     <header
+      ref={headerRef}
       className={cn(
-        'z-50 transition-all duration-[600ms] ease-editorial',
+        'z-50 transition-[background-color,border-color,padding,backdrop-filter] duration-[600ms] ease-editorial',
         isSticky
           ? 'fixed inset-x-0 top-0'
           : overDarkHeroTop
@@ -252,7 +277,7 @@ export function SiteHeader({
                 href={link.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'link-underline whitespace-nowrap text-[0.6875rem] uppercase tracking-[0.15em] transition-colors duration-300 ease-editorial',
+                  'link-underline whitespace-nowrap text-micro uppercase tracking-caps transition-colors duration-300 ease-editorial',
                   solid
                     ? 'text-texto hover:text-vinho'
                     : 'text-creme/80 hover:text-creme',
@@ -352,7 +377,7 @@ export function SiteHeader({
                     <LocaleLink
                       href={link.href}
                       onClick={() => setMobileOpen(false)}
-                      className="block py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-texto transition-colors duration-300 ease-editorial hover:text-vinho"
+                      className="block py-4 text-micro uppercase tracking-caps text-texto transition-colors duration-300 ease-editorial hover:text-vinho"
                     >
                       {labels.nav[link.key]}
                     </LocaleLink>

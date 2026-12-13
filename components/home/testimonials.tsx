@@ -35,7 +35,7 @@ export function Testimonials({ quote, author, location }: TestimonialsProps) {
           {quote?.trim() || t('quote')}
         </blockquote>
 
-        <footer className="mt-10 text-[0.6875rem] font-medium uppercase tracking-[0.15em] text-texto">
+        <footer className="mt-10 text-micro font-medium uppercase tracking-caps text-texto">
           {author || t('author')}
           {(location || t('role')) && (
             <span className="font-normal text-texto">

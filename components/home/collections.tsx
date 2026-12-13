@@ -62,7 +62,7 @@ function CollectionInner({
         alt={collection.label}
         fill
         sizes="(max-width: 768px) 100vw, 33vw"
-        className="object-cover transition-all duration-[800ms] ease-editorial [filter:saturate(0.6)_contrast(1.1)] group-hover:scale-[1.08] group-hover:[filter:saturate(0.8)_contrast(1.1)]"
+        className="object-cover transition-[scale,filter] duration-[800ms] ease-editorial [filter:saturate(0.6)_contrast(1.1)] group-hover:scale-[1.08] group-hover:[filter:saturate(0.8)_contrast(1.1)]"
       />
       <span
         aria-hidden
@@ -75,11 +75,11 @@ function CollectionInner({
         <h3 className="font-heading text-[clamp(1.5rem,3vw,2.25rem)] font-light text-creme">
           {collection.label}
         </h3>
-        <div className="transition-all duration-500 ease-editorial [@media(hover:hover)]:translate-y-2.5 [@media(hover:hover)]:opacity-0 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
-          <p className="max-w-xs text-xs leading-[1.8] text-creme/75">
+        <div className="transition-[opacity,translate] duration-500 ease-editorial [@media(hover:hover)]:translate-y-2.5 [@media(hover:hover)]:opacity-0 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+          <p className="max-w-xs text-xs leading-prose text-creme/75">
             {collection.description}
           </p>
-          <span className="mt-4 inline-flex items-center gap-2 text-[0.6875rem] uppercase tracking-[0.15em] text-creme">
+          <span className="mt-4 inline-flex items-center gap-2 text-micro uppercase tracking-caps text-creme">
             {explore}
             <ArrowRight className="size-3.5" strokeWidth={1.5} />
           </span>

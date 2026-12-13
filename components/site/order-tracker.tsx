@@ -262,7 +262,7 @@ export function OrderTracker({
             <section className="rounded-2xl border border-border bg-background p-5 text-sm">
               {order.address ? (
                 <>
-                  <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.12em] text-texto-suave">
+                  <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-caps-tight text-texto-suave">
                     <MapPin className="size-3.5" /> {labels.deliveryAddress}
                   </p>
                   <p className="mt-2 font-medium text-foreground">
@@ -277,7 +277,7 @@ export function OrderTracker({
                 </>
               ) : order.pickupPoint ? (
                 <>
-                  <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.12em] text-texto-suave">
+                  <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-caps-tight text-texto-suave">
                     <Store className="size-3.5" /> {labels.pickupAt}
                   </p>
                   <p className="mt-2 font-medium text-foreground">{order.pickupPoint.name}</p>
@@ -289,7 +289,7 @@ export function OrderTracker({
 
           {order.giftCard?.message && (
             <section className="rounded-2xl border border-dourado/40 bg-creme/50 p-5 text-sm">
-              <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.12em] text-texto-suave">
+              <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-caps-tight text-texto-suave">
                 <Gift className="size-3.5" /> {labels.giftCard}
               </p>
               <p className="mt-2 font-serif text-base italic text-foreground">“{order.giftCard.message}”</p>
@@ -298,7 +298,7 @@ export function OrderTracker({
 
           {order.fiscal && order.fiscal.status !== 'nao_fiscal' && (
             <section className="rounded-2xl border border-border bg-background p-5 text-sm">
-              <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.12em] text-texto-suave">
+              <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-caps-tight text-texto-suave">
                 <FileText className="size-3.5" /> {labels.fiscalTitle}
               </p>
               <p className="mt-2 text-texto-suave">

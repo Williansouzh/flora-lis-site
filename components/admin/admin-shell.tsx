@@ -181,7 +181,7 @@ export function AdminShell({
                 href={href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1 text-[0.6875rem] font-medium transition-colors',
+                  'flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1 text-micro font-medium transition-colors',
                   active ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -195,7 +195,7 @@ export function AdminShell({
             onClick={() => setOpen(true)}
             aria-label={ts('openMenu')}
             aria-expanded={open}
-            className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1 text-[0.6875rem] font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1 text-micro font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             <Menu className="size-5" strokeWidth={1.5} />
             <span>Menu</span>

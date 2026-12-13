@@ -61,7 +61,7 @@ export default async function PlatformHomePage() {
   return (
     <div className="flex flex-col">
       <BloomHero bouquets={BOUQUETS} groupLabel="Escolha uma cor" hint="A sua loja veste a cor do buquê, e você escolhe a sua.">
-        <p className="text-[0.6875rem] font-bold uppercase tracking-[0.16em] opacity-80 max-md:hidden">
+        <p className="text-micro font-bold uppercase tracking-caps opacity-80 max-md:hidden">
           {tp('home')}
         </p>
         <h1 className="mb-3 mt-1 font-heading text-[2.125rem] leading-[1.06] md:my-[1.375rem] text-inherit md:text-[clamp(2.625rem,5.1vw,4.625rem)]">
@@ -95,7 +95,7 @@ export default async function PlatformHomePage() {
           </Link>
         </div>
 
-        <p className="text-xs leading-[1.7] opacity-80 md:text-base md:leading-[1.8]">
+        <p className="text-xs leading-[1.7] opacity-80 md:text-base md:leading-prose">
           Sem cartão de crédito · Loja no ar em 2 minutos
           <br />
           Cancele quando quiser

@@ -212,7 +212,7 @@ export function CheckoutForm({
                 onClick={() => index < step && goToStep(index)}
                 className="flex w-full flex-col items-center gap-1.5 text-center disabled:cursor-default sm:flex-row sm:gap-2 sm:text-left"
               >
-                <span className={`grid size-8 shrink-0 place-items-center rounded-full border text-xs font-semibold ${current ? 'border-vinho bg-vinho text-primary-foreground' : completed ? 'border-musgo bg-musgo text-white' : 'border-border text-muted-foreground'}`}>{completed ? '✓' : index + 1}</span>
+                <span className={`grid size-8 shrink-0 place-items-center rounded-full border text-xs font-semibold ${current ? 'border-vinho bg-vinho text-primary-foreground' : completed ? 'border-musgo bg-musgo text-primary-foreground' : 'border-border text-muted-foreground'}`}>{completed ? '✓' : index + 1}</span>
                 <span className={`w-full text-xs leading-tight sm:truncate sm:text-sm ${current ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>{label}</span>
               </button>
             </li>

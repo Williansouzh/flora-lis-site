@@ -243,11 +243,11 @@ function TranslationRow({
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           {isEmailKey && (
-            <span className="shrink-0 rounded bg-bordo/10 px-1.5 py-0.5 text-[0.625rem] font-medium uppercase tracking-wide text-bordo">
+            <span className="shrink-0 rounded bg-bordo/10 px-1.5 py-0.5 text-nano font-medium uppercase tracking-wide text-bordo">
               {t('emailBadge')}
             </span>
           )}
-          <code className="min-w-0 truncate text-[0.6875rem] text-texto-suave">
+          <code className="min-w-0 truncate text-micro text-texto-suave">
             {entry.key}
           </code>
         </div>

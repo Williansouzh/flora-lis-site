@@ -40,10 +40,10 @@ export function WhatsAppButton({
       className="group fixed bottom-4 right-4 z-40 flex items-center gap-3 max-md:in-data-[buy-bar]:bottom-24 max-md:in-data-[cookie-banner]:bottom-36 md:bottom-8 md:right-8 md:in-data-[cookie-banner]:bottom-24"
     >
       {/* Rótulo que desliza à esquerda no hover/foco. */}
-      <span className="pointer-events-none hidden translate-x-2 whitespace-nowrap bg-tinta px-4 py-2 text-[0.625rem] uppercase tracking-[0.15em] text-creme opacity-0 transition-all duration-300 ease-editorial group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 md:block">
+      <span className="pointer-events-none hidden translate-x-2 whitespace-nowrap bg-tinta px-4 py-2 text-nano uppercase tracking-caps text-creme opacity-0 transition-[opacity,translate] duration-300 ease-editorial group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 md:block">
         Fale conosco
       </span>
-      <span className="flex size-14 items-center justify-center rounded-full bg-musgo text-creme shadow-[0_8px_32px_rgb(45_74_62_/_0.3)] transition-all duration-300 ease-editorial group-hover:scale-110 group-hover:shadow-[0_12px_40px_rgb(45_74_62_/_0.45)] group-active:scale-95">
+      <span className="flex size-14 items-center justify-center rounded-full bg-musgo text-creme shadow-[0_8px_32px_rgb(45_74_62_/_0.3)] transition-[scale,box-shadow] duration-300 ease-editorial group-hover:scale-110 group-hover:shadow-[0_12px_40px_rgb(45_74_62_/_0.45)] group-active:scale-95">
         <WhatsAppIcon />
       </span>
     </a>

@@ -42,7 +42,7 @@ export function CountedField({
         <Label htmlFor={id}>{label}</Label>
         <span
           className={cn(
-            'shrink-0 text-[0.6875rem] tabular-nums',
+            'shrink-0 text-micro tabular-nums',
             nearLimit ? 'text-amber-700' : 'text-texto-suave',
           )}
         >

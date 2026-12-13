@@ -211,7 +211,7 @@ export function AdminNav({
       <div className="flex flex-col gap-7">
         {groups.map((group) => (
           <div key={group.title}>
-          <h2 className={`mb-2 px-3 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground ${collapsed ? 'sr-only' : ''}`}>
+          <h2 className={`mb-2 px-3 text-nano font-semibold uppercase tracking-caps-tight text-muted-foreground ${collapsed ? 'sr-only' : ''}`}>
               {t(`groups.${group.title}`)}
             </h2>
             <ul className="flex flex-col gap-0.5">
@@ -256,7 +256,7 @@ export function AdminNav({
         <div className={`flex items-center gap-3 pb-3 ${collapsed ? 'justify-center px-0' : 'px-3'}`}>
           <span
             aria-hidden
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-vinho/10 text-[0.625rem] font-medium text-vinho"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-vinho/10 text-nano font-medium text-vinho"
           >
             {initials(userName)}
           </span>
@@ -264,7 +264,7 @@ export function AdminNav({
             <span className="block truncate text-sm font-medium text-foreground">
               {userName}
             </span>
-            <span className="block text-[0.625rem] text-texto-suave">
+            <span className="block text-nano text-texto-suave">
               {t('signedIn')}
             </span>
           </span>}

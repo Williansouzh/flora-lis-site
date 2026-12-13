@@ -18,7 +18,7 @@ export default function GlobalError({
     <html lang="pt-BR">
       <body className="flex min-h-screen items-center justify-center bg-[#fffaf6] px-6 text-[#33251f]">
         <main className="max-w-md text-center">
-          <p className="text-sm uppercase tracking-[0.2em] text-[#8b6554]">
+          <p className="text-sm uppercase tracking-caps-wide text-[#8b6554]">
             Floruna
           </p>
           <h1 className="mt-3 text-3xl font-semibold">

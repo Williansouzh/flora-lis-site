@@ -233,7 +233,7 @@ export default async function SiteLayout({
         {/* Salta a navegação: primeiro alvo do Tab, visível só quando focado. */}
         <a
           href="#conteudo"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-vinho focus:px-5 focus:py-3 focus:text-[0.6875rem] focus:uppercase focus:tracking-[0.15em] focus:text-creme"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-vinho focus:px-5 focus:py-3 focus:text-micro focus:uppercase focus:tracking-caps focus:text-creme"
         >
           Ir para o conteúdo
         </a>

@@ -77,7 +77,7 @@ function ExternalFooterLink({
   return (
     <a
       href={href}
-      className="link-underline text-[0.625rem] font-light text-creme/55 transition-colors duration-300 ease-editorial hover:text-creme"
+      className="link-underline text-nano font-light text-creme/55 transition-colors duration-300 ease-editorial hover:text-creme"
     >
       {children}
     </a>
@@ -86,7 +86,7 @@ function ExternalFooterLink({
 
 function ColumnTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="mb-6 text-[0.625rem] font-medium uppercase tracking-[0.3em] text-creme/80">
+    <h3 className="mb-6 text-nano font-medium uppercase tracking-caps-xwide text-creme/80">
       {children}
     </h3>
   )
@@ -117,11 +117,11 @@ export function SiteFooter({
             Floricultura artesanal
           </p>
           {verified && (
-            <p className="mt-3 inline-flex rounded-full border border-musgo/50 px-3 py-1 text-[0.625rem] font-semibold uppercase tracking-wider text-creme">
+            <p className="mt-3 inline-flex rounded-full border border-musgo/50 px-3 py-1 text-nano font-semibold uppercase tracking-wider text-creme">
               Loja verificada
             </p>
           )}
-          <p className="mt-6 max-w-xs text-xs leading-[1.8] text-creme/65">
+          <p className="mt-6 max-w-xs text-xs leading-prose text-creme/65">
             {tagline?.trim() || labels.tagline}
           </p>
         </div>
@@ -141,7 +141,7 @@ export function SiteFooter({
           <ColumnTitle>{labels.contactTitle}</ColumnTitle>
           <ul className="flex flex-col gap-3 text-xs font-light text-creme/70">
             {phone && <li>{phone}</li>}
-            {address?.trim() && <li className="leading-[1.8]">{address}</li>}
+            {address?.trim() && <li className="leading-prose">{address}</li>}
             {!phone && !address?.trim() && <li>{labels.contactFallback}</li>}
           </ul>
 
@@ -179,14 +179,14 @@ export function SiteFooter({
 
         <div>
           <ColumnTitle>{labels.hoursTitle}</ColumnTitle>
-          <p className="whitespace-pre-line text-xs font-light leading-[1.8] text-creme/70">
+          <p className="whitespace-pre-line text-xs font-light leading-prose text-creme/70">
             {hours?.trim() || labels.hoursFallback}
           </p>
         </div>
       </div>
 
       <div className="border-t border-creme/10">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-8 text-[0.625rem] text-creme/55 md:flex-row md:items-center md:justify-between md:px-12">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-8 text-nano text-creme/55 md:flex-row md:items-center md:justify-between md:px-12">
           <p>{labels.copyright}</p>
           <nav className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <FooterLink href="/privacidade">{labels.privacy}</FooterLink>

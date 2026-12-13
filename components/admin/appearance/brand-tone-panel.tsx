@@ -108,11 +108,11 @@ export function BrandTonePanel({
               <span className="text-xs text-texto-suave">
                 {definition.description}
               </span>
-              <span className="mt-auto pt-1 text-[0.6875rem] uppercase tracking-wider text-bordo">
+              <span className="mt-auto pt-1 text-micro uppercase tracking-wider text-bordo">
                 {definition.segments}
               </span>
               {active && (
-                <span className="text-[0.6875rem] font-medium text-green-700">{ta('tone.current')}</span>
+                <span className="text-micro font-medium text-green-700">{ta('tone.current')}</span>
               )}
             </button>
           )

@@ -27,7 +27,7 @@ export function Process() {
               ),
             })}
           </h2>
-          <p className="text-sm leading-[1.8] text-creme/70 text-pretty">
+          <p className="text-sm leading-prose text-creme/70 text-pretty">
             {t('intro')}
           </p>
         </ScrollReveal>
@@ -54,7 +54,7 @@ export function Process() {
               <h3 className="mt-4 font-heading text-[1.375rem] font-light text-creme">
                 {step.title}
               </h3>
-              <p className="mt-3 text-xs leading-[1.8] text-creme/70">
+              <p className="mt-3 text-xs leading-prose text-creme/70">
                 {step.description}
               </p>
             </ScrollReveal>

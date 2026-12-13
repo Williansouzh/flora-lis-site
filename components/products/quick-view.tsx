@@ -147,7 +147,7 @@ export function QuickView({
           Só aparece onde existe hover. Em toque, um botão extra sobre cada
           foto polui a grade — e ali o link do card já leva à página completa.
         */
-        className="absolute inset-x-0 bottom-0 hidden translate-y-full items-center justify-center gap-2 bg-creme/95 py-3 text-[0.625rem] uppercase tracking-[0.2em] text-tinta opacity-0 transition-all duration-500 ease-editorial group-hover:translate-y-0 group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100 [@media(hover:hover)]:flex"
+        className="absolute inset-x-0 bottom-0 hidden translate-y-full items-center justify-center gap-2 bg-creme/95 py-3 text-nano uppercase tracking-caps-wide text-tinta opacity-0 transition-[opacity,translate] duration-500 ease-editorial group-hover:translate-y-0 group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100 [@media(hover:hover)]:flex"
       >
         <Eye className="size-3.5" strokeWidth={1.5} />
         Ver rápido
@@ -240,7 +240,7 @@ export function QuickView({
               {/* ── Coluna dos detalhes ──────────────────────────────────── */}
               <div className="flex flex-col gap-5 p-8 md:p-10">
                 <div className="flex flex-col gap-2">
-                  <span className="text-[0.625rem] uppercase tracking-[0.2em] text-pedra">
+                  <span className="text-nano uppercase tracking-caps-wide text-pedra">
                     {categoryLabel}
                   </span>
                   <h2
@@ -262,7 +262,7 @@ export function QuickView({
                   )}
                 </p>
 
-                <p className="text-sm leading-[1.8] text-muted-foreground">
+                <p className="text-sm leading-prose text-muted-foreground">
                   {product.description || product.shortDescription}
                 </p>
 
@@ -274,7 +274,7 @@ export function QuickView({
 
                 <LocaleLink
                   href={`/produtos/${product.slug}`}
-                  className="link-underline mt-auto inline-flex w-fit items-center gap-2 pt-2 text-[0.6875rem] uppercase tracking-[0.15em] text-texto transition-colors duration-300 ease-editorial hover:text-vinho"
+                  className="link-underline mt-auto inline-flex w-fit items-center gap-2 pt-2 text-micro uppercase tracking-caps text-texto transition-colors duration-300 ease-editorial hover:text-vinho"
                 >
                   Ver página completa
                   <ArrowRight className="size-3.5" strokeWidth={1.5} />

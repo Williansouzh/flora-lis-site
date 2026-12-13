@@ -347,7 +347,7 @@ export function HeroFontPicker({
                 className="block text-xl leading-tight text-foreground"
                 style={{ fontFamily: pair.heading, fontWeight: pair.headingWeight }}
               >{ta('preview.sampleHero')}</span>
-              <span className="mt-1.5 block text-[0.6875rem] text-texto-suave">
+              <span className="mt-1.5 block text-micro text-texto-suave">
                 {tt(`heroFontPreset.${preset}`)}
               </span>
             </button>

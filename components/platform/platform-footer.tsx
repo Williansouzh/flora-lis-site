@@ -47,7 +47,7 @@ export function PlatformFooter() {
 
         {COLUMNS.map((column) => (
           <nav key={t(column.title)} aria-label={t(column.title)}>
-            <h2 className="mb-6 font-sans text-[0.6875rem] font-bold uppercase tracking-[0.16em]">
+            <h2 className="mb-6 font-sans text-micro font-bold uppercase tracking-caps">
               {t(column.title)}
             </h2>
             <ul className="flex flex-col gap-3">
@@ -71,7 +71,7 @@ export function PlatformFooter() {
         ))}
       </div>
 
-      <p className="mt-9 border-t border-border pt-5 text-[0.6875rem] md:mt-12">
+      <p className="mt-9 border-t border-border pt-5 text-micro md:mt-12">
         {`© ${year} ${PLATFORM_NAME}. Feito para quem vive de flores.`}
       </p>
     </footer>
