@@ -185,6 +185,105 @@ function HeroPreview({
     )
   }
 
+  // Família "em flor": gradiente da cor + buquê (a bolinha) + pétalas soltas. O desenho de cada
+  // composição precisa ser diferente o bastante para o lojista escolher só olhando.
+  if (
+    style === 'flor_centro' ||
+    style === 'flor_cheia' ||
+    style === 'flor_editorial' ||
+    style === 'flor_slides'
+  ) {
+    const bg = `linear-gradient(155deg, ${palette.accent}, ${palette.primary} 70%)`
+    const ball = (size: string, extra = '') => (
+      <span
+        className={cn('shrink-0 rounded-full', size, extra)}
+        style={{ background: onDark, opacity: 0.88 }}
+      />
+    )
+    const petals = ['left-[12%] top-[14%]', 'left-[84%] top-[24%]', 'left-[70%] top-[78%]'].map((pos) => (
+      <span
+        key={pos}
+        aria-hidden
+        className={cn('absolute size-1.5 rounded-full', pos)}
+        style={{ background: onDark, opacity: 0.65 }}
+      />
+    ))
+
+    if (style === 'flor_centro') {
+      return (
+        <span
+          className="relative flex aspect-[16/10] flex-col items-center justify-center gap-1 overflow-hidden p-2"
+          style={{ background: bg }}
+        >
+          {ball('size-[38%]')}
+          <Bar w="62%" color={onDark} h={4} />
+          <Bar w="40%" color={onDark} h={2} />
+          <Bar w="26%" color={palette.accent} h={4} />
+          {petals}
+        </span>
+      )
+    }
+
+    if (style === 'flor_cheia') {
+      // Buquê enorme, sangrando para fora do quadro, e o texto colado na base.
+      return (
+        <span className="relative block aspect-[16/10] overflow-hidden" style={{ background: bg }}>
+          <span
+            className="absolute -right-[6%] -top-[10%] size-[88%] rounded-full"
+            style={{ background: onDark, opacity: 0.88 }}
+          />
+          <span className="absolute bottom-2 left-2 flex w-[48%] flex-col gap-1">
+            <Bar w="85%" color={onDark} h={5} />
+            <Bar w="55%" color={onDark} h={2} />
+          </span>
+          {petals}
+        </span>
+      )
+    }
+
+    if (style === 'flor_editorial') {
+      // O título gigante ATRÁS do buquê.
+      return (
+        <span className="relative block aspect-[16/10] overflow-hidden" style={{ background: bg }}>
+          <span className="absolute inset-x-[6%] top-[14%] block h-[26%] rounded-sm" style={{ background: onDark, opacity: 0.42 }} />
+          <span className="absolute left-1/2 top-[18%] size-[58%] -translate-x-1/2 rounded-full" style={{ background: onDark, opacity: 0.9 }} />
+          <span className="absolute inset-x-0 bottom-1.5 flex flex-col items-center gap-1">
+            <Bar w="36%" color={onDark} h={2} />
+            <Bar w="18%" color={palette.accent} h={3} />
+          </span>
+          {petals}
+        </span>
+      )
+    }
+
+    // flor_slides: um buquê por vez, com preço e a fileira de progresso/setas.
+    return (
+      <span className="relative flex aspect-[16/10] flex-col overflow-hidden p-2" style={{ background: bg }}>
+        <span className="flex flex-1 items-center gap-1.5">
+          <span className="flex flex-1 flex-col gap-1">
+            <Bar w="30%" color={palette.accent} h={2} />
+            <Bar w="85%" color={onDark} h={5} />
+            <Bar w="60%" color={onDark} h={2} />
+            <Bar w="34%" color={palette.accent} h={4} />
+          </span>
+          <span className="flex flex-1 items-center justify-center">{ball('size-[70%]')}</span>
+        </span>
+        <span className="flex items-center justify-between">
+          <span className="flex gap-1">
+            <Bar w="14px" color={onDark} h={2} />
+            <span className="block h-0.5 w-3 opacity-40" style={{ background: onDark }} />
+            <span className="block h-0.5 w-3 opacity-40" style={{ background: onDark }} />
+          </span>
+          <span className="flex gap-1">
+            <span className="size-2.5 rounded-full ring-1 ring-inset" style={{ boxShadow: `inset 0 0 0 1px ${onDark}` }} />
+            <span className="size-2.5 rounded-full ring-1 ring-inset" style={{ boxShadow: `inset 0 0 0 1px ${onDark}` }} />
+          </span>
+        </span>
+        {petals}
+      </span>
+    )
+  }
+
   // moldura
   return (
     <span

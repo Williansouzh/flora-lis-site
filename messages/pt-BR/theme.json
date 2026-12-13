@@ -22,7 +22,11 @@
     "split_sangrado": "Split sangrado",
     "faixa_compacta": "Faixa compacta",
     "moldura": "Moldura sobre foto",
-    "em_flor": "Em flor"
+    "em_flor": "Em flor",
+    "flor_centro": "Em flor · Centro",
+    "flor_cheia": "Em flor · Tela cheia",
+    "flor_editorial": "Em flor · Editorial",
+    "flor_slides": "Em flor · Slides de buquês"
   },
   "heroStyleHint": {
     "padrao": "Texto à esquerda, foto à direita.",
@@ -33,7 +37,11 @@
     "split_sangrado": "Meio a meio, foto colada na borda e altura cheia.",
     "faixa_compacta": "Banner baixo — os produtos sobem para a primeira tela.",
     "moldura": "Foto sangrada com o texto dentro de uma moldura.",
-    "em_flor": "Buquê recortado sobre um gradiente da sua cor, com pétalas caindo. Use uma foto sem fundo."
+    "em_flor": "Buquê recortado sobre um gradiente da sua cor, com pétalas caindo. Use uma foto sem fundo.",
+    "flor_centro": "Tudo centralizado: buquê em cima, texto embaixo. Use uma foto sem fundo.",
+    "flor_cheia": "Tela inteira, buquê enorme e o texto sobre a base. Passa sob o cabeçalho.",
+    "flor_editorial": "O título gigante fica atrás do buquê, que o atravessa. Passa sob o cabeçalho.",
+    "flor_slides": "Tela cheia com um slide por buquê: nome, descrição e preço, e a cor muda a cada um."
   },
   "heroAlign": {
     "auto": "Padrão do layout",

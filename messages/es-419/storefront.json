@@ -63,7 +63,13 @@
       "imageAlt": "Arreglos florales de la tienda",
       "imageAltWithStore": "Arreglos florales de {store}",
       "cta": "Explorar la colección",
-      "secondaryCta": "Eventos y talleres"
+      "secondaryCta": "Eventos y talleres",
+      "slidesRegion": "Ramos destacados",
+      "slidesPrev": "Ramo anterior",
+      "slidesNext": "Siguiente ramo",
+      "slidesGoTo": "Ver ramo {index} de {total}",
+      "slidesCta": "Ver este ramo",
+      "slidesDiscount": "antes {price}"
     },
     "manifesto": {
       "text": "No vendemos flores. Traducimos lo que no cabe en palabras — y lo entregamos en la puerta de quien necesita escucharlo."

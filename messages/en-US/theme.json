@@ -22,7 +22,11 @@
     "split_sangrado": "Full-bleed split",
     "faixa_compacta": "Compact band",
     "moldura": "Frame over photo",
-    "em_flor": "In bloom"
+    "em_flor": "In bloom",
+    "flor_centro": "In bloom · Centered",
+    "flor_cheia": "In bloom · Full screen",
+    "flor_editorial": "In bloom · Editorial",
+    "flor_slides": "In bloom · Bouquet slides"
   },
   "heroStyleHint": {
     "padrao": "Text on the left, photo on the right.",
@@ -33,7 +37,11 @@
     "split_sangrado": "Half and half, photo flush to the edge and full height.",
     "faixa_compacta": "Short banner — products move up to the first screen.",
     "moldura": "Full-bleed photo with the text inside a frame.",
-    "em_flor": "Cut-out bouquet over a gradient of your color, with falling petals. Use a photo with no background."
+    "em_flor": "Cut-out bouquet over a gradient of your color, with falling petals. Use a photo with no background.",
+    "flor_centro": "Everything centered: bouquet on top, text below. Use a photo with no background.",
+    "flor_cheia": "Full screen, a huge bouquet and the text over the base. Goes under the header.",
+    "flor_editorial": "The giant title sits behind the bouquet, which cuts across it. Goes under the header.",
+    "flor_slides": "Full screen with one slide per bouquet: name, description and price, and the colors change for each."
   },
   "heroAlign": {
     "auto": "Layout default",

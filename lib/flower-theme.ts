@@ -203,3 +203,56 @@ export function deriveFlowerTheme(accentHex: string | undefined | null): FlowerT
     ],
   }
 }
+
+/**
+ * Os estilos de hero da família "em flor". São os MESMOS valores do `heroStyle`
+ * da loja e do `layout` da campanha (a API aceita os dois com a mesma lista).
+ */
+export const FLOWER_STYLES = [
+  'em_flor',
+  'flor_centro',
+  'flor_cheia',
+  'flor_editorial',
+  'flor_slides',
+] as const
+export type FlowerStyle = (typeof FLOWER_STYLES)[number]
+
+export function isFlowerStyle(value: string | undefined | null): value is FlowerStyle {
+  return value != null && (FLOWER_STYLES as readonly string[]).includes(value)
+}
+
+/** Estilos em tela cheia: o gradiente sobe e passa sob a barra fixa do topo. */
+const FLOWER_UNDER_HEADER: ReadonlySet<string> = new Set([
+  'flor_cheia',
+  'flor_editorial',
+  'flor_slides',
+])
+
+export function flowerPassesUnderHeader(style: string | undefined | null): boolean {
+  return style != null && FLOWER_UNDER_HEADER.has(style)
+}
+
+/**
+ * A barra transparente precisa saber se o que está atrás dela é ESCURO (texto
+ * claro) ou CLARO (texto escuro). Nos estilos "em flor" isso depende da cor da
+ * paleta, não do estilo: um Dia das Mães rosa-claro e um Natal vinho usam o
+ * mesmo layout e pedem barras opostas.
+ */
+export function flowerHeaderOverDark(style: string | undefined | null, accent?: string): boolean {
+  if (!flowerPassesUnderHeader(style)) return false
+  return deriveFlowerTheme(accent).mode === 'deep'
+}
+
+/**
+ * Cor-base ESCURA com a tonalidade de `hex`, para o fundo de um slide de buquê.
+ * Buquê rosa-claro sobre fundo rosa-claro some; sobre o mesmo rosa, escuro e
+ * fechado, ele estoura. Mantém o matiz, segura a saturação num meio-termo vivo
+ * e fixa a luminosidade baixa — assim o tema derivado cai sempre na família
+ * `deep` (texto claro, contraste já garantido pelo `deriveFlowerTheme`).
+ */
+export function deepAccentFrom(hex: string | undefined | null, fallback?: string): string {
+  const rgb = parseHex(hex)
+  if (!rgb) return fallback ?? deriveFlowerTheme(fallback).accent
+  const { h, s } = rgbToHsl(rgb)
+  return hslToHex({ h, s: clamp(s, 0.45, 0.8), l: 0.3 })
+}

@@ -63,7 +63,13 @@
       "imageAlt": "Arranjos florais da loja",
       "imageAltWithStore": "Arranjos florais da {store}",
       "cta": "Explorar coleção",
-      "secondaryCta": "Eventos & workshops"
+      "secondaryCta": "Eventos & workshops",
+      "slidesRegion": "Buquês em destaque",
+      "slidesPrev": "Buquê anterior",
+      "slidesNext": "Próximo buquê",
+      "slidesGoTo": "Ver buquê {index} de {total}",
+      "slidesCta": "Ver este buquê",
+      "slidesDiscount": "de {price}"
     },
     "manifesto": {
       "text": "Não vendemos flores. Traduzimos o que não cabe em palavras — e entregamos na porta de quem precisa ouvir."

@@ -35,7 +35,15 @@
     "presetHint": "Empezar desde una fecha especial",
     "cancel": "Cancelar",
     "accentHelper": "Sustituye el acento del tema mientras la campaña está en línea.",
-    "heroImageHelper": "Foto de fondo del banner de la campaña."
+    "heroImageHelper": "Foto de fondo del banner de la campaña.",
+    "layoutFlorCentro": "En flor · Centrado",
+    "layoutFlorCentroHint": "Todo centrado: ramo arriba, texto abajo. Usa una foto sin fondo.",
+    "layoutFlorCheia": "En flor · Pantalla completa",
+    "layoutFlorCheiaHint": "Pantalla entera con un ramo enorme y el texto sobre la base.",
+    "layoutFlorEditorial": "En flor · Editorial",
+    "layoutFlorEditorialHint": "El título gigante queda detrás del ramo, que lo atraviesa.",
+    "layoutFlorSlides": "En flor · Slides de ramos",
+    "layoutFlorSlidesHint": "Un slide a pantalla completa por producto de la campaña, con descripción y precio."
   },
   "title": "Campañas",
   "description": "Viste tu vitrina para fechas especiales — hero, franja y colección.",

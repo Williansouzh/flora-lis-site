@@ -96,3 +96,35 @@ function hslHex(h: number, s: number, l: number): string {
   }
   return `#${f(0)}${f(8)}${f(4)}`
 }
+
+describe('deepAccentFrom', () => {
+  it('mantém o matiz e sempre cai na família escura, qualquer que seja o buquê', async () => {
+    const { deepAccentFrom, deriveFlowerTheme } = await import('./flower-theme')
+    for (const hex of ['#ffc0cb', '#f4a3b5', '#ffffff', '#ffe066', '#9be8d8', '#7a1230', '#2255ff']) {
+      expect(deriveFlowerTheme(deepAccentFrom(hex)).mode).toBe('deep')
+    }
+    // Rosa-claro continua rosa: o vermelho ainda domina o azul.
+    const pink = deepAccentFrom('#ffc0cb')
+    expect(parseInt(pink.slice(1, 3), 16)).toBeGreaterThan(parseInt(pink.slice(5, 7), 16))
+  })
+
+  it('sem cor (foto cinza) usa a cor-base da loja', async () => {
+    const { deepAccentFrom } = await import('./flower-theme')
+    expect(deepAccentFrom(null, '#b84a63')).toBe('#b84a63')
+  })
+})
+
+describe('estilos da família em flor', () => {
+  it('só os de tela cheia passam sob a barra, e a barra segue a paleta', async () => {
+    const { flowerPassesUnderHeader, flowerHeaderOverDark, isFlowerStyle } = await import('./flower-theme')
+    expect(isFlowerStyle('flor_slides')).toBe(true)
+    expect(isFlowerStyle('imersivo')).toBe(false)
+    expect(flowerPassesUnderHeader('em_flor')).toBe(false)
+    expect(flowerPassesUnderHeader('flor_centro')).toBe(false)
+    expect(flowerPassesUnderHeader('flor_cheia')).toBe(true)
+    expect(flowerHeaderOverDark('flor_cheia', '#7a1230')).toBe(true) // fundo escuro: barra clara
+    expect(flowerHeaderOverDark('flor_cheia', '#f4c7d3')).toBe(false) // fundo claro: barra escura
+    expect(flowerHeaderOverDark('em_flor', '#7a1230')).toBe(false) // não passa sob a barra
+    expect(flowerHeaderOverDark('imersivo', '#7a1230')).toBe(false)
+  })
+})

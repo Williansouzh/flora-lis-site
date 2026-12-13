@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { campaignRepository, tenantRepository } from '@/lib/repositories'
 import { STORE_NAME } from '@/lib/constants'
+import { buildFlowerSlides } from '@/lib/flower-slides'
+import { isFlowerStyle } from '@/lib/flower-theme'
 import { Hero } from '@/components/home/hero'
 import { CampaignCollection } from '@/components/home/campaign-collection'
 
@@ -35,6 +37,10 @@ export default async function CampaignPage({
   if (!active?.campaign) notFound()
   const { campaign, products } = active
   const storeName = store?.name ?? STORE_NAME
+  const flowerSlides =
+    campaign.layout === 'flor_slides'
+      ? await buildFlowerSlides(products, campaign.accentColor)
+      : undefined
 
   return (
     <>
@@ -42,8 +48,9 @@ export default async function CampaignPage({
         title={campaign.heroTitle}
         subtitle={campaign.heroSubtitle}
         image={campaign.heroImage}
-        style={campaign.layout === 'em_flor' ? 'em_flor' : 'imersivo'}
+        style={isFlowerStyle(campaign.layout) ? campaign.layout : 'imersivo'}
         flowerAccent={campaign.accentColor}
+        flowerSlides={flowerSlides}
         storeName={storeName}
         eyebrow={campaign.name}
         ctaLabel={campaign.ctaLabel || undefined}

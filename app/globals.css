@@ -883,6 +883,41 @@
   color: color-mix(in srgb, var(--flower-ink) 90%, var(--flower-bg));
 }
 
+/* Slides de buquê: o texto sobe e aparece ao entrar; a barra de progresso enche no tempo do slide. */
+@keyframes flora-flower-slide-in {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+.flower-slide-in {
+  animation: flora-flower-slide-in 0.8s var(--easing, ease-out) 0.15s both;
+}
+@keyframes flora-flower-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+.flower-progress {
+  transform-origin: left;
+  animation: flora-flower-progress var(--slide-ms, 8s) linear both;
+}
+.flower-progress-paused {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flower-slide-in,
+  .flower-progress {
+    animation: none;
+  }
+}
+[data-motion='off'] .flower-slide-in,
+[data-motion='subtle'] .flower-slide-in,
+[data-motion='off'] .flower-progress,
+[data-motion='subtle'] .flower-progress {
+  animation: none !important;
+}
+
 .flower-float {
   animation: flora-flower-float 6s ease-in-out infinite 1s;
 }
