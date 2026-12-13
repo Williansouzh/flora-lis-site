@@ -39,6 +39,7 @@ export function CheckoutForm({
   pickupPoints,
   giftCardPrice,
   giftCardTemplates = [],
+  giftCardStageAccent,
   deliveryFee: initialDeliveryFee,
   deliveryTimeCutoffHour = 16,
   orderFields,
@@ -50,6 +51,8 @@ export function CheckoutForm({
   giftCardPrice: number
   /** Modelos ATIVOS de cartão da loja (prévia 3D). Vazio = cartão só texto. */
   giftCardTemplates?: GiftCardTemplate[]
+  /** Cor do palco do cartão 3D (derivada da cor da loja). */
+  giftCardStageAccent?: string
   deliveryFee: number
   deliveryTimeCutoffHour?: number
   /** Campos extras ligados pela loja (Aparência → Campos do pedido). */
@@ -282,6 +285,7 @@ export function CheckoutForm({
           recipient={giftTo}
           sender={giftFrom}
           templates={giftCardTemplates}
+          stageAccent={giftCardStageAccent}
           templateId={giftTemplateId}
           face={cardFace}
           onFaceChange={setCardFace}

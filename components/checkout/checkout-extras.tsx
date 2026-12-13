@@ -166,6 +166,7 @@ export function CheckoutGiftCardSection({
   recipient,
   sender = '',
   templates = [],
+  stageAccent,
   templateId = '',
   face = 'front',
   onFaceChange,
@@ -180,6 +181,8 @@ export function CheckoutGiftCardSection({
   sender?: string
   /** Modelos ATIVOS da loja. Vazio = o cartão de sempre, só com texto. */
   templates?: GiftCardTemplate[]
+  /** Cor do palco do cartão 3D. */
+  stageAccent?: string
   templateId?: string
   /** Face do cartão 3D — o formulário vira o cartão quando o cliente digita. */
   face?: GiftCardFace
@@ -279,6 +282,7 @@ export function CheckoutGiftCardSection({
               onFaceChange={(next) => onFaceChange?.(next)}
               labels={labels.giftCard}
               maxWidth={280}
+              stageAccent={stageAccent}
             />
           </div>
           <div className="flex min-w-0 flex-col gap-5">

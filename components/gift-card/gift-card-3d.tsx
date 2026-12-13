@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react'
 import { PenLine } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { FlowerAtmosphere, flowerGradient } from '@/components/home/flower-backdrop'
+import { deriveFlowerTheme } from '@/lib/flower-theme'
 import { giftCardBackImage, type GiftCardTemplateSnapshot } from '@/types/gift-card'
 import { caveat } from './fonts'
 import { GiftCardMessage, type GiftCardLineLabels } from './gift-card-message'
@@ -32,6 +34,8 @@ interface Props {
   labels: GiftCard3DLabels
   /** Largura máxima do cartão, em px. */
   maxWidth?: number
+  /** Cor da loja: com ela o cartão ganha um palco com luz e pétalas. */
+  stageAccent?: string
 }
 
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)'
@@ -78,7 +82,9 @@ export function GiftCard3D({
   onFaceChange,
   labels,
   maxWidth = 300,
+  stageAccent,
 }: Props) {
+  const stage = stageAccent ? deriveFlowerTheme(stageAccent) : null
   const reduced = useReducedMotion()
   const [view, setView] = useState<View>(() => ({
     rot: face === 'back' ? 180 : 0,
@@ -176,7 +182,13 @@ export function GiftCard3D({
           fica fora da árvore de acessibilidade para não ser lida duas vezes. */}
       <div
         aria-hidden="true"
-        className={cn(styles.stage, reduced && styles.crossfade, 'w-full')}
+        className={cn(
+          styles.stage,
+          reduced && styles.crossfade,
+          'w-full',
+          stage && 'isolate overflow-hidden rounded-2xl !pb-10 !pt-6',
+        )}
+        style={stage ? { background: flowerGradient(stage) } : undefined}
         data-dragging={dragRot !== null}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -184,6 +196,7 @@ export function GiftCard3D({
         onPointerCancel={endDrag}
         onPointerLeave={() => !drag.current && setTilt({ x: 0, y: 0 })}
       >
+        {stage && <FlowerAtmosphere theme={stage} glowSide="center" />}
         <div className={cn(styles.shadow, shadowClass)} />
         <div
           className={styles.card}

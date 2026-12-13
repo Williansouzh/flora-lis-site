@@ -13,6 +13,7 @@ import { FunnelTracker } from '@/components/site/funnel-tracker'
 import { serverLabels } from '@/lib/i18n/server-labels'
 import { DELIVERY_TIME_WINDOWS } from '@/types/order'
 import { activeGiftCardTemplates } from '@/types/gift-card'
+import { deepAccentFrom } from '@/lib/flower-theme'
 
 export const metadata: Metadata = {
   title: 'Finalizar pedido',
@@ -68,6 +69,7 @@ export default async function CheckoutPage() {
             <CheckoutForm
               pickupPoints={pickupPoints}
               giftCardPrice={settings.giftCardPrice}
+              giftCardStageAccent={deepAccentFrom(settings.theme?.primaryColor)}
               giftCardTemplates={activeGiftCardTemplates(
                 'giftCardTemplates' in settings ? settings.giftCardTemplates : undefined,
               )}
