@@ -883,6 +883,25 @@
   color: color-mix(in srgb, var(--flower-ink) 90%, var(--flower-bg));
 }
 
+/* Palco do "montar buquê": a cor nova aparece em fusão sobre a anterior. */
+@keyframes flora-stage-fade {
+  from {
+    opacity: 0;
+  }
+}
+.stage-fade {
+  animation: flora-stage-fade 0.9s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-fade {
+    animation: none;
+  }
+}
+[data-motion='off'] .stage-fade,
+[data-motion='subtle'] .stage-fade {
+  animation: none !important;
+}
+
 /* Slides de buquê: o texto sobe e aparece ao entrar; a barra de progresso enche no tempo do slide. */
 @keyframes flora-flower-slide-in {
   from {
