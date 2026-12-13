@@ -5,6 +5,12 @@ ENV PYTHONUNBUFFERED=1 \
     U2NET_HOME=/models \
     NUMBA_CACHE_DIR=/models/numba
 
+# Aplica as correções de segurança que o Debian já publicou para a imagem base
+# (libc, openssl, zstd...). O Trivy do CI reprova HIGH/CRITICAL com correção disponível.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt

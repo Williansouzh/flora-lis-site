@@ -393,6 +393,11 @@ jobs:
           image-ref: ${{ steps.meta.outputs.image }}@${{ steps.build.outputs.digest }}
           scanners: vuln
           severity: HIGH,CRITICAL
+          # Reprova só o que TEM correção publicada. A base python:slim (Debian) traz dezenas de
+          # HIGH em util-linux/ncurses/systemd que o Debian ainda não corrigiu: nenhuma ação deste
+          # repositório os resolve, e barrá-los travaria o deploy sem ganho de segurança. O que tem
+          # correção (libc, openssl, starlette...) continua reprovando.
+          ignore-unfixed: true
           exit-code: 1
           format: table
 
