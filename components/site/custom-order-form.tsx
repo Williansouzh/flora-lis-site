@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { CustomOrderLabels } from '@/lib/i18n/server-labels'
 import {
   useController,
@@ -27,6 +27,7 @@ import {
   type CustomOrderFlowerPreference,
   type CustomOrderRibbonPreset,
 } from '@/types/custom-order'
+import { stageThemeFor } from '@/lib/bouquet-stage-theme'
 import { BouquetPreviewLazy } from '@/components/site/bouquet-3d/bouquet-preview-lazy'
 import { RIBBON_COLORS } from '@/components/site/bouquet-3d/ribbons'
 import type {
@@ -229,6 +230,11 @@ export function CustomOrderForm({
     cardMessage: cardMessage ?? '',
   }
 
+  const stageTheme = useMemo(
+    () => stageThemeFor(colorPalette),
+    [colorPalette],
+  )
+
   async function onSubmit(values: CustomOrderRequestValues) {
     setServerError(null)
     try {
@@ -285,11 +291,13 @@ export function CustomOrderForm({
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
-      <div className="flex flex-col gap-3 lg:sticky lg:top-24">
+      <div className="flex flex-col gap-3 max-lg:contents lg:sticky lg:top-24">
         <BouquetPreviewLazy
           state={preview}
           labels={labels.preview}
           onThumbs={setThumbs}
+          theme={stageTheme}
+          className="max-lg:sticky max-lg:top-[4.5rem] max-lg:z-10 max-lg:aspect-auto max-lg:h-[32svh] max-lg:shadow-lg"
         />
         <p className="text-[13px] leading-relaxed text-texto-suave">
           {labels.preview.note}

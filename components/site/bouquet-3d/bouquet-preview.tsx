@@ -1,7 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { caveat } from '@/components/gift-card/fonts'
+import {
+  FlowerAtmosphere,
+  flowerGradient,
+} from '@/components/home/flower-backdrop'
+import type { FlowerTheme } from '@/lib/flower-theme'
 import {
   createBouquetScene,
   renderFlowerThumbs,
@@ -47,9 +52,14 @@ export function BouquetPreview({
   state,
   labels,
   onThumbs,
+  theme,
+  className = '',
 }: {
   state: BouquetState
   labels: BouquetPreviewLabels
+  /** Veste o palco com a cor da paleta escolhida (gradiente, luz, pétalas). */
+  theme?: FlowerTheme
+  className?: string
   onThumbs?: (thumbs: Partial<Record<BouquetFlower, string>>) => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -64,6 +74,15 @@ export function BouquetPreview({
     () => false,
   )
   const stateKey = JSON.stringify(state)
+  // A camada anterior fica por baixo enquanto a nova aparece: troca de cor em
+  // fusão, sem o clarão de um gradiente trocado de uma vez.
+  const [layers, setLayers] = useState<{ prev?: FlowerTheme; cur?: FlowerTheme }>(
+    { cur: theme },
+  )
+  if (layers.cur?.bg !== theme?.bg) {
+    // Ajuste de estado durante a renderização (padrão do React): sem efeito extra.
+    setLayers({ prev: layers.cur, cur: theme })
+  }
 
   useEffect(() => {
     stateRef.current = state
@@ -115,12 +134,34 @@ export function BouquetPreview({
 
   return (
     <div
-      className={`relative aspect-[13/14] w-full overflow-hidden rounded-3xl ${caveat.variable}`}
-      style={{
-        background:
-          'radial-gradient(120% 90% at 50% 28%, #fbf7f0 0%, #f0e7d9 62%, #e4d6c1 100%)',
-      }}
+      className={`relative isolate aspect-[13/14] w-full overflow-hidden rounded-3xl ${caveat.variable} ${className}`}
+      style={
+        layers.cur
+          ? { background: flowerGradient(layers.cur) }
+          : {
+              background:
+                'radial-gradient(120% 90% at 50% 28%, #fbf7f0 0%, #f0e7d9 62%, #e4d6c1 100%)',
+            }
+      }
     >
+      {layers.cur && (
+        <>
+          {layers.prev && (
+            <div
+              aria-hidden
+              className="absolute inset-0 -z-10"
+              style={{ background: flowerGradient(layers.prev) }}
+            />
+          )}
+          <div
+            key={layers.cur.bg}
+            aria-hidden
+            className="stage-fade absolute inset-0 -z-10"
+            style={{ background: flowerGradient(layers.cur) }}
+          />
+          <FlowerAtmosphere theme={layers.cur} glowSide="center" />
+        </>
+      )}
       <canvas
         ref={canvasRef}
         role="img"
@@ -128,7 +169,10 @@ export function BouquetPreview({
         aria-label={labels.label}
         className="absolute inset-0 block size-full cursor-grab touch-pan-y rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vinho active:cursor-grabbing"
       />
-      <p className="pointer-events-none absolute inset-x-0 bottom-3.5 m-0 text-center text-[13px] text-texto-suave">
+      <p
+        className="pointer-events-none absolute inset-x-0 bottom-3.5 m-0 text-center text-[13px] max-lg:hidden text-texto-suave"
+        style={layers.cur ? { color: layers.cur.ink, opacity: 0.85 } : undefined}
+      >
         {labels.hint}
       </p>
     </div>
