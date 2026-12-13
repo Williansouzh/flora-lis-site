@@ -15,7 +15,14 @@ export const CAMPAIGN_STATE_LABELS: Record<CampaignState, string> = {
  * anterior usa); `em_flor` é o hero com buquê recortado, gradiente da cor e
  * pétalas. Os valores são os mesmos aceitos pela API.
  */
-export const CAMPAIGN_LAYOUTS = ['padrao', 'em_flor'] as const
+export const CAMPAIGN_LAYOUTS = [
+  'padrao',
+  'em_flor',
+  'flor_centro',
+  'flor_cheia',
+  'flor_editorial',
+  'flor_slides',
+] as const
 export type CampaignLayout = (typeof CAMPAIGN_LAYOUTS)[number]
 
 /** Campanha sazonal que veste a vitrine (Dia das Mães, Namorados…). */

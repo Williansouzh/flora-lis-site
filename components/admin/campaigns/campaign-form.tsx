@@ -129,6 +129,10 @@ export function CampaignForm({
                 options={[
                   { value: 'padrao', label: t('form.layoutDefault'), description: t('form.layoutDefaultHint') },
                   { value: 'em_flor', label: t('form.layoutEmFlor'), description: t('form.layoutEmFlorHint') },
+                  { value: 'flor_centro', label: t('form.layoutFlorCentro'), description: t('form.layoutFlorCentroHint') },
+                  { value: 'flor_cheia', label: t('form.layoutFlorCheia'), description: t('form.layoutFlorCheiaHint') },
+                  { value: 'flor_editorial', label: t('form.layoutFlorEditorial'), description: t('form.layoutFlorEditorialHint') },
+                  { value: 'flor_slides', label: t('form.layoutFlorSlides'), description: t('form.layoutFlorSlidesHint') },
                 ]}
               />
             </FormField>

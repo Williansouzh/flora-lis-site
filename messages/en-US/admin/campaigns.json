@@ -35,7 +35,15 @@
     "presetHint": "Start from a special date",
     "cancel": "Cancel",
     "accentHelper": "Overrides the theme accent while the campaign is live.",
-    "heroImageHelper": "Background photo for the campaign banner."
+    "heroImageHelper": "Background photo for the campaign banner.",
+    "layoutFlorCentro": "In bloom · Centered",
+    "layoutFlorCentroHint": "Everything centered: bouquet on top, text below. Use a photo with no background.",
+    "layoutFlorCheia": "In bloom · Full screen",
+    "layoutFlorCheiaHint": "Full screen with a huge bouquet and the text over the base.",
+    "layoutFlorEditorial": "In bloom · Editorial",
+    "layoutFlorEditorialHint": "The giant title sits behind the bouquet, which cuts across it.",
+    "layoutFlorSlides": "In bloom · Bouquet slides",
+    "layoutFlorSlidesHint": "One full-screen slide per campaign product, with description and price."
   },
   "title": "Campaigns",
   "description": "Dress your storefront for special dates — hero, banner and collection.",

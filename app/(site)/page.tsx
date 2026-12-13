@@ -25,6 +25,8 @@ import { StoriesCarousel } from '@/components/home/stories-carousel'
 import { Collections } from '@/components/home/collections'
 import { Stats } from '@/components/home/stats'
 import { FeaturedProducts } from '@/components/home/featured-products'
+import { buildFlowerSlides } from '@/lib/flower-slides'
+import { isFlowerStyle } from '@/lib/flower-theme'
 import { Process } from '@/components/home/process'
 import { EventsTeaser } from '@/components/home/events-teaser'
 import { Testimonials } from '@/components/home/testimonials'
@@ -62,6 +64,15 @@ export default async function HomePage() {
   const storeName = store?.name ?? STORE_NAME
   const campaign = active?.campaign ?? null
   const campaignProducts = active?.products ?? []
+  const heroStyle = isFlowerStyle(campaign?.layout) ? campaign.layout : theme?.heroStyle
+  // Slides de buquês: os produtos da campanha, ou os destaques da loja. Só monta se o layout pede.
+  const flowerSlides =
+    heroStyle === 'flor_slides'
+      ? await buildFlowerSlides(
+          campaignProducts.length > 1 ? campaignProducts : featured,
+          campaign?.accentColor || theme?.primaryColor,
+        )
+      : undefined
 
   // Ordem e visibilidade das seções vêm da configuração da loja (painel
   // "Aparência"), completadas com as seções lançadas depois do último salvamento.
@@ -85,8 +96,10 @@ export default async function HomePage() {
            * Campanha com layout "em flor" veste o banner com o gradiente da cor
            * DELA; sem campanha, vale o estilo escolhido pela loja.
            */
-          style={campaign?.layout === 'em_flor' ? 'em_flor' : theme?.heroStyle}
+          style={isFlowerStyle(campaign?.layout) ? campaign.layout : theme?.heroStyle}
           flowerAccent={campaign?.accentColor || theme?.primaryColor}
+          flowerSlides={flowerSlides}
+          underHeader
           storeName={storeName}
           /*
            * Campanha ativa manda; senão vale o que a loja escreveu; e por

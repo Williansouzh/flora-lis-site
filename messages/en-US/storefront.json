@@ -63,7 +63,13 @@
       "imageAlt": "Floral arrangements from the shop",
       "imageAltWithStore": "Floral arrangements from {store}",
       "cta": "Explore the collection",
-      "secondaryCta": "Events & workshops"
+      "secondaryCta": "Events & workshops",
+      "slidesRegion": "Featured bouquets",
+      "slidesPrev": "Previous bouquet",
+      "slidesNext": "Next bouquet",
+      "slidesGoTo": "Show bouquet {index} of {total}",
+      "slidesCta": "See this bouquet",
+      "slidesDiscount": "was {price}"
     },
     "manifesto": {
       "text": "We do not sell flowers. We translate what will not fit into words — and deliver it to the door of whoever needs to hear it."

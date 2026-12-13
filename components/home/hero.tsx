@@ -5,8 +5,10 @@ import { cn } from '@/lib/utils'
 import { SmartImage } from '@/components/ui/smart-image'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
 import { Magnetic } from '@/components/ui/magnetic'
-import { HeroEmFlorStage } from '@/components/home/hero-em-flor-stage'
-import { deriveFlowerTheme } from '@/lib/flower-theme'
+import { FlowerStage, type FlowerVariant } from '@/components/home/flower-stage'
+import { FlowerSlides } from '@/components/home/flower-slides'
+import { deriveFlowerTheme, isFlowerStyle } from '@/lib/flower-theme'
+import type { FlowerSlideData } from '@/lib/flower-slides'
 import {
   HERO_CTA_DEFAULTS,
   HERO_HEIGHT_CLASS,
@@ -44,6 +46,16 @@ interface HeroProps {
    * pétalas. Campanha manda a cor da campanha; senão, a cor principal da loja.
    */
   flowerAccent?: string
+  /**
+   * Slides de buquês (produtos) do layout `flor_slides`, já montados no
+   * servidor (`buildFlowerSlides`). Sem slides, o layout cai no `flor_cheia`.
+   */
+  flowerSlides?: FlowerSlideData[]
+  /**
+   * Os layouts em tela cheia sobem e passam sob a barra fixa — só na home, onde
+   * a barra é transparente. Na página de campanha a barra é sólida: `false`.
+   */
+  underHeader?: boolean
 }
 
 type SolidAlign = Exclude<HeroAlign, 'auto'>
@@ -63,6 +75,10 @@ const NATURAL_ALIGN: Record<HeroStyle, SolidAlign> = {
   faixa_compacta: 'esquerda',
   moldura: 'centro',
   em_flor: 'esquerda',
+  flor_centro: 'centro',
+  flor_cheia: 'esquerda',
+  flor_editorial: 'centro',
+  flor_slides: 'esquerda',
 }
 
 /** Altura natural de cada layout (só os de foto cheia reservam tela). */
@@ -76,6 +92,10 @@ const NATURAL_HEIGHT: Record<HeroStyle, string> = {
   faixa_compacta: 'md:min-h-[38vh]',
   moldura: 'min-h-[85vh]',
   em_flor: '',
+  flor_centro: '',
+  flor_cheia: '',
+  flor_editorial: '',
+  flor_slides: '',
 }
 
 const ALIGN_CLASS: Record<SolidAlign, string> = {
@@ -131,6 +151,8 @@ export function Hero({
   height = 'auto',
   titleAccent = 'on',
   flowerAccent,
+  flowerSlides,
+  underHeader = false,
 }: HeroProps) {
   const t = useTranslations('storefront.home.hero')
   const heading = title?.trim() || t('title')
@@ -159,24 +181,69 @@ export function Hero({
   }
 
   /*
-   * Variante "em flor": buquê recortado sobre um gradiente derivado de UMA cor,
+   * Família "em flor": buquê recortado sobre um gradiente derivado de UMA cor,
    * com raios de luz e pétalas. O palco é client (animação); o texto continua
-   * sendo o `HeroText`, só com o tom claro/escuro que a paleta pede. Não passa
-   * sob a barra fixa — o gradiente tem fundo próprio.
+   * sendo o `HeroText`, só com o tom claro/escuro que a paleta pede.
+   *
+   * `flor_slides` troca o texto do banner pelos produtos (um slide por buquê,
+   * com descrição e preço). Sem produtos com foto, vira `flor_cheia` com a
+   * imagem do banner — nunca uma tela vazia.
    */
-  if (style === 'em_flor') {
+  if (isFlowerStyle(style)) {
+    const slides = style === 'flor_slides' ? (flowerSlides ?? []) : []
+    if (slides.length > 0) {
+      const ts = (key: string, values?: Record<string, string | number>) =>
+        t(key as never, values as never)
+      return (
+        <FlowerSlides
+          slides={slides}
+          heading={heading}
+          eyebrow={text.label || undefined}
+          underHeader={underHeader}
+          labels={{
+            region: ts('slidesRegion'),
+            prev: ts('slidesPrev'),
+            next: ts('slidesNext'),
+            cta: ts('slidesCta'),
+            goTo: slides.map((_, i) =>
+              ts('slidesGoTo', { index: i + 1, total: slides.length }),
+            ),
+            was: slides.map((s) =>
+              s.compareLabel ? ts('slidesDiscount', { price: s.compareLabel }) : '',
+            ),
+          }}
+        />
+      )
+    }
+
+    const variant: FlowerVariant =
+      style === 'flor_centro'
+        ? 'centro'
+        : style === 'flor_cheia' || style === 'flor_slides'
+          ? 'cheia'
+          : style === 'flor_editorial'
+            ? 'editorial'
+            : 'split'
     const flower = deriveFlowerTheme(flowerAccent)
+    const editorial = variant === 'editorial'
     return (
-      <HeroEmFlorStage
+      <FlowerStage
+        variant={variant}
         theme={flower}
-        slides={[{ src: heroImage, alt }]}
+        image={{ src: heroImage, alt }}
+        underHeader={underHeader && (variant === 'cheia' || editorial)}
+        headline={editorial ? { head, tail } : undefined}
       >
         <HeroText
           {...text}
+          align={variant === 'centro' || editorial ? 'centro' : text.align}
           tone={flower.mode === 'deep' ? 'light' : 'dark'}
+          hideHeading={editorial}
+          // Em tela cheia um botão só: o segundo competiria com o buquê pelo mesmo espaço.
+          secondaryCta={variant === 'cheia' || editorial ? 'off' : text.secondaryCta}
           animated
         />
-      </HeroEmFlorStage>
+      </FlowerStage>
     )
   }
 
@@ -482,6 +549,8 @@ interface HeroTextProps {
   rule?: boolean
   /** Tipografia menor e sem subtítulo longo, para a faixa baixa. */
   compact?: boolean
+  /** Não desenha o <h1>: o layout editorial já o desenha, gigante, atrás do buquê. */
+  hideHeading?: boolean
 }
 
 /**
@@ -504,6 +573,7 @@ function HeroText({
   animated,
   rule,
   compact,
+  hideHeading,
 }: HeroTextProps) {
   const light = tone === 'light'
   const delay = (ms: number) =>
@@ -523,30 +593,32 @@ function HeroText({
         </span>
       )}
 
-      <h1
-        className={cls(
-          cn(
-            'font-heading font-light text-balance',
-            compact
-              ? 'text-[clamp(1.75rem,4vw,3rem)]'
-              : 'text-[clamp(2.5rem,6vw,4.5rem)]',
-            light ? 'text-creme' : 'text-texto',
-          ),
-        )}
-        style={delay(600)}
-      >
-        {head}{' '}
-        {tail && (
-          <em
-            className={cn(
-              'italic',
-              light ? 'text-dourado-claro' : 'text-vinho',
-            )}
-          >
-            {tail}
-          </em>
-        )}
-      </h1>
+      {!hideHeading && (
+        <h1
+          className={cls(
+            cn(
+              'font-heading font-light text-balance',
+              compact
+                ? 'text-[clamp(1.75rem,4vw,3rem)]'
+                : 'text-[clamp(2.5rem,6vw,4.5rem)]',
+              light ? 'text-creme' : 'text-texto',
+            ),
+          )}
+          style={delay(600)}
+        >
+          {head}{' '}
+          {tail && (
+            <em
+              className={cn(
+                'italic',
+                light ? 'text-dourado-claro' : 'text-vinho',
+              )}
+            >
+              {tail}
+            </em>
+          )}
+        </h1>
+      )}
 
       {rule && <span aria-hidden className="block h-px w-16 bg-dourado" />}
 

@@ -121,6 +121,10 @@ export const HERO_STYLES = [
   'faixa_compacta',
   'moldura',
   'em_flor',
+  'flor_centro',
+  'flor_cheia',
+  'flor_editorial',
+  'flor_slides',
 ] as const
 export type HeroStyle = (typeof HERO_STYLES)[number]
 
@@ -142,6 +146,12 @@ export const HERO_STYLE_UNDER_HEADER: Record<HeroStyle, boolean> = {
   // Tem fundo próprio (gradiente da cor), sempre abaixo da barra: o texto da
   // barra transparente não saberia se o gradiente é claro ou escuro.
   em_flor: false,
+  flor_centro: false,
+  // Os três em tela cheia passam sob a barra; quem decide se a barra fica clara ou escura é a cor da
+  // paleta (ver `flowerHeaderOverDark`), não este mapa.
+  flor_cheia: true,
+  flor_editorial: true,
+  flor_slides: true,
 }
 
 /*

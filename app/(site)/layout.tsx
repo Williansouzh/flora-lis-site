@@ -21,6 +21,7 @@ import {
 import { getTenantHost } from '@/lib/api/public-cache'
 import { platformOriginFor } from '@/lib/platform-host'
 import { STORE_NAME } from '@/lib/constants'
+import { flowerHeaderOverDark, isFlowerStyle } from '@/lib/flower-theme'
 import { HERO_STYLE_UNDER_HEADER, layoutValue } from '@/types/settings'
 import { loadingValue } from '@/types/loading'
 import { getLocale } from 'next-intl/server'
@@ -165,8 +166,17 @@ export default async function SiteLayout({
   const countdownTo =
     campaign?.showCountdown && campaign?.endsAt ? campaign.endsAt : undefined
   const accentOverride = campaign?.accentColor || undefined
-  const isDarkHero =
-    HERO_STYLE_UNDER_HEADER[theme?.heroStyle ?? 'imersivo'] ?? false
+  /*
+   * A campanha ativa troca o banner da home, então também decide a barra. Nos
+   * estilos "em flor" a barra depende da COR da paleta (fundo escuro → texto
+   * claro), não do nome do estilo.
+   */
+  const homeStyle = isFlowerStyle(campaign?.layout)
+    ? campaign.layout
+    : (theme?.heroStyle ?? 'imersivo')
+  const isDarkHero = isFlowerStyle(homeStyle)
+    ? flowerHeaderOverDark(homeStyle, campaign?.accentColor || theme?.primaryColor)
+    : (HERO_STYLE_UNDER_HEADER[homeStyle] ?? false)
 
   /*
    * Grade e acabamento dos cards viajam como ATRIBUTOS no contêiner da vitrine,

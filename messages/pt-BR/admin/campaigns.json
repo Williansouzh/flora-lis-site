@@ -35,7 +35,15 @@
     "presetHint": "Começar a partir de uma data comemorativa",
     "cancel": "Cancelar",
     "accentHelper": "Sobrepõe o accent do tema enquanto a campanha está no ar.",
-    "heroImageHelper": "Foto de fundo do banner da campanha."
+    "heroImageHelper": "Foto de fundo do banner da campanha.",
+    "layoutFlorCentro": "Em flor · Centro",
+    "layoutFlorCentroHint": "Tudo centralizado: buquê em cima, texto embaixo. Use uma foto sem fundo.",
+    "layoutFlorCheia": "Em flor · Tela cheia",
+    "layoutFlorCheiaHint": "Tela inteira com o buquê enorme e o texto sobre a base.",
+    "layoutFlorEditorial": "Em flor · Editorial",
+    "layoutFlorEditorialHint": "O título gigante fica atrás do buquê, que o atravessa.",
+    "layoutFlorSlides": "Em flor · Slides de buquês",
+    "layoutFlorSlidesHint": "Um slide em tela cheia por produto da campanha, com descrição e preço."
   },
   "title": "Campanhas",
   "description": "Vista sua vitrine para datas comemorativas — hero, faixa e coleção.",
