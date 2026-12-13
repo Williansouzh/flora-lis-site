@@ -33,7 +33,7 @@ export function OrderDetails({
     <div className="border-t border-border bg-muted/20 px-4 py-4 text-sm sm:px-5">
       <div className="grid gap-5 sm:grid-cols-2">
         <section className="min-w-0">
-          <p className="mb-2 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">{td('items')}</p>
+          <p className="mb-2 text-micro font-semibold uppercase tracking-wide text-muted-foreground">{td('items')}</p>
           <ul className="divide-y divide-border rounded-md border border-border bg-card">
             {order.items.map((item) => (
               <li key={`${item.productId}:${item.variantLabel ?? ''}`} className="flex items-center justify-between gap-3 px-3 py-2.5">
@@ -44,7 +44,7 @@ export function OrderDetails({
           </ul>
         </section>
         <section className="min-w-0">
-          <p className="mb-2 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-2 text-micro font-semibold uppercase tracking-wide text-muted-foreground">
             {order.deliveryMethod === 'retirada' ? td('pickup') : td('delivery')}
           </p>
           {order.deliveryMethod === 'retirada' && order.pickupPoint ? (

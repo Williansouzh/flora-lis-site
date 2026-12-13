@@ -28,7 +28,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/45 p-2 backdrop-blur-[2px] sm:p-4"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-tinta/45 p-2 backdrop-blur-[2px] sm:p-4"
       onClick={onClose}
     >
       <div

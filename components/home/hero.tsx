@@ -625,7 +625,7 @@ function HeroText({
       <p
         className={cls(
           cn(
-            'max-w-md text-sm leading-[1.8] text-pretty',
+            'max-w-md text-sm leading-prose text-pretty',
             light ? 'text-creme/75' : 'text-muted-foreground',
           ),
         )}
@@ -701,8 +701,8 @@ function HeroCta({
           style={{ '--fill': 'var(--vinho)' } as React.CSSProperties}
           className={
             light
-              ? 'btn-fill group inline-flex items-center gap-3 bg-creme px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-tinta transition-colors duration-500 ease-editorial hover:text-creme'
-              : 'btn-fill group inline-flex items-center gap-3 bg-vinho px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-creme transition-colors duration-500 ease-editorial'
+              ? 'btn-fill group inline-flex items-center gap-3 bg-creme px-10 py-4 text-micro uppercase tracking-caps text-tinta transition-colors duration-500 ease-editorial hover:text-creme'
+              : 'btn-fill group inline-flex items-center gap-3 bg-vinho px-10 py-4 text-micro uppercase tracking-caps text-creme transition-colors duration-500 ease-editorial'
           }
         >
           {primaryLabel}
@@ -718,8 +718,8 @@ function HeroCta({
           href={secondaryHref}
           className={
             light
-              ? 'inline-flex items-center px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-creme/80 ring-1 ring-inset ring-creme/35 transition-colors duration-500 ease-editorial hover:text-dourado-claro hover:ring-dourado-claro'
-              : 'inline-flex items-center px-10 py-4 text-[0.6875rem] uppercase tracking-[0.15em] text-texto ring-1 ring-inset ring-border transition-colors duration-500 ease-editorial hover:text-vinho hover:ring-vinho'
+              ? 'inline-flex items-center px-10 py-4 text-micro uppercase tracking-caps text-creme/80 ring-1 ring-inset ring-creme/35 transition-colors duration-500 ease-editorial hover:text-dourado-claro hover:ring-dourado-claro'
+              : 'inline-flex items-center px-10 py-4 text-micro uppercase tracking-caps text-texto ring-1 ring-inset ring-border transition-colors duration-500 ease-editorial hover:text-vinho hover:ring-vinho'
           }
         >
           {secondaryLabel}

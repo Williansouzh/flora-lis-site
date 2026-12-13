@@ -1,0 +1,2 @@
+# 005 — Textos fixos em pt-BR na página de vendas  (aberto)
+**Regra:** KR-20 (texto para a pessoa, no idioma dela). `app/(plataforma)/plataforma/page.tsx` e `components/platform/*` têm copy literal. A plataforma ainda não tem namespace de mensagens próprio; mover os textos exige decidir o escopo de idiomas da página de vendas (só pt-BR, ou os três). **REQUIRES-APPROVAL**: duas rotas (manter pt-BR fixo, que é o mercado atual, ou extrair para `messages/*/platform.json` nos três idiomas). Não executado.

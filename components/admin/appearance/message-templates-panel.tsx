@@ -148,7 +148,7 @@ function TemplateEditor({
             type="button"
             onClick={() => insertVariable(name)}
             title={TEMPLATE_VARIABLES[name].label}
-            className="rounded-full border border-border px-2 py-0.5 font-mono text-[0.6875rem] text-bordo transition-colors hover:border-vinho/60 hover:bg-rosa-suave/40"
+            className="rounded-full border border-border px-2 py-0.5 font-mono text-micro text-bordo transition-colors hover:border-vinho/60 hover:bg-rosa-suave/40"
           >
             {`{{${name}}}`}
           </button>

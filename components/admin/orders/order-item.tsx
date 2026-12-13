@@ -165,7 +165,7 @@ export function OrderItem({
             )
           })}
           {order.items.length > 5 && (
-            <li className="flex size-11 shrink-0 items-center justify-center bg-muted text-[0.625rem] text-texto-suave">
+            <li className="flex size-11 shrink-0 items-center justify-center bg-muted text-nano text-texto-suave">
               +{order.items.length - 5}
             </li>
           )}

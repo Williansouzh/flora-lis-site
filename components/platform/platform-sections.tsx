@@ -38,7 +38,7 @@ const STEPS = ['create', 'setup', 'sell'] as const
 
 const FAQ = ['tech', 'domain', 'money', 'cancel'] as const
 
-const eyebrow = 'text-[0.6875rem] font-bold uppercase tracking-[0.16em]'
+const eyebrow = 'text-micro font-bold uppercase tracking-caps'
 const sectionTitle = 'font-heading text-[clamp(2rem,3.1vw,2.75rem)]'
 const wrap = 'mx-auto w-full max-w-7xl px-5 md:px-12'
 

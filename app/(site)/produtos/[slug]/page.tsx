@@ -128,7 +128,7 @@ export default async function ProdutoPage({ params }: Params) {
 
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
-            <span className="text-xs uppercase tracking-[0.2em] text-primary">
+            <span className="text-xs uppercase tracking-caps-wide text-primary">
               {tc(`categories.${product.category}`)}
             </span>
             <h1 className="font-serif text-3xl text-foreground text-balance md:text-4xl">

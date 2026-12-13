@@ -36,7 +36,7 @@ export function HomeCta({
               ),
             })}
         </h2>
-        <p className="mt-6 max-w-[30rem] text-sm leading-[1.8] text-creme/70 text-pretty">
+        <p className="mt-6 max-w-[30rem] text-sm leading-prose text-creme/70 text-pretty">
           {customSubtitle ??
             t('subtitle', { store: storeName ?? t('storeFallback') })}
         </p>
@@ -46,14 +46,14 @@ export function HomeCta({
             <LocaleLink
               href="/produtos"
               style={{ '--fill': 'var(--vinho)' } as React.CSSProperties}
-              className="btn-fill block w-full bg-creme px-10 py-4 text-center text-[0.6875rem] uppercase tracking-[0.15em] text-tinta transition-colors duration-500 ease-editorial hover:text-creme sm:w-auto"
+              className="btn-fill block w-full bg-creme px-10 py-4 text-center text-micro uppercase tracking-caps text-tinta transition-colors duration-500 ease-editorial hover:text-creme sm:w-auto"
             >
               {t('primary')}
             </LocaleLink>
           </Magnetic>
           <LocaleLink
             href="/sobre"
-            className="w-full px-10 py-4 text-center text-[0.6875rem] uppercase tracking-[0.15em] text-creme/80 ring-1 ring-inset ring-creme/35 transition-colors duration-500 ease-editorial hover:text-dourado-claro hover:ring-dourado-claro sm:w-auto"
+            className="w-full px-10 py-4 text-center text-micro uppercase tracking-caps text-creme/80 ring-1 ring-inset ring-creme/35 transition-colors duration-500 ease-editorial hover:text-dourado-claro hover:ring-dourado-claro sm:w-auto"
           >
             {t('secondary')}
           </LocaleLink>

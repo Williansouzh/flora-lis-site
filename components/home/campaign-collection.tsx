@@ -43,7 +43,7 @@ export function CampaignCollection({
           {href && (
             <LocaleLink
               href={href}
-              className="link-underline inline-flex shrink-0 items-center gap-2 self-start text-[0.6875rem] uppercase tracking-[0.15em] text-texto transition-colors duration-300 ease-editorial hover:text-vinho md:self-auto"
+              className="link-underline inline-flex shrink-0 items-center gap-2 self-start text-micro uppercase tracking-caps text-texto transition-colors duration-300 ease-editorial hover:text-vinho md:self-auto"
             >
               Ver a campanha
               <ArrowRight className="size-3.5" strokeWidth={1.5} />

@@ -16,7 +16,7 @@ export function StoreComingSoon({ storeName }: { storeName: string }) {
         <Flower2 className="size-8" />
       </span>
       <div className="space-y-3">
-        <p className="text-[0.6875rem] uppercase tracking-[0.2em] text-texto-suave">
+        <p className="text-micro uppercase tracking-caps-wide text-texto-suave">
           Em preparação
         </p>
         <h1 className="font-heading text-3xl text-bordo sm:text-4xl">

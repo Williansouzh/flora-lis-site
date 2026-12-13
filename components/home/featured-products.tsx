@@ -21,14 +21,14 @@ export function FeaturedProducts({ products }: { products: Product[] }) {
                 em: (chunks) => <em className="italic text-vinho">{chunks}</em>,
               })}
             </h2>
-            <p className="max-w-md text-sm leading-[1.8] text-muted-foreground text-pretty">
+            <p className="max-w-md text-sm leading-prose text-muted-foreground text-pretty">
               {t('subtitle')}
             </p>
           </div>
 
           <LocaleLink
             href="/produtos"
-            className="link-underline inline-flex shrink-0 items-center gap-2 self-start text-[0.6875rem] uppercase tracking-[0.15em] text-texto transition-colors duration-300 ease-editorial hover:text-vinho md:self-auto"
+            className="link-underline inline-flex shrink-0 items-center gap-2 self-start text-micro uppercase tracking-caps text-texto transition-colors duration-300 ease-editorial hover:text-vinho md:self-auto"
           >
             {t('seeAll')}
             <ArrowRight className="size-3.5" strokeWidth={1.5} />

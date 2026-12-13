@@ -101,7 +101,7 @@ export function GoLiveCard({ initial }: { initial: GoLiveStatus }) {
               <span className="flex items-center gap-2 text-sm font-medium text-foreground">
                 {item.label}
                 {!item.required && (
-                  <span className="rounded-full bg-creme px-1.5 py-0.5 text-[0.625rem] uppercase tracking-wide text-texto-suave">
+                  <span className="rounded-full bg-creme px-1.5 py-0.5 text-nano uppercase tracking-wide text-texto-suave">
                     opcional
                   </span>
                 )}

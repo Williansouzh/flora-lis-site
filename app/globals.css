@@ -13,6 +13,14 @@
 */
 
 @theme inline {
+  /* Rótulo em caixa-alta do sistema: tamanhos e espaçamento com nome. */
+  --text-micro: 0.6875rem;
+  --text-nano: 0.625rem;
+  --leading-prose: 1.8;
+  --tracking-caps-tight: 0.12em;
+  --tracking-caps: 0.16em;
+  --tracking-caps-wide: 0.2em;
+  --tracking-caps-xwide: 0.3em;
   /* Superfície escura das seções editoriais (hero, processo, CTA, rodapé). */
   --color-tinta: var(--tinta);
   --color-tinta-suave: var(--tinta-suave);

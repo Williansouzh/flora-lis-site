@@ -66,7 +66,7 @@ export function ColorField({
           <button
             type="button"
             onClick={() => onChange(defaultValue as string)}
-            className="inline-flex items-center gap-1 text-[0.6875rem] text-texto-suave underline-offset-2 transition-colors hover:text-bordo hover:underline"
+            className="inline-flex items-center gap-1 text-micro text-texto-suave underline-offset-2 transition-colors hover:text-bordo hover:underline"
           >
             <RotateCcw className="size-3" aria-hidden />{ta('preview.resetColor')}</button>
         )}
@@ -101,7 +101,7 @@ export function ColorField({
       {lowContrast && (
         <p
           role="status"
-          className="mt-2 flex items-start gap-1.5 rounded-md bg-amber-50 px-2.5 py-2 text-[0.6875rem] leading-snug text-amber-900"
+          className="mt-2 flex items-start gap-1.5 rounded-md bg-amber-50 px-2.5 py-2 text-micro leading-snug text-amber-900"
         >
           <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />
           <span>
@@ -127,7 +127,7 @@ function ColorPreview({ kind, color }: { kind: ColorPreviewKind; color: string }
       >
         <span className="text-xs text-texto">{ta('preview.sampleBackground')}</span>
         <span
-          className="ml-auto rounded-sm border border-border/60 bg-white px-2 py-1 text-[0.625rem] text-texto-suave"
+          className="ml-auto rounded-sm border border-border/60 bg-white px-2 py-1 text-nano text-texto-suave"
         >
           card
         </span>
@@ -151,7 +151,7 @@ function ColorPreview({ kind, color }: { kind: ColorPreviewKind; color: string }
         />
         <span
           aria-hidden
-          className="rounded-sm px-2 py-1 text-[0.625rem] font-medium uppercase tracking-wider text-tinta"
+          className="rounded-sm px-2 py-1 text-nano font-medium uppercase tracking-wider text-tinta"
           style={{ background: color }}
         >{ta('preview.sampleBadge')}</span>
         <span
@@ -169,7 +169,7 @@ function ColorPreview({ kind, color }: { kind: ColorPreviewKind; color: string }
       aria-hidden
     >
       <span
-        className="px-3 py-1.5 text-[0.625rem] uppercase tracking-[0.15em] text-white"
+        className="px-3 py-1.5 text-nano uppercase tracking-caps text-white"
         style={{ background: color }}
       >{ta('preview.sampleBuy')}</span>
       <span className="text-xs underline underline-offset-2" style={{ color }}>

@@ -69,11 +69,11 @@ export default async function SignupPage({
     <div className="flex flex-col">
       <section className="mx-auto grid w-full max-w-5xl gap-12 px-6 py-20 md:grid-cols-2 md:px-12 md:py-24">
         <div className="flex flex-col justify-center gap-5">
-          <span className="text-[0.6875rem] font-bold uppercase tracking-[0.16em]">{tp('signUp')}</span>
+          <span className="text-micro font-bold uppercase tracking-caps">{tp('signUp')}</span>
           <h1 className="font-heading text-[clamp(2rem,4.5vw,3rem)] leading-tight text-texto text-balance">
             Sua loja no ar em dois minutos
           </h1>
-          <p className="max-w-md text-sm leading-[1.8] text-muted-foreground">
+          <p className="max-w-md text-sm leading-prose text-muted-foreground">
             Depois é só personalizar as cores, cadastrar os produtos e começar a
             receber pedidos.
           </p>

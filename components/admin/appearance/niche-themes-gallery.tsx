@@ -71,7 +71,7 @@ export function NicheThemesGallery({
                   ))}
                 </span>
               </div>
-              <p className="text-[0.6875rem] uppercase tracking-wider text-bordo">
+              <p className="text-micro uppercase tracking-wider text-bordo">
                 {theme.segment}
               </p>
               <p className="text-xs text-texto-suave">{theme.description}</p>

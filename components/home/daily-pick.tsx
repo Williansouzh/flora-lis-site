@@ -56,7 +56,7 @@ export function DailyPick({ pick }: { pick: DailyPickResponse }) {
           <LocaleLink
             href={`/produtos/${product.slug}`}
             style={{ '--fill': 'var(--vinho-escuro)' } as React.CSSProperties}
-            className="btn-fill group inline-flex shrink-0 items-center gap-3 bg-vinho px-7 py-3.5 text-[0.6875rem] uppercase tracking-[0.15em] text-primary-foreground transition-colors duration-500 ease-editorial"
+            className="btn-fill group inline-flex shrink-0 items-center gap-3 bg-vinho px-7 py-3.5 text-micro uppercase tracking-caps text-primary-foreground transition-colors duration-500 ease-editorial"
           >
             {formatCurrency(price)}
             <ArrowRight

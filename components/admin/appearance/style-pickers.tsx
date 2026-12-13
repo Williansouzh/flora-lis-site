@@ -69,7 +69,7 @@ export function FontPresetPicker({
               >
                 {SAMPLE_BODY}
               </span>
-              <span className="mt-3 block text-[0.6875rem] font-medium uppercase tracking-wider text-bordo">
+              <span className="mt-3 block text-micro font-medium uppercase tracking-wider text-bordo">
                 {tt(`fontPreset.${preset}`)}
               </span>
             </button>
@@ -129,7 +129,7 @@ export function CornerStylePicker({
                 style={{ borderRadius: radius }}
               >
                 <span
-                  className="px-2.5 py-1 text-[0.5625rem] uppercase tracking-[0.12em] text-white"
+                  className="px-2.5 py-1 text-[0.5625rem] uppercase tracking-caps-tight text-white"
                   style={{ background: primaryColor, borderRadius: radius }}
                 >{ta('preview.sampleBuy')}</span>
                 <span
