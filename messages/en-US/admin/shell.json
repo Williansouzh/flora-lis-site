@@ -58,5 +58,6 @@
     "overview": "Overview",
     "last30": "Figures from the last 30 days.",
     "storePanel": "Store panel"
-  }
+  },
+  "goToStore": "Go to the store"
 }

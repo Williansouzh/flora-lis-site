@@ -41,5 +41,6 @@
     "plataforma": "Stores",
     "traducoes": "Translations",
     "logs": "System logs"
-  }
+  },
+  "goToStore": "Go to the store"
 }
