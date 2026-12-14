@@ -89,8 +89,8 @@ export function ScrollPhone({
       ref={rootRef}
       aria-label={heading}
       data-flower-mode={pinned ? theme.mode : undefined}
-      className={cn('relative isolate transition-colors duration-700', !pinned && 'bg-vinho text-primary-foreground')}
-      style={{ ...vars, height: pinned ? `${steps.length * 90 + 70}svh` : undefined }}
+      className={cn('relative isolate overflow-x-clip transition-colors duration-700', !pinned && 'bg-vinho text-primary-foreground')}
+      style={{ ...vars, height: pinned ? `${steps.length * 75 + 65}svh` : undefined }}
     >
       {pinned &&
         steps.map((s, i) => (
@@ -110,17 +110,31 @@ export function ScrollPhone({
         className={cn(
           'mx-auto w-full max-w-7xl px-5 md:px-12',
           pinned
-            ? 'sticky top-0 grid h-svh grid-rows-[auto_1fr] gap-4 pb-6 pt-[5.5rem] md:grid-cols-[minmax(0,1fr)_auto] md:grid-rows-1 md:items-center md:gap-16 md:pb-10 md:pt-[6.5rem]'
+            ? 'sticky top-0 grid h-svh grid-rows-[auto_minmax(0,1fr)] gap-3 pb-4 pt-[5rem] md:grid-cols-[minmax(0,1fr)_auto] md:grid-rows-1 md:items-center md:gap-16 md:pb-10 md:pt-[6.5rem]'
             : 'grid gap-10 py-14 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-16 md:py-[5.3rem]',
         )}
       >
         <div>
           <p className="text-micro font-bold uppercase tracking-caps opacity-80">{eyebrow}</p>
-          <h2 className="mt-[1.125rem] max-w-xl font-heading text-[clamp(1.75rem,3.1vw,2.75rem)] text-inherit max-md:mt-2">
+          <h2 className="mt-[1.125rem] max-w-xl font-heading text-[clamp(1.5rem,3.1vw,2.75rem)] text-inherit max-md:mt-1.5">
             {heading}
           </h2>
 
-          <ol className="mt-6 grid gap-1 md:mt-10">
+          {pinned && (
+            <div className="mt-3 flex items-center gap-1.5 md:hidden" aria-hidden>
+              {steps.map((s, i) => (
+                <span
+                  key={s.id}
+                  className={cn(
+                    'h-1 flex-1 rounded-full transition-opacity duration-300',
+                    i === active ? 'bg-current opacity-100' : 'bg-current opacity-25',
+                  )}
+                />
+              ))}
+            </div>
+          )}
+
+          <ol className="mt-3 grid gap-1 md:mt-10">
             {steps.map((s, i) => {
               const on = !pinned || i === active
               return (
@@ -155,9 +169,9 @@ export function ScrollPhone({
         {/* Celular */}
         <div
           className={cn(
-            'relative mx-auto justify-self-center',
+            'relative mx-auto min-h-0 justify-self-center',
             pinned
-              ? 'h-[min(100%,46rem)] max-h-[58svh] md:max-h-[min(76svh,46rem)]'
+              ? 'h-full max-h-[52svh] max-w-[72vw] md:h-[min(100%,46rem)] md:max-h-[min(76svh,46rem)] md:max-w-none'
               : 'w-[min(17rem,70vw)]',
           )}
           style={pinned ? { aspectRatio: '390 / 844' } : undefined}

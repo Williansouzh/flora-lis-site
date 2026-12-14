@@ -10,7 +10,7 @@ import {
   type UseFormRegisterReturn,
 } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Check, LoaderCircle, MessageCircle } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, LoaderCircle, MessageCircle } from 'lucide-react'
 import {
   customOrderRequestSchema,
   type CustomOrderRequestValues,
@@ -66,7 +66,7 @@ function ChipRadioGroup<T extends string>({
 }) {
   return (
     <fieldset
-      className="flex flex-col gap-2"
+      className="flex min-w-0 flex-col gap-2"
       aria-invalid={invalid || undefined}
     >
       <legend className="mb-2 text-sm font-medium leading-none">
@@ -185,6 +185,7 @@ export function CustomOrderForm({
   labels: CustomOrderLabels
 }) {
   const [done, setDone] = useState(false)
+  const [previewCollapsed, setPreviewCollapsed] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const whatsapp = (whatsappNumber ?? '').replace(/\D/g, '')
 
@@ -290,22 +291,46 @@ export function CustomOrderForm({
   }
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
-      <div className="flex flex-col gap-3 max-lg:contents lg:sticky lg:top-24">
-        <BouquetPreviewLazy
-          state={preview}
-          labels={labels.preview}
-          onThumbs={setThumbs}
-          theme={stageTheme}
-          className="max-lg:sticky max-lg:top-[4.5rem] max-lg:z-10 max-lg:aspect-auto max-lg:h-[32svh] max-lg:shadow-lg"
-        />
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
+      <div className="flex min-w-0 flex-col gap-3 max-lg:contents lg:sticky lg:top-24">
+        <div className="max-lg:sticky max-lg:top-[4.5rem] max-lg:z-10">
+          {previewCollapsed ? (
+            <button
+              type="button"
+              onClick={() => setPreviewCollapsed(false)}
+              className="flex min-h-11 w-full items-center justify-between rounded-xl border border-border bg-card/95 px-4 text-sm font-medium text-vinho shadow-sm backdrop-blur lg:hidden"
+            >
+              <span>Mostrar prévia 3D</span>
+              <ChevronDown className="size-4" />
+            </button>
+          ) : (
+            <div className="relative">
+              <BouquetPreviewLazy
+                state={preview}
+                labels={labels.preview}
+                onThumbs={setThumbs}
+                theme={stageTheme}
+                className="max-lg:aspect-auto max-lg:h-[26svh] max-lg:min-h-[160px] max-lg:shadow-lg"
+              />
+              <button
+                type="button"
+                onClick={() => setPreviewCollapsed(true)}
+                aria-label="Minimizar prévia 3D"
+                className="absolute right-2.5 top-2.5 inline-flex min-h-9 items-center gap-1 rounded-full bg-background/85 px-3 text-xs font-medium text-foreground shadow-sm backdrop-blur lg:hidden"
+              >
+                <ChevronUp className="size-3.5" />
+                Minimizar
+              </button>
+            </div>
+          )}
+        </div>
         <p className="text-[13px] leading-relaxed text-texto-suave">
           {labels.preview.note}
         </p>
       </div>
       <form
         onSubmit={handleSubmit(onSubmit)}
-        className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6 md:p-8"
+        className="flex min-w-0 flex-col gap-6 rounded-xl border border-border bg-card p-4 sm:p-6 md:p-8"
         noValidate
       >
         <div>
@@ -440,19 +465,23 @@ export function CustomOrderForm({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="co-name">{labels.form.name}</Label>
             <Input
               id="co-name"
+              autoComplete="name"
               {...register('customerName')}
               aria-invalid={!!errors.customerName}
             />
             <FieldError message={errors.customerName?.message} />
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="co-phone">{labels.form.phone}</Label>
             <Input
               id="co-phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
               placeholder={labels.form.phonePlaceholder}
               {...register('customerPhone')}
               aria-invalid={!!errors.customerPhone}
@@ -461,11 +490,12 @@ export function CustomOrderForm({
           </div>
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <Label htmlFor="co-email">{labels.form.email}</Label>
           <Input
             id="co-email"
             type="email"
+            autoComplete="email"
             {...register('customerEmail')}
             aria-invalid={!!errors.customerEmail}
           />

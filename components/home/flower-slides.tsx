@@ -138,8 +138,10 @@ export function FlowerSlides({
             {...(!on ? ({ inert: true } as object) : {})}
             data-active={on || undefined}
             className={cn(
-              'flower-slide absolute inset-0 flex transition-opacity duration-700 ease-out motion-reduce:transition-none',
-              on ? 'opacity-100' : 'pointer-events-none opacity-0',
+              'flower-slide flex transition-opacity duration-700 ease-out motion-reduce:transition-none',
+              on
+                ? 'relative min-h-[inherit] w-full opacity-100'
+                : 'pointer-events-none absolute inset-0 opacity-0',
             )}
             style={style}
           >
@@ -147,12 +149,12 @@ export function FlowerSlides({
 
             <div
               className={cn(
-                'relative z-10 mx-auto grid w-full max-w-7xl grid-rows-[minmax(0,1fr)_auto] gap-2 px-6 pb-24 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:grid-rows-1 md:items-center md:gap-8 md:px-12 md:pb-20',
+                'relative z-10 mx-auto grid w-full max-w-7xl grid-rows-[minmax(28svh,1fr)_auto] gap-3 px-6 pb-24 sm:grid-rows-[minmax(34svh,1fr)_auto] md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:grid-rows-1 md:items-center md:gap-8 md:px-12 md:pb-20',
                 underHeader ? 'pt-24 md:pt-28' : 'pt-4 md:pt-8',
               )}
             >
               {/* Buquê */}
-              <div className="relative min-h-[34svh] md:order-2 md:h-[min(40rem,76svh)]">
+              <div className="relative min-h-[28svh] sm:min-h-[34svh] md:order-2 md:h-[min(40rem,76svh)]">
                 {slide.cutout ? (
                   <div className={cn('absolute inset-0', on && 'flower-float')}>
                     <SmartImage
@@ -254,7 +256,7 @@ export function FlowerSlides({
 
       {many && (
         <div
-          className="absolute inset-x-0 bottom-0 z-20 mx-auto flex max-w-7xl items-center justify-between px-3 pb-3 md:px-9 md:pb-6"
+          className="absolute inset-x-0 bottom-0 z-20 mx-auto flex max-w-7xl items-center justify-between px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-9 md:pb-6"
           style={{ color: current.theme.ink }}
         >
           <div className="flex">

@@ -105,7 +105,7 @@ export default async function PlatformHomePage() {
         <div className="mb-3 mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 md:mb-5 md:mt-[1.875rem]">
           <Link
             href={`${PLATFORM_BASE}/cadastro`}
-            className="inline-flex min-h-12 items-center justify-center gap-4 rounded-[var(--radius)] bg-[var(--flower-ink)] px-6 py-3 font-semibold leading-snug text-[var(--flower-bg)] transition-[filter,background-color,color] duration-700 hover:brightness-90"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-4 rounded-[var(--radius)] bg-[var(--flower-ink)] px-6 py-3 font-semibold leading-snug text-[var(--flower-bg)] transition-[filter,background-color,color] duration-700 hover:brightness-90 sm:w-auto"
           >
             Criar minha loja grátis
             <ArrowUpRight aria-hidden className="size-4" />

@@ -1635,11 +1635,13 @@
    cobre o anterior (sticky, sem JS). A entrada do texto e do buquê é presa à
    rolagem onde o navegador suporta `animation-timeline`; no resto, nada anima. */
 .stack-panel {
-  --stack-top: 5.25rem;
+  --stack-top: 5rem;
+  --stack-step: 0.35rem;
 }
 @media (min-width: 768px) {
   .stack-panel {
     --stack-top: 6.25rem;
+    --stack-step: 0.65rem;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

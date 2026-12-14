@@ -14,10 +14,10 @@ export type FlowerVariant = 'split' | 'centro' | 'cheia' | 'editorial'
 
 /** Tamanho do título gigante do editorial: título longo não pode estourar a tela. */
 function editorialSize(length: number): string {
-  if (length <= 14) return 'text-[clamp(5rem,23vw,19rem)]'
-  if (length <= 26) return 'text-[clamp(3.25rem,13vw,11rem)]'
+  if (length <= 14) return 'text-[clamp(3rem,15vw,19rem)]'
+  if (length <= 26) return 'text-[clamp(2.5rem,11vw,11rem)]'
   // Título longo: menor, senão o buquê esconde metade das palavras.
-  return 'text-[clamp(2.25rem,8vw,6.5rem)]'
+  return 'text-[clamp(2rem,7.5vw,6.5rem)]'
 }
 
 const FLOAT = '[filter:drop-shadow(0_28px_30px_rgba(0,0,0,0.28))]'
@@ -121,7 +121,7 @@ export function FlowerStage({
       {variant === 'cheia' && (
         <>
           {bouquet(
-            'absolute inset-x-[10%] top-[8svh] h-[40svh] md:inset-x-auto md:inset-y-0 md:left-auto md:right-[2%] md:top-0 md:h-full md:w-[60%] md:py-24',
+            'absolute inset-x-[10%] top-[8svh] h-[36svh] sm:h-[40svh] md:inset-x-auto md:inset-y-0 md:left-auto md:right-[2%] md:top-0 md:h-full md:w-[60%] md:py-24',
           )}
           {/* Véu na base: garante o contraste do texto sobre o braço/papel do buquê. */}
           <div
@@ -129,7 +129,7 @@ export function FlowerStage({
             className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] md:hidden"
             style={{ background: veil }}
           />
-          <div className="relative z-10 mx-auto flex min-h-svh max-w-7xl flex-col justify-end px-6 pb-8 pt-[50svh] md:justify-center md:px-12 md:pb-20 md:pt-28">
+          <div className="relative z-10 mx-auto flex min-h-svh max-w-7xl flex-col justify-end px-6 pb-8 pt-[44svh] sm:pt-[50svh] md:justify-center md:px-12 md:pb-20 md:pt-28">
             <div className="flower-copy max-md:[&_h1]:text-[clamp(1.9rem,8.5vw,2.5rem)] max-md:[&_p]:leading-[1.6] md:max-w-[44%]">{children}</div>
           </div>
         </>
@@ -140,7 +140,7 @@ export function FlowerStage({
           {headline && (
             <h1
               className={cn(
-                'pointer-events-none absolute inset-x-0 top-[12svh] z-0 px-4 text-center font-heading font-light leading-[0.84] tracking-tight text-balance md:top-[11svh]',
+                'pointer-events-none absolute inset-x-0 top-[12svh] z-0 break-words px-4 text-center font-heading font-light leading-[0.88] tracking-tight text-balance md:top-[11svh] md:leading-[0.84]',
                 editorialSize(headline.head.length + (headline.tail?.length ?? 0)),
               )}
               style={{ color: theme.ink }}

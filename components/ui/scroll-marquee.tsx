@@ -48,7 +48,7 @@ export function ScrollMarquee({ lines, label }: { lines: string[][]; label: stri
     <section
       ref={rootRef}
       aria-label={label}
-      className="overflow-hidden border-y border-border py-8 md:py-14"
+      className="overflow-x-clip border-y border-border py-8 md:py-14"
     >
       {lines.map((words, row) => (
         <div
@@ -57,7 +57,7 @@ export function ScrollMarquee({ lines, label }: { lines: string[][]; label: stri
           aria-hidden={row > 0}
           style={{ fontVariationSettings: "'opsz' 48, 'SOFT' 60, 'WONK' 0", fontWeight: 450 }}
           className={cn(
-            'flex w-max items-baseline gap-[0.5em] whitespace-nowrap font-heading text-[clamp(3rem,10.5vw,9.5rem)] leading-[1.02] will-change-transform',
+            'flex w-max items-baseline gap-[0.5em] whitespace-nowrap font-heading text-[clamp(3rem,10.5vw,9.5rem)] leading-[1.12] will-change-transform',
             row === 0 ? 'ml-[-6vw]' : 'ml-[-30vw] italic text-vinho',
           )}
         >

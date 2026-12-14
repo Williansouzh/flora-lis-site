@@ -147,7 +147,7 @@ export function ProductImagesField({
                 <span className="absolute left-1 top-1 flex items-center gap-1 rounded-full bg-vinho px-2 py-0.5 text-[0.65rem] font-medium text-primary-foreground">
                   <Star className="size-2.5" />{tx('images.cover')}</span>
               )}
-              <div className="mt-1 flex items-center justify-center gap-0.5">
+              <div className="mt-1 flex items-center justify-center gap-1">
                 <Button
                   type="button"
                   variant="ghost"
@@ -243,7 +243,7 @@ export function ProductImagesField({
       )}
 
       <div className="flex items-end gap-2">
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <Label htmlFor="image-url" className="text-xs text-muted-foreground">
             ou informe uma URL
           </Label>
@@ -261,7 +261,7 @@ export function ProductImagesField({
             disabled={isFull}
           />
         </div>
-        <Button type="button" variant="outline" onClick={addUrl} disabled={isFull || !urlInput.trim()}>{tx('images.add')}</Button>
+        <Button type="button" variant="outline" className="h-11 shrink-0" onClick={addUrl} disabled={isFull || !urlInput.trim()}>{tx('images.add')}</Button>
       </div>
 
       {isFull && (

@@ -46,12 +46,12 @@ export function PlatformFeatureStack() {
             <article
               key={p.key}
               data-flower-mode={theme.mode}
-              className="stack-panel relative isolate mb-3 grid min-h-[calc(100svh-6.5rem)] overflow-clip rounded-[1.25rem] md:mb-5 md:min-h-[min(40rem,calc(100svh-8rem))] md:grid-cols-2 md:rounded-[1.75rem]"
+              className="stack-panel relative isolate mb-3 grid min-h-[min(34rem,calc(100svh-8.5rem))] overflow-clip rounded-[1.25rem] md:mb-5 md:min-h-[min(40rem,calc(100svh-8rem))] md:grid-cols-2 md:rounded-[1.75rem]"
               style={{
                 background: flowerGradient(theme),
                 color: theme.ink,
                 position: 'sticky',
-                top: `calc(var(--stack-top) + ${i * 0.65}rem)`,
+                top: `calc(var(--stack-top) + ${i} * var(--stack-step))`,
               }}
             >
               <div
@@ -76,7 +76,7 @@ export function PlatformFeatureStack() {
                 </p>
               </div>
 
-              <div className={cn('relative min-h-[40svh] md:min-h-0', flip && 'md:order-1')}>
+              <div className={cn('relative min-h-[34svh] md:min-h-0', flip && 'md:order-1')}>
                 <div className="stack-bouquet absolute inset-x-[4%] inset-y-[2%] md:inset-[6%]">
                   <Image
                     src={p.src}
