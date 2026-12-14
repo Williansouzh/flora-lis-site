@@ -284,6 +284,20 @@ export function OrderTracker({
                   <p className="mt-0.5 text-texto-suave">{order.pickupPoint.address}</p>
                 </>
               ) : null}
+              {order.shipping?.provider === 'melhor_envio' && (
+                <div className="mt-4 border-t border-border pt-3">
+                  <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-caps-tight text-texto-suave">
+                    <Truck className="size-3.5" />{' '}
+                    {interpolate(labels.shippingVia, { carrier: order.shipping.carrier, service: order.shipping.serviceName })}
+                  </p>
+                  <p className="mt-1.5 text-texto-suave">
+                    {labels.shippingTracking}:{' '}
+                    <span className="font-mono font-medium text-foreground">
+                      {order.shipping.trackingCode || labels.shippingTrackingPending}
+                    </span>
+                  </p>
+                </div>
+              )}
             </section>
           )}
 

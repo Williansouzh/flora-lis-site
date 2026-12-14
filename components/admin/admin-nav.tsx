@@ -16,6 +16,7 @@ import {
   MapPin,
   Megaphone,
   Package,
+  PackageCheck,
   Palette,
   ScrollText,
   Landmark,
@@ -75,6 +76,7 @@ const GROUPS = [
       { href: '/admin/comercial', key: 'comercial', icon: CalendarHeart },
       { href: '/admin/cupons', key: 'cupons', icon: Tag },
       { href: '/admin/entregas', key: 'entregas', icon: Truck },
+      { href: '/admin/frete', key: 'frete', icon: PackageCheck },
       { href: '/admin/retirada', key: 'retirada', icon: MapPin },
       { href: '/admin/fiscal', key: 'fiscal', icon: Landmark },
       { href: '/admin/integracoes', key: 'integracoes', icon: PlugZap },
@@ -192,6 +194,7 @@ export function AdminNav({
     if (href === '/admin/crm') return planLimits.allowCrm
     if (href === '/admin/comercial') return planLimits.allowCommercial
     if (href === '/admin/fiscal') return planLimits.allowFiscal
+    if (href === '/admin/frete') return planLimits.allowShipping !== false
     if (href === '/admin/integracoes') return planLimits.allowIntegrations
     return true
   }

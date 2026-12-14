@@ -2,6 +2,10 @@ import { z } from 'zod'
 import { ENTITY_ID_PATTERN } from '@/lib/entity-id'
 import { PRODUCT_CATEGORIES } from '@/types/product'
 
+/** Peso/medida da embalagem: inteiro positivo, ou `null` para limpar (vale a embalagem padrão da loja). */
+const packageValue = (message: string) =>
+  z.number().int(message).positive(message).nullable().optional()
+
 /**
  * Fonte única de verdade para validação de produtos.
  * Usado tanto no client (React Hook Form) quanto no servidor (Route Handlers).
@@ -98,6 +102,10 @@ export const productSchema = z.object({
     )
     .max(12, 'Máximo de 12 variações.')
     .optional(),
+  weightGrams: packageValue('O peso deve ser um número inteiro de gramas maior que zero.'),
+  heightCm: packageValue('A altura deve ser um número inteiro de centímetros maior que zero.'),
+  widthCm: packageValue('A largura deve ser um número inteiro de centímetros maior que zero.'),
+  lengthCm: packageValue('O comprimento deve ser um número inteiro de centímetros maior que zero.'),
   ncm: z.string().regex(/^\d{8}$/, 'NCM deve ter 8 dígitos.').optional().or(z.literal('')),
   cest: z.string().regex(/^\d{7}$/, 'CEST deve ter 7 dígitos.').optional().or(z.literal('')),
   origem: z.string().regex(/^[0-8]$/, 'Origem inválida.').optional().or(z.literal('')),

@@ -67,6 +67,18 @@
       "pickupChoose": "Elige el lugar",
       "pickupPlaceholder": "Selecciona un punto…"
     },
+    "shipping": {
+      "legend": "Opciones de envío",
+      "quoting": "Calculando el envío…",
+      "local": "Entrega local",
+      "carrier": "{carrier} · {service}",
+      "eta": "En hasta {days} días hábiles",
+      "arrange": "Envío a convenir",
+      "document": "CPF o CNPJ de quien recibe",
+      "documentHelp": "El transportista exige el documento para emitir la etiqueta.",
+      "documentPlaceholder": "Solo números",
+      "free": "Gratis"
+    },
     "address": {
       "legend": "Dirección de entrega",
       "recipient": "Quién lo recibe",
@@ -135,6 +147,9 @@
     "total": "Total",
     "deliveryDate": "Fecha de entrega",
     "deliveryAddress": "Dirección de entrega",
+    "shippingVia": "Enviado por {carrier} · {service}",
+    "shippingTracking": "Código de seguimiento",
+    "shippingTrackingPending": "Se informará cuando se emita la etiqueta",
     "pickupAt": "Retiro en",
     "continue": "Seguir comprando",
     "eyebrow": "Seguir pedido",

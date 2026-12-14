@@ -27,6 +27,7 @@ import adminPrivacy from './admin/privacy.json'
 import adminReviews from './admin/reviews.json'
 import adminSettings from './admin/settings.json'
 import adminShell from './admin/shell.json'
+import adminShipping from './admin/shipping.json'
 import adminShowcase from './admin/showcase.json'
 import adminTeam from './admin/team.json'
 import adminTransfer from './admin/transfer.json'
@@ -82,6 +83,7 @@ const messages = {
     reviews: adminReviews,
     settings: adminSettings,
     shell: adminShell,
+    shipping: adminShipping,
     showcase: adminShowcase,
     team: adminTeam,
     transfer: adminTransfer,

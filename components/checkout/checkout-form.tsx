@@ -17,6 +17,12 @@ import type { PickupPoint } from '@/types/pickup-point'
 import type { GiftCardTemplate } from '@/types/gift-card'
 import type { GiftCardFace } from '@/components/gift-card/gift-card-3d'
 import { useCepLookup } from './hooks/use-cep-lookup'
+import { useShippingQuote } from './hooks/use-shipping-quote'
+import {
+  CheckoutShippingOptions,
+  LOCAL_CHOICE,
+  shippingChoiceOptions,
+} from './checkout-shipping'
 import { useCoupon } from './hooks/use-coupon'
 import { useCashback } from './hooks/use-cashback'
 import { useCheckoutSubmission } from './hooks/use-checkout-submission'
@@ -119,6 +125,8 @@ export function CheckoutForm({
   const [cardFace, setCardFace] = useState<GiftCardFace>('front')
   const extraFields = useWatch({ control, name: 'extraFields' }) ?? {}
   const isPickup = deliveryMethod === 'retirada'
+  const zipCode = useWatch({ control, name: 'address.zipCode' })
+  const cartItems = useCartStore((s) => s.items)
   const [step, setStep] = useState(0)
   const steps = [labels.steps.customer, labels.steps.fulfillment, labels.steps.review]
 
@@ -129,9 +137,40 @@ export function CheckoutForm({
   // CEP (auto-fill + cotação de frete por zona) — ver hooks/use-cep-lookup.
   const { cepLoading, cepError, zoneQuote, lookupCep } = useCepLookup(setValue)
 
+  /*
+   * Frete nacional (Melhor Envio). Só aparece quando a loja o oferece para este CEP;
+   * sem cotação utilizável o checkout é o de sempre (entrega local por zona).
+   */
+  const shippingQuote = useShippingQuote(zipCode, cartItems, !isPickup)
+  const localFee = zoneQuote?.fee ?? initialDeliveryFee
+  const shippingOptions = useMemo(
+    () => shippingChoiceOptions(shippingQuote.quote, zoneQuote?.zoneName ?? null, labels, localFee),
+    [shippingQuote.quote, zoneQuote?.zoneName, labels, localFee],
+  )
+  const [pickedShipping, setPickedShipping] = useState<string | null>(null)
+  // Sem escolha do cliente, vale a primeira opção (a entrega local, quando existe; senão a mais barata que a API devolveu).
+  const shippingChoice = shippingOptions.some((option) => option.id === pickedShipping)
+    ? (pickedShipping as string)
+    : (shippingOptions[0]?.id ?? LOCAL_CHOICE)
+  const chosenShipping = shippingOptions.find((option) => option.id === shippingChoice)
+  const nationalSelected = Boolean(chosenShipping?.national)
+
   useEffect(() => {
-    setDeliveryFee(isPickup ? 0 : (zoneQuote?.fee ?? initialDeliveryFee))
-  }, [isPickup, initialDeliveryFee, zoneQuote, setDeliveryFee])
+    setValue('shipping.serviceId', shippingOptions.length > 0 && !isPickup ? shippingChoice : '')
+    // Transportadora não combina data nem horário: o que o cliente marcou na etapa 1 não se aplica.
+    if (nationalSelected) {
+      setValue('deliveryDate', '')
+      setValue('deliveryTimeWindow', null)
+    }
+  }, [shippingChoice, shippingOptions, isPickup, nationalSelected, setValue])
+
+  useEffect(() => {
+    if (isPickup) {
+      setDeliveryFee(0)
+      return
+    }
+    setDeliveryFee(chosenShipping && shippingChoice !== LOCAL_CHOICE ? chosenShipping.fee : localFee)
+  }, [isPickup, chosenShipping, shippingChoice, localFee, setDeliveryFee])
 
   /*
    * Erros dos campos extras, achatados para `nome → mensagem`. O RHF os
@@ -179,7 +218,7 @@ export function CheckoutForm({
 
   const stepFields = [
     ['customerName', 'customerPhone', 'customerEmail', 'deliveryDate', 'deliveryTimeWindow'],
-    ['deliveryMethod', 'pickupPointId', 'address'],
+    ['deliveryMethod', 'pickupPointId', 'address', 'shipping'],
   ] as const
 
   function goToStep(next: number) {
@@ -243,6 +282,17 @@ export function CheckoutForm({
         cepError={cepError}
         lookupCep={lookupCep}
         labels={labels}
+        shippingSlot={
+          <CheckoutShippingOptions
+            options={shippingOptions}
+            loading={shippingQuote.status === 'loading'}
+            selected={shippingChoice}
+            onSelect={setPickedShipping}
+            register={register}
+            errors={errors}
+            labels={labels}
+          />
+        }
       />}
 
       {step === 2 && <>

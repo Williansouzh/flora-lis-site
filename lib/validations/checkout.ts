@@ -41,6 +41,16 @@ const baseSchema = z.object({
   deliveryTimeWindow: z.enum(DELIVERY_TIME_WINDOWS).optional().nullable(),
   deliveryMethod: z.enum(DELIVERY_METHODS),
   address: addressSchema.partial().optional(),
+  /**
+   * Frete nacional escolhido (Melhor Envio). `serviceId` vazio = entrega local da loja;
+   * `fallback` = frete a combinar. A API recota no servidor, então o preço nunca vem do navegador.
+   */
+  shipping: z
+    .object({
+      serviceId: z.string().max(40).optional().or(z.literal('')),
+      document: z.string().max(20).optional().or(z.literal('')),
+    })
+    .optional(),
   pickupPointId: z.string().max(24).optional().or(z.literal('')),
   giftCardEnabled: z.boolean().optional(),
   giftCard: giftCardSchema.optional(),
@@ -69,6 +79,19 @@ function refineCheckout(
           code: 'custom',
           path: ['address', ...issue.path],
           message: issue.message,
+        })
+      }
+    }
+
+    // Transportadora (não o "a combinar") exige CPF/CNPJ de quem recebe na etiqueta.
+    const serviceId = data.shipping?.serviceId
+    if (serviceId && serviceId !== 'fallback') {
+      const digits = (data.shipping?.document ?? '').replace(/\D/g, '')
+      if (digits.length !== 11 && digits.length !== 14) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['shipping', 'document'],
+          message: 'Informe o CPF (11 dígitos) ou o CNPJ (14 dígitos) de quem recebe.',
         })
       }
     }

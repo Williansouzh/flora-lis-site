@@ -10,6 +10,7 @@ import { PaymentReconciliationAlert } from './payment-reconciliation-alert'
 import { OrderResolutions } from './order-resolutions'
 import { FiscalOrderStatus } from './fiscal-order-status'
 import { BouquetApprovalPanel } from './bouquet-approval-panel'
+import { ShippingLabelPanel } from './shipping-label-panel'
 import { useTranslations } from 'next-intl'
 
 /**
@@ -176,6 +177,8 @@ export function OrderDetails({
         )}
         </div>
       </div>
+
+      <ShippingLabelPanel order={order} onChanged={onChanged} />
 
       <OrderResolutions order={order} onChanged={onChanged} />
     </div>

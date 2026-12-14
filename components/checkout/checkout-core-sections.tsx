@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { FieldErrors, UseFormRegister } from 'react-hook-form'
 import { interpolate } from '@/lib/i18n/interpolate'
 import type { CheckoutLabels } from '@/lib/i18n/checkout-labels'
@@ -143,7 +144,10 @@ export function CheckoutFulfillmentSection({
   cepError,
   lookupCep,
   labels,
+  shippingSlot,
 }: FormSectionProps & {
+  /** Escolha do frete nacional (Melhor Envio), logo abaixo do endereço. Ausente = só a entrega local. */
+  shippingSlot?: ReactNode
   pickupPoints: PickupPoint[]
   selectedPickupId?: string
   isPickup: boolean
@@ -248,15 +252,18 @@ export function CheckoutFulfillmentSection({
           <PickupDetails points={pickupPoints} selectedId={selectedPickupId} />
         </fieldset>
       ) : (
-        <CheckoutAddressSection
-          register={register}
-          errors={errors}
-          zoneQuote={zoneQuote}
-          cepLoading={cepLoading}
-          cepError={cepError}
-          lookupCep={lookupCep}
-          labels={labels}
-        />
+        <>
+          <CheckoutAddressSection
+            register={register}
+            errors={errors}
+            zoneQuote={zoneQuote}
+            cepLoading={cepLoading}
+            cepError={cepError}
+            lookupCep={lookupCep}
+            labels={labels}
+          />
+          {shippingSlot}
+        </>
       )}
     </>
   )
