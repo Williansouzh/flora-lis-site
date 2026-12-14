@@ -46,7 +46,7 @@ export function PlatformFeatureStack() {
             <article
               key={p.key}
               data-flower-mode={theme.mode}
-              className="stack-panel relative isolate mb-3 grid min-h-[calc(100svh-6.5rem)] overflow-hidden rounded-[1.25rem] md:mb-5 md:min-h-[min(40rem,calc(100svh-8rem))] md:grid-cols-2 md:rounded-[1.75rem]"
+              className="stack-panel relative isolate mb-3 grid min-h-[calc(100svh-6.5rem)] overflow-clip rounded-[1.25rem] md:mb-5 md:min-h-[min(40rem,calc(100svh-8rem))] md:grid-cols-2 md:rounded-[1.75rem]"
               style={{
                 background: flowerGradient(theme),
                 color: theme.ink,

@@ -1647,12 +1647,12 @@
     .stack-bouquet {
       animation: stack-bouquet-in linear both;
       animation-timeline: view();
-      animation-range: entry 5% cover 38%;
+      animation-range: entry 0% entry 90%;
     }
     .stack-word {
       animation: stack-word-in linear both;
       animation-timeline: view();
-      animation-range: entry calc(8% + var(--i, 0) * 4%) cover calc(26% + var(--i, 0) * 4%);
+      animation-range: entry calc(var(--i, 0) * 7%) entry calc(60% + var(--i, 0) * 7%);
     }
   }
 }
