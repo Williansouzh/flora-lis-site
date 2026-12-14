@@ -62,7 +62,7 @@ function CollectionInner({
         alt={collection.label}
         fill
         sizes="(max-width: 768px) 100vw, 33vw"
-        className="object-cover transition-[scale,filter] duration-[800ms] ease-editorial [filter:saturate(0.6)_contrast(1.1)] group-hover:scale-[1.08] group-hover:[filter:saturate(0.8)_contrast(1.1)]"
+        className="zoom-settle object-cover transition-[scale,filter] duration-[800ms] ease-editorial [filter:saturate(0.6)_contrast(1.1)] group-hover:scale-[1.08] group-hover:[filter:saturate(0.8)_contrast(1.1)]"
       />
       <span
         aria-hidden

@@ -129,7 +129,7 @@ export function ScrollPhone({
                   aria-current={pinned && i === active ? 'step' : undefined}
                   className={cn(
                     'grid grid-cols-[2.5rem_1fr] gap-x-3 border-t border-current/25 py-3 transition-opacity duration-500 md:py-5',
-                    pinned && !on && 'opacity-35 max-md:hidden',
+                    pinned && !on && 'opacity-60 max-md:hidden',
                   )}
                 >
                   <span aria-hidden className="pt-1 font-heading text-xl md:text-3xl" style={{ color: pinned ? theme.accent : undefined }}>

@@ -9,7 +9,7 @@ import {
   platformButton,
 } from '@/components/platform/platform-sections'
 import { PlatformFeatureStack } from '@/components/platform/feature-stack'
-import { ScrollMarquee } from '@/components/platform/scroll-marquee'
+import { ScrollMarquee } from '@/components/ui/scroll-marquee'
 import { ScrollPhone, type PhoneStep } from '@/components/platform/scroll-phone'
 import { BloomHero, type BloomBouquet } from '@/components/platform/bloom-hero'
 import { StoreShowcase } from '@/components/platform/store-showcase'
