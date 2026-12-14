@@ -133,7 +133,11 @@ export default async function HomePage() {
     ),
     dailyPick: () => (dailyPick ? <DailyPick pick={dailyPick} /> : null),
     manifesto: () => (
-      <Manifesto quote={theme?.manifestoText} author={storeName} />
+      <Manifesto
+        quote={theme?.manifestoText}
+        author={storeName}
+        tagline={theme?.tagline}
+      />
     ),
     collections: () => (
       <Collections

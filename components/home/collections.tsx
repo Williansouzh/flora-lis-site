@@ -62,7 +62,7 @@ function CollectionInner({
         alt={collection.label}
         fill
         sizes="(max-width: 768px) 100vw, 33vw"
-        className="object-cover transition-[scale,filter] duration-[800ms] ease-editorial [filter:saturate(0.6)_contrast(1.1)] group-hover:scale-[1.08] group-hover:[filter:saturate(0.8)_contrast(1.1)]"
+        className="zoom-settle object-cover transition-[scale,filter] duration-[800ms] ease-editorial [filter:saturate(0.6)_contrast(1.1)] group-hover:scale-[1.08] group-hover:[filter:saturate(0.8)_contrast(1.1)]"
       />
       <span
         aria-hidden
@@ -114,7 +114,7 @@ export function Collections({
             <LocaleLink
               key={collection.label}
               href={collection.href}
-              className="collections-accordion__item group relative flex aspect-[3/4] min-w-0 flex-col justify-end overflow-hidden bg-tinta md:aspect-auto"
+              className="collections-accordion__item group relative flex aspect-[3/4] min-w-0 flex-col justify-end overflow-clip bg-tinta md:aspect-auto"
             >
               <CollectionInner collection={collection} explore={explore} />
             </LocaleLink>
@@ -135,7 +135,7 @@ export function Collections({
           >
             <LocaleLink
               href={collection.href}
-              className="group relative flex aspect-[3/4] flex-col justify-end overflow-hidden bg-tinta"
+              className="group relative flex aspect-[3/4] flex-col justify-end overflow-clip bg-tinta"
             >
               <CollectionInner collection={collection} explore={explore} />
             </LocaleLink>

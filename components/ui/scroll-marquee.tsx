@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
  * Sem JS, com `prefers-reduced-motion` ou com a animação da loja desligada, as
  * linhas ficam paradas e cortadas na borda.
  */
-export function ScrollMarquee({ lines, label }: { lines: [string[], string[]]; label: string }) {
+export function ScrollMarquee({ lines, label }: { lines: string[][]; label: string }) {
   const rootRef = useRef<HTMLElement>(null)
   const rowA = useRef<HTMLDivElement>(null)
   const rowB = useRef<HTMLDivElement>(null)
@@ -53,8 +53,8 @@ export function ScrollMarquee({ lines, label }: { lines: [string[], string[]]; l
       {lines.map((words, row) => (
         <div
           key={row}
-          ref={row === 0 ? rowA : rowB}
-          aria-hidden={row === 1}
+          ref={row === 0 ? rowA : row === 1 ? rowB : undefined}
+          aria-hidden={row > 0}
           style={{ fontVariationSettings: "'opsz' 48, 'SOFT' 60, 'WONK' 0", fontWeight: 450 }}
           className={cn(
             'flex w-max items-baseline gap-[0.5em] whitespace-nowrap font-heading text-[clamp(3rem,10.5vw,9.5rem)] leading-[1.02] will-change-transform',
