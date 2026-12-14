@@ -42,7 +42,7 @@ export function Manifesto({ quote, author, tagline }: ManifestoProps) {
               <span
                 key={`${w}-${i}`}
                 className="statement-word"
-                style={{ ['--i' as string]: i }}
+                style={{ ['--i' as string]: i, ['--n' as string]: words.length }}
               >
                 {w}
                 {i < words.length - 1 ? ' ' : ''}
