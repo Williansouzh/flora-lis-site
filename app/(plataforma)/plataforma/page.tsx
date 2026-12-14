@@ -5,16 +5,31 @@ import { showcaseRepository, tenantRepository } from '@/lib/repositories'
 import {
   PlatformCta,
   PlatformFaq,
-  PlatformFeatures,
   PlatformPlans,
-  PlatformSteps,
   platformButton,
 } from '@/components/platform/platform-sections'
+import { PlatformFeatureStack } from '@/components/platform/feature-stack'
+import { ScrollMarquee } from '@/components/platform/scroll-marquee'
+import { ScrollPhone, type PhoneStep } from '@/components/platform/scroll-phone'
 import { BloomHero, type BloomBouquet } from '@/components/platform/bloom-hero'
 import { StoreShowcase } from '@/components/platform/store-showcase'
 import { PLATFORM_BASE } from '@/lib/platform-host'
 
 export const dynamic = 'force-dynamic'
+
+/** Faixa de tipografia gigante entre o hero e as funcionalidades. */
+const MARQUEE: [string[], string[]] = [
+  ['Pix direto na sua conta', 'Entrega por bairro', 'Cartão-presente'],
+  ['A loja com a sua cara', 'Estoque por lote', 'Pedido pronto no WhatsApp'],
+]
+
+/** Os três momentos reais (prints) que o celular da cena percorre. */
+const PHONE_SCREENS: Record<'create' | 'setup' | 'sell', PhoneStep['screen']> = {
+  create: { src: '/images/platform/tela-cadastro.webp', alt: 'Tela de cadastro da Floruna no celular', width: 780, height: 3600 },
+  setup: { src: '/images/platform/tela-vitrine.webp', alt: 'Vitrine de uma loja Floruna no celular, com o buquê em destaque', width: 780, height: 5100 },
+  sell: { src: '/images/platform/tela-produto.webp', alt: 'Página de um buquê com preço e botão de compra no celular', width: 780, height: 4200 },
+}
+const PHONE_ACCENTS = { create: '#355944', setup: '#8a1534', sell: '#7b5aa6' } as const
 
 /**
  * Os buquês do hero. Cada um empresta a cor à página inteira; juntos mostram,
@@ -36,6 +51,14 @@ const BOUQUETS: BloomBouquet[] = [
 export default async function PlatformHomePage() {
   const tp = await getTranslations('platform.pages')
   const tsh = await getTranslations('platform.showcase')
+  const tst = await getTranslations('platform.steps')
+  const phoneSteps: PhoneStep[] = (['create', 'setup', 'sell'] as const).map((key) => ({
+    id: key,
+    title: tst(`${key}.title`),
+    body: tst(`${key}.description`),
+    screen: PHONE_SCREENS[key],
+    accent: PHONE_ACCENTS[key],
+  }))
   const showcaseLabels = {
     title: tsh('title'),
     heading: tsh.rich('heading', { em: (chunks) => chunks }),
@@ -115,9 +138,10 @@ export default async function PlatformHomePage() {
         </p>
       )}
 
-      <PlatformFeatures />
+      <ScrollMarquee lines={MARQUEE} label="O que a Floruna entrega" />
+      <PlatformFeatureStack />
+      <ScrollPhone steps={phoneSteps} eyebrow={tst('eyebrow')} heading={tst('title')} />
       <StoreShowcase labels={showcaseLabels} items={showcase} />
-      <PlatformSteps />
       <PlatformPlans prices={prices} freeMaxProducts={freeMaxProducts} />
       <PlatformFaq />
       <PlatformCta />

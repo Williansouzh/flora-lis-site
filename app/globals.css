@@ -1630,3 +1630,49 @@
   opacity: 1;
   animation: none !important;
 }
+
+/* Pilha de painéis do site de vendas (`PlatformFeatureStack`): cada painel
+   cobre o anterior (sticky, sem JS). A entrada do texto e do buquê é presa à
+   rolagem onde o navegador suporta `animation-timeline`; no resto, nada anima. */
+.stack-panel {
+  --stack-top: 5.25rem;
+}
+@media (min-width: 768px) {
+  .stack-panel {
+    --stack-top: 6.25rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .stack-bouquet {
+      animation: stack-bouquet-in linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 38%;
+    }
+    .stack-word {
+      animation: stack-word-in linear both;
+      animation-timeline: view();
+      animation-range: entry calc(8% + var(--i, 0) * 4%) cover calc(26% + var(--i, 0) * 4%);
+    }
+  }
+}
+@keyframes stack-bouquet-in {
+  from {
+    opacity: 0;
+    translate: 0 14%;
+    rotate: -7deg;
+    scale: 0.9;
+  }
+}
+@keyframes stack-word-in {
+  from {
+    opacity: 0;
+    translate: 0 0.5em;
+  }
+}
+[data-motion='off'] .stack-bouquet,
+[data-motion='off'] .stack-word,
+[data-motion='subtle'] .stack-bouquet,
+[data-motion='subtle'] .stack-word {
+  animation: none !important;
+}
