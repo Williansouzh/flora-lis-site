@@ -58,5 +58,6 @@
     "overview": "Vista general",
     "last30": "Indicadores de los últimos 30 días.",
     "storePanel": "Panel de la tienda"
-  }
+  },
+  "goToStore": "Ir a la tienda"
 }

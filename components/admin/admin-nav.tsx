@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import {
   Building2,
   CalendarDays,
+  ExternalLink,
   CircleHelp,
   Gem,
   LayoutDashboard,
@@ -147,6 +148,7 @@ export function AdminNav({
   isCaixa = false,
   collapsed = false,
   planLimits,
+  hasStore = false,
 }: {
   userName: string
   /**
@@ -160,6 +162,8 @@ export function AdminNav({
   isCaixa?: boolean
   collapsed?: boolean
   planLimits?: PlanLimits
+  /** A loja existe neste host: mostra o botão que leva à vitrine. */
+  hasStore?: boolean
 }) {
   const t = useTranslations('admin.nav')
   const pathname = usePathname()
@@ -207,6 +211,25 @@ export function AdminNav({
           <p className="text-xs text-texto-suave">{t('subtitle')}</p>
         )}
       </div>
+
+      {hasStore && (
+        /*
+         * A vitrine vive no mesmo endereço que o painel (`/`). Abre em outra
+         * aba para o lojista não perder o lugar no painel.
+         */
+        <a
+          href="/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(
+            'mb-6 flex min-h-11 items-center gap-2 rounded-md border border-primary/40 bg-primary/5 text-sm font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground',
+            collapsed ? 'justify-center px-0' : 'mx-3 px-3',
+          )}
+        >
+          <ExternalLink className="size-4 shrink-0" strokeWidth={1.5} />
+          {collapsed ? <span className="sr-only">{t('goToStore')}</span> : t('goToStore')}
+        </a>
+      )}
 
       <div className="flex flex-col gap-7">
         {groups.map((group) => (

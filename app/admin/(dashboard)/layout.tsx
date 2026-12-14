@@ -71,6 +71,7 @@ export default async function AdminLayout({
         isMaster={session.role === 'master' || session.role === 'superadmin'}
         isCaixa={session.role === 'caixa'}
         impersonating={Boolean(session.impersonatedBy)}
+        hasStore={Boolean(tenant)}
         planLimits={tenant?.limits}
       >
         {children}

@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation'
 import {
   Building2,
   ClipboardList,
+  ExternalLink,
   LayoutDashboard,
   Menu,
   Package,
@@ -33,6 +34,7 @@ export function AdminShell({
   isMaster = false,
   isCaixa = false,
   impersonating = false,
+  hasStore = false,
   planLimits,
   children,
 }: {
@@ -45,6 +47,8 @@ export function AdminShell({
   isCaixa?: boolean
   /** Sessão de suporte (superadmin entrou como a loja) — mostra a faixa. */
   impersonating?: boolean
+  /** Há uma loja neste host (o superadmin da plataforma não tem). */
+  hasStore?: boolean
   planLimits?: PlanLimits
   children: ReactNode
 }) {
@@ -128,7 +132,7 @@ export function AdminShell({
         <button type="button" onClick={toggleCollapsed} className="absolute right-[-14px] top-5 z-20 grid size-7 place-items-center rounded-full border border-border bg-background text-texto-suave shadow-sm hover:text-foreground" aria-label={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'} title={collapsed ? 'Expandir menu' : 'Recolher menu'}>
           {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
         </button>
-        <AdminNav userName={userName} storeName={storeName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} isCaixa={isCaixa} collapsed={collapsed} planLimits={planLimits} />
+        <AdminNav userName={userName} storeName={storeName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} isCaixa={isCaixa} collapsed={collapsed} planLimits={planLimits} hasStore={hasStore} />
       </aside>
 
       {/* Coluna principal (min-w-0 permite que tabelas largas rolem em vez de
@@ -150,7 +154,18 @@ export function AdminShell({
         )}
         {/* Top bar — mobile e tablet (< lg) */}
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 lg:hidden">
-          <p className="min-w-0 truncate font-heading text-lg text-bordo">{storeName}</p>
+          <p className="min-w-0 flex-1 truncate font-heading text-lg text-bordo">{storeName}</p>
+          {hasStore && (
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md border border-primary/40 px-3 text-sm font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+            >
+              <ExternalLink className="size-4" strokeWidth={1.5} />
+              {ts('goToStore')}
+            </a>
+          )}
           <button
             type="button"
             onClick={() => setOpen(true)}
@@ -222,7 +237,7 @@ export function AdminShell({
             >
               <X className="size-5" />
             </button>
-            <AdminNav userName={userName} storeName={storeName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} isCaixa={isCaixa} planLimits={planLimits} />
+            <AdminNav userName={userName} storeName={storeName} isSuperAdmin={isSuperAdmin} isMaster={isMaster} isCaixa={isCaixa} planLimits={planLimits} hasStore={hasStore} />
           </aside>
         </div>
       )}

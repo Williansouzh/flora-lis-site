@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { Flower2 } from 'lucide-react'
+import { ArrowLeft, Flower2 } from 'lucide-react'
 import { getCurrentSession } from '@/lib/services/auth.service'
 import { LoginForm } from '@/components/admin/login-form'
-import { PLATFORM_NAME } from '@/lib/platform-host'
+import { PLATFORM_NAME, isPlatformHost } from '@/lib/platform-host'
 import { APP_DOWNLOAD_URL } from '@/lib/app-download'
 
 export const metadata: Metadata = {
@@ -18,13 +19,26 @@ export default async function AdminLoginPage() {
     redirect(session.role === 'superadmin' ? '/admin/plataforma' : '/admin/dashboard')
   }
 
+  // Num endereço de loja, `/` é a vitrine: o link para ela vem explícito, em
+  // vez de escondido atrás do nome da plataforma.
+  const onStoreHost = !isPlatformHost((await headers()).get('host'))
+
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-secondary px-4 py-12">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-secondary px-4 py-12">
+      {onStoreHost && (
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-vinho hover:underline"
+        >
+          <ArrowLeft className="size-4" strokeWidth={1.5} />
+          Ir para a loja
+        </Link>
+      )}
       <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-8 shadow-sm">
-        <Link href="/" className="flex items-center justify-center gap-2 text-vinho">
+        <div className="flex items-center justify-center gap-2 text-vinho">
           <Flower2 className="size-6" />
           <span className="font-heading text-2xl">{PLATFORM_NAME}</span>
-        </Link>
+        </div>
         <h1 className="mt-6 text-center font-heading text-xl text-foreground">
           Área administrativa
         </h1>
