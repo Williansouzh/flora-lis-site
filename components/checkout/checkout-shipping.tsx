@@ -85,7 +85,7 @@ export function CheckoutShippingOptions({
 }) {
   if (loading) {
     return (
-      <p role="status" className="text-sm text-texto-suave">
+      <p role="status" aria-live="polite" className="flex min-h-[4.5rem] items-center text-sm text-texto-suave">
         {labels.shipping.quoting}
       </p>
     )
@@ -100,7 +100,7 @@ export function CheckoutShippingOptions({
         {options.map((option) => (
           <label
             key={option.id || 'local'}
-            className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+            className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors focus-within:ring-2 focus-within:ring-ring/40 sm:p-4 ${
               option.id === selected ? 'border-vinho bg-rosa-claro/40' : 'border-border'
             }`}
           >
@@ -109,16 +109,20 @@ export function CheckoutShippingOptions({
               name="shipping-option"
               checked={option.id === selected}
               onChange={() => onSelect(option.id)}
-              className="mt-1"
+              className="mt-0.5 size-5 shrink-0 accent-vinho"
             />
             <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2 font-medium text-foreground">
-                {option.national ? <PackageCheck className="size-4" aria-hidden /> : <Store className="size-4" aria-hidden />}
-                {option.title}
+              <span className="flex items-start gap-2 break-words font-medium text-foreground">
+                {option.national ? (
+                  <PackageCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
+                ) : (
+                  <Store className="mt-0.5 size-4 shrink-0" aria-hidden />
+                )}
+                <span className="min-w-0 break-words">{option.title}</span>
               </span>
-              {option.detail && <span className="mt-0.5 block text-sm text-muted-foreground">{option.detail}</span>}
+              {option.detail && <span className="mt-0.5 block break-words text-sm text-muted-foreground">{option.detail}</span>}
             </span>
-            <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
+            <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">
               {option.fee > 0 ? formatCurrency(option.fee) : labels.shipping.free}
             </span>
           </label>
@@ -132,11 +136,13 @@ export function CheckoutShippingOptions({
             id="shippingDocument"
             inputMode="numeric"
             autoComplete="off"
+            enterKeyHint="next"
+            aria-describedby="shippingDocumentHelp"
             placeholder={labels.shipping.documentPlaceholder}
             {...register('shipping.document')}
             aria-invalid={!!errors.shipping?.document}
           />
-          <p className="text-xs text-texto-suave">{labels.shipping.documentHelp}</p>
+          <p id="shippingDocumentHelp" className="text-xs text-texto-suave">{labels.shipping.documentHelp}</p>
           <FieldError message={errors.shipping?.document?.message} />
         </div>
       )}

@@ -148,8 +148,8 @@ export function ShippingManager({
       )}
 
       <FormSection title={t('connection.title')} description={t('connection.description')}>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2">
               <PackageCheck className="size-5 text-muted-foreground" aria-hidden />
               <Badge variant={connection.connected ? 'sucesso' : needsReauth ? 'alerta' : 'neutral'}>{statusLabel}</Badge>
@@ -164,7 +164,7 @@ export function ShippingManager({
             )}
             {!connection.configured && <p className="text-sm text-destructive">{t('connection.notConfigured')}</p>}
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap [&>button]:h-11 sm:[&>button]:h-8">
             {connection.configured && (
               <Button type="button" onClick={() => void connect()} disabled={connecting}>
                 {connecting && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
@@ -179,7 +179,7 @@ export function ShippingManager({
             )}
           </div>
         </div>
-        {connectionError && <p role="alert" className="mt-3 text-sm text-destructive">{connectionError}</p>}
+        {connectionError && <p role="alert" className="mt-3 break-words text-sm text-destructive">{connectionError}</p>}
       </FormSection>
 
       <form
@@ -200,7 +200,7 @@ export function ShippingManager({
           {readiness.length > 0 && (
             <div className="mt-4 rounded-lg border border-dourado/40 bg-dourado/5 p-3 text-sm">
               <p className="font-medium">{t('settings.pending')}</p>
-              <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+              <ul className="mt-1 list-disc space-y-1 break-words pl-5 text-muted-foreground">
                 {readiness.map((item) => <li key={item}>{item}</li>)}
               </ul>
             </div>
@@ -281,8 +281,8 @@ export function ShippingManager({
         </FormSection>
 
         <FormSection title={t('settings.production')} description={t('settings.packageHelper')}>
-          <FormGrid>
-            <FormGridItem>
+          <FormGrid className="grid-cols-2 gap-x-3 sm:grid-cols-12">
+            <FormGridItem className="col-span-2 sm:col-span-12">
               <FormField id="shipping-extra-days" label={t('settings.extraDays')} helper={t('settings.extraDaysHelper')}>
                 <Input
                   id="shipping-extra-days"
@@ -300,7 +300,7 @@ export function ShippingManager({
               ['widthCm', 'width'],
               ['lengthCm', 'length'],
             ] as const).map(([key, label]) => (
-              <FormGridItem key={key}>
+              <FormGridItem key={key} className="col-span-1 sm:col-span-12">
                 <FormField id={`shipping-package-${key}`} label={t(`settings.${label}`)}>
                   <Input
                     id={`shipping-package-${key}`}
@@ -342,13 +342,13 @@ export function ShippingManager({
           </div>
         </FormSection>
 
-        <div className="flex items-center gap-4">
-          <Button type="submit" disabled={saving}>
+        <div className="sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-3 border-t border-border bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:flex-row sm:items-center sm:gap-4 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+          <Button type="submit" disabled={saving} className="h-11 w-full sm:h-8 sm:w-auto">
             {saving && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
             {saving ? t('settings.saving') : t('settings.save')}
           </Button>
           {message && (
-            <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-sm text-musgo' : 'text-sm text-destructive'}>{message.text}</p>
+            <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'break-words text-sm text-musgo' : 'break-words text-sm text-destructive'}>{message.text}</p>
           )}
         </div>
       </form>

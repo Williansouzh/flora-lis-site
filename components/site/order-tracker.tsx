@@ -286,13 +286,15 @@ export function OrderTracker({
               ) : null}
               {order.shipping?.provider === 'melhor_envio' && (
                 <div className="mt-4 border-t border-border pt-3">
-                  <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-caps-tight text-texto-suave">
-                    <Truck className="size-3.5" />{' '}
-                    {interpolate(labels.shippingVia, { carrier: order.shipping.carrier, service: order.shipping.serviceName })}
+                  <p className="flex items-start gap-1.5 break-words text-xs font-medium uppercase tracking-caps-tight text-texto-suave">
+                    <Truck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                    <span className="min-w-0 break-words">
+                      {interpolate(labels.shippingVia, { carrier: order.shipping.carrier, service: order.shipping.serviceName })}
+                    </span>
                   </p>
                   <p className="mt-1.5 text-texto-suave">
                     {labels.shippingTracking}:{' '}
-                    <span className="font-mono font-medium text-foreground">
+                    <span className="select-all break-all font-mono font-medium text-foreground">
                       {order.shipping.trackingCode || labels.shippingTrackingPending}
                     </span>
                   </p>

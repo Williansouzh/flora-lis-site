@@ -9,33 +9,408 @@
   "guides": {
     "firstSteps": {
       "title": "Primeros pasos",
-      "description": "Completa identidad, productos y pago, y publica tu vitrina.",
-      "topics": "checklist publicar onboarding"
+      "description": "Completa tu identidad, productos y pago, y publica tu vitrina.",
+      "topics": "checklist publicar onboarding empezar",
+      "intro": "Esta guía lleva la tienda de cero a la primera venta. Síguela en orden; cada paso toma unos minutos.",
+      "planNote": "",
+      "steps": {
+        "01": {
+          "title": "Completa la identidad",
+          "text": "En Apariencia, sube el logo, elige los colores y escribe la frase de la marca. Sin logo, el sitio usa el nombre de la tienda como texto."
+        },
+        "02": {
+          "title": "Registra los primeros productos",
+          "text": "En Productos, agrega nombre, foto, precio y stock. La primera foto es la portada en el catálogo y el carrito."
+        },
+        "03": {
+          "title": "Define cómo entrega la tienda",
+          "text": "Configura zonas de entrega, puntos de retiro o el envío nacional, según tu caso."
+        },
+        "04": {
+          "title": "Activa el pago",
+          "text": "En Configuración, conecta el medio de pago de la tienda para recibir pedidos."
+        },
+        "05": {
+          "title": "Haz un pedido de prueba",
+          "text": "Abre la vitrina, compra un producto como cliente y sigue el pedido en Pedidos. Cancélalo después."
+        }
+      },
+      "tips": {
+        "01": "Puedes volver y ajustar cualquier paso después.",
+        "02": "Usa la lista de la Vista general para ver qué falta."
+      }
     },
     "products": {
       "title": "Productos y stock",
-      "description": "Registra SKU, código de barras, lotes, costos y tributación.",
-      "topics": "producto stock barcode fiscal"
+      "description": "Registra SKU, código de barras, lotes, costos e impuestos.",
+      "topics": "producto stock barcode fiscal variante foto peso",
+      "intro": "Los productos son el corazón de la tienda. Aquí controlas precio, fotos, stock y, si usas envío nacional, peso y medidas.",
+      "planNote": "",
+      "steps": {
+        "01": {
+          "title": "Crea el producto",
+          "text": "En Productos, haz clic en nuevo producto y completa nombre, descripción y categoría."
+        },
+        "02": {
+          "title": "Define el precio",
+          "text": "Escribe solo los números; el formato es automático. Para una oferta, completa el precio promocional; déjalo vacío si no hay oferta."
+        },
+        "03": {
+          "title": "Agrega fotos",
+          "text": "Sube JPG, PNG, WebP, AVIF o GIF de hasta 5 MB cada una. La primera foto es la portada."
+        },
+        "04": {
+          "title": "Controla el stock",
+          "text": "Indica la cantidad y el nivel de alerta de stock bajo. En Stock, registra entradas con vencimiento para seguir lotes y perecibilidad."
+        },
+        "05": {
+          "title": "Usa variantes cuando haga falta",
+          "text": "Tamaños o colores, cada uno con su precio. El stock se comparte entre las variantes."
+        },
+        "06": {
+          "title": "Indica peso y medidas (envío nacional)",
+          "text": "En la sección Peso y medidas, completa el peso en gramos y alto, ancho y largo en centímetros. Vacío, vale el embalaje estándar de la tienda. La sección solo aparece en los planes con envío nacional."
+        },
+        "07": {
+          "title": "Activa y destaca",
+          "text": "Deja el producto activo para que aparezca en la tienda. Márcalo como destacado para la vitrina del inicio."
+        }
+      },
+      "tips": {
+        "01": "El costo no lo ve el cliente; sirve para calcular el margen.",
+        "02": "El código de barras es opcional y sirve para el lector del PDV.",
+        "03": "Los campos fiscales son opcionales; pide orientación al contador."
+      }
     },
-    "pos": {
-      "title": "Punto de venta y caja",
+    "orders": {
+      "title": "Pedidos",
+      "description": "Sigue los pedidos, actualiza el avance y genera etiquetas de envío.",
+      "topics": "pedido estado entrega etiqueta seguimiento cancelar",
+      "intro": "En Pedidos ves todo lo que compraron los clientes, en la tienda virtual y en el mostrador, y sigues cada pedido hasta la entrega.",
+      "planNote": "",
+      "steps": {
+        "01": {
+          "title": "Abre la lista",
+          "text": "En Pedidos, mira los pedidos recientes. Usa la búsqueda y los filtros para encontrar uno."
+        },
+        "02": {
+          "title": "Abre el detalle",
+          "text": "Haz clic en el pedido para ver artículos, cliente, dirección o punto de retiro, pago y mensaje de la tarjeta."
+        },
+        "03": {
+          "title": "Actualiza el avance",
+          "text": "Cambia el estado a medida que el pedido avanza. El cliente lo sigue en la página Mi pedido."
+        },
+        "04": {
+          "title": "Pedido con envío nacional",
+          "text": "En el detalle aparece el bloque de la etiqueta: generar etiqueta, imprimir, actualizar el seguimiento y cancelar. La guía de Envío nacional explica cada paso."
+        },
+        "05": {
+          "title": "Imprime el recibo",
+          "text": "En el detalle del pedido hay un recibo para imprimir o enviar al cliente."
+        }
+      },
+      "tips": {
+        "01": "El cliente ve el código de seguimiento en Mi pedido apenas se genera la etiqueta.",
+        "02": "Los pedidos de entrega local y retiro no usan etiqueta."
+      }
+    },
+    "delivery": {
+      "title": "Zonas de entrega",
+      "description": "Define dónde entregas y cuánto cobras por zona.",
+      "topics": "zona entrega tarifa cp barrio envío local",
+      "intro": "Las zonas de entrega valen para la entrega que haces tú mismo, en tu ciudad. El cliente indica el código postal en el checkout y se aplica la tarifa de la zona.",
+      "planNote": "",
+      "steps": {
+        "01": {
+          "title": "Crea una zona",
+          "text": "En Zonas de entrega, agrega una zona con nombre, tarifa y la región que cubre."
+        },
+        "02": {
+          "title": "Define la tarifa",
+          "text": "Indica el valor de la entrega de esa zona."
+        },
+        "03": {
+          "title": "Activa o desactiva",
+          "text": "Las zonas inactivas no entran en la cotización del envío. Desactiva en vez de borrar cuando quieras pausar una región."
+        },
+        "04": {
+          "title": "Prueba en el checkout",
+          "text": "Haz un pedido de prueba con un código postal de la zona y confirma que la tarifa es correcta."
+        }
+      },
+      "tips": {
+        "01": "Con el envío nacional activo, el cliente en una zona local ve la entrega local y los transportistas para elegir.",
+        "02": "Puedes priorizar solo la entrega local en las zonas, en Envío nacional."
+      }
+    },
+    "pickup": {
+      "title": "Puntos de retiro",
+      "description": "Registra dónde puede el cliente retirar su pedido.",
+      "topics": "retiro punto tienda dirección",
+      "intro": "Los puntos de retiro dejan que el cliente busque el pedido en vez de recibirlo en casa, sin costo de entrega.",
+      "planNote": "",
+      "steps": {
+        "01": {
+          "title": "Agrega un punto",
+          "text": "En Puntos de retiro, indica nombre y código postal; calle, barrio, ciudad y estado se completan solos."
+        },
+        "02": {
+          "title": "Completa la dirección",
+          "text": "Revisa el número y el complemento y escribe observaciones, como horario y referencia."
+        },
+        "03": {
+          "title": "Activa el punto",
+          "text": "Los puntos activos aparecen como opción de retiro en el checkout."
+        },
+        "04": {
+          "title": "Coordina el retiro",
+          "text": "El cliente ve la dirección del punto en Mi pedido y en la confirmación."
+        }
+      },
+      "tips": {
+        "01": "Puedes tener más de un punto, por ejemplo la tienda y un socio."
+      }
+    },
+    "frete": {
+      "title": "Envío nacional (Melhor Envio)",
+      "description": "Cotización de Correios y transportistas en el checkout y generación de etiquetas.",
+      "topics": "envío melhor envio correios sedex pac etiqueta seguimiento transportista cotización",
+      "intro": "El envío nacional deja que el cliente elija entre transportistas en el checkout, con precio y plazo reales, y permite generar la etiqueta sin salir de Floruna. Funciona con tu cuenta de Melhor Envio: el costo de la etiqueta se descuenta de su saldo.",
+      "planNote": "Disponible en los planes Profesional y Completo.",
+      "steps": {
+        "01": {
+          "title": "Crea tu cuenta en Melhor Envio",
+          "text": "Entra a melhorenvio.com.br y regístrate gratis con tu CPF o CNPJ. Completa la dirección y los datos del remitente."
+        },
+        "02": {
+          "title": "Agrega saldo a la billetera",
+          "text": "En Melhor Envio, agrega saldo por Pix o tarjeta. La cotización funciona sin saldo, pero generar la etiqueta lo necesita."
+        },
+        "03": {
+          "title": "Conecta la cuenta",
+          "text": "En Envío nacional, haz clic en Conectar. Vas a Melhor Envio, inicias sesión, autorizas a Floruna y vuelves. El estado cambia a Conectado."
+        },
+        "04": {
+          "title": "Configura origen y remitente",
+          "text": "Indica el código postal de origen, el nombre, teléfono y documento del remitente y la dirección de donde sale el paquete. La pantalla muestra lo que falta."
+        },
+        "05": {
+          "title": "Define el embalaje estándar",
+          "text": "Peso y medidas usados cuando el producto no tiene los suyos. Indica también días extra de preparación, si hace falta."
+        },
+        "06": {
+          "title": "Elige el plan B",
+          "text": "Si la cotización falla, el checkout no se detiene: eliges cubrir con una tarifa fija o mostrar un mensaje de envío a coordinar."
+        },
+        "07": {
+          "title": "Indica peso y medidas en los productos",
+          "text": "En cada producto, completa la sección Peso y medidas para que la cotización sea exacta."
+        },
+        "08": {
+          "title": "Activa y prueba",
+          "text": "Activa el envío nacional y haz un pedido de prueba con un código postal de otra ciudad. El cliente ve las opciones con precio y plazo e indica el CPF o CNPJ de quien recibe."
+        },
+        "09": {
+          "title": "Genera la etiqueta",
+          "text": "En el detalle del pedido, haz clic en generar etiqueta. Floruna reserva el envío, paga con tu saldo, genera la etiqueta y busca el código de seguimiento. Luego solo imprime y pega en el paquete."
+        },
+        "10": {
+          "title": "Sigue y cancela",
+          "text": "Usa actualizar para buscar el seguimiento. Si hace falta, cancela la etiqueta; el valor vuelve al saldo según las reglas de Melhor Envio."
+        }
+      },
+      "tips": {
+        "01": "Sin factura: deja marcado que el envío es de contenido no comercial; el seguro se limita a R$ 100. Si la tienda emite factura, indica la clave de la NF-e de 44 dígitos al generar la etiqueta.",
+        "02": "La entrega local y el retiro siguen funcionando; el envío nacional es una opción más.",
+        "03": "Si Melhor Envio está lento, el checkout sigue con el plan B en vez de detenerse.",
+        "04": "Para cambiar de cuenta, desconecta y vuelve a conectar. Las etiquetas ya generadas siguen valiendo."
+      }
+    },
+    "coupons": {
+      "title": "Cupones",
+      "description": "Crea códigos de descuento para fechas especiales y para reactivar clientes.",
+      "topics": "cupón descuento código promoción",
+      "intro": "Los cupones dan descuento por código en el checkout. Sirven en fechas especiales y para traer de vuelta a quien compró una vez.",
+      "planNote": "",
+      "steps": {
+        "01": {
+          "title": "Crea el cupón",
+          "text": "En Cupones, elige el código; es lo que el cliente escribe en el checkout."
+        },
+        "02": {
+          "title": "Define el descuento",
+          "text": "Indica el valor o el porcentaje y, si quieres, un pedido mínimo."
+        },
+        "03": {
+          "title": "Limita el uso",
+          "text": "Define cuántas veces se puede usar y la fecha de vencimiento. Sin límite y sin fecha, vale siempre."
+        },
+        "04": {
+          "title": "Revisa la vista previa",
+          "text": "La vista previa muestra cuánto ahorra el cliente, por cuántos usos y si vence."
+        },
+        "05": {
+          "title": "Difunde",
+          "text": "Envía el código por WhatsApp, correo o redes sociales."
+        }
+      },
+      "tips": {
+        "01": "Los códigos fáciles de escribir convierten más.",
+        "02": "Desactiva el cupón en vez de borrarlo para conservar el historial."
+      }
+    },
+    "pdv": {
+      "title": "PDV y caja",
       "description": "Abre el turno, vende con lector, divide pagos e imprime el ticket.",
-      "topics": "pdv caja impresora venta"
+      "topics": "pdv caja impresora venta mostrador lector",
+      "intro": "El PDV es la caja para vender en el mostrador. Cada venta descuenta el stock al instante, junto con la tienda virtual.",
+      "planNote": "",
+      "steps": {
+        "01": {
+          "title": "Abre la caja",
+          "text": "Antes de vender, abre la caja. Así el efectivo, el cambio y la conciliación del turno quedan correctos."
+        },
+        "02": {
+          "title": "Agrega los productos",
+          "text": "Busca por nombre o código, usa el lector de código de barras o presiona 1 a 9 para agregar."
+        },
+        "03": {
+          "title": "Registra el pago",
+          "text": "Elige el medio de pago. Se puede dividir en más de uno."
+        },
+        "04": {
+          "title": "Emite la factura si hace falta",
+          "text": "Marca emitir factura en esta venta e indica el CNPJ del comprador, si lo hay. Requiere Fiscal configurado."
+        },
+        "05": {
+          "title": "Finaliza e imprime",
+          "text": "Completa la venta e imprime el ticket."
+        },
+        "06": {
+          "title": "Revisa el turno",
+          "text": "En Caja sigues el turno, el efectivo y el cambio."
+        }
+      },
+      "tips": {
+        "01": "Las notas de la comanda ayudan en la producción, por ejemplo cambiar la cinta por satén.",
+        "02": "Sin caja abierta no se puede iniciar una venta."
+      }
     },
     "fiscal": {
       "title": "Fiscal y contador",
       "description": "Configura homologación, certificado, NFC-e/NF-e y exporta XML.",
-      "topics": "factura nfce nfe xml"
+      "topics": "factura nfce nfe xml certificado contador ncm cfop",
+      "intro": "El módulo fiscal emite facturas de las ventas y organiza los archivos para el contador. Floruna no define NCM, CFOP ni alícuotas por su cuenta: pídelos al contador.",
+      "planNote": "Disponible desde el plan Profesional.",
+      "steps": {
+        "01": {
+          "title": "Completa los datos de la empresa",
+          "text": "Indica el ambiente de emisión y la identificación de la tienda ante la autoridad fiscal, con la dirección por código postal."
+        },
+        "02": {
+          "title": "Sube el certificado",
+          "text": "Sube el certificado A1 y las credenciales. Los valores guardados nunca se muestran; sube de nuevo solo para reemplazar."
+        },
+        "03": {
+          "title": "Prueba en homologación",
+          "text": "Empieza en el ambiente de homologación, sin valor fiscal, y emite facturas de prueba."
+        },
+        "04": {
+          "title": "Completa los productos",
+          "text": "Completa los campos fiscales de los productos con la orientación del contador. Los campos incompletos impiden la transmisión, pero no el registro."
+        },
+        "05": {
+          "title": "Activa la emisión",
+          "text": "Cuando la configuración esté lista, activa la emisión real. Puedes dejar toda venta de mostrador ya marcada para factura."
+        },
+        "06": {
+          "title": "Exporta para el contador",
+          "text": "Descarga los XML del período para enviarlos a contabilidad."
+        }
+      },
+      "tips": {
+        "01": "Pasa a producción solo después de validar todo en homologación."
+      }
     },
     "reports": {
-      "title": "Informes",
-      "description": "Sigue el ticket promedio, el margen, los canales y los medios de pago.",
-      "topics": "métrica informe ticket margen"
+      "title": "Métricas e informes",
+      "description": "Sigue ticket promedio, margen, canales y medios de pago.",
+      "topics": "métrica informe ticket margen ventas",
+      "intro": "Las Métricas muestran cómo va la tienda, para decidir qué reponer, promocionar y ajustar.",
+      "planNote": "",
+      "steps": {
+        "01": {
+          "title": "Mira el período",
+          "text": "Los números son del período mostrado en pantalla. Cuando no hay datos en el período, la pantalla lo avisa."
+        },
+        "02": {
+          "title": "Lee el resumen",
+          "text": "Ingresos, número de pedidos y ticket promedio están arriba. Solo cuentan las ventas pagadas."
+        },
+        "03": {
+          "title": "Mira los más vendidos",
+          "text": "Los productos con más ingresos muestran qué impulsar en la vitrina."
+        },
+        "04": {
+          "title": "Compara canales y pagos",
+          "text": "Mira cuánto viene de la tienda virtual y del mostrador, y por qué medio de pago."
+        },
+        "05": {
+          "title": "Sigue el margen",
+          "text": "Registra el costo de los productos para que el margen salga correcto."
+        }
+      },
+      "tips": {
+        "01": "Los productos sin costo aparecen sin margen.",
+        "02": "En Finanzas sigues lo que entra y lo que se dedujo."
+      }
     },
     "appearance": {
       "title": "Apariencia y conversión",
-      "description": "Aplica plantillas, organiza el inicio y destaca tus productos más vendidos.",
-      "topics": "tema plantilla conversión"
+      "description": "Aplica plantillas, organiza el inicio y destaca tus más vendidos.",
+      "topics": "tema plantilla conversión colores logo banner inicio",
+      "intro": "Aquí das a la vitrina la cara de tu marca, sin necesitar un diseñador.",
+      "planNote": "",
+      "steps": {
+        "01": {
+          "title": "Elige una plantilla",
+          "text": "En Plantillas listas, usa esta plantilla para empezar y ajusta desde ahí."
+        },
+        "02": {
+          "title": "Define los colores",
+          "text": "El color principal vale para botones, títulos y enlaces; el de acento, para detalles. Prefiere fondos claros para que el texto se lea bien."
+        },
+        "03": {
+          "title": "Sube logo e ícono",
+          "text": "El logo aparece arriba en lugar del nombre; un PNG con fondo transparente queda mejor. El ícono debe ser cuadrado, de 64×64 px o más."
+        },
+        "04": {
+          "title": "Arma el banner",
+          "text": "Escribe título y subtítulo y sube una foto vertical (4:5) con buena iluminación."
+        },
+        "05": {
+          "title": "Usa la franja de avisos",
+          "text": "Una franja arriba del sitio para promociones y avisos. Vacío la oculta."
+        },
+        "06": {
+          "title": "Organiza el inicio",
+          "text": "Elige las secciones, las imágenes de Colecciones y Momentos y los textos. Vacío usa el texto estándar."
+        }
+      },
+      "tips": {
+        "01": "Los textos vacíos usan la frase estándar de la tienda.",
+        "02": "Las fotos verticales 3:4 quedan mejor en las colecciones."
+      }
     }
+  },
+  "ui": {
+    "steps": "Paso a paso",
+    "tips": "Consejos",
+    "openScreen": "Abrir la pantalla",
+    "back": "Centro de ayuda",
+    "guideCount": "{count, plural, one {# guía} other {# guías}}",
+    "noResults": "No se encontraron guías para esta búsqueda.",
+    "stepOf": "Paso {number}"
   }
 }
