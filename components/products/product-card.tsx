@@ -141,8 +141,8 @@ export function ProductCard({
         </p>
 
         <div className="mt-auto flex flex-col gap-3 pt-4">
-          <p className="flex items-baseline gap-2">
-            <span className="text-nano uppercase tracking-[0.1em] text-texto-suave">
+          <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="whitespace-nowrap text-nano uppercase tracking-[0.1em] text-texto-suave">
               {t('from')}
             </span>
             <span className="text-[0.8125rem] font-medium tracking-[0.05em] text-texto">

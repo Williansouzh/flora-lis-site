@@ -14,30 +14,30 @@
       "intro": "Este roteiro leva a loja do zero até a primeira venda. Siga na ordem; cada passo leva uns minutos.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Complete a identidade",
           "text": "Em Aparência, envie o logo, escolha as cores e escreva a frase da marca. Sem logo, o site usa o nome da loja em texto."
         },
-        "02": {
+        "s02": {
           "title": "Cadastre os primeiros produtos",
           "text": "Em Produtos, adicione nome, foto, preço e estoque. A primeira foto vira a capa no catálogo e no carrinho."
         },
-        "03": {
+        "s03": {
           "title": "Defina como a loja entrega",
           "text": "Configure zonas de entrega, pontos de retirada ou o frete nacional, conforme o seu caso."
         },
-        "04": {
+        "s04": {
           "title": "Ligue o pagamento",
           "text": "Em Configurações, conecte a forma de pagamento da loja para receber os pedidos."
         },
-        "05": {
+        "s05": {
           "title": "Faça um pedido de teste",
           "text": "Abra a vitrine, compre um produto como cliente e acompanhe o pedido em Pedidos. Cancele depois."
         }
       },
       "tips": {
-        "01": "Você pode voltar e ajustar qualquer passo depois.",
-        "02": "Use o checklist da Visão geral para ver o que ainda falta."
+        "s01": "Você pode voltar e ajustar qualquer passo depois.",
+        "s02": "Use o checklist da Visão geral para ver o que ainda falta."
       }
     },
     "products": {
@@ -47,39 +47,39 @@
       "intro": "Produtos são o coração da loja. Aqui você controla preço, fotos, estoque e, se usar frete nacional, peso e medidas.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Crie o produto",
           "text": "Em Produtos, clique em novo produto e preencha nome, descrição e categoria."
         },
-        "02": {
+        "s02": {
           "title": "Defina o preço",
           "text": "Digite só os números; a formatação em reais é automática. Para promoção, preencha o preço promocional; em branco quando não há promoção."
         },
-        "03": {
+        "s03": {
           "title": "Adicione fotos",
           "text": "Envie JPG, PNG, WebP, AVIF ou GIF de até 5 MB cada. A primeira foto é a capa."
         },
-        "04": {
+        "s04": {
           "title": "Controle o estoque",
           "text": "Informe a quantidade e o nível de alerta de estoque baixo. Em Estoque, registre entradas com validade para acompanhar lotes e perecibilidade."
         },
-        "05": {
+        "s05": {
           "title": "Use variações quando precisar",
           "text": "Tamanhos ou cores, cada um com preço próprio. O estoque é compartilhado entre as variações."
         },
-        "06": {
+        "s06": {
           "title": "Informe peso e medidas (frete nacional)",
           "text": "Na seção Peso e medidas, preencha peso em gramas e altura, largura e comprimento em centímetros. Em branco, vale a embalagem padrão da loja. A seção só aparece nos planos com frete nacional."
         },
-        "07": {
+        "s07": {
           "title": "Ative e destaque",
           "text": "Deixe o produto ativo para aparecer na loja. Marque como destaque para ele entrar na vitrine da home."
         }
       },
       "tips": {
-        "01": "O custo não aparece para o cliente; serve para calcular a margem.",
-        "02": "O código de barras é opcional e serve para o leitor no PDV.",
-        "03": "Os campos fiscais são opcionais; peça orientação ao contador."
+        "s01": "O custo não aparece para o cliente; serve para calcular a margem.",
+        "s02": "O código de barras é opcional e serve para o leitor no PDV.",
+        "s03": "Os campos fiscais são opcionais; peça orientação ao contador."
       }
     },
     "orders": {
@@ -89,30 +89,30 @@
       "intro": "Em Pedidos você vê tudo o que os clientes compraram, na vitrine e no balcão, e acompanha cada pedido até a entrega.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Abra a lista",
           "text": "Em Pedidos, veja os pedidos recentes. Use a busca e os filtros para achar um pedido específico."
         },
-        "02": {
+        "s02": {
           "title": "Abra os detalhes",
           "text": "Clique no pedido para ver itens, cliente, endereço ou ponto de retirada, pagamento e mensagem do cartão."
         },
-        "03": {
+        "s03": {
           "title": "Atualize o andamento",
           "text": "Mude o status conforme o pedido avança. O cliente acompanha pela página Meu pedido."
         },
-        "04": {
+        "s04": {
           "title": "Pedido com frete nacional",
           "text": "Nos detalhes aparece o bloco da etiqueta: gerar etiqueta, imprimir, atualizar o rastreio e cancelar. O guia de Frete nacional explica cada passo."
         },
-        "05": {
+        "s05": {
           "title": "Imprima o recibo",
           "text": "Nos detalhes do pedido há o recibo para imprimir ou enviar ao cliente."
         }
       },
       "tips": {
-        "01": "O cliente vê o código de rastreio em Meu pedido assim que a etiqueta é gerada.",
-        "02": "Pedidos de entrega local e retirada não usam etiqueta."
+        "s01": "O cliente vê o código de rastreio em Meu pedido assim que a etiqueta é gerada.",
+        "s02": "Pedidos de entrega local e retirada não usam etiqueta."
       }
     },
     "delivery": {
@@ -122,26 +122,26 @@
       "intro": "Zonas de entrega valem para a entrega feita por você mesmo, na sua cidade. O cliente informa o CEP no checkout e a taxa da zona é aplicada.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Crie uma zona",
           "text": "Em Zonas de entrega, adicione uma zona com nome, a taxa e a região atendida."
         },
-        "02": {
+        "s02": {
           "title": "Defina a taxa",
           "text": "Informe o valor da entrega daquela zona."
         },
-        "03": {
+        "s03": {
           "title": "Ative ou desative",
           "text": "Zonas inativas não entram na cotação do frete. Desative em vez de apagar quando for pausar uma região."
         },
-        "04": {
+        "s04": {
           "title": "Teste no checkout",
           "text": "Faça um pedido de teste com um CEP da zona e confira se a taxa aparece certa."
         }
       },
       "tips": {
-        "01": "Com o frete nacional ligado, o cliente em uma zona local vê a entrega local e as transportadoras para escolher.",
-        "02": "Você pode priorizar só a entrega local nas zonas em Frete nacional."
+        "s01": "Com o frete nacional ligado, o cliente em uma zona local vê a entrega local e as transportadoras para escolher.",
+        "s02": "Você pode priorizar só a entrega local nas zonas em Frete nacional."
       }
     },
     "pickup": {
@@ -151,25 +151,25 @@
       "intro": "Pontos de retirada deixam o cliente buscar o pedido em vez de receber em casa, sem custo de entrega.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Adicione um ponto",
           "text": "Em Pontos de retirada, informe nome e CEP; a rua, o bairro, a cidade e a UF são preenchidos sozinhos."
         },
-        "02": {
+        "s02": {
           "title": "Complete o endereço",
           "text": "Confira o número e o complemento e escreva observações, como horário e referência."
         },
-        "03": {
+        "s03": {
           "title": "Ative o ponto",
           "text": "Pontos ativos aparecem como opção de retirada no checkout."
         },
-        "04": {
+        "s04": {
           "title": "Combine a retirada",
           "text": "O cliente vê o endereço do ponto em Meu pedido e na confirmação."
         }
       },
       "tips": {
-        "01": "Você pode ter mais de um ponto, por exemplo a loja e um parceiro."
+        "s01": "Você pode ter mais de um ponto, por exemplo a loja e um parceiro."
       }
     },
     "frete": {
@@ -179,52 +179,52 @@
       "intro": "O frete nacional deixa o cliente escolher entre as transportadoras no checkout, com preço e prazo reais, e permite gerar a etiqueta de envio sem sair da Floruna. Funciona pela sua conta no Melhor Envio: o valor da etiqueta é debitado do saldo dela.",
       "planNote": "Disponível nos planos Profissional e Completo.",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Crie sua conta no Melhor Envio",
           "text": "Acesse melhorenvio.com.br e faça o cadastro gratuito com CPF ou CNPJ. Preencha o endereço e os dados do remetente."
         },
-        "02": {
+        "s02": {
           "title": "Coloque saldo na carteira",
           "text": "No Melhor Envio, adicione saldo por Pix ou cartão. A cotação funciona sem saldo, mas gerar a etiqueta precisa dele."
         },
-        "03": {
+        "s03": {
           "title": "Conecte a conta",
           "text": "Em Frete nacional, clique em Conectar. Você vai ao Melhor Envio, entra, autoriza a Floruna e volta para a tela. O status muda para Conectado."
         },
-        "04": {
+        "s04": {
           "title": "Configure a origem e o remetente",
           "text": "Informe o CEP de origem, o nome, o telefone e o documento do remetente e o endereço de onde sai o pacote. A tela mostra o que ainda falta para ficar pronto."
         },
-        "05": {
+        "s05": {
           "title": "Defina a embalagem padrão",
           "text": "Peso e medidas usados quando o produto não tem os dele. Informe também os dias extras de preparo, se precisar."
         },
-        "06": {
+        "s06": {
           "title": "Escolha o plano B",
           "text": "Se a cotação falhar, o checkout não trava: você escolhe cobrir com uma taxa fixa ou mostrar uma mensagem de frete a combinar."
         },
-        "07": {
+        "s07": {
           "title": "Cadastre peso e medidas nos produtos",
           "text": "Em cada produto, preencha a seção Peso e medidas para a cotação ficar exata."
         },
-        "08": {
+        "s08": {
           "title": "Ative e teste",
           "text": "Ligue o frete nacional e faça um pedido de teste com o CEP de outra cidade. O cliente vê as opções com preço e prazo e informa o CPF ou CNPJ de quem recebe."
         },
-        "09": {
+        "s09": {
           "title": "Gere a etiqueta",
           "text": "Nos detalhes do pedido, clique em gerar etiqueta. A Floruna reserva o envio, paga com o seu saldo, gera a etiqueta e busca o código de rastreio. Depois é só imprimir e colar no pacote."
         },
-        "10": {
+        "s10": {
           "title": "Acompanhe e cancele",
           "text": "Use atualizar para buscar o rastreio. Se precisar, cancele a etiqueta; o valor volta para o saldo conforme as regras do Melhor Envio."
         }
       },
       "tips": {
-        "01": "Sem nota fiscal: deixe marcado que o envio é de conteúdo não comercial; o seguro fica limitado a R$ 100. Se a loja emite nota, informe a chave da NF-e de 44 dígitos ao gerar a etiqueta.",
-        "02": "Entrega local e retirada continuam funcionando; o frete nacional é uma opção a mais.",
-        "03": "Se o Melhor Envio estiver lento, o checkout segue com o plano B em vez de travar.",
-        "04": "Para trocar de conta, desconecte e conecte de novo. As etiquetas já geradas continuam valendo."
+        "s01": "Sem nota fiscal: deixe marcado que o envio é de conteúdo não comercial; o seguro fica limitado a R$ 100. Se a loja emite nota, informe a chave da NF-e de 44 dígitos ao gerar a etiqueta.",
+        "s02": "Entrega local e retirada continuam funcionando; o frete nacional é uma opção a mais.",
+        "s03": "Se o Melhor Envio estiver lento, o checkout segue com o plano B em vez de travar.",
+        "s04": "Para trocar de conta, desconecte e conecte de novo. As etiquetas já geradas continuam valendo."
       }
     },
     "coupons": {
@@ -234,30 +234,30 @@
       "intro": "Cupons dão desconto por código no checkout. São úteis em datas comemorativas e para trazer de volta quem comprou uma vez.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Crie o cupom",
           "text": "Em Cupons, escolha o código; é isso que o cliente digita no checkout."
         },
-        "02": {
+        "s02": {
           "title": "Defina o desconto",
           "text": "Informe o valor ou a porcentagem e, se quiser, um pedido mínimo."
         },
-        "03": {
+        "s03": {
           "title": "Limite o uso",
           "text": "Defina quantas vezes pode ser usado e a data de validade. Sem limite de usos e sem data, vale sempre."
         },
-        "04": {
+        "s04": {
           "title": "Confira a prévia",
           "text": "A prévia mostra quanto o cliente economiza, por quantos usos e se expira."
         },
-        "05": {
+        "s05": {
           "title": "Divulgue",
           "text": "Mande o código por WhatsApp, e-mail ou redes sociais."
         }
       },
       "tips": {
-        "01": "Códigos fáceis de digitar convertem mais.",
-        "02": "Desative o cupom em vez de apagar para manter o histórico."
+        "s01": "Códigos fáceis de digitar convertem mais.",
+        "s02": "Desative o cupom em vez de apagar para manter o histórico."
       }
     },
     "pdv": {
@@ -267,34 +267,34 @@
       "intro": "O PDV é a frente de caixa para vender no balcão. Cada venda baixa o estoque na hora, junto com a loja virtual.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Abra o caixa",
           "text": "Antes de vender, abra o caixa. Assim dinheiro, troco e conferência do turno ficam corretos."
         },
-        "02": {
+        "s02": {
           "title": "Adicione os produtos",
           "text": "Busque pelo nome ou código, use o leitor de código de barras ou pressione 1 a 9 para adicionar."
         },
-        "03": {
+        "s03": {
           "title": "Registre o pagamento",
           "text": "Escolha a forma de pagamento. Dá para dividir em mais de uma."
         },
-        "04": {
+        "s04": {
           "title": "Emita a nota, se precisar",
           "text": "Marque emitir nota fiscal nesta venda e informe o CNPJ do comprador, se houver. Exige o Fiscal configurado."
         },
-        "05": {
+        "s05": {
           "title": "Finalize e imprima",
           "text": "Conclua a venda e imprima o ticket."
         },
-        "06": {
+        "s06": {
           "title": "Confira o turno",
           "text": "Em Caixa você acompanha o turno, o dinheiro e o troco."
         }
       },
       "tips": {
-        "01": "Anotações da comanda ajudam na produção, por exemplo trocar a fita por cetim.",
-        "02": "Sem caixa aberto não é possível iniciar uma venda."
+        "s01": "Anotações da comanda ajudam na produção, por exemplo trocar a fita por cetim.",
+        "s02": "Sem caixa aberto não é possível iniciar uma venda."
       }
     },
     "fiscal": {
@@ -304,33 +304,33 @@
       "intro": "O módulo fiscal emite notas das vendas e organiza os arquivos para o contador. A Floruna não define NCM, CFOP ou alíquotas por conta própria: peça essas informações ao contador.",
       "planNote": "Disponível a partir do plano Profissional.",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Preencha os dados da empresa",
           "text": "Informe o ambiente de emissão e a identificação da loja perante a Receita, com o endereço pelo CEP."
         },
-        "02": {
+        "s02": {
           "title": "Envie o certificado",
           "text": "Envie o certificado A1 e as credenciais. Valores já salvos nunca são exibidos; envie de novo só para substituir."
         },
-        "03": {
+        "s03": {
           "title": "Teste em homologação",
           "text": "Comece no ambiente de homologação, que não tem valor fiscal, e emita notas de teste."
         },
-        "04": {
+        "s04": {
           "title": "Complete os produtos",
           "text": "Preencha os campos fiscais dos produtos com a orientação do contador. Campos incompletos impedem a transmissão, mas não o cadastro."
         },
-        "05": {
+        "s05": {
           "title": "Ligue a emissão",
           "text": "Quando a configuração estiver pronta, ative a emissão de verdade. Você pode deixar toda venda de balcão já marcada para nota."
         },
-        "06": {
+        "s06": {
           "title": "Exporte para o contador",
           "text": "Baixe os XMLs do período para enviar à contabilidade."
         }
       },
       "tips": {
-        "01": "Só passe para produção depois de validar tudo em homologação."
+        "s01": "Só passe para produção depois de validar tudo em homologação."
       }
     },
     "reports": {
@@ -340,30 +340,30 @@
       "intro": "As Métricas mostram como a loja está indo, para você decidir o que repor, promover e ajustar.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Veja o período",
           "text": "Os números são do período mostrado na tela. Quando não há dados no período, a tela avisa."
         },
-        "02": {
+        "s02": {
           "title": "Leia o resumo",
           "text": "Receita, número de pedidos e ticket médio aparecem no topo. Considere só vendas pagas."
         },
-        "03": {
+        "s03": {
           "title": "Veja os campeões de venda",
           "text": "Produtos com maior receita mostram o que puxar na vitrine."
         },
-        "04": {
+        "s04": {
           "title": "Compare canais e pagamentos",
           "text": "Veja quanto vem da loja virtual e do balcão, e por qual forma de pagamento."
         },
-        "05": {
+        "s05": {
           "title": "Acompanhe a margem",
           "text": "Cadastre o custo dos produtos para a margem aparecer certa."
         }
       },
       "tips": {
-        "01": "Produtos sem custo cadastrado aparecem sem margem.",
-        "02": "Em Financeiro você acompanha o que entra e o que foi deduzido."
+        "s01": "Produtos sem custo cadastrado aparecem sem margem.",
+        "s02": "Em Financeiro você acompanha o que entra e o que foi deduzido."
       }
     },
     "appearance": {
@@ -373,34 +373,34 @@
       "intro": "Aqui você deixa a vitrine com a cara da marca, sem precisar de designer.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Escolha um template",
           "text": "Em Templates prontos, use este template para começar e ajuste a partir dele."
         },
-        "02": {
+        "s02": {
           "title": "Defina as cores",
           "text": "A cor principal vale para botões, títulos e links; a de destaque, para detalhes. Prefira fundos claros para o texto ficar legível."
         },
-        "03": {
+        "s03": {
           "title": "Envie logo e ícone",
           "text": "O logo aparece no topo no lugar do nome; PNG com fundo transparente fica melhor. O ícone deve ser quadrado, 64×64 px ou maior."
         },
-        "04": {
+        "s04": {
           "title": "Monte o banner",
           "text": "Escreva título e subtítulo e envie uma foto vertical (4:5) com boa iluminação."
         },
-        "05": {
+        "s05": {
           "title": "Use a faixa de avisos",
           "text": "Uma faixa no topo do site para promoções e avisos. Vazio oculta a faixa."
         },
-        "06": {
+        "s06": {
           "title": "Organize a home",
           "text": "Escolha as seções, as imagens de Coleções e Momentos e os textos. Vazio usa o texto padrão."
         }
       },
       "tips": {
-        "01": "Textos vazios usam a frase padrão da loja.",
-        "02": "Fotos verticais, 3:4, ficam melhores nas coleções."
+        "s01": "Textos vazios usam a frase padrão da loja.",
+        "s02": "Fotos verticais, 3:4, ficam melhores nas coleções."
       }
     }
   },

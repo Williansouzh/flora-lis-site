@@ -63,7 +63,7 @@ export function GoLiveCard({ initial }: { initial: GoLiveStatus }) {
           type="button"
           onClick={() => act('DELETE')}
           disabled={busy}
-          className="text-xs text-texto-suave underline underline-offset-2 hover:text-foreground disabled:opacity-50"
+          className="inline-flex min-h-11 items-center px-2 text-xs text-texto-suave underline underline-offset-2 hover:text-foreground disabled:opacity-50"
         >
           {busy ? 'Despublicando…' : 'Despublicar'}
         </button>

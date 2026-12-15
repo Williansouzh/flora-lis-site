@@ -42,7 +42,7 @@ export function PlanUsageCard({ tenant }: { tenant: TenantMe }) {
         </div>
         <Link
           href="/admin/plano"
-          className="inline-flex items-center gap-1.5 rounded-full bg-vinho px-4 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-vinho-escuro"
+          className="inline-flex items-center gap-1.5 min-h-11 rounded-full bg-vinho px-4 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-vinho-escuro"
         >
           <Gem className="size-3.5" />
           {isFull ? 'Liberar produtos ilimitados' : 'Fazer upgrade'}
