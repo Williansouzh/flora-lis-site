@@ -78,9 +78,9 @@ function ShippingLabelCard({ order, shipping, onChanged }: { order: Order; shipp
   const printUrl = label?.printUrl || shipping.labelUrl
 
   return (
-    <section className="mt-5 rounded-md border border-border bg-card p-4" aria-labelledby={`label-${order.id}`}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+    <section className="mt-5 rounded-md border border-border bg-card p-3 sm:p-4" aria-labelledby={`label-${order.id}`}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+        <div className="min-w-0 break-words">
           <h4 id={`label-${order.id}`} className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <PackageCheck className="size-4" aria-hidden />
             {t('title')}
@@ -94,19 +94,19 @@ function ShippingLabelCard({ order, shipping, onChanged }: { order: Order; shipp
           </p>
           {generated && (
             <p className="text-muted-foreground">
-              {t('tracking')}: <span className="font-mono font-medium text-foreground">{trackingCode || t('trackingPending')}</span>
+              {t('tracking')}: <span className="break-all font-mono font-medium text-foreground">{trackingCode || t('trackingPending')}</span>
               {label && label.priceCents > 0 ? ` · ${t('cost')}: ${formatCurrency(label.priceCents)}` : ''}
             </p>
           )}
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           {canGenerate && (
             <button
               type="button"
               onClick={() => void run('generate')}
               disabled={busy !== null || (needsInvoice && invoiceKey.replace(/\D/g, '').length !== 44)}
-              className="inline-flex min-h-10 items-center gap-2 rounded-md bg-vinho px-3 py-2 text-xs font-medium text-primary-foreground disabled:opacity-50"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md sm:min-h-10 sm:w-auto bg-vinho px-3 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-vinho/40 sm:text-xs text-primary-foreground disabled:opacity-50"
             >
               {busy === 'generate' && <LoaderCircle className="size-3.5 animate-spin" aria-hidden />}
               {status === 'carted' || status === 'purchased' ? t('retry') : t('generate')}
@@ -117,7 +117,7 @@ function ShippingLabelCard({ order, shipping, onChanged }: { order: Order; shipp
               href={printUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-xs font-medium text-foreground transition-colors hover:border-vinho hover:text-vinho"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md sm:min-h-10 sm:w-auto border border-border bg-card px-3 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-vinho/40 sm:text-xs text-foreground transition-colors hover:border-vinho hover:text-vinho"
             >
               <Printer className="size-3.5" aria-hidden /> {t('print')}
             </a>
@@ -127,7 +127,7 @@ function ShippingLabelCard({ order, shipping, onChanged }: { order: Order; shipp
               type="button"
               onClick={() => void run('refresh')}
               disabled={busy !== null}
-              className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-xs font-medium text-foreground hover:border-vinho hover:text-vinho disabled:opacity-50"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md sm:min-h-10 sm:w-auto border border-border bg-card px-3 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-vinho/40 sm:text-xs text-foreground hover:border-vinho hover:text-vinho disabled:opacity-50"
             >
               {busy === 'refresh' ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> : <RefreshCw className="size-3.5" aria-hidden />}
               {t('refresh')}
@@ -138,7 +138,7 @@ function ShippingLabelCard({ order, shipping, onChanged }: { order: Order; shipp
               type="button"
               onClick={() => void run('cancel')}
               disabled={busy !== null}
-              className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-xs font-medium text-destructive hover:border-destructive disabled:opacity-50"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md sm:min-h-10 sm:w-auto border border-border bg-card px-3 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-vinho/40 sm:text-xs text-destructive hover:border-destructive disabled:opacity-50"
             >
               {busy === 'cancel' ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> : <XCircle className="size-3.5" aria-hidden />}
               {t('cancel')}
@@ -148,8 +148,8 @@ function ShippingLabelCard({ order, shipping, onChanged }: { order: Order; shipp
       </div>
 
       {canGenerate && needsInvoice && (
-        <div className="mt-3 max-w-md">
-          <label htmlFor={`invoice-${order.id}`} className="mb-1 block text-xs font-medium text-foreground">{t('invoiceKey')}</label>
+        <div className="mt-3 w-full max-w-md">
+          <label htmlFor={`invoice-${order.id}`} className="mb-1 block text-sm font-medium text-foreground sm:text-xs">{t('invoiceKey')}</label>
           <Input
             id={`invoice-${order.id}`}
             inputMode="numeric"
@@ -162,9 +162,9 @@ function ShippingLabelCard({ order, shipping, onChanged }: { order: Order; shipp
         </div>
       )}
 
-      {busy === 'generate' && <p role="status" className="mt-3 text-xs text-muted-foreground">{t('generating')}</p>}
+      {busy === 'generate' && <p role="status" className="mt-3 text-sm sm:text-xs text-muted-foreground">{t('generating')}</p>}
       {(error || label?.lastError) && (
-        <p role="alert" className="mt-3 rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{error ?? label?.lastError}</p>
+        <p role="alert" className="mt-3 break-words rounded-md bg-destructive/10 px-3 py-2 text-sm sm:text-xs text-destructive">{error ?? label?.lastError}</p>
       )}
     </section>
   )

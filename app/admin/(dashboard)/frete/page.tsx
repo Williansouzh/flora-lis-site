@@ -1,4 +1,6 @@
+import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
+import { CircleHelp } from 'lucide-react'
 import { apiFetch, ApiError, type ApiV1RequestPath } from '@/lib/api/client'
 import { tenantRepository } from '@/lib/repositories'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
@@ -51,7 +53,15 @@ export default async function ShippingPage() {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader title={t('title')} description={t('description')} />
+      <AdminPageHeader
+        title={t('title')}
+        description={t('description')}
+        action={
+          <Link href="/admin/ajuda/frete" className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-vinho outline-none hover:underline focus-visible:ring-2 focus-visible:ring-vinho/40 max-sm:justify-start">
+            <CircleHelp className="size-4" /> {t('helpLink')}
+          </Link>
+        }
+      />
       {loaded.kind === 'ok' ? (
         <ShippingManager initialSettings={loaded.settings} initialConnection={loaded.connection} />
       ) : (
