@@ -56,7 +56,7 @@ export function Stats({
   return (
     <section className="section-py border-y border-border bg-creme-escuro">
       <ScrollReveal className="mx-auto max-w-7xl px-6 md:px-12">
-        <p className="eyebrow mb-14 text-center text-vinho">
+        <p className="eyebrow mb-10 text-vinho md:mb-14 md:text-center">
           {storeName
             ? t('eyebrowWithStore', { store: storeName })
             : t('eyebrow')}
@@ -66,11 +66,11 @@ export function Stats({
           histórico da loja (de 2 a 4). Num grid fixo, duas métricas ficariam
           encostadas à esquerda com metade da seção vazia.
         */}
-        <dl className="flex flex-wrap items-start justify-center gap-x-16 gap-y-12">
+        <dl className="flex flex-wrap items-start justify-center gap-x-16 gap-y-10 md:gap-y-12">
           {tiles.map((tile, i) => (
             <div
               key={tile.label}
-              className="flex min-w-[10rem] flex-1 basis-40 flex-col items-center text-center"
+              className="flex min-w-[10rem] flex-1 basis-40 flex-col items-start text-left md:items-center md:text-center"
             >
               <dt className="sr-only">{tile.label}</dt>
               <dd className="font-heading text-[clamp(2.5rem,5vw,4rem)] font-light leading-none text-texto">
@@ -82,7 +82,7 @@ export function Stats({
               </dd>
               <p
                 aria-hidden
-                className="mt-4 text-nano font-medium uppercase tracking-caps-xwide text-texto"
+                className="mt-4 text-micro font-medium uppercase tracking-caps-wide text-texto"
               >
                 {tile.label}
               </p>

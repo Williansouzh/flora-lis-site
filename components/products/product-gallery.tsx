@@ -47,6 +47,18 @@ export function ProductGallery({
   ]
   const [active, setActive] = useState(0)
   const current = items[Math.min(active, items.length - 1)]
+  const swipeStart = useRef<number | null>(null)
+
+  // Deslizar na foto troca de mídia (celular). Vídeo fica de fora: os controles
+  // dele usam o gesto horizontal.
+  const onSwipeEnd = (x: number) => {
+    const start = swipeStart.current
+    swipeStart.current = null
+    if (start === null || items.length < 2) return
+    const delta = x - start
+    if (Math.abs(delta) < 48) return
+    setActive((i) => Math.min(items.length - 1, Math.max(0, i + (delta < 0 ? 1 : -1))))
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -55,6 +67,12 @@ export function ProductGallery({
           'relative aspect-square overflow-hidden',
           current.kind === 'video' ? 'bg-tinta' : 'bg-muted',
         )}
+        style={{ touchAction: 'pan-y' }}
+        onTouchStart={(e) => {
+          swipeStart.current =
+            current.kind === 'photo' ? e.touches[0].clientX : null
+        }}
+        onTouchEnd={(e) => onSwipeEnd(e.changedTouches[0].clientX)}
       >
         {current.kind === 'photo' ? (
           <SmartImage
@@ -83,7 +101,7 @@ export function ProductGallery({
       </div>
 
       {items.length > 1 && (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="flex gap-2 overflow-x-auto pb-1">
           {items.map((item, index) => (
             <li key={`${item.kind === 'photo' ? item.url : item.video.url}-${index}`}>
               <button
@@ -96,7 +114,7 @@ export function ProductGallery({
                 }
                 aria-current={index === active}
                 className={cn(
-                  'relative size-16 overflow-hidden border-2 transition-colors',
+                  'relative block size-16 shrink-0 overflow-hidden border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                   index === active
                     ? 'border-vinho'
                     : 'border-transparent hover:border-border',

@@ -85,7 +85,7 @@ export function CheckoutShippingOptions({
 }) {
   if (loading) {
     return (
-      <p role="status" aria-live="polite" className="flex min-h-[4.5rem] items-center text-sm text-texto-suave">
+      <p role="status" aria-live="polite" className="flex min-h-[8rem] items-center text-sm text-texto-suave">
         {labels.shipping.quoting}
       </p>
     )

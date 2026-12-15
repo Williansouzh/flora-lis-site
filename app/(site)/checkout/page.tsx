@@ -55,8 +55,7 @@ export default async function CheckoutPage() {
           <p className="mt-1.5 text-sm text-muted-foreground sm:mt-2 sm:text-base">{tco('subtitle')}</p>
         </header>
 
-        {/* Linha decorativa em gradiente — detalhe de acabamento. */}
-        <div className="checkout-rule mb-6 sm:mb-10" aria-hidden />
+        <div className="mb-6 border-b border-border sm:mb-10" aria-hidden />
 
         <div className="grid gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-10">
           {/* Resumo: no mobile fica no topo (recolhido) sem empurrar o formulário;

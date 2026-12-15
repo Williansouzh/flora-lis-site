@@ -207,6 +207,7 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
                 <FormField id="maxUses" label={t('form.maxUses')} helper={t('form.maxUsesHelper')} error={errors.maxUses?.message}>
                   <Input
                     type="number"
+                    inputMode="numeric"
                     min={1}
                     placeholder={t('card.unlimited')}
                     {...register('maxUses', {
@@ -232,7 +233,7 @@ export function CouponsManager({ initial }: { initial: PaginatedCoupons }) {
             {error && (
               <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
             )}
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Button type="submit" disabled={creating}>
                 {creating && <LoaderCircle className="size-4 animate-spin" />}
                 {t('create')}

@@ -32,7 +32,7 @@ export function CartItem({
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-sm font-medium text-texto">{item.name}</p>
+            <p className="text-sm font-medium text-texto break-words">{item.name}</p>
             {item.variantLabel && (
               <p className="text-xs text-texto-suave">{item.variantLabel}</p>
             )}
@@ -40,7 +40,7 @@ export function CartItem({
           <button
             type="button"
             onClick={() => removeItem(item.productId, item.variantLabel)}
-            className="-mr-2 -mt-2 inline-flex size-10 shrink-0 items-center justify-center rounded-full text-texto-suave transition-colors hover:bg-destructive/10 hover:text-destructive"
+            className="-mr-2 -mt-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-texto-suave transition-colors hover:bg-destructive/10 hover:text-destructive"
             aria-label={`Remover ${item.name} do carrinho`}
           >
             <Trash2 className="size-4" />
@@ -62,13 +62,13 @@ export function CartItem({
                   item.quantity - 1,
                 )
               }
-              className="inline-flex size-10 items-center justify-center rounded-full text-vinho hover:bg-rosa-suave sm:size-8"
+              className="inline-flex size-11 items-center justify-center rounded-full text-vinho hover:bg-rosa-suave sm:size-8"
               aria-label={labels.decrease}
             >
               <Minus className="size-3.5" />
             </button>
             <span
-              className="w-8 text-center text-sm font-medium"
+              className="w-8 text-center text-sm font-medium tabular-nums"
               aria-live="polite"
             >
               {item.quantity}
@@ -83,7 +83,7 @@ export function CartItem({
                 )
               }
               disabled={item.quantity >= item.stock}
-              className="inline-flex size-10 items-center justify-center rounded-full text-vinho hover:bg-rosa-suave disabled:opacity-40 sm:size-8"
+              className="inline-flex size-11 items-center justify-center rounded-full text-vinho hover:bg-rosa-suave disabled:opacity-40 sm:size-8"
               aria-label={labels.increase}
             >
               <Plus className="size-3.5" />

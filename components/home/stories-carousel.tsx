@@ -88,8 +88,8 @@ export function StoriesCarousel({
   }
 
   return (
-    <section className="bg-background py-12 md:py-20">
-      <div className="mx-auto max-w-6xl px-4">
+    <section className="bg-background section-py">
+      <div className="mx-auto max-w-7xl px-6 md:px-12">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeading
             align="left"
@@ -103,7 +103,7 @@ export function StoriesCarousel({
                 type="button"
                 onClick={() => scroll('left')}
                 aria-label={labels.previous}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-secondary"
+                className="flex size-11 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-secondary"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -111,7 +111,7 @@ export function StoriesCarousel({
                 type="button"
                 onClick={() => scroll('right')}
                 aria-label={labels.next}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-secondary"
+                className="flex size-11 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-secondary"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
@@ -122,11 +122,11 @@ export function StoriesCarousel({
 
       {isMarquee ? (
         <div
-          className="stories-marquee mt-8 overflow-hidden"
+          className="stories-marquee mt-8 overflow-hidden max-md:overflow-x-auto max-md:overscroll-x-contain"
           role="region"
           aria-label={labels.carousel}
         >
-          <div className="stories-marquee__track flex w-max gap-4 pl-4">
+          <div className="stories-marquee__track flex w-max gap-4 pl-6 max-md:[animation:none]! md:pl-12">
             {stories.map((story) => (
               <StoryFigure key={story.id} story={story} />
             ))}
@@ -136,13 +136,13 @@ export function StoriesCarousel({
           </div>
         </div>
       ) : (
-        <div className="mx-auto max-w-6xl px-4">
+        <div className="mx-auto max-w-7xl md:px-12">
           <div
             ref={scrollRef}
             tabIndex={0}
             role="region"
             aria-label={labels.carousel}
-            className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="mt-8 flex snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto overscroll-x-contain px-6 pb-4 md:scroll-px-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {stories.map((story) => (
               <StoryFigure key={story.id} story={story} />

@@ -97,6 +97,7 @@ export function SiteHeader({
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
   const mounted = useMounted()
 
   const totalItems = useCartStore(selectTotalItems)
@@ -109,6 +110,40 @@ export function SiteHeader({
     setLastPath(pathname)
     if (mobileOpen) setMobileOpen(false)
   }
+
+  /*
+   * Menu móvel aberto: Escape fecha (devolvendo o foco ao botão) e Tab/Shift+Tab
+   * circulam só dentro do cabeçalho, sem escapar para a página por trás.
+   */
+  useEffect(() => {
+    if (!mobileOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false)
+        menuButtonRef.current?.focus()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const root = headerRef.current
+      if (!root) return
+      const items = Array.from(
+        root.querySelectorAll<HTMLElement>('a[href], button:not([tabindex="-1"])'),
+      ).filter((el) => el.offsetParent !== null)
+      if (items.length === 0) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      const active = document.activeElement
+      if (event.shiftKey && active === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [mobileOpen])
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > SCROLL_THRESHOLD)
@@ -174,7 +209,7 @@ export function SiteHeader({
             ? 'absolute inset-x-0 top-0'
             : 'relative',
         solid
-          ? 'border-b border-border/60 bg-creme/92 py-4 backdrop-blur-[20px]'
+          ? 'border-b border-border/60 bg-creme py-3 md:py-4'
           : 'border-b border-transparent py-6',
       )}
     >
@@ -245,7 +280,7 @@ export function SiteHeader({
               </span>
               <span
                 className={cn(
-                  'truncate text-[0.4375rem] font-medium uppercase tracking-[0.5em] transition-colors duration-500 ease-editorial',
+                  'truncate text-[0.5625rem] font-medium uppercase tracking-[0.4em] transition-colors duration-500 ease-editorial',
                   // Corpo de 7px: o `texto-suave` dava 3,9:1 sobre o fundo do
                   // cabeçalho (abaixo dos 4,5:1 da WCAG AA).
                   solid ? 'text-texto/75' : 'text-dourado-claro',
@@ -308,7 +343,7 @@ export function SiteHeader({
           />
           <LocaleLink
             href="/produtos"
-            className="inline-flex size-10 items-center justify-center md:size-11 transition-opacity duration-300 ease-editorial hover:opacity-60"
+            className="inline-flex size-11 items-center justify-center transition-opacity duration-300 ease-editorial hover:opacity-60"
             aria-label={labels.search}
           >
             <Search className="size-[1.125rem]" strokeWidth={1.5} />
@@ -344,6 +379,7 @@ export function SiteHeader({
 
           <button
             type="button"
+            ref={menuButtonRef}
             onClick={() => setMobileOpen((v) => !v)}
             className="inline-flex size-11 items-center justify-center transition-opacity duration-300 ease-editorial hover:opacity-60 md:hidden"
             aria-label={mobileOpen ? labels.closeMenu : labels.openMenu}
@@ -364,10 +400,10 @@ export function SiteHeader({
             type="button"
             aria-label={labels.closeMenu}
             onClick={() => setMobileOpen(false)}
-            className="fixed inset-0 top-full z-40 bg-tinta/40 backdrop-blur-[1px] md:hidden"
+            className="fixed inset-0 top-full z-40 bg-tinta/40 md:hidden"
           />
           <nav
-            className="relative z-50 border-t border-border bg-creme md:hidden"
+            className="relative z-50 max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain border-t border-border bg-creme md:hidden"
             aria-label={labels.mobileNav}
           >
             <ul className="mx-auto flex max-w-7xl flex-col px-6 py-4">
@@ -377,7 +413,7 @@ export function SiteHeader({
                     <LocaleLink
                       href={link.href}
                       onClick={() => setMobileOpen(false)}
-                      className="block py-4 text-micro uppercase tracking-caps text-texto transition-colors duration-300 ease-editorial hover:text-vinho"
+                      className="block min-h-12 py-4 text-xs uppercase tracking-caps text-texto transition-colors duration-300 ease-editorial hover:text-vinho"
                     >
                       {labels.nav[link.key]}
                     </LocaleLink>

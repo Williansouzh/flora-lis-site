@@ -4,8 +4,7 @@ import { LocaleLink } from '@/components/i18n/locale-link'
 import { Magnetic } from '@/components/ui/magnetic'
 
 /**
- * Fechamento da home. Fundo tinta com um halo radial vinho atrás do texto —
- * o mesmo escuro do hero, para a página terminar onde começou.
+ * Fechamento da home. Fundo tinta liso, o mesmo escuro do hero, para a página terminar onde começou.
  */
 export function HomeCta({
   storeName,
@@ -21,13 +20,8 @@ export function HomeCta({
   const customTitle = title?.trim()
   const customSubtitle = subtitle?.trim()
   return (
-    <section className="section-py relative overflow-hidden bg-tinta">
-      <span
-        aria-hidden
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[36rem] w-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,var(--vinho)_0%,transparent_70%)] opacity-25"
-      />
-
-      <ScrollReveal className="relative mx-auto flex max-w-2xl flex-col items-center px-6 text-center md:px-12">
+    <section className="section-py bg-tinta">
+      <ScrollReveal className="mx-auto flex max-w-2xl flex-col items-start px-6 text-left md:items-center md:px-12 md:text-center">
         <h2 className="font-heading text-[clamp(2rem,5vw,3.25rem)] font-light text-creme text-balance">
           {customTitle ??
             t.rich('title', {
@@ -41,7 +35,7 @@ export function HomeCta({
             t('subtitle', { store: storeName ?? t('storeFallback') })}
         </p>
 
-        <div className="mt-12 flex w-full flex-col items-center gap-4 sm:w-auto sm:flex-row">
+        <div className="mt-10 flex w-full md:mt-12 flex-col items-center gap-4 sm:w-auto sm:flex-row">
           <Magnetic className="w-full sm:w-auto">
             <LocaleLink
               href="/produtos"

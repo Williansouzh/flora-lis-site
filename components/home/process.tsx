@@ -27,17 +27,17 @@ export function Process() {
               ),
             })}
           </h2>
-          <p className="text-sm leading-prose text-creme/70 text-pretty">
+          <p className="text-sm leading-prose text-creme/75 text-pretty">
             {t('intro')}
           </p>
         </ScrollReveal>
 
-        <ol className="mt-16 grid gap-12 md:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-12 grid gap-10 md:mt-16 md:gap-12 md:grid-cols-2 lg:grid-cols-4">
           {steps.map((step, index) => (
             <ScrollReveal as="li" key={step.number} delay={index * 120}>
               <span
                 aria-hidden
-                className="block h-px w-full bg-gradient-to-r from-dourado/70 to-transparent"
+                className="block h-px w-full bg-dourado/40"
               />
               {/*
                 Numeral decorativo: a ordem já vem do <ol>, então ele é
@@ -47,14 +47,14 @@ export function Process() {
               */}
               <p
                 aria-hidden
-                className="mt-8 font-heading text-5xl font-light italic text-dourado/60"
+                className="mt-6 font-heading text-5xl font-light italic text-dourado/60"
               >
                 {step.number}
               </p>
               <h3 className="mt-4 font-heading text-[1.375rem] font-light text-creme">
                 {step.title}
               </h3>
-              <p className="mt-3 text-xs leading-prose text-creme/70">
+              <p className="mt-3 text-sm leading-prose text-creme/75">
                 {step.description}
               </p>
             </ScrollReveal>

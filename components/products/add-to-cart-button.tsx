@@ -53,7 +53,7 @@ const buttonClasses = (
       'bg-vinho text-primary-foreground hover:bg-vinho-escuro',
     variant === 'soft' && 'bg-rosa-suave text-vinho hover:bg-rosa',
     variant === 'quiet' &&
-      'h-10 border border-border px-4 text-micro uppercase tracking-caps text-texto hover:border-vinho hover:text-vinho',
+      'h-11 border border-border px-4 sm:h-10 text-micro uppercase tracking-caps text-texto hover:border-vinho hover:text-vinho',
     className,
   )
 

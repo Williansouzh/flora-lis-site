@@ -359,7 +359,7 @@ export function CheckoutActions({
 
   const mobileBar = (
     <div
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-4 backdrop-blur-sm lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card p-4 lg:hidden"
       style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
     >
       <SubmitButton

@@ -14,30 +14,30 @@
       "intro": "This roadmap takes the store from zero to the first sale. Follow it in order; each step takes a few minutes.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Complete your identity",
           "text": "In Appearance, upload your logo, pick your colors and write your brand line. Without a logo, the site uses the store name as text."
         },
-        "02": {
+        "s02": {
           "title": "Add your first products",
           "text": "In Products, add a name, photo, price and stock. The first photo becomes the cover in the catalog and cart."
         },
-        "03": {
+        "s03": {
           "title": "Set how the store delivers",
           "text": "Set up delivery zones, pickup points or national shipping, depending on your case."
         },
-        "04": {
+        "s04": {
           "title": "Turn on payment",
           "text": "In Settings, connect the store payment method to receive orders."
         },
-        "05": {
+        "s05": {
           "title": "Place a test order",
           "text": "Open the storefront, buy a product as a customer and follow the order in Orders. Cancel it afterwards."
         }
       },
       "tips": {
-        "01": "You can come back and adjust any step later.",
-        "02": "Use the checklist on the Overview to see what is still missing."
+        "s01": "You can come back and adjust any step later.",
+        "s02": "Use the checklist on the Overview to see what is still missing."
       }
     },
     "products": {
@@ -47,39 +47,39 @@
       "intro": "Products are the heart of the store. Here you control price, photos, stock and, if you use national shipping, weight and size.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Create the product",
           "text": "In Products, click new product and fill in name, description and category."
         },
-        "02": {
+        "s02": {
           "title": "Set the price",
           "text": "Type only the numbers; formatting is automatic. For a sale, fill in the promotional price; leave it blank when there is no sale."
         },
-        "03": {
+        "s03": {
           "title": "Add photos",
           "text": "Upload JPG, PNG, WebP, AVIF or GIF up to 5 MB each. The first photo is the cover."
         },
-        "04": {
+        "s04": {
           "title": "Control stock",
           "text": "Enter the quantity and the low stock alert level. In Stock, register entries with an expiry date to track batches and perishability."
         },
-        "05": {
+        "s05": {
           "title": "Use variants when needed",
           "text": "Sizes or colors, each with its own price. Stock is shared among variants."
         },
-        "06": {
+        "s06": {
           "title": "Enter weight and size (national shipping)",
           "text": "In the Weight and size section, fill in weight in grams and height, width and length in centimeters. Left blank, the store default package applies. The section only appears on plans with national shipping."
         },
-        "07": {
+        "s07": {
           "title": "Activate and feature",
           "text": "Keep the product active so it shows in the store. Mark it as featured to put it on the home showcase."
         }
       },
       "tips": {
-        "01": "Cost is not shown to customers; it is used to calculate margin.",
-        "02": "The barcode is optional and is used by the POS scanner.",
-        "03": "Tax fields are optional; ask your accountant for guidance."
+        "s01": "Cost is not shown to customers; it is used to calculate margin.",
+        "s02": "The barcode is optional and is used by the POS scanner.",
+        "s03": "Tax fields are optional; ask your accountant for guidance."
       }
     },
     "orders": {
@@ -89,30 +89,30 @@
       "intro": "Orders shows everything customers bought, online and at the counter, and lets you follow each order through to delivery.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Open the list",
           "text": "In Orders, see the recent orders. Use search and filters to find a specific one."
         },
-        "02": {
+        "s02": {
           "title": "Open the details",
           "text": "Click an order to see items, customer, address or pickup point, payment and card message."
         },
-        "03": {
+        "s03": {
           "title": "Update progress",
           "text": "Change the status as the order moves along. The customer follows it on the My order page."
         },
-        "04": {
+        "s04": {
           "title": "Orders with national shipping",
           "text": "The details show the label block: generate label, print, refresh tracking and cancel. The National shipping guide explains each step."
         },
-        "05": {
+        "s05": {
           "title": "Print the receipt",
           "text": "The order details have a receipt to print or send to the customer."
         }
       },
       "tips": {
-        "01": "Customers see the tracking code on My order as soon as the label is generated.",
-        "02": "Local delivery and pickup orders do not use labels."
+        "s01": "Customers see the tracking code on My order as soon as the label is generated.",
+        "s02": "Local delivery and pickup orders do not use labels."
       }
     },
     "delivery": {
@@ -122,26 +122,26 @@
       "intro": "Delivery zones apply to deliveries you make yourself, in your city. The customer enters the zip code at checkout and the zone fee is applied.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Create a zone",
           "text": "In Delivery zones, add a zone with a name, the fee and the area it covers."
         },
-        "02": {
+        "s02": {
           "title": "Set the fee",
           "text": "Enter the delivery price for that zone."
         },
-        "03": {
+        "s03": {
           "title": "Activate or deactivate",
           "text": "Inactive zones are left out of the shipping quote. Deactivate instead of deleting when pausing an area."
         },
-        "04": {
+        "s04": {
           "title": "Test at checkout",
           "text": "Place a test order with a zip code in the zone and check that the fee is right."
         }
       },
       "tips": {
-        "01": "With national shipping on, a customer in a local zone sees local delivery and the carriers to choose from.",
-        "02": "You can prioritize local delivery only in the zones, under National shipping."
+        "s01": "With national shipping on, a customer in a local zone sees local delivery and the carriers to choose from.",
+        "s02": "You can prioritize local delivery only in the zones, under National shipping."
       }
     },
     "pickup": {
@@ -151,25 +151,25 @@
       "intro": "Pickup points let customers collect the order instead of receiving it at home, with no delivery fee.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Add a point",
           "text": "In Pickup points, enter a name and zip code; street, neighborhood, city and state are filled in automatically."
         },
-        "02": {
+        "s02": {
           "title": "Complete the address",
           "text": "Check the number and complement and add notes, such as opening hours and a landmark."
         },
-        "03": {
+        "s03": {
           "title": "Activate the point",
           "text": "Active points show up as a pickup option at checkout."
         },
-        "04": {
+        "s04": {
           "title": "Arrange the pickup",
           "text": "The customer sees the point address in My order and in the confirmation."
         }
       },
       "tips": {
-        "01": "You can have more than one point, for example the store and a partner."
+        "s01": "You can have more than one point, for example the store and a partner."
       }
     },
     "frete": {
@@ -179,52 +179,52 @@
       "intro": "National shipping lets the customer choose among carriers at checkout, with real prices and delivery times, and lets you generate the shipping label without leaving Floruna. It works through your Melhor Envio account: the label cost is charged to its balance.",
       "planNote": "Available on the Professional and Complete plans.",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Create your Melhor Envio account",
           "text": "Go to melhorenvio.com.br and sign up for free with your CPF or CNPJ. Fill in the address and sender details."
         },
-        "02": {
+        "s02": {
           "title": "Add balance to your wallet",
           "text": "In Melhor Envio, add balance by Pix or card. Quotes work without balance, but generating the label needs it."
         },
-        "03": {
+        "s03": {
           "title": "Connect the account",
           "text": "In National shipping, click Connect. You go to Melhor Envio, sign in, authorize Floruna and come back. The status changes to Connected."
         },
-        "04": {
+        "s04": {
           "title": "Set the origin and sender",
           "text": "Enter the origin zip code, the sender name, phone and document, and the address the parcel leaves from. The screen shows what is still missing."
         },
-        "05": {
+        "s05": {
           "title": "Set the default package",
           "text": "Weight and size used when a product has none of its own. Also enter extra preparation days, if needed."
         },
-        "06": {
+        "s06": {
           "title": "Choose the plan B",
           "text": "If the quote fails, checkout does not stop: you choose to cover it with a flat fee or show an arrange-the-shipping message."
         },
-        "07": {
+        "s07": {
           "title": "Enter weight and size on products",
           "text": "In each product, fill in the Weight and size section so the quote is exact."
         },
-        "08": {
+        "s08": {
           "title": "Turn on and test",
           "text": "Enable national shipping and place a test order with a zip code from another city. The customer sees the options with price and time and enters the CPF or CNPJ of the recipient."
         },
-        "09": {
+        "s09": {
           "title": "Generate the label",
           "text": "In the order details, click generate label. Floruna books the shipment, pays with your balance, generates the label and fetches the tracking code. Then just print it and stick it on the parcel."
         },
-        "10": {
+        "s10": {
           "title": "Track and cancel",
           "text": "Use refresh to fetch tracking. If needed, cancel the label; the amount returns to the balance under Melhor Envio rules."
         }
       },
       "tips": {
-        "01": "Without an invoice: keep the shipment marked as non-commercial content; insurance is limited to R$ 100. If the store issues invoices, enter the 44-digit NF-e key when generating the label.",
-        "02": "Local delivery and pickup keep working; national shipping is one more option.",
-        "03": "If Melhor Envio is slow, checkout continues with plan B instead of stopping.",
-        "04": "To change accounts, disconnect and connect again. Labels already generated remain valid."
+        "s01": "Without an invoice: keep the shipment marked as non-commercial content; insurance is limited to R$ 100. If the store issues invoices, enter the 44-digit NF-e key when generating the label.",
+        "s02": "Local delivery and pickup keep working; national shipping is one more option.",
+        "s03": "If Melhor Envio is slow, checkout continues with plan B instead of stopping.",
+        "s04": "To change accounts, disconnect and connect again. Labels already generated remain valid."
       }
     },
     "coupons": {
@@ -234,30 +234,30 @@
       "intro": "Coupons give a discount by code at checkout. They are useful on holidays and to bring back someone who bought once.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Create the coupon",
           "text": "In Coupons, choose the code; that is what the customer types at checkout."
         },
-        "02": {
+        "s02": {
           "title": "Set the discount",
           "text": "Enter the amount or percentage and, if you want, a minimum order."
         },
-        "03": {
+        "s03": {
           "title": "Limit the use",
           "text": "Set how many times it can be used and the expiry date. With no limit and no date, it is always valid."
         },
-        "04": {
+        "s04": {
           "title": "Check the preview",
           "text": "The preview shows how much the customer saves, for how many uses and whether it expires."
         },
-        "05": {
+        "s05": {
           "title": "Spread the word",
           "text": "Send the code by WhatsApp, e-mail or social media."
         }
       },
       "tips": {
-        "01": "Easy-to-type codes convert better.",
-        "02": "Deactivate a coupon instead of deleting it to keep the history."
+        "s01": "Easy-to-type codes convert better.",
+        "s02": "Deactivate a coupon instead of deleting it to keep the history."
       }
     },
     "pdv": {
@@ -267,34 +267,34 @@
       "intro": "The POS is the checkout counter for selling in person. Each sale deducts stock right away, together with the online store.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Open the register",
           "text": "Before selling, open the register. That keeps cash, change and the shift check correct."
         },
-        "02": {
+        "s02": {
           "title": "Add the products",
           "text": "Search by name or code, use the barcode scanner or press 1 to 9 to add."
         },
-        "03": {
+        "s03": {
           "title": "Record the payment",
           "text": "Choose the payment method. You can split it across more than one."
         },
-        "04": {
+        "s04": {
           "title": "Issue the invoice if needed",
           "text": "Check issue invoice for this sale and enter the buyer CNPJ, if any. Requires Fiscal to be set up."
         },
-        "05": {
+        "s05": {
           "title": "Finish and print",
           "text": "Complete the sale and print the ticket."
         },
-        "06": {
+        "s06": {
           "title": "Check the shift",
           "text": "In Register you follow the shift, cash and change."
         }
       },
       "tips": {
-        "01": "Order notes help production, for example swapping the ribbon for satin.",
-        "02": "You cannot start a sale without an open register."
+        "s01": "Order notes help production, for example swapping the ribbon for satin.",
+        "s02": "You cannot start a sale without an open register."
       }
     },
     "fiscal": {
@@ -304,33 +304,33 @@
       "intro": "The tax module issues invoices for sales and organizes the files for your accountant. Floruna does not set NCM, CFOP or tax rates on its own: ask your accountant for them.",
       "planNote": "Available from the Professional plan.",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Fill in the company data",
           "text": "Enter the issuing environment and the store identification with the tax authority, with the address by zip code."
         },
-        "02": {
+        "s02": {
           "title": "Upload the certificate",
           "text": "Upload the A1 certificate and credentials. Saved values are never shown; upload again only to replace them."
         },
-        "03": {
+        "s03": {
           "title": "Test in sandbox",
           "text": "Start in the sandbox environment, which has no tax value, and issue test invoices."
         },
-        "04": {
+        "s04": {
           "title": "Complete the products",
           "text": "Fill in the products tax fields with your accountant guidance. Incomplete fields block transmission, but not registration."
         },
-        "05": {
+        "s05": {
           "title": "Turn on issuing",
           "text": "When the setup is ready, enable real issuing. You can leave every counter sale already marked for an invoice."
         },
-        "06": {
+        "s06": {
           "title": "Export for the accountant",
           "text": "Download the XMLs for the period to send to accounting."
         }
       },
       "tips": {
-        "01": "Only move to production after validating everything in the sandbox."
+        "s01": "Only move to production after validating everything in the sandbox."
       }
     },
     "reports": {
@@ -340,30 +340,30 @@
       "intro": "Metrics show how the store is doing, so you can decide what to restock, promote and adjust.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "See the period",
           "text": "The numbers are for the period shown on screen. When there is no data in the period, the screen says so."
         },
-        "02": {
+        "s02": {
           "title": "Read the summary",
           "text": "Revenue, number of orders and average ticket are at the top. Only paid sales count."
         },
-        "03": {
+        "s03": {
           "title": "See the best sellers",
           "text": "Products with the highest revenue show what to push on the storefront."
         },
-        "04": {
+        "s04": {
           "title": "Compare channels and payments",
           "text": "See how much comes from the online store and the counter, and by which payment method."
         },
-        "05": {
+        "s05": {
           "title": "Follow the margin",
           "text": "Enter product costs so the margin shows correctly."
         }
       },
       "tips": {
-        "01": "Products without a cost show no margin.",
-        "02": "In Finance you follow what comes in and what was deducted."
+        "s01": "Products without a cost show no margin.",
+        "s02": "In Finance you follow what comes in and what was deducted."
       }
     },
     "appearance": {
@@ -373,34 +373,34 @@
       "intro": "Here you give the storefront your brand look, without needing a designer.",
       "planNote": "",
       "steps": {
-        "01": {
+        "s01": {
           "title": "Pick a template",
           "text": "In Ready templates, use this template to start and adjust from there."
         },
-        "02": {
+        "s02": {
           "title": "Set the colors",
           "text": "The main color applies to buttons, titles and links; the accent, to details. Prefer light backgrounds so text stays readable."
         },
-        "03": {
+        "s03": {
           "title": "Upload logo and icon",
           "text": "The logo appears at the top in place of the name; a transparent PNG works best. The icon must be square, 64×64 px or larger."
         },
-        "04": {
+        "s04": {
           "title": "Build the banner",
           "text": "Write a title and subtitle and upload a vertical photo (4:5) with good lighting."
         },
-        "05": {
+        "s05": {
           "title": "Use the notice bar",
           "text": "A strip at the top of the site for promotions and notices. Empty hides the strip."
         },
-        "06": {
+        "s06": {
           "title": "Organize the home",
           "text": "Choose the sections, the Collections and Moments images and the texts. Empty uses the default text."
         }
       },
       "tips": {
-        "01": "Empty texts use the store default phrase.",
-        "02": "Vertical 3:4 photos look best in collections."
+        "s01": "Empty texts use the store default phrase.",
+        "s02": "Vertical 3:4 photos look best in collections."
       }
     }
   },

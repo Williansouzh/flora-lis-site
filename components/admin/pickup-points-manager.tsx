@@ -281,7 +281,7 @@ function PickupPointForm({
         onCheckedChange={(checked) => setValue('isActive', checked)}
       />
 
-      <div className="flex justify-end pt-2">
+      <div className="flex flex-col pt-2 sm:flex-row sm:justify-end">
         <Button type="submit" disabled={submitting}>
           {submitting && <LoaderCircle className="size-4 animate-spin" />}
           {point ? 'Salvar alterações' : 'Criar ponto'}

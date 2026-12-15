@@ -89,7 +89,7 @@ export function OrderFilters({
       <div className="flex items-center gap-2 sm:w-auto">
         <Input
           aria-label={tf('minLabel')}
-          inputMode="numeric"
+          inputMode="decimal"
           placeholder={tf('minPlaceholder')}
           value={minReais}
           onChange={(e) => onMinReais(e.target.value)}
@@ -98,7 +98,7 @@ export function OrderFilters({
         <span className="text-texto-suave">–</span>
         <Input
           aria-label={tf('maxLabel')}
-          inputMode="numeric"
+          inputMode="decimal"
           placeholder={tf('maxPlaceholder')}
           value={maxReais}
           onChange={(e) => onMaxReais(e.target.value)}
@@ -118,7 +118,7 @@ export function OrderFilters({
           aria-pressed={view === 'card'}
           title={tf('viewCards')}
           className={cn(
-            'flex size-10 items-center justify-center transition-colors sm:size-9',
+            'flex size-11 items-center justify-center transition-colors sm:size-9',
             view === 'card'
               ? 'bg-vinho text-primary-foreground'
               : 'text-texto-suave hover:bg-creme',
@@ -132,7 +132,7 @@ export function OrderFilters({
           aria-pressed={view === 'lista'}
           title={tf('viewList')}
           className={cn(
-            'flex size-10 items-center justify-center border-l border-border transition-colors sm:size-9',
+            'flex size-11 items-center justify-center border-l border-border transition-colors sm:size-9',
             view === 'lista'
               ? 'bg-vinho text-primary-foreground'
               : 'text-texto-suave hover:bg-creme',

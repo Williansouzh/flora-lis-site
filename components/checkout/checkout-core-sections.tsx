@@ -75,12 +75,18 @@ export function CheckoutCustomerSection({
         <span className="flex items-center gap-1.5">
           <Label htmlFor="customerEmail">{labels.customer.email}</Label>
           <span className="group relative inline-flex">
-            <HelpCircle
-              className="size-4 cursor-help text-texto-suave"
-              strokeWidth={1.5}
+            <span
               tabIndex={0}
+              role="img"
               aria-label={labels.customer.emailHelp}
-            />
+              className="-m-3 inline-flex size-11 cursor-help items-center justify-center rounded-full"
+            >
+              <HelpCircle
+                className="size-4 text-texto-suave"
+                strokeWidth={1.5}
+                aria-hidden
+              />
+            </span>
             <span
               role="tooltip"
               className="pointer-events-none absolute bottom-full left-0 z-10 mb-2 w-56 max-w-[calc(100vw-2rem)] rounded-lg bg-tinta px-3 py-2 text-xs normal-case tracking-normal text-creme opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 sm:left-1/2 sm:-translate-x-1/2"
@@ -105,6 +111,7 @@ export function CheckoutCustomerSection({
           <Input
             id="deliveryDate"
             type="date"
+            autoComplete="off"
             min={minDeliveryDate}
             {...register('deliveryDate')}
           />
@@ -177,7 +184,7 @@ export function CheckoutFulfillmentSection({
               type="radio"
               value="entrega"
               {...register('deliveryMethod')}
-              className="mt-1"
+              className="mt-0.5 size-5 shrink-0 accent-vinho"
             />
             <span>
               <span className="flex items-center gap-2 font-medium text-foreground">
@@ -208,7 +215,7 @@ export function CheckoutFulfillmentSection({
               value="retirada"
               disabled={!hasPickup}
               {...register('deliveryMethod')}
-              className="mt-1"
+              className="mt-0.5 size-5 shrink-0 accent-vinho"
             />
             <span>
               <span className="flex items-center gap-2 font-medium text-foreground">
@@ -293,6 +300,7 @@ function CheckoutAddressSection({
         <Label htmlFor="recipientName">{labels.address.recipient}</Label>
         <Input
           id="recipientName"
+          autoComplete="name"
           {...register('address.recipientName')}
           aria-invalid={!!errors.address?.recipientName}
         />
@@ -331,9 +339,9 @@ function CheckoutAddressSection({
               />
             )}
           </div>
-          {cepError && <p className="text-xs text-destructive">{cepError}</p>}
+          {cepError && <p role="alert" className="text-xs text-destructive">{cepError}</p>}
           {zoneQuote?.zoneName && (
-            <p className="text-xs text-texto-suave">
+            <p className="text-xs text-texto-suave" role="status">
               Frete para {zoneQuote.zoneName}:{' '}
               <strong>
                 {zoneQuote.fee === 0 ? 'grátis' : formatCurrency(zoneQuote.fee)}
@@ -346,7 +354,7 @@ function CheckoutAddressSection({
           <Label htmlFor="street">{labels.address.street}</Label>
           <Input
             id="street"
-            autoComplete="street-address"
+            autoComplete="address-line1"
             {...register('address.street')}
             aria-invalid={!!errors.address?.street}
           />
@@ -357,6 +365,7 @@ function CheckoutAddressSection({
           <Input
             id="number"
             inputMode="numeric"
+            autoComplete="off"
             {...register('address.number')}
             aria-invalid={!!errors.address?.number}
           />
@@ -366,12 +375,13 @@ function CheckoutAddressSection({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="complement">{labels.address.complement}</Label>
-          <Input id="complement" {...register('address.complement')} />
+          <Input id="complement" autoComplete="address-line2" {...register('address.complement')} />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="neighborhood">{labels.address.district}</Label>
           <Input
             id="neighborhood"
+            autoComplete="address-level3"
             {...register('address.neighborhood')}
             aria-invalid={!!errors.address?.neighborhood}
           />
@@ -383,6 +393,7 @@ function CheckoutAddressSection({
           <Label htmlFor="city">{labels.address.city}</Label>
           <Input
             id="city"
+            autoComplete="address-level2"
             {...register('address.city')}
             aria-invalid={!!errors.address?.city}
           />
@@ -390,7 +401,7 @@ function CheckoutAddressSection({
         </div>
         <div className="flex flex-col gap-1.5 sm:col-span-2">
           <Label htmlFor="state">UF</Label>
-          <NativeSelect id="state" {...register('address.state')}>
+          <NativeSelect id="state" autoComplete="address-level1" {...register('address.state')}>
             {BRAZILIAN_STATES.map((state) => (
               <option key={state} value={state}>
                 {state}

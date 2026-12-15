@@ -1,4 +1,3 @@
-import { Star } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
 
@@ -19,19 +18,8 @@ export function Testimonials({ quote, author, location }: TestimonialsProps) {
   const t = useTranslations('storefront.home.testimonials')
   return (
     <section className="section-py bg-creme-escuro">
-      <ScrollReveal className="mx-auto flex max-w-3xl flex-col items-center px-6 text-center md:px-12">
-        <div className="flex gap-1.5" role="img" aria-label={t('rating')}>
-          {Array.from({ length: 5 }, (_, i) => (
-            <Star
-              key={i}
-              aria-hidden
-              className="size-3.5 fill-dourado text-dourado"
-              strokeWidth={1.5}
-            />
-          ))}
-        </div>
-
-        <blockquote className="mt-10 font-heading text-[clamp(1.375rem,3vw,2rem)] font-light italic leading-[1.45] text-texto text-balance">
+      <ScrollReveal className="mx-auto flex max-w-3xl flex-col items-start px-6 text-left md:items-center md:px-12 md:text-center">
+        <blockquote className="font-heading text-[clamp(1.375rem,3vw,2rem)] font-light italic leading-[1.45] text-texto text-balance">
           {quote?.trim() || t('quote')}
         </blockquote>
 
