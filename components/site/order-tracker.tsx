@@ -126,11 +126,7 @@ export function OrderTracker({
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:py-12">
       {/* Cabeçalho: onde o pedido está agora, em uma frase. */}
-      <header className="relative overflow-hidden rounded-2xl border border-border bg-creme/60 px-5 py-6 sm:px-8 sm:py-8">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-dourado/15 blur-2xl"
-        />
+      <header className="relative overflow-hidden rounded-2xl border border-border bg-creme/60 px-4 py-6 sm:px-8 sm:py-8">
         <div className="relative flex items-start gap-4">
           <div
             className={`flex size-12 shrink-0 items-center justify-center rounded-full ${
@@ -294,7 +290,7 @@ export function OrderTracker({
                   </p>
                   <p className="mt-1.5 text-texto-suave">
                     {labels.shippingTracking}:{' '}
-                    <span className="select-all break-all font-mono font-medium text-foreground">
+                    <span className="select-all break-all font-mono text-base font-medium text-foreground sm:text-sm">
                       {order.shipping.trackingCode || labels.shippingTrackingPending}
                     </span>
                   </p>
@@ -341,16 +337,16 @@ export function OrderTracker({
         </div>
       </div>
 
-      <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+      <div className="mt-8 flex flex-col gap-3 pb-[env(safe-area-inset-bottom)] sm:flex-row">
         {whatsappUrl && (
-          <Button asChild className="sm:flex-1">
+          <Button asChild size="lg" className="h-12 sm:h-9 sm:flex-1">
             <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
               <MessageCircle className="size-5" />
               {labels.whatsapp}
             </a>
           </Button>
         )}
-        <Button asChild variant="ghost" className="sm:flex-1">
+        <Button asChild variant="ghost" size="lg" className="h-12 sm:h-9 sm:flex-1">
           <LocaleLink href="/produtos">{labels.continue}</LocaleLink>
         </Button>
       </div>

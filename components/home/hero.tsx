@@ -450,7 +450,7 @@ export function Hero({
       >
         <HeroPhoto src={heroImage} alt={alt} zoom />
         <div className="relative mx-auto w-full max-w-4xl px-6 pb-16 pt-32 md:px-12 md:pb-20 md:pt-40">
-          <div className="border border-creme/25 bg-tinta/45 p-8 backdrop-blur-[2px] md:p-14">
+          <div className="border border-creme/25 bg-tinta/45 p-8 md:p-14">
             <HeroText {...text} tone="light" animated />
           </div>
         </div>

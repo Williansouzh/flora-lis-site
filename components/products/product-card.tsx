@@ -67,7 +67,7 @@ export function ProductCard({
             alt={product.name}
             fill
             priority={priority}
-            sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            sizes="(max-width: 768px) 50vw, (max-width: 1024px) 34vw, 25vw"
             className="product-card__img object-cover"
           />
 
@@ -78,7 +78,7 @@ export function ProductCard({
               alt=""
               aria-hidden
               fill
-              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw"
+              sizes="(max-width: 768px) 50vw, (max-width: 1024px) 34vw, 25vw"
               className="product-card__img product-card__img--alt object-cover"
             />
           )}
@@ -89,7 +89,7 @@ export function ProductCard({
           </span>
 
           {showFeaturedBadge && product.isFeatured && !soldOut && (
-            <span className="absolute left-0 top-0 bg-creme px-3 py-1.5 text-[0.5rem] font-medium uppercase tracking-caps-wide text-vinho">
+            <span className="absolute left-0 top-0 bg-creme px-3 py-1.5 text-nano font-medium uppercase tracking-caps-wide text-vinho">
               {t('featured')}
             </span>
           )}
@@ -105,7 +105,7 @@ export function ProductCard({
           )}
           {soldOut && (
             <span className="absolute inset-0 flex items-center justify-center bg-creme/70">
-              <span className="bg-tinta px-4 py-1.5 text-[0.5rem] font-medium uppercase tracking-caps-wide text-creme">
+              <span className="bg-tinta px-4 py-1.5 text-nano font-medium uppercase tracking-caps-wide text-creme">
                 {t('soldOut')}
               </span>
             </span>
@@ -124,7 +124,7 @@ export function ProductCard({
         )}
       </div>
 
-      <div className="product-card__body flex flex-1 flex-col gap-2 py-6">
+      <div className="product-card__body flex flex-1 flex-col gap-2 py-4 sm:py-6">
         <span className="text-nano uppercase tracking-caps-wide text-texto-suave">
           {categoryLabel}
         </span>

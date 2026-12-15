@@ -79,7 +79,7 @@ export function CartDrawer({ labels }: { labels: CartLabels }) {
         aria-hidden={!isOpen}
         onClick={closeCart}
         className={cn(
-          'fixed inset-0 z-50 bg-vinho-escuro/40 backdrop-blur-sm transition-opacity duration-300',
+          'fixed inset-0 z-50 bg-vinho-escuro/40 transition-opacity duration-300',
           isOpen ? 'opacity-100' : 'pointer-events-none opacity-0',
         )}
       />
@@ -92,11 +92,11 @@ export function CartDrawer({ labels }: { labels: CartLabels }) {
         aria-hidden={!isOpen}
         inert={!isOpen}
         className={cn(
-          'fixed right-0 top-0 z-50 flex h-dvh w-full max-w-md flex-col bg-creme shadow-2xl transition-transform duration-300',
+          'fixed right-0 top-0 z-50 flex h-dvh w-full max-w-md flex-col bg-creme transition-transform duration-300',
           isOpen ? 'translate-x-0' : 'translate-x-full',
         )}
       >
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+        <div className="flex items-center justify-between border-b border-border py-3 pl-5 pr-3">
           <h2 className="font-heading text-xl font-semibold text-vinho">
             Seu carrinho
             {totalItems > 0 && (
@@ -117,9 +117,7 @@ export function CartDrawer({ labels }: { labels: CartLabels }) {
 
         {items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-            <div className="flex size-16 items-center justify-center rounded-full bg-rosa-suave">
-              <ShoppingBag className="size-7 text-vinho" />
-            </div>
+            <ShoppingBag className="size-8 text-vinho" strokeWidth={1.5} aria-hidden />
             <div>
               <p className="font-heading text-lg text-vinho">{labels.empty}</p>
               <p className="mt-1 text-sm text-texto-suave">
@@ -135,7 +133,7 @@ export function CartDrawer({ labels }: { labels: CartLabels }) {
           </div>
         ) : (
           <>
-            <ul className="flex-1 divide-y divide-border overflow-y-auto px-5">
+            <ul className="flex-1 divide-y divide-border overflow-y-auto overscroll-contain px-5">
               {items.map((item) => (
                 <CartItem
                   key={`${item.productId}:${item.variantLabel ?? ''}`}

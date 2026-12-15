@@ -147,7 +147,7 @@ export function AdminShell({
             <form action={logoutAction}>
               <button
                 type="submit"
-                className="min-h-9 rounded-md bg-amber-950/10 px-3 py-1.5 font-medium hover:bg-amber-950/20"
+                className="min-h-11 rounded-md bg-amber-950/10 px-3 py-1.5 font-medium hover:bg-amber-950/20"
               >{ts('exitImpersonation')}</button>
             </form>
           </div>
@@ -160,7 +160,7 @@ export function AdminShell({
               href="/"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md border border-primary/40 px-3 text-sm font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-primary/40 px-3 text-sm font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
             >
               <ExternalLink className="size-4" strokeWidth={1.5} />
               {ts('goToStore')}
@@ -171,7 +171,7 @@ export function AdminShell({
             onClick={() => setOpen(true)}
             aria-label={ts('openMenu')}
             aria-expanded={open}
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <Menu className="size-5" />
           </button>
@@ -186,7 +186,7 @@ export function AdminShell({
       {showBottomNav && (
         <nav
           aria-label="Acesso rápido"
-          className="fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around border-t border-border bg-card/95 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-sm lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around border-t border-border bg-card px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden"
         >
           {quickLinks.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`)
@@ -197,7 +197,7 @@ export function AdminShell({
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1 text-micro font-medium transition-colors',
-                  active ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
+                  active ? 'bg-primary/8 text-primary' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 <Icon className="size-5" strokeWidth={active ? 2 : 1.5} />
@@ -225,15 +225,15 @@ export function AdminShell({
             type="button"
             aria-label={ts('closeMenu')}
             onClick={() => setOpen(false)}
-            className="absolute inset-0 bg-foreground/40 backdrop-blur-sm"
+            className="absolute inset-0 bg-foreground/40"
           />
-          <aside role="dialog" aria-modal="true" aria-label={ts('openMenu')} className="absolute left-0 top-0 h-full w-72 max-w-[88vw] border-r border-border bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl">
+          <aside role="dialog" aria-modal="true" aria-label={ts('openMenu')} className="absolute left-0 top-0 h-full w-72 max-w-[88vw] overscroll-contain border-r border-border bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl">
             <button
               type="button"
               ref={closeMenuRef}
               onClick={() => setOpen(false)}
               aria-label={ts('closeMenu')}
-              className="absolute right-3 top-3 inline-flex size-10 items-center justify-center rounded-lg text-texto-suave transition-colors hover:bg-creme hover:text-foreground"
+              className="absolute right-3 top-3 inline-flex size-11 items-center justify-center rounded-lg text-texto-suave transition-colors hover:bg-creme hover:text-foreground"
             >
               <X className="size-5" />
             </button>

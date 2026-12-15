@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CheckoutLabels } from '@/lib/i18n/checkout-labels'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -228,8 +228,14 @@ export function CheckoutForm({
     }
   }
 
+  const rootErrorRef = useRef<HTMLParagraphElement>(null)
+  const rootError = errors.root?.message
+  useEffect(() => {
+    if (rootError) rootErrorRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [rootError])
+
   async function nextStep() {
-    const valid = await trigger(stepFields[step] as never)
+    const valid = await trigger(stepFields[step] as never, { shouldFocus: true })
     if (valid) goToStep(Math.min(step + 1, steps.length - 1))
   }
 
@@ -252,7 +258,8 @@ export function CheckoutForm({
                 type="button"
                 disabled={index > step}
                 onClick={() => index < step && goToStep(index)}
-                className="flex w-full flex-col items-center gap-1.5 text-center disabled:cursor-default sm:flex-row sm:gap-2 sm:text-left"
+                aria-current={current ? 'step' : undefined}
+                className="flex min-h-11 w-full flex-col items-center gap-1.5 text-center disabled:cursor-default sm:flex-row sm:gap-2 sm:text-left"
               >
                 <span className={`grid size-8 shrink-0 place-items-center rounded-full border text-xs font-semibold ${current ? 'border-vinho bg-vinho text-primary-foreground' : completed ? 'border-musgo bg-musgo text-primary-foreground' : 'border-border text-muted-foreground'}`}>{completed ? '✓' : index + 1}</span>
                 <span className={`w-full text-xs leading-tight sm:truncate sm:text-sm ${current ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>{label}</span>
@@ -346,6 +353,7 @@ export function CheckoutForm({
 
       {errors.root && (
         <p
+          ref={rootErrorRef}
           role="alert"
           className="rounded-md bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
@@ -361,7 +369,7 @@ export function CheckoutForm({
         sempre ao alcance (`safe-area-inset-bottom` respeita o notch/gesto).
       */}
       {step < 2 ? (
-        <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="sticky bottom-0 z-30 -mx-4 flex flex-col-reverse gap-1 border-t border-border bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-5">
           {step > 0 ? (
             <button
               type="button"
@@ -382,7 +390,7 @@ export function CheckoutForm({
           <button
             type="button"
             onClick={() => goToStep(step - 1)}
-            className="inline-flex min-h-11 self-start items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-11 self-start items-center gap-2 pr-3 text-sm font-medium text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="size-4" />{labels.steps.back}
           </button>

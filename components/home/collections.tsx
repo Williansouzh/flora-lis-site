@@ -68,7 +68,7 @@ function CollectionInner({
         aria-hidden
         className="absolute inset-0 bg-gradient-to-t from-tinta via-tinta/60 to-transparent transition-opacity duration-[800ms] ease-editorial group-hover:from-tinta"
       />
-      <div className="relative flex flex-col gap-3 p-8 md:p-10">
+      <div className="relative flex flex-col gap-3 p-6 md:p-10">
         <span className="font-heading text-lg italic text-dourado-claro/70">
           {collection.number}
         </span>
@@ -76,7 +76,7 @@ function CollectionInner({
           {collection.label}
         </h3>
         <div className="transition-[opacity,translate] duration-500 ease-editorial [@media(hover:hover)]:translate-y-2.5 [@media(hover:hover)]:opacity-0 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
-          <p className="max-w-xs text-xs leading-prose text-creme/75">
+          <p className="max-w-xs text-sm leading-prose text-creme/85">
             {collection.description}
           </p>
           <span className="mt-4 inline-flex items-center gap-2 text-micro uppercase tracking-caps text-creme">

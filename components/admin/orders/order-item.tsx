@@ -51,19 +51,19 @@ export function OrderItem({
   const capa = productImages[order.items[0]?.productId]
 
   const actions = (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex w-full items-center gap-1.5 sm:w-auto">
       <a
         href={waLink(order.customerPhone)}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Falar com ${order.customerName} no WhatsApp`}
         title={order.customerPhone}
-        className="inline-flex size-10 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:border-musgo hover:text-musgo sm:size-9"
+        className="inline-flex size-11 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:border-musgo hover:text-musgo sm:size-9"
       >
         <MessageCircle className="size-4" strokeWidth={1.5} />
       </a>
       {next && (
-        <Button size="sm" onClick={() => onUpdateStatus(order.id, next)}>
+        <Button size="sm" className="h-11 flex-1 sm:h-7 sm:flex-none" onClick={() => onUpdateStatus(order.id, next)}>
           {ta(`actions.${order.status}`)}
         </Button>
       )}
@@ -72,7 +72,7 @@ export function OrderItem({
         onClick={onToggle}
         aria-expanded={aberto}
         aria-label={aberto ? ta('item.hideDetails') : ta('item.showDetails')}
-        className="inline-flex size-10 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:border-vinho hover:text-vinho sm:size-9"
+        className="inline-flex size-11 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:border-vinho hover:text-vinho sm:size-9"
       >
         <ChevronDown
           className={`size-4 transition-transform ${aberto ? 'rotate-180' : ''}`}
@@ -85,7 +85,7 @@ export function OrderItem({
   if (view === 'lista') {
     return (
       <li className="flex flex-col bg-card">
-        <div className="flex flex-wrap items-center gap-3 px-3 py-3 sm:px-4">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 sm:px-4">
           <span className="relative size-10 shrink-0 overflow-hidden bg-muted">
             {capa ? (
               <SmartImage src={capa} alt="" fill sizes="40px" className="object-cover" />
@@ -110,7 +110,7 @@ export function OrderItem({
           <Badge variant={STATUS_VARIANT[order.status]}>
             {t(`status.${order.status}`)}
           </Badge>
-          <span className="ml-auto w-24 text-right font-semibold tabular-nums text-foreground">
+          <span className="ml-auto text-right sm:w-24 font-semibold tabular-nums text-foreground">
             {formatCurrency(order.total)}
           </span>
 
@@ -187,7 +187,7 @@ export function OrderItem({
           </p>
         )}
 
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-3 border-t border-border pt-4">
           <span className="text-xl font-semibold tabular-nums text-foreground">
             {formatCurrency(order.total)}
           </span>

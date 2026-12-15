@@ -59,7 +59,7 @@ function FooterLink({
   return (
     <LocaleLink
       href={href}
-      className="link-underline text-xs font-light text-creme/70 transition-colors duration-300 ease-editorial hover:text-creme"
+      className="link-underline inline-flex min-h-11 items-center text-sm font-light text-creme/75 transition-colors duration-300 ease-editorial hover:text-creme"
     >
       {children}
     </LocaleLink>
@@ -77,7 +77,7 @@ function ExternalFooterLink({
   return (
     <a
       href={href}
-      className="link-underline text-nano font-light text-creme/55 transition-colors duration-300 ease-editorial hover:text-creme"
+      className="link-underline inline-flex min-h-11 items-center text-xs font-light text-creme/65 transition-colors duration-300 ease-editorial hover:text-creme"
     >
       {children}
     </a>
@@ -108,12 +108,12 @@ export function SiteFooter({
 
   return (
     <footer className="border-t border-creme/10 bg-tinta">
-      <div className="mx-auto grid max-w-7xl gap-12 px-6 pb-10 pt-20 md:grid-cols-2 md:px-12 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-7xl gap-12 px-6 pb-10 pt-14 md:pt-20 md:grid-cols-2 md:px-12 lg:grid-cols-[2fr_1fr_1fr_1fr]">
         <div>
           <p className="font-heading text-[1.375rem] font-light text-creme">
             {storeName}
           </p>
-          <p className="mt-1 text-[0.4375rem] font-medium uppercase tracking-[0.5em] text-dourado-claro">
+          <p className="mt-1 text-[0.5625rem] font-medium uppercase tracking-[0.4em] text-dourado-claro">
             Floricultura artesanal
           </p>
           {verified && (
@@ -121,14 +121,14 @@ export function SiteFooter({
               Loja verificada
             </p>
           )}
-          <p className="mt-6 max-w-xs text-xs leading-prose text-creme/65">
+          <p className="mt-6 max-w-xs text-sm leading-prose text-creme/70">
             {tagline?.trim() || labels.tagline}
           </p>
         </div>
 
         <nav aria-label={labels.nav}>
           <ColumnTitle>{labels.navTitle}</ColumnTitle>
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col">
             {NAV_COLUMN.map((link) => (
               <li key={link.href}>
                 <FooterLink href={link.href}>{labels[link.key]}</FooterLink>
@@ -139,14 +139,25 @@ export function SiteFooter({
 
         <div>
           <ColumnTitle>{labels.contactTitle}</ColumnTitle>
-          <ul className="flex flex-col gap-3 text-xs font-light text-creme/70">
-            {phone && <li>{phone}</li>}
+          <ul className="flex flex-col gap-3 text-sm font-light text-creme/75">
+            {phone && (
+              <li>
+                <a
+                  href={`https://wa.me/${(whatsappNumber ?? '').replace(/\D/g, '')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="link-underline inline-flex min-h-11 items-center transition-colors duration-300 ease-editorial hover:text-creme"
+                >
+                  {phone}
+                </a>
+              </li>
+            )}
             {address?.trim() && <li className="leading-prose">{address}</li>}
             {!phone && !address?.trim() && <li>{labels.contactFallback}</li>}
           </ul>
 
           {(instagramUrl || facebookUrl) && (
-            <ul className="mt-6 flex gap-4">
+            <ul className="mt-4 flex gap-1">
               {instagramUrl && (
                 <li>
                   <a
@@ -154,9 +165,9 @@ export function SiteFooter({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`${storeName} — Instagram`}
-                    className="inline-flex text-creme/50 transition-colors duration-300 ease-editorial hover:text-dourado-claro"
+                    className="inline-flex size-11 items-center justify-center text-creme/65 transition-colors duration-300 ease-editorial hover:text-dourado-claro"
                   >
-                    <Camera className="size-4" strokeWidth={1.5} />
+                    <Camera className="size-5" strokeWidth={1.5} />
                   </a>
                 </li>
               )}
@@ -167,7 +178,7 @@ export function SiteFooter({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`${storeName} — Facebook`}
-                    className="inline-flex text-creme/50 transition-colors duration-300 ease-editorial hover:text-dourado-claro"
+                    className="inline-flex size-11 items-center justify-center text-creme/65 transition-colors duration-300 ease-editorial hover:text-dourado-claro"
                   >
                     <ThumbsUp className="size-4" strokeWidth={1.5} />
                   </a>
@@ -179,16 +190,16 @@ export function SiteFooter({
 
         <div>
           <ColumnTitle>{labels.hoursTitle}</ColumnTitle>
-          <p className="whitespace-pre-line text-xs font-light leading-prose text-creme/70">
+          <p className="whitespace-pre-line text-sm font-light leading-prose text-creme/75">
             {hours?.trim() || labels.hoursFallback}
           </p>
         </div>
       </div>
 
       <div className="border-t border-creme/10">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-8 text-nano text-creme/55 md:flex-row md:items-center md:justify-between md:px-12">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-6 text-xs text-creme/65 md:flex-row md:items-center md:justify-between md:px-12">
           <p>{labels.copyright}</p>
-          <nav className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <nav className="flex flex-wrap items-center gap-x-6">
             <FooterLink href="/privacidade">{labels.privacy}</FooterLink>
             {/*
               Estes dois saem da vitrine, e por isso são <a> e não LocaleLink.

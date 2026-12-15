@@ -167,7 +167,7 @@ export function QuickView({
               aria-hidden
               onClick={close}
               className={cn(
-                'absolute inset-0 cursor-default bg-tinta/70 backdrop-blur-md',
+                'absolute inset-0 cursor-default bg-tinta/70',
                 state === 'open'
                   ? 'animate-quickview-backdrop-in'
                   : 'animate-quickview-backdrop-out',
@@ -180,7 +180,7 @@ export function QuickView({
               aria-modal="true"
               aria-labelledby={`qv-title-${product.id}`}
               className={cn(
-                'relative grid max-h-[90dvh] w-full max-w-4xl overflow-y-auto bg-background shadow-2xl md:grid-cols-2',
+                'relative grid max-h-[calc(100dvh-2rem)] md:max-h-[90dvh] w-full max-w-4xl overflow-y-auto bg-background md:grid-cols-2',
                 state === 'open'
                   ? 'animate-quickview-in'
                   : 'animate-quickview-out',
@@ -197,7 +197,7 @@ export function QuickView({
 
               {/* ── Coluna da foto ───────────────────────────────────────── */}
               <div className="flex flex-col gap-2 bg-secondary p-2">
-                <div className="relative aspect-[4/5] overflow-hidden bg-muted">
+                <div className="relative aspect-square overflow-hidden bg-muted sm:aspect-[4/5]">
                   <SmartImage
                     src={images[activeImage] ?? images[0]}
                     alt={product.name}
@@ -208,7 +208,7 @@ export function QuickView({
                 </div>
 
                 {images.length > 1 && (
-                  <ul className="flex gap-2 overflow-x-auto">
+                  <ul className="flex gap-2 overflow-x-auto pb-1">
                     {images.map((src, i) => (
                       <li key={src}>
                         <button
@@ -217,7 +217,7 @@ export function QuickView({
                           aria-label={`Ver foto ${i + 1} de ${images.length}`}
                           aria-current={i === activeImage}
                           className={cn(
-                            'relative block size-14 overflow-hidden border transition-colors',
+                            'relative block size-11 overflow-hidden border transition-colors',
                             i === activeImage
                               ? 'border-vinho'
                               : 'border-transparent hover:border-border',
@@ -227,7 +227,7 @@ export function QuickView({
                             src={src}
                             alt=""
                             fill
-                            sizes="56px"
+                            sizes="44px"
                             className="object-cover"
                           />
                         </button>
@@ -238,7 +238,7 @@ export function QuickView({
               </div>
 
               {/* ── Coluna dos detalhes ──────────────────────────────────── */}
-              <div className="flex flex-col gap-5 p-8 md:p-10">
+              <div className="flex flex-col gap-5 p-5 sm:p-8 md:p-10">
                 <div className="flex flex-col gap-2">
                   <span className="text-nano uppercase tracking-caps-wide text-pedra">
                     {categoryLabel}

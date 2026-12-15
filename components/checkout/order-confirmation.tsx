@@ -62,12 +62,12 @@ export function OrderConfirmation({
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12 text-center">
+    <div className="mx-auto max-w-2xl px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-center sm:py-12">
       <PetalFall />
-      <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-rosa-claro">
-        <Check className="size-8 text-vinho" />
+      <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-rosa-claro">
+        <Check className="size-7 text-vinho" aria-hidden />
       </div>
-      <h1 className="mt-6 font-serif text-3xl text-vinho text-balance">
+      <h1 className="mt-5 font-serif text-2xl text-vinho sm:text-3xl text-balance">
         Pedido recebido com carinho!
       </h1>
       <p className="mt-2 text-muted-foreground text-pretty">
@@ -82,7 +82,7 @@ export function OrderConfirmation({
       </p>
 
       {hasPix && (
-        <section className="mt-8 rounded-xl border border-border bg-card p-6 text-left">
+        <section className="mt-6 rounded-xl border border-border bg-card p-4 text-left sm:mt-8 sm:p-6">
           <h2 className="font-serif text-xl text-vinho">
             {labels.payment.pix}
           </h2>
@@ -137,7 +137,7 @@ export function OrderConfirmation({
                 <p className="text-xs uppercase tracking-wide text-muted-foreground">
                   Chave Pix
                 </p>
-                <p className="truncate font-mono text-sm text-foreground">
+                <p className="break-all font-mono text-sm text-foreground">
                   {store.pixKey}
                 </p>
               </div>
@@ -169,13 +169,17 @@ export function OrderConfirmation({
         </section>
       )}
 
+      <span role="status" aria-live="polite" className="sr-only">
+        {copied ? 'Copiado' : ''}
+      </span>
+
       <div className="mt-6 flex flex-col gap-3">
         {whatsappUrl && (
           <Button
             type="button"
             size="lg"
             onClick={openWhatsApp}
-            className="w-full"
+            className="h-12 w-full"
           >
             <MessageCircle className="size-5" />
             {hasPix
@@ -183,14 +187,14 @@ export function OrderConfirmation({
               : 'Falar com a loja no WhatsApp'}
           </Button>
         )}
-        <Button asChild variant="outline" className="w-full">
+        <Button asChild variant="outline" className="h-12 w-full">
           <LocaleLink
             href={`/meu-pedido/${order.id}?token=${encodeURIComponent(order.accessToken ?? '')}`}
           >
             Acompanhar meu pedido
           </LocaleLink>
         </Button>
-        <Button asChild variant="ghost" className="w-full">
+        <Button asChild variant="ghost" className="h-12 w-full">
           <LocaleLink href="/produtos">{labels.payment.continue}</LocaleLink>
         </Button>
       </div>

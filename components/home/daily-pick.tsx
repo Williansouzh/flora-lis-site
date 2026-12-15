@@ -50,7 +50,7 @@ export function DailyPick({ pick }: { pick: DailyPickResponse }) {
           </span>
         </LocaleLink>
 
-        <div className="flex items-center gap-8 md:gap-10">
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-4 md:gap-10">
           <DailyPickCountdown until={availableUntil} />
 
           <LocaleLink

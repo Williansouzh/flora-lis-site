@@ -47,7 +47,7 @@ export function ProductPagination({
   return (
     <nav
       aria-label={t('label')}
-      className="mt-12 flex items-center justify-center gap-1"
+      className="mt-12 flex flex-wrap items-center justify-center gap-1.5"
     >
       <LocaleLink
         href={buildUrl(searchParams, page - 1)}
@@ -55,7 +55,7 @@ export function ProductPagination({
         aria-disabled={page <= 1}
         tabIndex={page <= 1 ? -1 : undefined}
         className={cn(
-          buttonVariants({ variant: 'outline', size: 'icon' }),
+          buttonVariants({ variant: 'outline', size: 'icon-lg' }),
           page <= 1 && 'pointer-events-none opacity-40',
         )}
       >
@@ -73,7 +73,7 @@ export function ProductPagination({
             href={buildUrl(searchParams, p)}
             className={buttonVariants({
               variant: p === page ? 'default' : 'outline',
-              size: 'icon',
+              size: 'icon-lg',
             })}
             aria-label={`Página ${p}`}
             aria-current={p === page ? 'page' : undefined}
@@ -89,7 +89,7 @@ export function ProductPagination({
         aria-disabled={page >= pages}
         tabIndex={page >= pages ? -1 : undefined}
         className={cn(
-          buttonVariants({ variant: 'outline', size: 'icon' }),
+          buttonVariants({ variant: 'outline', size: 'icon-lg' }),
           page >= pages && 'pointer-events-none opacity-40',
         )}
       >

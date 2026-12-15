@@ -28,7 +28,7 @@ export function FeaturedProducts({ products }: { products: Product[] }) {
 
           <LocaleLink
             href="/produtos"
-            className="link-underline inline-flex shrink-0 items-center gap-2 self-start text-micro uppercase tracking-caps text-texto transition-colors duration-300 ease-editorial hover:text-vinho md:self-auto"
+            className="link-underline inline-flex min-h-11 shrink-0 items-center gap-2 self-start text-micro uppercase tracking-caps text-texto transition-colors duration-300 ease-editorial hover:text-vinho md:self-auto"
           >
             {t('seeAll')}
             <ArrowRight className="size-3.5" strokeWidth={1.5} />
@@ -41,7 +41,6 @@ export function FeaturedProducts({ products }: { products: Product[] }) {
               <ProductCard
                 categoryLabel={tc(`categories.${product.category}`)}
                 product={product}
-                priority={index < 2}
                 showFeaturedBadge={false}
               />
             </ScrollReveal>

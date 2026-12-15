@@ -57,7 +57,7 @@ export function CampaignCollection({
               <ProductCard
                 categoryLabel={tc(`categories.${product.category}`)}
                 product={product}
-                priority={index < 2}
+                priority={false}
                 showFeaturedBadge={false}
               />
             </ScrollReveal>

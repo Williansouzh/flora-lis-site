@@ -194,6 +194,7 @@ function RefundForm({
         <Input
           id={`refund-amount-${order.id}`}
           type="number"
+          inputMode="decimal"
           min="0"
           step="0.01"
           value={amount}
@@ -312,6 +313,7 @@ function SubstitutionForm({
         <Input
           id={`sub-qty-${order.id}`}
           type="number"
+          inputMode="numeric"
           min="1"
           max={original?.quantity ?? 1}
           value={quantity}
