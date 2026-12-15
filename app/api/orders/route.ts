@@ -43,6 +43,7 @@ export async function POST(request: Request) {
     giftCardEnabled,
     giftCard,
     address,
+    shipping,
     pickupPointId,
     couponCode,
     useCashback,
@@ -76,6 +77,16 @@ export async function POST(request: Request) {
         ...(rest.deliveryMethod === 'retirada'
           ? { pickupPointId }
           : { address }),
+        // Frete nacional só na entrega e só quando há opção escolhida; sem ela vale a entrega local.
+        // O preço não vem do navegador: a API recota e confere a opção.
+        ...(rest.deliveryMethod === 'entrega' && shipping?.serviceId
+          ? {
+              shipping: {
+                serviceId: shipping.serviceId,
+                document: (shipping.document ?? '').replace(/\D/g, ''),
+              },
+            }
+          : {}),
         ...(cleanGiftCard ? { giftCard: cleanGiftCard } : {}),
         ...(couponCode ? { couponCode: couponCode.toUpperCase() } : {}),
         ...(useCashback ? { useCashback } : {}),

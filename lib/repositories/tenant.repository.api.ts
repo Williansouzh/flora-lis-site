@@ -43,6 +43,8 @@ export interface PlanLimits {
   allowCrm: boolean
   allowCommercial: boolean
   allowIntegrations: boolean
+  /** Frete nacional (Melhor Envio). Ausente em API antiga: trate como liberado e deixe a API recusar. */
+  allowShipping?: boolean
   allowAdvancedReports: boolean
 }
 

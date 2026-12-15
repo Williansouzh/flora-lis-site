@@ -91,6 +91,11 @@ export interface Product {
   csosn?: string
   cst?: string
   unidade?: string
+  /** Peso e medidas da embalagem, para cotar o frete nacional. Vazio = vale a embalagem padrão da loja. */
+  weightGrams?: number | null
+  heightCm?: number | null
+  widthCm?: number | null
+  lengthCm?: number | null
   createdAt: string
   updatedAt: string
 }

@@ -181,6 +181,25 @@ export interface BouquetPreview {
   decidedBy?: string
 }
 
+/** Frete nacional do pedido (Melhor Envio ou "a combinar"). Valores em centavos. */
+export interface OrderShipping {
+  /** `melhor_envio` ou `fallback` (frete a combinar). */
+  provider: string
+  serviceId: string
+  serviceName: string
+  carrier: string
+  price: number
+  carrierDays: number
+  estimatedDays: number
+  /** Texto pronto para exibir ("Melhor Envio · PAC" / "Frete a combinar"). */
+  label: string
+  /** Vazio = sem etiqueta; `carted`, `purchased`, `generated` ou `cancelled`. */
+  labelStatus: string
+  trackingCode: string
+  /** Só no painel (tem o endereço do destinatário): página de impressão da etiqueta. */
+  labelUrl?: string
+}
+
 export interface Order {
   id: string
   snapshotVersion?: 'legacy' | 'order-snapshot/v1'
@@ -204,6 +223,8 @@ export interface Order {
    */
   extraFields?: OrderExtraField[]
   deliveryFee?: number
+  /** Presente quando o cliente escolheu frete nacional no checkout. */
+  shipping?: OrderShipping | null
   customerEmail?: string | null
   deliveryDate?: string | null
   deliveryTimeWindow?: DeliveryTimeWindow | null

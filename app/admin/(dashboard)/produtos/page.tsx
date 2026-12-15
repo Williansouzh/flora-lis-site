@@ -19,6 +19,7 @@ export default async function AdminProductsPage() {
       maxImages={tenant?.limits.maxImagesPerProduct ?? 3}
       categoryAliases={categoryAliases}
       showFiscal={Boolean(fiscal?.allowed && fiscal.profile?.enabled)}
+      showShipping={tenant?.limits.allowShipping === true}
     />
   )
 }

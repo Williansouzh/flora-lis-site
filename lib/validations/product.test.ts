@@ -88,3 +88,20 @@ describe('productSchema — categorias adicionais', () => {
     expect(productSchema.safeParse({ ...validProduct, categoryIds: ['flores'] }).success).toBe(false)
   })
 })
+
+describe('productSchema — peso e medidas', () => {
+  it('aceita a embalagem completa, parcial ou vazia (null limpa)', () => {
+    expect(productSchema.safeParse({ ...validProduct, weightGrams: 800, heightCm: 15, widthCm: 25, lengthCm: 30 }).success).toBe(true)
+    expect(productSchema.safeParse({ ...validProduct, weightGrams: 800 }).success).toBe(true)
+    expect(productSchema.safeParse({ ...validProduct, weightGrams: null, heightCm: null, widthCm: null, lengthCm: null }).success).toBe(true)
+    expect(productSchema.safeParse(validProduct).success).toBe(true)
+  })
+
+  it('recusa zero, negativo e fracionado', () => {
+    for (const value of [0, -5, 1.5]) {
+      expect(productSchema.safeParse({ ...validProduct, weightGrams: value }).success).toBe(false)
+      expect(productSchema.safeParse({ ...validProduct, lengthCm: value }).success).toBe(false)
+    }
+  })
+})
+

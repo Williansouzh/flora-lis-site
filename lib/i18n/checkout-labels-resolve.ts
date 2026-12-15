@@ -54,6 +54,19 @@ export function checkoutLabelsFrom(
       pickupChoose: t('fulfillment.pickupChoose'),
       pickupPlaceholder: t('fulfillment.pickupPlaceholder'),
     },
+    shipping: {
+      legend: t('shipping.legend'),
+      quoting: t('shipping.quoting'),
+      local: t('shipping.local'),
+      // Templates: transportadora, serviço e prazo só existem depois da cotação.
+      carrier: raw('shipping.carrier'),
+      eta: raw('shipping.eta'),
+      arrange: t('shipping.arrange'),
+      document: t('shipping.document'),
+      documentHelp: t('shipping.documentHelp'),
+      documentPlaceholder: t('shipping.documentPlaceholder'),
+      free: t('shipping.free'),
+    },
     coupon: {
       legend: t('coupon.legend'),
       remove: t('coupon.remove'),

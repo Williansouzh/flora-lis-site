@@ -80,6 +80,8 @@ const VALUES: Record<string, unknown> = {
   doc: 'NFC-e',
   comment: 'mais rosas',
   finish: 'impresso',
+  carrier: 'Correios',
+  service: 'PAC',
 }
 
 /**

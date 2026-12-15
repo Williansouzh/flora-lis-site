@@ -103,6 +103,12 @@ interface ApiFetchOptions {
    * inclui este header e serviria dados de uma loja para outra.
    */
   host?: string
+  /**
+   * Prazo da chamada em ms (padrão 8 s). Só sobe para operações que dependem de
+   * um terceiro lento — gerar etiqueta no Melhor Envio paga, gera e consulta em
+   * sequência. Leituras e o checkout seguem no padrão.
+   */
+  timeoutMs?: number
 }
 
 async function resolveToken(opts: ApiFetchOptions): Promise<string | undefined> {
@@ -175,7 +181,7 @@ export async function apiFetch<T>(
     headers,
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     cache: 'no-store',
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
   })
 
   const payload = await res.json().catch(() => null)

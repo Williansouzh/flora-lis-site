@@ -134,3 +134,33 @@ describe('campos extras da loja', () => {
     expect(schema.safeParse(entrega).success).toBe(true)
   })
 })
+
+describe('checkoutSchema — frete nacional', () => {
+  const delivery = { ...base, deliveryMethod: 'entrega' as const, address: validAddress }
+
+  it('entrega local (sem opção escolhida) não pede documento', () => {
+    expect(checkoutSchema.safeParse({ ...delivery, shipping: { serviceId: '', document: '' } }).success).toBe(true)
+    expect(checkoutSchema.safeParse(delivery).success).toBe(true)
+  })
+
+  it('transportadora exige CPF ou CNPJ de quem recebe', () => {
+    const missing = checkoutSchema.safeParse({ ...delivery, shipping: { serviceId: '1', document: '123' } })
+    expect(missing.success).toBe(false)
+    if (!missing.success) {
+      expect(missing.error.issues.map((issue) => issue.path.join('.'))).toContain('shipping.document')
+    }
+    expect(checkoutSchema.safeParse({ ...delivery, shipping: { serviceId: '1', document: '529.982.247-25' } }).success).toBe(true)
+    expect(checkoutSchema.safeParse({ ...delivery, shipping: { serviceId: '1', document: '11.222.333/0001-81' } }).success).toBe(true)
+  })
+
+  it('frete a combinar não pede documento', () => {
+    expect(checkoutSchema.safeParse({ ...delivery, shipping: { serviceId: 'fallback', document: '' } }).success).toBe(true)
+  })
+
+  it('retirada ignora o frete nacional', () => {
+    expect(
+      checkoutSchema.safeParse({ ...base, deliveryMethod: 'retirada', pickupPointId: 'p1', shipping: { serviceId: '1', document: '' } }).success,
+    ).toBe(true)
+  })
+})
+

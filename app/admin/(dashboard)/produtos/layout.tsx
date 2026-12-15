@@ -12,6 +12,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       namespaces={[
         'admin.products',
         'admin.shell',
+        'admin.shipping',
         'admin.transfer',
         'products',
       ]}

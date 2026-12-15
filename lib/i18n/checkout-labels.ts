@@ -49,6 +49,19 @@ export interface CheckoutLabels {
     pickupChoose: string
     pickupPlaceholder: string
   }
+  /** Frete nacional (Melhor Envio) no checkout. `carrier` e `eta` são templates (`{carrier}`/`{service}`, `{days}`). */
+  shipping: {
+    legend: string
+    quoting: string
+    local: string
+    carrier: string
+    eta: string
+    arrange: string
+    document: string
+    documentHelp: string
+    documentPlaceholder: string
+    free: string
+  }
   coupon: {
     legend: string
     remove: string
@@ -136,6 +149,19 @@ export const CHECKOUT_FULFILLMENT_KEYS = [
   'pickupLegend',
   'pickupChoose',
   'pickupPlaceholder',
+] as const
+
+export const CHECKOUT_SHIPPING_KEYS = [
+  'legend',
+  'quoting',
+  'local',
+  'carrier',
+  'eta',
+  'arrange',
+  'document',
+  'documentHelp',
+  'documentPlaceholder',
+  'free',
 ] as const
 
 export const CHECKOUT_ADDRESS_KEYS = [

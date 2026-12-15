@@ -40,6 +40,8 @@ interface ProductFormProps {
    * floricultura que não emite nota não tem o que preencher ali.
    */
   showFiscal?: boolean
+  /** O plano libera o frete nacional? Só então peso e medidas aparecem. */
+  showShipping?: boolean
   /** Teto de fotos por produto do plano da loja. */
   maxImages: number
 }
@@ -184,10 +186,12 @@ export function ProductForm({
   submitting,
   maxImages,
   showFiscal = false,
+  showShipping = false,
 }: ProductFormProps) {
   const tx = useTranslations('admin.products')
   const t = useTranslations('admin.products.form')
   const tc = useTranslations('products')
+  const ts = useTranslations('admin.shipping.product')
   const fmt = FALLBACK_FORMAT_CONTEXT
   const draftKey = `product-draft:${product?.id ?? 'new'}`
   const {
@@ -232,6 +236,10 @@ export function ProductForm({
           csosn: product.csosn ?? '',
           cst: product.cst ?? '',
           unidade: product.unidade ?? 'UN',
+          weightGrams: product.weightGrams ?? null,
+          heightCm: product.heightCm ?? null,
+          widthCm: product.widthCm ?? null,
+          lengthCm: product.lengthCm ?? null,
         }
       : readDraft<ProductFormValues>(draftKey) ?? {
           sku: '',
@@ -247,6 +255,7 @@ export function ProductForm({
           isFeatured: false,
           variants: [],
           ncm: '', cest: '', origem: '', cfop: '', csosn: '', cst: '', unidade: 'UN',
+          weightGrams: null, heightCm: null, widthCm: null, lengthCm: null,
         },
   })
 
@@ -494,6 +503,30 @@ export function ProductForm({
           </FormGrid>
         </div>
       </details>
+
+      {showShipping && (
+        <FormSection title={ts('title')} description={ts('description')}>
+          <FormGrid>
+            {([
+              ['weightGrams', 'weight'],
+              ['heightCm', 'height'],
+              ['widthCm', 'width'],
+              ['lengthCm', 'length'],
+            ] as const).map(([name, label]) => (
+              <FormGridItem key={name} span={3}>
+                <FormField id={name} label={ts(label)} error={errors[name]?.message}>
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    {...register(name, { setValueAs: (value) => (value === '' || value == null ? null : Number(value)) })}
+                  />
+                </FormField>
+              </FormGridItem>
+            ))}
+          </FormGrid>
+        </FormSection>
+      )}
 
       <FormSection
         title={t('variants.title')}

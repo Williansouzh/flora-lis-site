@@ -67,6 +67,18 @@
       "pickupChoose": "Choose the location",
       "pickupPlaceholder": "Select a location…"
     },
+    "shipping": {
+      "legend": "Shipping options",
+      "quoting": "Calculating shipping…",
+      "local": "Local delivery",
+      "carrier": "{carrier} · {service}",
+      "eta": "Within {days} business days",
+      "arrange": "Shipping to be arranged",
+      "document": "CPF or CNPJ of the recipient",
+      "documentHelp": "The carrier requires the document to issue the label.",
+      "documentPlaceholder": "Numbers only",
+      "free": "Free"
+    },
     "address": {
       "legend": "Delivery address",
       "recipient": "Who will receive it",
@@ -135,6 +147,9 @@
     "total": "Total",
     "deliveryDate": "Delivery date",
     "deliveryAddress": "Delivery address",
+    "shippingVia": "Shipped by {carrier} · {service}",
+    "shippingTracking": "Tracking code",
+    "shippingTrackingPending": "Will appear once the label is issued",
     "pickupAt": "Pickup at",
     "continue": "Keep shopping",
     "eyebrow": "Track order",
