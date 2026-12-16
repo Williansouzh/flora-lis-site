@@ -161,7 +161,7 @@ export function ReviewsManager() {
             key={t}
             type="button"
             onClick={() => setTab(t)}
-            className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+            className={`inline-flex min-h-10 items-center rounded-md px-4 text-sm font-medium transition-colors sm:min-h-0 sm:py-1.5 ${
               tab === t
                 ? 'bg-background text-foreground shadow-sm'
                 : 'text-texto-suave hover:text-foreground'

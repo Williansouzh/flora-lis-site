@@ -36,6 +36,7 @@
     "title": "Finalizar pedido",
     "subtitle": "Escolha entrega ou retirada. O pagamento é feito via Pix e a confirmação acontece pelo WhatsApp.",
     "steps": {
+      "label": "Etapas do checkout",
       "customer": "Seus dados",
       "fulfillment": "Entrega",
       "review": "Revisão e pagamento",
@@ -122,6 +123,7 @@
       "fromLine": "— {name}"
     },
     "summary": {
+      "title": "Resumo do pedido",
       "empty": "Seu carrinho está vazio.",
       "subtotal": "Subtotal",
       "giftCard": "Cartão com mensagem",

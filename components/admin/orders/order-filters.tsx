@@ -61,7 +61,7 @@ export function OrderFilters({
           )}
         >
           <SlidersHorizontal className="size-4" />
-          <span>Filtros</span>
+          <span>{tf('button')}</span>
           {activeCount > 0 && (
             <span className="grid size-5 place-items-center rounded-full bg-vinho text-[11px] font-semibold text-primary-foreground">
               {activeCount}

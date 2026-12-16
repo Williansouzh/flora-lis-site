@@ -248,7 +248,7 @@ export function CheckoutForm({
       className="checkout-stagger flex min-w-0 flex-col gap-6 sm:gap-8"
       noValidate
     >
-      <nav aria-label="Etapas do checkout" className="border-b border-border pb-4 sm:pb-5">
+      <nav aria-label={labels.steps.label} className="border-b border-border pb-4 sm:pb-5">
         <ol className="grid grid-cols-3 gap-2">
           {steps.map((label, index) => {
             const current = index === step

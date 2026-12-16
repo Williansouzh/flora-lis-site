@@ -14,6 +14,7 @@ import type { ReactNode } from 'react'
  */
 export interface CheckoutLabels {
   steps: {
+    label: string
     customer: string
     fulfillment: string
     review: string
@@ -96,6 +97,7 @@ export interface CheckoutLabels {
     fromLine: string
   }
   summary: {
+    title: string
     empty: string
     subtotal: string
     giftCard: string

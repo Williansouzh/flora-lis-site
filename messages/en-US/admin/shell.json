@@ -1,4 +1,6 @@
 {
+  "menu": "Menu",
+  "quickAccess": "Quick access",
   "openMenu": "Open menu",
   "closeMenu": "Close menu",
   "impersonating": "Support mode: you are browsing as this store.",

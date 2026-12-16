@@ -47,7 +47,7 @@ export function CheckoutSummary({ labels }: { labels: CheckoutLabels }) {
         className="flex w-full items-center justify-between gap-3 p-4 text-left sm:p-6 lg:pointer-events-none"
       >
         <h2 className="min-w-0 truncate font-serif text-lg font-light text-vinho sm:text-xl">
-          Resumo do pedido
+          {labels.summary.title}
         </h2>
         <span className="flex shrink-0 items-center gap-2.5 lg:hidden">
           <span className="checkout-tabular font-medium text-vinho">

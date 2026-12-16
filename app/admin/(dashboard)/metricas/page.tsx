@@ -33,7 +33,7 @@ export default async function AdminMetricsPage({
             <Link
               key={r}
               href={`/admin/metricas?days=${r}`}
-              className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
+              className={`inline-flex min-h-10 items-center rounded-md px-3 text-sm transition-colors sm:min-h-0 sm:py-1.5 ${
                 r === days
                   ? 'bg-vinho text-creme'
                   : 'border border-border text-texto-suave hover:border-vinho'

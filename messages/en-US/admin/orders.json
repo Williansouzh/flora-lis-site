@@ -1,4 +1,5 @@
 {
+  "orderItemsLabel": "Order items",
   "title": "Orders",
   "exportCsv": "Export orders CSV",
   "empty": {
@@ -9,6 +10,7 @@
     "short": "No orders."
   },
   "filters": {
+    "button": "Filters",
     "searchLabel": "Search by customer",
     "searchPlaceholder": "Search by customer or phone…",
     "statusLabel": "Filter by status",

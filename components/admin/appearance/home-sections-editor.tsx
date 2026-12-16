@@ -146,7 +146,7 @@ export function SectionSortableItem({
         {...attributes}
         {...listeners}
         aria-label={`Arrastar ${label} para reordenar`}
-        className="shrink-0 cursor-grab touch-none rounded-md p-2 text-texto-suave transition-colors hover:bg-creme hover:text-foreground active:cursor-grabbing"
+        className="shrink-0 cursor-grab touch-none rounded-md p-3 sm:p-2 text-texto-suave transition-colors hover:bg-creme hover:text-foreground active:cursor-grabbing"
       >
         <GripVertical className="size-4" aria-hidden />
       </button>
