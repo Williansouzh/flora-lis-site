@@ -175,6 +175,12 @@
     "label": "Falar com a loja no WhatsApp"
   },
   "pages": {
+    "meta": {
+      "products": { "title": "Produtos", "description": "Explore buquês, arranjos e presentes florais da {store}." },
+      "about": { "title": "Sobre", "description": "Conheça a {store}: quem monta os arranjos e como a loja trabalha." },
+      "events": { "title": "Eventos e workshops", "description": "Workshops, datas especiais e experiências florais da {store}." },
+      "checkout": { "title": "Finalizar pedido", "description": "Informe seus dados e o endereço para concluir o pedido na {store}." }
+    },
     "home": {
       "appearance": "Aparência",
       "artisan": "Floricultura artesanal",
@@ -199,6 +205,13 @@
       "investment": "Investimento"
     },
     "about": {
+      "intro": "A {store} monta buquês, arranjos e presentes para os momentos que merecem flores.",
+      "custom": "Quer algo diferente do que está na vitrine? Conte o que você imagina e a loja prepara um orçamento.",
+      "values": {
+        "fresh": { "title": "Flores frescas", "description": "Os arranjos são montados com flores selecionadas para o seu pedido." },
+        "handmade": { "title": "Feito à mão", "description": "Cada arranjo é montado individualmente, com atenção aos detalhes." },
+        "care": { "title": "Com afeto", "description": "Mais do que flores, a ideia é que cada detalhe toque quem recebe." }
+      },
       "eyebrow": "Nossa história",
       "title": "Floricultura artesanal feita com afeto",
       "cta": "Conhecer a loja",
@@ -213,6 +226,8 @@
     },
     "product": {
       "breadcrumb": "Trilha de navegação",
+      "breadcrumbHome": "Início",
+      "breadcrumbProducts": "Produtos",
       "viewVideo": "Ver vídeo {number} de {name}",
       "videoAlt": "Vídeo de {name}",
       "offer": "Oferta",

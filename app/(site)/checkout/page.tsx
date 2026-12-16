@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/page-meta'
 import { getTranslations } from 'next-intl/server'
 import { checkoutLabelsFrom } from '@/lib/i18n/checkout-labels-resolve'
 import { CheckoutForm } from '@/components/checkout/checkout-form'
@@ -15,11 +15,7 @@ import { DELIVERY_TIME_WINDOWS } from '@/types/order'
 import { activeGiftCardTemplates } from '@/types/gift-card'
 import { deepAccentFrom } from '@/lib/flower-theme'
 
-export const metadata: Metadata = {
-  title: 'Finalizar pedido',
-  description:
-    'Informe seus dados e endereço para concluir o pedido na Flora & Lis.',
-}
+export const generateMetadata = () => pageMetadata('checkout')
 
 export const dynamic = 'force-dynamic'
 

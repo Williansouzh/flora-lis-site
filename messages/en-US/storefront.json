@@ -175,6 +175,12 @@
     "label": "Message the shop on WhatsApp"
   },
   "pages": {
+    "meta": {
+      "products": { "title": "Products", "description": "Browse bouquets, arrangements and floral gifts from {store}." },
+      "about": { "title": "About", "description": "Meet {store}: who makes the arrangements and how the shop works." },
+      "events": { "title": "Events and workshops", "description": "Workshops, special dates and floral experiences from {store}." },
+      "checkout": { "title": "Checkout", "description": "Enter your details and address to complete your order at {store}." }
+    },
     "home": {
       "appearance": "Appearance",
       "artisan": "Artisan florist",
@@ -199,6 +205,13 @@
       "investment": "Price"
     },
     "about": {
+      "intro": "{store} makes bouquets, arrangements and gifts for the moments that deserve flowers.",
+      "custom": "Want something different from what is in the shop? Tell us what you have in mind and the shop will prepare a quote.",
+      "values": {
+        "fresh": { "title": "Fresh flowers", "description": "Arrangements are made with flowers selected for your order." },
+        "handmade": { "title": "Handmade", "description": "Each arrangement is put together one at a time, with attention to detail." },
+        "care": { "title": "With care", "description": "More than flowers, every detail is meant to move the person who receives it." }
+      },
       "eyebrow": "Our story",
       "title": "Artisan flowers made with affection",
       "cta": "Get to know the shop",
@@ -213,6 +226,8 @@
     },
     "product": {
       "breadcrumb": "Breadcrumb",
+      "breadcrumbHome": "Home",
+      "breadcrumbProducts": "Products",
       "viewVideo": "View video {number} of {name}",
       "videoAlt": "Video of {name}",
       "offer": "Sale",

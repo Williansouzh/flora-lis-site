@@ -175,6 +175,12 @@
     "label": "Escribir a la tienda por WhatsApp"
   },
   "pages": {
+    "meta": {
+      "products": { "title": "Productos", "description": "Explora ramos, arreglos y regalos florales de {store}." },
+      "about": { "title": "Nosotros", "description": "Conoce {store}: quién arma los arreglos y cómo trabaja la tienda." },
+      "events": { "title": "Eventos y talleres", "description": "Talleres, fechas especiales y experiencias florales de {store}." },
+      "checkout": { "title": "Finalizar pedido", "description": "Ingresa tus datos y la dirección para completar tu pedido en {store}." }
+    },
     "home": {
       "appearance": "Apariencia",
       "artisan": "Floristería artesanal",
@@ -199,6 +205,13 @@
       "investment": "Precio"
     },
     "about": {
+      "intro": "{store} arma ramos, arreglos y regalos para los momentos que merecen flores.",
+      "custom": "¿Quieres algo distinto de lo que hay en la tienda? Cuéntanos qué imaginas y la tienda prepara un presupuesto.",
+      "values": {
+        "fresh": { "title": "Flores frescas", "description": "Los arreglos se arman con flores seleccionadas para tu pedido." },
+        "handmade": { "title": "Hecho a mano", "description": "Cada arreglo se arma de forma individual, con atención al detalle." },
+        "care": { "title": "Con cariño", "description": "Más que flores, cada detalle busca emocionar a quien lo recibe." }
+      },
       "eyebrow": "Nuestra historia",
       "title": "Floristería artesanal hecha con afecto",
       "cta": "Conocer la tienda",
@@ -213,6 +226,8 @@
     },
     "product": {
       "breadcrumb": "Ruta de navegación",
+      "breadcrumbHome": "Inicio",
+      "breadcrumbProducts": "Productos",
       "viewVideo": "Ver video {number} de {name}",
       "videoAlt": "Video de {name}",
       "offer": "Oferta",

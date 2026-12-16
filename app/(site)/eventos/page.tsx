@@ -1,14 +1,10 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/page-meta'
 import { getTranslations } from 'next-intl/server'
 import { eventRepository } from '@/lib/repositories'
 import { EventCard } from '@/components/events/event-card'
 import { SectionHeading } from '@/components/shared/section-heading'
 
-export const metadata: Metadata = {
-  title: 'Eventos e workshops',
-  description:
-    'Participe dos workshops, datas especiais e experiências florais da Flora & Lis.',
-}
+export const generateMetadata = () => pageMetadata('events')
 
 export default async function EventsPage() {
   const tp = await getTranslations('storefront.pages.events')

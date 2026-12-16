@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo/page-meta'
 import { Suspense } from 'react'
 import { productRepository, settingsRepository } from '@/lib/repositories'
 import { getTenantHost } from '@/lib/api/public-cache'
@@ -24,11 +24,7 @@ const FILTER_KEYS = [
   'max',
 ] as const
 
-export const metadata: Metadata = {
-  title: 'Produtos',
-  description:
-    'Explore buquês, arranjos e presentes florais artesanais da Flora & Lis.',
-}
+export const generateMetadata = () => pageMetadata('products')
 
 const PAGE_SIZE = 12
 
