@@ -33,17 +33,20 @@ export function FlowerAtmosphere({
   const center = glowSide === 'center'
   return (
     <>
-      <div
-        aria-hidden
-        className={
-          center
-            ? 'flower-rays pointer-events-none absolute left-1/2 top-1/2 -z-10 size-[150vmin] -translate-x-1/2 -translate-y-1/2'
-            : 'flower-rays pointer-events-none absolute -right-[10%] top-1/2 -z-10 size-[130vmin] -translate-y-1/2'
-        }
-        style={{
-          background: `repeating-conic-gradient(from 0deg, ${theme.glow}57 0deg 5deg, transparent 5deg 22deg)`,
-        }}
-      />
+      {/* Os raios passam da borda de propósito; esta camada corta o excesso, senão a
+          página ganha rolagem lateral (a seção pode não ter overflow próprio). */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-clip">
+        <div
+          className={
+            center
+              ? 'flower-rays absolute left-1/2 top-1/2 size-[150vmin] -translate-x-1/2 -translate-y-1/2'
+              : 'flower-rays absolute -right-[10%] top-1/2 size-[130vmin] -translate-y-1/2'
+          }
+          style={{
+            background: `repeating-conic-gradient(from 0deg, ${theme.glow}57 0deg 5deg, transparent 5deg 22deg)`,
+          }}
+        />
+      </div>
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10"
