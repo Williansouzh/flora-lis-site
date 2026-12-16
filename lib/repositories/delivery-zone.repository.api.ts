@@ -24,28 +24,48 @@ export interface DeliveryQuote {
   zoneName: string | null
 }
 
+/** Zona como a API .NET devolve: o CEP já vem formatado ("01310-100"). */
+interface ApiDeliveryZone {
+  id: string
+  name: string
+  zipStart: string | number
+  zipEnd: string | number
+  fee: number
+  isActive: boolean
+}
+
+/** "01310-100" → 1310100. A tela guarda o CEP como inteiro e o formata na exibição. */
+function cepToNumber(value: string | number): number {
+  return typeof value === 'number' ? value : Number(value.replace(/\D/g, '')) || 0
+}
+
+function toZone(zone: ApiDeliveryZone): DeliveryZone {
+  return { ...zone, zipStart: cepToNumber(zone.zipStart), zipEnd: cepToNumber(zone.zipEnd) }
+}
+
 export class ApiDeliveryZoneRepository {
   async findAll(): Promise<DeliveryZone[]> {
-    const { zones } = await apiFetch<{ zones: DeliveryZone[] }>('/delivery-zones', {
-      auth: 'admin',
-    })
-    return zones
+    const { deliveryZones } = await apiFetch<{ deliveryZones: ApiDeliveryZone[] }>(
+      '/delivery-zones',
+      { auth: 'admin' },
+    )
+    return (deliveryZones ?? []).map(toZone)
   }
 
-  create(data: DeliveryZoneInput): Promise<DeliveryZone> {
-    return apiFetch<DeliveryZone>('/delivery-zones', {
-      method: 'POST',
-      body: data,
-      auth: 'admin',
-    })
+  async create(data: DeliveryZoneInput): Promise<DeliveryZone> {
+    const { deliveryZone } = await apiFetch<{ deliveryZone: ApiDeliveryZone }>(
+      '/delivery-zones',
+      { method: 'POST', body: data, auth: 'admin' },
+    )
+    return toZone(deliveryZone)
   }
 
-  update(id: string, data: Partial<DeliveryZoneInput>): Promise<DeliveryZone> {
-    return apiFetch<DeliveryZone>(`/delivery-zones/${id}`, {
-      method: 'PUT',
-      body: data,
-      auth: 'admin',
-    })
+  async update(id: string, data: Partial<DeliveryZoneInput>): Promise<DeliveryZone> {
+    const { deliveryZone } = await apiFetch<{ deliveryZone: ApiDeliveryZone }>(
+      `/delivery-zones/${id}`,
+      { method: 'PUT', body: data, auth: 'admin' },
+    )
+    return toZone(deliveryZone)
   }
 
   async remove(id: string): Promise<void> {
