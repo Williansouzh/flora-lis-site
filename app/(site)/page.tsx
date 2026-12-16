@@ -31,6 +31,7 @@ import { Process } from '@/components/home/process'
 import { EventsTeaser } from '@/components/home/events-teaser'
 import { Testimonials } from '@/components/home/testimonials'
 import { HomeCta } from '@/components/home/cta'
+import { StoreJsonLd } from '@/components/site/store-json-ld'
 
 export default async function HomePage() {
   const tp = await getTranslations('storefront.pages.home')
@@ -179,6 +180,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <StoreJsonLd />
       {sections
         .filter((s) => s.enabled && s.key in render)
         .map((s) => (

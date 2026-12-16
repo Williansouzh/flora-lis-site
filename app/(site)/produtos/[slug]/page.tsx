@@ -90,6 +90,16 @@ export default async function ProdutoPage({ params }: Params) {
     },
   }
 
+  const breadcrumbLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: tpg('breadcrumbHome'), item: baseUrl },
+      { '@type': 'ListItem', position: 2, name: tpg('breadcrumbProducts'), item: `${baseUrl}/produtos` },
+      { '@type': 'ListItem', position: 3, name: product.name, item: `${baseUrl}/produtos/${product.slug}` },
+    ],
+  }
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-12">
       <FunnelTracker event="view_product" key={product.id} />
@@ -98,16 +108,21 @@ export default async function ProdutoPage({ params }: Params) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonForScript(jsonLd) }}
       />
+      <script
+        nonce={nonce}
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonForScript(breadcrumbLd) }}
+      />
       <nav
         aria-label={tpg('breadcrumb')}
         className="mb-6 flex items-center gap-1 text-sm text-muted-foreground"
       >
         <LocaleLink href="/" className="hover:text-foreground">
-          Início
+          {tpg('breadcrumbHome')}
         </LocaleLink>
         <ChevronRight className="size-3.5" />
         <LocaleLink href="/produtos" className="hover:text-foreground">
-          Produtos
+          {tpg('breadcrumbProducts')}
         </LocaleLink>
         <ChevronRight className="size-3.5" />
         <span className="text-foreground">{product.name}</span>

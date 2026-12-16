@@ -60,6 +60,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: {
       default: `${store.name} — Floricultura`,
+      // `absolute` ignora o `%s · Floruna` do layout raiz: o nome da plataforma
+      // não deve aparecer no título da home de uma loja de cliente.
+      absolute: `${store.name} — Floricultura`,
       template: `%s · ${store.name}`,
     },
     openGraph: { title: `${store.name} — Floricultura` },
