@@ -166,9 +166,9 @@ export function PlatformPlans({
           return (
             <article
               key={plan}
-              className="grid gap-[1.125rem] border-t border-border py-[1.625rem] md:grid-cols-[10.3rem_1fr] md:gap-[1.875rem] md:py-[1.875rem] lg:grid-cols-[13rem_1fr_12.8rem] lg:items-start"
+              className="grid grid-cols-[minmax(0,1fr)] gap-[1.125rem] border-t border-border py-[1.625rem] md:grid-cols-[10.3rem_1fr] md:gap-[1.875rem] md:py-[1.875rem] lg:grid-cols-[13rem_1fr_12.8rem] lg:items-start"
             >
-              <div className="flex items-baseline justify-between gap-3 md:block">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 md:block">
                 <h3 className="font-heading text-[1.625rem] md:mb-2 md:text-[1.6875rem]">
                   {name}
                 </h3>
