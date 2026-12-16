@@ -1,4 +1,5 @@
 {
+  "orderItemsLabel": "Artículos del pedido",
   "title": "Pedidos",
   "exportCsv": "Exportar pedidos CSV",
   "empty": {
@@ -9,6 +10,7 @@
     "short": "Ningún pedido."
   },
   "filters": {
+    "button": "Filtros",
     "searchLabel": "Buscar por cliente",
     "searchPlaceholder": "Buscar por cliente o teléfono…",
     "statusLabel": "Filtrar por estado",

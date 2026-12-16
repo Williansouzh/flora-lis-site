@@ -140,7 +140,7 @@ export function OrderItem({
           </Badge>
         </div>
 
-        <ul className="flex flex-wrap gap-2" aria-label="Itens do pedido">
+        <ul className="flex flex-wrap gap-2" aria-label={ta('orderItemsLabel')}>
           {order.items.slice(0, 5).map((item) => {
             const img = productImages[item.productId]
             return (

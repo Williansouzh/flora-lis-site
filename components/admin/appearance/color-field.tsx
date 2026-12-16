@@ -91,7 +91,7 @@ export function ColorField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={ta('preview.colorPlaceholder')}
-          className="w-32 font-mono text-sm"
+          className="w-32 font-mono text-base sm:text-sm"
           maxLength={7}
         />
       </div>

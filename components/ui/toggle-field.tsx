@@ -67,6 +67,8 @@ export function ToggleField({
         onClick={() => onCheckedChange(!checked)}
         className={cn(
           'relative inline-flex h-6 w-10 shrink-0 items-center rounded-full border transition-colors',
+          // Área de toque de 48×44 sem mudar o desenho do interruptor.
+          "before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-['']",
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2',
           checked ? 'border-vinho bg-vinho' : 'border-input bg-muted',
           disabled ? 'cursor-not-allowed' : 'cursor-pointer',

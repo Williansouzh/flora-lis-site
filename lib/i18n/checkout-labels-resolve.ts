@@ -22,6 +22,7 @@ export function checkoutLabelsFrom(
 ): CheckoutLabels {
   return {
     steps: {
+      label: t('steps.label'),
       customer: t('steps.customer'),
       fulfillment: t('steps.fulfillment'),
       review: t('steps.review'),
@@ -94,6 +95,7 @@ export function checkoutLabelsFrom(
       fromLine: raw('giftCard.fromLine'),
     },
     summary: {
+      title: t('summary.title'),
       empty: t('summary.empty'),
       subtotal: t('summary.subtotal'),
       giftCard: t('summary.giftCard'),

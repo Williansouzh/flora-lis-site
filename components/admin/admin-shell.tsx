@@ -185,7 +185,7 @@ export function AdminShell({
       {/* Bottom navigation — mobile e tablet (< lg) */}
       {showBottomNav && (
         <nav
-          aria-label="Acesso rápido"
+          aria-label={ts('quickAccess')}
           className="fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around border-t border-border bg-card px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden"
         >
           {quickLinks.map(({ href, label, icon: Icon }) => {
@@ -213,7 +213,7 @@ export function AdminShell({
             className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1 text-micro font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             <Menu className="size-5" strokeWidth={1.5} />
-            <span>Menu</span>
+            <span>{ts('menu')}</span>
           </button>
         </nav>
       )}
