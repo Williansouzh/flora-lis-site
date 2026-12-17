@@ -59,7 +59,9 @@ export class ApiOrderRepository implements IOrderRepository {
       const { order } = await apiFetch<{ order: Order }>(`/orders/${id}`, {
         query: { token },
       })
-      return order
+      // A API não devolve o token na leitura pública. Quem acompanha precisa dele na
+      // própria página para aprovar a foto do buquê e para recarregar o pedido.
+      return { ...order, accessToken: order.accessToken ?? token }
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) return null
       throw err

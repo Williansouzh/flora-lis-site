@@ -79,7 +79,7 @@ export function OrderTracker({
     if (event.aggregateId !== initialOrder.id) return
     void fetch(`/api/orders/${encodeURIComponent(initialOrder.id)}?token=${encodeURIComponent(initialOrder.accessToken ?? '')}`, { cache: 'no-store' })
       .then((response) => response.ok ? response.json() as Promise<{ order?: Order }> : null)
-      .then((body) => { if (body?.order) setCurrentOrder(body.order) })
+      .then((body) => { if (body?.order) setCurrentOrder({ ...body.order, accessToken: body.order.accessToken ?? initialOrder.accessToken }) })
   }, [initialOrder])
   const endpoint = realtimeTicket
     ? `${realtimeBaseUrl()}?ticket=${encodeURIComponent(realtimeTicket)}`
