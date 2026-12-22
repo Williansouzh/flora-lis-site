@@ -25,6 +25,9 @@ const EMPTY: FiscalProfileView = {
 /** Teto do provedor fiscal; um A1 comum tem menos de 10 KB. */
 const MAX_CERTIFICATE_BYTES = 64 * 1024
 
+/** A API só aceita números no CNPJ e no CEP; a tela aceita com pontuação. */
+const digits = (value: string) => value.replace(/\D/g, '')
+
 async function toBase64(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer())
   return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''))
@@ -60,7 +63,7 @@ export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
   async function save() {
     setSaving(true)
     setMessage(null)
-    const response = await adminFetch('/api/admin/fiscal', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) })
+    const response = await adminFetch('/api/admin/fiscal', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, cnpj: digits(form.cnpj), zipCode: digits(form.zipCode) }) })
     const body = await response.json().catch(() => null) as (FiscalProfileResponse & { error?: string }) | null
     if (!response.ok) setMessage(body?.error ?? t('saveFailed'))
     else { setReadiness(body?.readiness ?? []); setMessage(t('saved')) }
@@ -93,7 +96,7 @@ export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
     <div className="space-y-6">
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
         <AlertTriangle className="mr-2 inline size-4" />
-        <strong>{t('notice.accountant')}</strong>{t('notice.noAutoRules')}</div>
+        <strong>{t('notice.accountant')}</strong>{' '}{t('notice.noAutoRules')}</div>
 
       <FormSection title={t('data.title')} description={t('data.description')}>
         <FormGrid>
