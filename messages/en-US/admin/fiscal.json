@@ -29,7 +29,9 @@
   "credentials": {
     "title": "Protected credentials",
     "description": "Existing values are never displayed. Upload again only to replace them.",
-    "certificate": "A1 certificate (.pfx in base64)",
+    "certificate": "A1 certificate (.pfx)",
+    "certificateHelper": "Choose the .pfx or .p12 file issued by your certificate authority.",
+    "certificateInvalid": "Invalid file. Upload a .pfx or .p12 of up to 64 KB.",
     "certificateStored": "Certificate already saved",
     "password": "Certificate password",
     "passwordStored": "Password already saved",

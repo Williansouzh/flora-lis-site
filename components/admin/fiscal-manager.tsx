@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { AlertTriangle, CheckCircle2, LoaderCircle, LockKeyhole, Save } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import { NativeSelect } from '@/components/ui/select'
 import { FormField } from '@/components/ui/form-field'
 import { FormSection, FormGrid, FormGridItem } from '@/components/ui/form-section'
@@ -22,12 +21,21 @@ const EMPTY: FiscalProfileView = {
   hasCertificate: false, hasCertificatePassword: false, hasCsc: false,
 }
 
+/** Teto do provedor fiscal; um A1 comum tem menos de 10 KB. */
+const MAX_CERTIFICATE_BYTES = 64 * 1024
+
+async function toBase64(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''))
+}
+
 export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
   const t = useTranslations('admin.fiscal')
   const [form, setForm] = useState({ ...(initial.profile ?? EMPTY), certificateA1: '', certificatePassword: '', csc: '' })
   const [readiness, setReadiness] = useState(initial.readiness)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const [certificateError, setCertificateError] = useState(false)
   const set = (key: string, value: string | boolean) => setForm((old) => ({ ...old, [key]: value }))
 
   if (!initial.allowed) {
@@ -39,6 +47,13 @@ export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
         <a href="/admin/plano" className="mt-5 inline-flex rounded-lg bg-vinho px-5 py-3 font-semibold text-primary-foreground">{t('upsell.action')}</a>
       </div>
     )
+  }
+
+  /** O arquivo vai em base64 no mesmo campo de sempre; a API o cifra e nunca o devolve. */
+  async function pickCertificate(file: File | undefined) {
+    const valid = !file || (/\.(pfx|p12)$/i.test(file.name) && file.size > 0 && file.size <= MAX_CERTIFICATE_BYTES)
+    setCertificateError(!valid)
+    set('certificateA1', file && valid ? await toBase64(file) : '')
   }
 
   async function save() {
@@ -153,13 +168,13 @@ export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
       <FormSection title={t('credentials.title')} description={t('credentials.description')}>
         <FormGrid>
           <FormGridItem span={12}>
-            <FormField id="certificateA1" label={t('credentials.certificate')}>
-              <Textarea
-                value={form.certificateA1}
-                onChange={(e) => set('certificateA1', e.target.value)}
-                placeholder={form.hasCertificate ? t('credentials.certificateStored') : ''}
-                className="min-h-24"
-              />
+            <FormField
+              id="certificateA1"
+              label={t('credentials.certificate')}
+              helper={form.hasCertificate ? t('credentials.certificateStored') : t('credentials.certificateHelper')}
+              error={certificateError ? t('credentials.certificateInvalid') : undefined}
+            >
+              <Input type="file" accept=".pfx,.p12" onChange={(e) => void pickCertificate(e.target.files?.[0])} />
             </FormField>
           </FormGridItem>
           <FormGridItem span={6}>
