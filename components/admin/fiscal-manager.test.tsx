@@ -58,3 +58,14 @@ describe('FiscalManager: numeração', () => {
     expect(sent()).toMatchObject({ nfceSeries: 2, nfceNextNumber: 1501, nfeSeries: 1, nfeNextNumber: 0 })
   })
 })
+
+describe('FiscalManager: CNPJ e CEP', () => {
+  it('vão só com números, mesmo digitados com pontuação', () => {
+    setup()
+    fireEvent.change(screen.getByLabelText(fiscal.data.taxId), { target: { value: '12.345.678/0001-99' } })
+    fireEvent.change(screen.getByLabelText(fiscal.address.zipCode), { target: { value: '01310-100' } })
+    fireEvent.click(screen.getAllByRole('button').at(-1)!)
+    const call = adminFetch.mock.calls.find(([url]) => url === '/api/admin/fiscal')!
+    expect(JSON.parse(call[1].body)).toMatchObject({ cnpj: '12345678000199', zipCode: '01310100' })
+  })
+})

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { BRAZILIAN_STATES } from '@/lib/constants'
+import { isValidTaxDocument } from '@/lib/validations/tax-document'
 import { DELIVERY_METHODS, DELIVERY_TIME_WINDOWS } from '@/types/order'
 import {
   missingRequiredOrderFields,
@@ -143,12 +144,11 @@ function refineBuyerDocument(
   required: boolean,
 ): void {
   if (!required || data.deliveryMethod !== 'entrega') return
-  const digits = (data.buyerDocument ?? '').replace(/\D/g, '')
-  if (digits.length !== 11 && digits.length !== 14) {
+  if (!isValidTaxDocument(data.buyerDocument)) {
     ctx.addIssue({
       code: 'custom',
       path: ['buyerDocument'],
-      message: 'Informe o seu CPF (11 dígitos) ou CNPJ (14 dígitos).',
+      message: 'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido.',
     })
   }
 }

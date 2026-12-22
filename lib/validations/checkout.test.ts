@@ -144,6 +144,9 @@ describe('documento de quem compra (nota fiscal)', () => {
     expect(semDocumento.success ? [] : semDocumento.error.issues.map((i) => i.path.join('.'))).toEqual(['buyerDocument'])
     expect(schema.safeParse({ ...entrega, buyerDocument: '529.982.247-25' }).success).toBe(true)
     expect(schema.safeParse({ ...entrega, buyerDocument: '11.222.333/0001-81' }).success).toBe(true)
+    for (const invalido of ['111.111.111-11', '529.982.247-24', '529.982.247-15', '11.222.333/0001-82', '11.222.333/0001-71', '123']) {
+      expect(schema.safeParse({ ...entrega, buyerDocument: invalido }).success, invalido).toBe(false)
+    }
     expect(schema.safeParse({ ...base, deliveryMethod: 'retirada', pickupPointId: 'p1' }).success).toBe(true)
     expect(checkoutSchema.safeParse(entrega).success).toBe(true)
   })
