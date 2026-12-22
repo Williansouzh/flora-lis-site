@@ -18,6 +18,7 @@ import type { GiftCardTemplate } from '@/types/gift-card'
 import type { GiftCardFace } from '@/components/gift-card/gift-card-3d'
 import { useCepLookup } from './hooks/use-cep-lookup'
 import { useShippingQuote } from './hooks/use-shipping-quote'
+import { CheckoutBuyerDocument } from './checkout-buyer-document'
 import {
   CheckoutShippingOptions,
   LOCAL_CHOICE,
@@ -49,6 +50,7 @@ export function CheckoutForm({
   deliveryFee: initialDeliveryFee,
   deliveryTimeCutoffHour = 16,
   orderFields,
+  buyerDocumentRequired = false,
   buttonLoaderStyle,
   deliveryWindowLabels,
   labels,
@@ -63,6 +65,8 @@ export function CheckoutForm({
   deliveryTimeCutoffHour?: number
   /** Campos extras ligados pela loja (Aparência → Campos do pedido). */
   orderFields?: OrderFieldConfig[]
+  /** A loja emite nota na entrega: pede o CPF/CNPJ de quem compra. */
+  buyerDocumentRequired?: boolean
   /** Rótulos das janelas de entrega, resolvidos no servidor. */
   deliveryWindowLabels: DeliveryWindowLabels
   /** Estilo de espera dos botões (Aparência → Carregamento). */
@@ -86,7 +90,10 @@ export function CheckoutForm({
    * obrigatórios) — por isso o schema é montado aqui, e memoizado: recriá-lo a
    * cada render trocaria o resolver do formulário em toda tecla digitada.
    */
-  const schema = useMemo(() => checkoutSchemaFor(orderFields), [orderFields])
+  const schema = useMemo(
+    () => checkoutSchemaFor(orderFields, buyerDocumentRequired),
+    [orderFields, buyerDocumentRequired],
+  )
 
   const {
     register,
@@ -218,7 +225,7 @@ export function CheckoutForm({
 
   const stepFields = [
     ['customerName', 'customerPhone', 'customerEmail', 'deliveryDate', 'deliveryTimeWindow'],
-    ['deliveryMethod', 'pickupPointId', 'address', 'shipping'],
+    ['deliveryMethod', 'pickupPointId', 'address', 'shipping', 'buyerDocument'],
   ] as const
 
   function goToStep(next: number) {
@@ -290,15 +297,20 @@ export function CheckoutForm({
         lookupCep={lookupCep}
         labels={labels}
         shippingSlot={
-          <CheckoutShippingOptions
-            options={shippingOptions}
-            loading={shippingQuote.status === 'loading'}
-            selected={shippingChoice}
-            onSelect={setPickedShipping}
-            register={register}
-            errors={errors}
-            labels={labels}
-          />
+          <>
+            <CheckoutShippingOptions
+              options={shippingOptions}
+              loading={shippingQuote.status === 'loading'}
+              selected={shippingChoice}
+              onSelect={setPickedShipping}
+              register={register}
+              errors={errors}
+              labels={labels}
+            />
+            {buyerDocumentRequired && !isPickup && (
+              <CheckoutBuyerDocument register={register} errors={errors} labels={labels} />
+            )}
+          </>
         }
       />}
 

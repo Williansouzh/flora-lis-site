@@ -45,6 +45,7 @@ export async function POST(request: Request) {
     address,
     shipping,
     pickupPointId,
+    buyerDocument,
     couponCode,
     useCashback,
     idempotencyKey,
@@ -86,6 +87,10 @@ export async function POST(request: Request) {
                 document: (shipping.document ?? '').replace(/\D/g, ''),
               },
             }
+          : {}),
+        // CPF/CNPJ de quem compra, para a nota: a API exige quando a loja emite e descarta quando não.
+        ...(rest.deliveryMethod === 'entrega' && buyerDocument
+          ? { buyerDocument: buyerDocument.replace(/\D/g, '') }
           : {}),
         ...(cleanGiftCard ? { giftCard: cleanGiftCard } : {}),
         ...(couponCode ? { couponCode: couponCode.toUpperCase() } : {}),

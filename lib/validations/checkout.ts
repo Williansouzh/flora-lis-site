@@ -51,6 +51,8 @@ const baseSchema = z.object({
       document: z.string().max(20).optional().or(z.literal('')),
     })
     .optional(),
+  /** CPF/CNPJ de quem COMPRA, para a nota fiscal. A API confere os dígitos verificadores. */
+  buyerDocument: z.string().max(20).optional().or(z.literal('')),
   pickupPointId: z.string().max(24).optional().or(z.literal('')),
   giftCardEnabled: z.boolean().optional(),
   giftCard: giftCardSchema.optional(),
@@ -134,9 +136,27 @@ function refineOrderFields(configs?: OrderFieldConfig[]) {
   }
 }
 
-export function checkoutSchemaFor(configs?: OrderFieldConfig[]) {
+/** Exige o CPF/CNPJ do comprador na entrega, quando a loja emite nota (`buyerDocumentRequired`). */
+function refineBuyerDocument(
+  data: z.infer<typeof baseSchema>,
+  ctx: z.RefinementCtx,
+  required: boolean,
+): void {
+  if (!required || data.deliveryMethod !== 'entrega') return
+  const digits = (data.buyerDocument ?? '').replace(/\D/g, '')
+  if (digits.length !== 11 && digits.length !== 14) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['buyerDocument'],
+      message: 'Informe o seu CPF (11 dígitos) ou CNPJ (14 dígitos).',
+    })
+  }
+}
+
+export function checkoutSchemaFor(configs?: OrderFieldConfig[], buyerDocumentRequired = false) {
   return baseSchema.superRefine((data, ctx) => {
     refineCheckout(data, ctx)
+    refineBuyerDocument(data, ctx, buyerDocumentRequired)
     refineOrderFields(configs)(data, ctx)
   })
 }

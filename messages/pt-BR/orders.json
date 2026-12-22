@@ -80,6 +80,10 @@
       "documentPlaceholder": "Somente números",
       "free": "Grátis"
     },
+    "invoice": {
+      "document": "CPF ou CNPJ de quem compra",
+      "documentHelp": "Usado só para emitir a nota fiscal do pedido."
+    },
     "address": {
       "legend": "Endereço de entrega",
       "recipient": "Quem vai receber",

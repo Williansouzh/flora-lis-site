@@ -63,6 +63,11 @@ export interface CheckoutLabels {
     documentPlaceholder: string
     free: string
   }
+  /** CPF/CNPJ de quem compra, para a nota fiscal. */
+  invoice: {
+    document: string
+    documentHelp: string
+  }
   coupon: {
     legend: string
     remove: string

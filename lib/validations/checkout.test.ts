@@ -135,6 +135,20 @@ describe('campos extras da loja', () => {
   })
 })
 
+describe('documento de quem compra (nota fiscal)', () => {
+  const entrega = { ...base, deliveryMethod: 'entrega' as const, address: validAddress }
+
+  it('só é exigido na entrega de loja que emite nota', () => {
+    const schema = checkoutSchemaFor(undefined, true)
+    const semDocumento = schema.safeParse(entrega)
+    expect(semDocumento.success ? [] : semDocumento.error.issues.map((i) => i.path.join('.'))).toEqual(['buyerDocument'])
+    expect(schema.safeParse({ ...entrega, buyerDocument: '529.982.247-25' }).success).toBe(true)
+    expect(schema.safeParse({ ...entrega, buyerDocument: '11.222.333/0001-81' }).success).toBe(true)
+    expect(schema.safeParse({ ...base, deliveryMethod: 'retirada', pickupPointId: 'p1' }).success).toBe(true)
+    expect(checkoutSchema.safeParse(entrega).success).toBe(true)
+  })
+})
+
 describe('checkoutSchema — frete nacional', () => {
   const delivery = { ...base, deliveryMethod: 'entrega' as const, address: validAddress }
 
