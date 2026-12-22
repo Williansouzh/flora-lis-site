@@ -14,7 +14,7 @@ const MAX_POLLS = 20
  * Nota fiscal na tela do recibo. A emissão é assíncrona: o recibo abre logo após a venda, com a nota ainda na fila, então
  * a página se atualiza até a SEFAZ responder e aí oferece a impressão do cupom (PDF com QR Code, do provedor).
  */
-export function ReceiptFiscal({ fiscal }: { fiscal: NonNullable<Order['fiscal']> }) {
+export function ReceiptFiscal({ orderId, fiscal }: { orderId: string; fiscal: NonNullable<Order['fiscal']> }) {
   const t = useTranslations('admin.orders.receipt')
   const router = useRouter()
   const [polls, setPolls] = useState(0)
@@ -30,10 +30,10 @@ export function ReceiptFiscal({ fiscal }: { fiscal: NonNullable<Order['fiscal']>
   }, [waiting, polls, router])
 
   const doc = fiscal.docType === 'nfe' ? 'NF-e' : 'NFC-e'
-  if (fiscal.status === 'autorizada' && fiscal.danfeUrl) {
+  if (fiscal.status === 'autorizada') {
     return (
       <a
-        href={fiscal.danfeUrl}
+        href={`/api/admin/fiscal/orders/${orderId}/danfe`}
         target="_blank"
         rel="noopener noreferrer"
         className="mb-6 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-vinho px-4 text-sm font-semibold text-creme hover:bg-vinho/90 print:hidden"

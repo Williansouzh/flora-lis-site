@@ -99,7 +99,6 @@
     "subtotal": "Subtotal",
     "payment": "Pagamento",
     "cardMessage": "Mensagem do cartão",
-    "openDanfe": "Abrir DANFE",
     "printFiscal": "Imprimir {doc}",
     "fiscalWaiting": "Emitindo a {doc}… esta tela se atualiza sozinha.",
     "fiscalSlow": "A SEFAZ está demorando. A {doc} continua na fila: abra este recibo de novo daqui a pouco para imprimir.",

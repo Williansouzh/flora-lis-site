@@ -38,11 +38,11 @@ export interface FiscalFile {
 }
 
 /** A API só responde JSON; aqui o conteúdo volta a ser um arquivo para o navegador. */
-export function fiscalFileResponse(file: FiscalFile): Response {
+export function fiscalFileResponse(file: FiscalFile, disposition: 'attachment' | 'inline' = 'attachment'): Response {
   return new Response(Buffer.from(file.contentBase64, 'base64'), {
     headers: {
       'Content-Type': file.mime,
-      'Content-Disposition': `attachment; filename="${file.fileName}"`,
+      'Content-Disposition': `${disposition}; filename="${file.fileName}"`,
       'Cache-Control': 'no-store',
     },
   })
@@ -51,6 +51,8 @@ export function fiscalFileResponse(file: FiscalFile): Response {
 export const fiscalRepository = {
   xml: (id: string) =>
     apiFetch<FiscalFile>(`/fiscal/orders/${id}/xml` as ApiV1RequestPath, { auth: 'admin' }),
+  danfe: (id: string) =>
+    apiFetch<FiscalFile>(`/fiscal/orders/${id}/danfe` as ApiV1RequestPath, { auth: 'admin', timeoutMs: 30_000 }),
   exportXml: (month: string) =>
     apiFetch<FiscalFile>('/fiscal/xml' as ApiV1RequestPath, { query: { month }, auth: 'admin', timeoutMs: 30_000 }),
   get: () => apiFetch<FiscalProfileResponse>('/fiscal/profile' as ApiV1RequestPath, { auth: 'admin' }),

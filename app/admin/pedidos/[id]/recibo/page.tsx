@@ -73,7 +73,7 @@ export default async function OrderReceiptPage({
       {/* Impressão em bobina 80mm (impressora térmica) — a tela segue confortável. */}
       <style>{`@media print { @page { size: 80mm auto; margin: 4mm; } html, body { background: #fff; } }`}</style>
       <ReceiptToolbar />
-      {order.fiscal && <ReceiptFiscal fiscal={order.fiscal} />}
+      {order.fiscal && <ReceiptFiscal orderId={order.id} fiscal={order.fiscal} />}
 
       <header className="border-b border-dashed border-neutral-300 pb-4 text-center">
         {logoUrl && (
@@ -209,12 +209,6 @@ export default async function OrderReceiptPage({
           <p>
             Documento fiscal autorizado
             {order.fiscal.chave ? ` — chave ${order.fiscal.chave}` : ''}.
-            {order.fiscal.danfeUrl && (
-              <>
-                {' '}
-                <a href={order.fiscal.danfeUrl}>{tr('openDanfe')}</a>
-              </>
-            )}
           </p>
         ) : (
           <p>{tr('notFiscal')}</p>
