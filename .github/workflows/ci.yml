@@ -384,6 +384,9 @@ jobs:
           sbom: true
           tags: |
             ${{ steps.meta.outputs.image }}:${{ github.sha }}
+          # Refaz o `apt-get upgrade` em todo build; o resto continua vindo do cache.
+          build-args: |
+            APT_REFRESH=${{ github.run_id }}-${{ github.run_attempt }}
           cache-from: type=gha,scope=cutout-v1
           cache-to:   type=gha,scope=cutout-v1,mode=min
 
