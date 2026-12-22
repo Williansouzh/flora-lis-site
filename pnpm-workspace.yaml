@@ -15,6 +15,10 @@ overrides:
   # outubro/2026 subiu o piso para 3.1.8; GHSA-w74x-v6f9-j3xg e
   # GHSA-wjr9-j795-jxcr (26/10/2026), para 3.1.9.
   'fast-uri@<3.1.9': 3.1.9
+  # GHSA-mc5p-3gj7-h877 (high, >=1.26.0 <1.53.1): `compat/template` compila
+  # opções controladas por terceiros. Puxado por recharts. Remover quando o
+  # recharts subir o intervalo.
+  'es-toolkit@>=1.26.0 <1.53.1': 1.53.1
   hono: 4.12.27
   # GHSA-fxqj-rqcc-2cmp (correção incompleta de GHSA-6g55-p6wh-862q): com
   # `from` ausente, um sourceMappingURL controlado lê .map arbitrários.
