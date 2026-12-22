@@ -23,6 +23,11 @@ export interface FiscalProfileView {
   hasCertificate: boolean
   hasCertificatePassword: boolean
   hasCsc: boolean
+  nfceSeries: number
+  /** 0 = não informado: o provedor numera sozinho. */
+  nfceNextNumber: number
+  nfeSeries: number
+  nfeNextNumber: number
 }
 
 export interface FiscalProfileResponse {

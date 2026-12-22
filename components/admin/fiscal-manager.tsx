@@ -19,6 +19,7 @@ const EMPTY: FiscalProfileView = {
   docTypeDefault: 'nfce', pdvFiscalDefault: false, street: '', number: '',
   neighborhood: '', city: '', state: '', zipCode: '',
   hasCertificate: false, hasCertificatePassword: false, hasCsc: false,
+  nfceSeries: 1, nfceNextNumber: 0, nfeSeries: 1, nfeNextNumber: 0,
 }
 
 /** Teto do provedor fiscal; um A1 comum tem menos de 10 KB. */
@@ -31,12 +32,12 @@ async function toBase64(file: File): Promise<string> {
 
 export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
   const t = useTranslations('admin.fiscal')
-  const [form, setForm] = useState({ ...(initial.profile ?? EMPTY), certificateA1: '', certificatePassword: '', csc: '' })
+  const [form, setForm] = useState({ ...EMPTY, ...initial.profile, certificateA1: '', certificatePassword: '', csc: '' })
   const [readiness, setReadiness] = useState(initial.readiness)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [certificateError, setCertificateError] = useState(false)
-  const set = (key: string, value: string | boolean) => setForm((old) => ({ ...old, [key]: value }))
+  const set = (key: string, value: string | boolean | number) => setForm((old) => ({ ...old, [key]: value }))
 
   if (!initial.allowed) {
     return (
@@ -79,6 +80,13 @@ export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
     ['razaoSocial', 'legalName'],
     ['inscricaoEstadual', 'stateRegistration'],
     ['cscId', 'cscId'],
+  ] as const
+
+  const numberingFields = [
+    ['nfceSeries', 'nfceSeries', 889],
+    ['nfceNextNumber', 'nfceNext', 999_999_999],
+    ['nfeSeries', 'nfeSeries', 889],
+    ['nfeNextNumber', 'nfeNext', 999_999_999],
   ] as const
 
   return (
@@ -197,6 +205,25 @@ export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
               />
             </FormField>
           </FormGridItem>
+        </FormGrid>
+      </FormSection>
+
+      <FormSection title={t('numbering.title')} description={t('numbering.description')}>
+        <FormGrid>
+          {numberingFields.map(([key, label, max]) => {
+            const optional = key.endsWith('NextNumber')
+            return (
+              <FormGridItem key={key} span={6}>
+                <FormField id={key} label={t(`numbering.${label}`)} helper={optional ? t('numbering.nextHelper') : undefined}>
+                  <Input
+                    inputMode="numeric"
+                    value={optional && form[key] === 0 ? '' : String(form[key])}
+                    onChange={(e) => set(key, Math.min(Number(e.target.value.replace(/\D/g, '')), max))}
+                  />
+                </FormField>
+              </FormGridItem>
+            )
+          })}
         </FormGrid>
       </FormSection>
 

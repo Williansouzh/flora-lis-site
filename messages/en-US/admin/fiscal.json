@@ -44,6 +44,15 @@
     "csc": "CSC / Token",
     "cscStored": "CSC already saved"
   },
+  "numbering": {
+    "title": "Invoice numbering",
+    "description": "Only for stores that already issued invoices in another system. Confirm the numbers with your accountant: SEFAZ refuses repeated numbers.",
+    "nfceSeries": "NFC-e series",
+    "nfceNext": "Next NFC-e number",
+    "nfeSeries": "NF-e series",
+    "nfeNext": "Next NF-e number",
+    "nextHelper": "Leave blank for automatic numbering."
+  },
   "mode": {
     "title": "Operating mode",
     "draft": "Draft mode",
