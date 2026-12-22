@@ -26,6 +26,12 @@
     "city": "Ciudad",
     "state": "Estado"
   },
+  "export": {
+    "month": "Mes",
+    "sheet": "Planilla del mes",
+    "xml": "XML del mes",
+    "failed": "No se pudieron descargar los XML. Inténtalo de nuevo."
+  },
   "credentials": {
     "title": "Credenciales protegidas",
     "description": "Los valores existentes nunca se muestran. Envíalos de nuevo solo para reemplazarlos.",

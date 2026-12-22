@@ -1,5 +1,6 @@
 import { fiscalRepository } from '@/lib/repositories/fiscal.repository.api'
 import { getTranslations } from 'next-intl/server'
+import { FiscalExport } from '@/components/admin/fiscal-export'
 import { FiscalManager } from '@/components/admin/fiscal-manager'
 import { tenantRepository } from '@/lib/repositories'
 import { PlanUpgradeRequired } from '@/components/admin/plan-upgrade-required'
@@ -17,14 +18,11 @@ export default async function FiscalPage() {
       />
     )
   const initial = await fiscalRepository.get()
+  // 'en-CA' formata como AAAA-MM-DD.
+  const currentMonth = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).slice(0, 7)
   return (
     <div className="space-y-6">
-      <AdminPageHeader title={tp('title')} description="NFC-e e NF-e configuráveis por loja, com transmissão assíncrona." action={<a
-          href="/api/admin/exports/fiscal"
-          className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-semibold hover:bg-creme"
-        >
-          {tp('exportMonth')}
-        </a>} />
+      <AdminPageHeader title={tp('title')} description="NFC-e e NF-e configuráveis por loja, com transmissão assíncrona." action={<FiscalExport currentMonth={currentMonth} />} />
       <FiscalManager initial={initial} />
     </div>
   )

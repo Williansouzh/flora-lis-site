@@ -20,13 +20,13 @@ export const GET = withAdminSession(async ({ request }) => {
   return csvResponse(
     `documentos-fiscais-${month}.csv`,
     csvFile(
-      ['Pedido', 'Data', 'Tipo', 'Número', 'Série', 'Chave', 'Total (R$)', 'DANFE', 'XML'],
+      ['Pedido', 'Data', 'Tipo', 'Número', 'Série', 'Chave', 'Total (R$)', 'DANFE', 'XML guardado'],
       fiscal.map((order) => [
         order.id, new Date(order.createdAt).toLocaleString('pt-BR'),
         order.fiscal?.docType.toUpperCase(), order.fiscal?.numero,
         order.fiscal?.serie, order.fiscal?.chave,
         (order.total / 100).toFixed(2).replace('.', ','),
-        order.fiscal?.danfeUrl, order.fiscal?.xmlUrl,
+        order.fiscal?.danfeUrl, order.fiscal?.hasXml ? 'Sim' : 'Não',
       ]),
     ),
   )

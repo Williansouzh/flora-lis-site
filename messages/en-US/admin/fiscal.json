@@ -26,6 +26,12 @@
     "city": "City",
     "state": "State"
   },
+  "export": {
+    "month": "Month",
+    "sheet": "Monthly spreadsheet",
+    "xml": "Monthly XML files",
+    "failed": "Could not download the XML files. Try again."
+  },
   "credentials": {
     "title": "Protected credentials",
     "description": "Existing values are never displayed. Upload again only to replace them.",

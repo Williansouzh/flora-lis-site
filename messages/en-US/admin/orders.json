@@ -100,6 +100,10 @@
     "payment": "Payment",
     "cardMessage": "Card message",
     "openDanfe": "Open DANFE",
+    "printFiscal": "Print {doc}",
+    "fiscalWaiting": "Issuing the {doc}… this page updates on its own.",
+    "fiscalSlow": "The tax authority is slow to respond. The {doc} is still in the queue: open this receipt again shortly to print it.",
+    "fiscalRejected": "The {doc} was not issued. {reason}",
     "notFiscal": "Internal receipt — not a tax document.",
     "thanks": "Thank you for your business 🌸"
   },

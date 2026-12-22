@@ -26,6 +26,12 @@
     "city": "Cidade",
     "state": "UF"
   },
+  "export": {
+    "month": "Mês",
+    "sheet": "Planilha do mês",
+    "xml": "XMLs do mês",
+    "failed": "Não foi possível baixar os XMLs. Tente de novo."
+  },
   "credentials": {
     "title": "Credenciais protegidas",
     "description": "Valores existentes nunca são exibidos. Envie novamente apenas para substituir.",
