@@ -68,6 +68,10 @@ export function checkoutLabelsFrom(
       documentPlaceholder: t('shipping.documentPlaceholder'),
       free: t('shipping.free'),
     },
+    invoice: {
+      document: t('invoice.document'),
+      documentHelp: t('invoice.documentHelp'),
+    },
     coupon: {
       legend: t('coupon.legend'),
       remove: t('coupon.remove'),

@@ -80,6 +80,10 @@
       "documentPlaceholder": "Numbers only",
       "free": "Free"
     },
+    "invoice": {
+      "document": "CPF or CNPJ of the buyer",
+      "documentHelp": "Used only to issue the invoice for this order."
+    },
     "address": {
       "legend": "Delivery address",
       "recipient": "Who will receive it",

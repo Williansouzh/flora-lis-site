@@ -80,6 +80,10 @@
       "documentPlaceholder": "Solo números",
       "free": "Gratis"
     },
+    "invoice": {
+      "document": "CPF o CNPJ de quien compra",
+      "documentHelp": "Se usa solo para emitir la factura del pedido."
+    },
     "address": {
       "legend": "Dirección de entrega",
       "recipient": "Quién lo recibe",

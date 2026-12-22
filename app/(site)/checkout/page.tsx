@@ -71,6 +71,7 @@ export default async function CheckoutPage() {
               deliveryFee={settings.deliveryFee ?? 0}
               deliveryTimeCutoffHour={settings.deliveryTimeCutoffHour ?? 16}
               orderFields={settings.orderFields}
+              buyerDocumentRequired={'buyerDocumentRequired' in settings && settings.buyerDocumentRequired === true}
               buttonLoaderStyle={settings.theme?.buttonLoaderStyle}
               deliveryWindowLabels={deliveryWindowLabels}
               labels={checkoutLabels}

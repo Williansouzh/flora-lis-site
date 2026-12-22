@@ -1074,6 +1074,8 @@ export function templateHomeSections(id: ThemePreset): HomeSection[] {
 
 export interface AppSettings {
   giftCardPrice: number
+  /** Só leitura: a loja emite nota na entrega, então o checkout pede o CPF/CNPJ de quem compra. */
+  buyerDocumentRequired?: boolean
   /**
    * Modelos de cartão do checkout (foto real, área da mensagem, acabamento).
    * Vazio ou ausente = o cartão de sempre, só texto. Ver `types/gift-card.ts`.
