@@ -29,7 +29,9 @@
   "credentials": {
     "title": "Credenciais protegidas",
     "description": "Valores existentes nunca são exibidos. Envie novamente apenas para substituir.",
-    "certificate": "Certificado A1 (.pfx em base64)",
+    "certificate": "Certificado A1 (.pfx)",
+    "certificateHelper": "Escolha o arquivo .pfx ou .p12 enviado pela certificadora.",
+    "certificateInvalid": "Arquivo inválido. Envie um .pfx ou .p12 de até 64 KB.",
     "certificateStored": "Certificado já cadastrado",
     "password": "Senha do certificado",
     "passwordStored": "Senha já cadastrada",
