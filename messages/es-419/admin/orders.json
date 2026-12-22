@@ -100,6 +100,10 @@
     "payment": "Pago",
     "cardMessage": "Mensaje de la tarjeta",
     "openDanfe": "Abrir DANFE",
+    "printFiscal": "Imprimir {doc}",
+    "fiscalWaiting": "Emitiendo la {doc}… esta pantalla se actualiza sola.",
+    "fiscalSlow": "La SEFAZ está tardando. La {doc} sigue en la cola: vuelve a abrir este recibo en un momento para imprimirla.",
+    "fiscalRejected": "La {doc} no fue emitida. {reason}",
     "notFiscal": "Recibo interno — no es documento fiscal.",
     "thanks": "Gracias por tu preferencia 🌸"
   },

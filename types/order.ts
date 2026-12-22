@@ -270,7 +270,8 @@ export interface Order {
     serie?: string
     protocolo?: string
     danfeUrl?: string
-    xmlUrl?: string
+    /** O XML autorizado já está guardado e pode ser baixado. */
+    hasXml?: boolean
     providerId?: string
     lastError?: string
     requestedAt?: string | null

@@ -7,6 +7,7 @@ import {
 } from '@/lib/repositories'
 import { formatCurrency, formatDateTime } from '@/lib/utils/format'
 import { type DeliveryTimeWindow, type PosPaymentMethod } from '@/types/order'
+import { ReceiptFiscal } from '@/components/admin/orders/receipt-fiscal'
 import { ReceiptToolbar } from '@/components/admin/orders/receipt-toolbar'
 import Image from 'next/image'
 import { getTranslations } from 'next-intl/server'
@@ -21,8 +22,8 @@ const PAYMENT_LABELS: Record<string, string> = {
 /**
  * Recibo do pedido — "notinha" NÃO FISCAL para o lojista imprimir e enviar com
  * o arranjo. Rota própria (fora do grupo `(dashboard)`) para imprimir sem o
- * menu do painel. A emissão fiscal (NF-e/NFC-e) é um passo futuro — ver
- * docs/FISCAL_ROADMAP.md.
+ * menu do painel. Quando a venda tem nota, o cupom fiscal é outro papel: o PDF
+ * do provedor, aberto por `ReceiptFiscal`.
  */
 export default async function OrderReceiptPage({
   params,
@@ -72,6 +73,7 @@ export default async function OrderReceiptPage({
       {/* Impressão em bobina 80mm (impressora térmica) — a tela segue confortável. */}
       <style>{`@media print { @page { size: 80mm auto; margin: 4mm; } html, body { background: #fff; } }`}</style>
       <ReceiptToolbar />
+      {order.fiscal && <ReceiptFiscal fiscal={order.fiscal} />}
 
       <header className="border-b border-dashed border-neutral-300 pb-4 text-center">
         {logoUrl && (
