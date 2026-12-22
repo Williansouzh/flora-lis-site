@@ -44,6 +44,15 @@
     "csc": "CSC / Token",
     "cscStored": "CSC ya registrado"
   },
+  "numbering": {
+    "title": "Numeración de las facturas",
+    "description": "Solo para quien ya emitía facturas en otro sistema. Confirma los números con tu contador: la SEFAZ rechaza los números repetidos.",
+    "nfceSeries": "Serie de la NFC-e",
+    "nfceNext": "Próximo número de la NFC-e",
+    "nfeSeries": "Serie de la NF-e",
+    "nfeNext": "Próximo número de la NF-e",
+    "nextHelper": "En blanco, la numeración es automática."
+  },
   "mode": {
     "title": "Modo de operación",
     "draft": "Modo borrador",

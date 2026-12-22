@@ -44,3 +44,17 @@ describe('FiscalManager: certificado A1', () => {
     expect(sentCertificate()).toBe('')
   })
 })
+
+describe('FiscalManager: numeração', () => {
+  const sent = () => JSON.parse(adminFetch.mock.calls[0][1].body)
+
+  it('em branco manda 0 (automática) e só aceita números', () => {
+    setup()
+    const next = screen.getByLabelText(fiscal.numbering.nfceNext) as HTMLInputElement
+    expect(next.value).toBe('')
+    fireEvent.change(next, { target: { value: '1.501' } })
+    fireEvent.change(screen.getByLabelText(fiscal.numbering.nfceSeries), { target: { value: '2' } })
+    fireEvent.click(screen.getAllByRole('button').at(-1)!)
+    expect(sent()).toMatchObject({ nfceSeries: 2, nfceNextNumber: 1501, nfeSeries: 1, nfeNextNumber: 0 })
+  })
+})

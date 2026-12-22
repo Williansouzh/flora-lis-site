@@ -44,6 +44,15 @@
     "csc": "CSC / Token",
     "cscStored": "CSC já cadastrado"
   },
+  "numbering": {
+    "title": "Numeração das notas",
+    "description": "Só para quem já emitia nota em outro sistema. Confirme os números com o contador: número repetido é recusado pela SEFAZ.",
+    "nfceSeries": "Série da NFC-e",
+    "nfceNext": "Próximo número da NFC-e",
+    "nfeSeries": "Série da NF-e",
+    "nfeNext": "Próximo número da NF-e",
+    "nextHelper": "Em branco, a numeração é automática."
+  },
   "mode": {
     "title": "Modo de operação",
     "draft": "Modo rascunho",
