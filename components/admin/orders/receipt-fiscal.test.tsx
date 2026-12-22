@@ -12,7 +12,7 @@ import { ReceiptFiscal } from './receipt-fiscal'
 
 const view = (fiscal: Partial<NonNullable<Order['fiscal']>>) => (
   <NextIntlClientProvider locale="pt-BR" messages={{ admin: { orders } }}>
-    <ReceiptFiscal fiscal={{ docType: 'nfce', status: 'pendente', ...fiscal }} />
+    <ReceiptFiscal orderId="o1" fiscal={{ docType: 'nfce', status: 'pendente', ...fiscal }} />
   </NextIntlClientProvider>
 )
 
@@ -30,8 +30,8 @@ describe('ReceiptFiscal', () => {
     act(() => vi.advanceTimersByTime(3000))
     expect(refresh).toHaveBeenCalledTimes(1)
 
-    rerender(view({ status: 'autorizada', danfeUrl: 'https://app.test/n.pdf' }))
-    expect(screen.getByRole('link', { name: /Imprimir NFC-e/ }).getAttribute('href')).toBe('https://app.test/n.pdf')
+    rerender(view({ status: 'autorizada' }))
+    expect(screen.getByRole('link', { name: /Imprimir NFC-e/ }).getAttribute('href')).toBe('/api/admin/fiscal/orders/o1/danfe')
     act(() => vi.advanceTimersByTime(30_000))
     expect(refresh).toHaveBeenCalledTimes(1)
   })
