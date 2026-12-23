@@ -222,8 +222,8 @@ function PickupPointForm({
                   onChange={field.onChange}
                   onBlur={field.onBlur}
                   onResolved={(address) => {
-                    setValue('street', address.street, { shouldValidate: true })
-                    setValue('neighborhood', address.neighborhood, { shouldValidate: true })
+                    if (address.street) setValue('street', address.street, { shouldValidate: true })
+                    if (address.neighborhood) setValue('neighborhood', address.neighborhood, { shouldValidate: true })
                     setValue('city', address.city, { shouldValidate: true })
                     setValue('state', address.state as PickupPointFormValues['state'], { shouldValidate: true })
                   }}
