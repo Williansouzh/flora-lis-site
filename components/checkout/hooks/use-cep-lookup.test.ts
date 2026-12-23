@@ -41,4 +41,24 @@ describe('useCepLookup', () => {
     expect(result.current.zoneQuote).toBeNull()
     expect(setValue).not.toHaveBeenCalled()
   })
+
+  it('depois de uma falha, repetir o mesmo CEP consulta de novo', async () => {
+    let tentativas = 0
+    vi.stubGlobal('fetch', vi.fn().mockImplementation((url: string) => {
+      if (url.includes('delivery-zones')) return Promise.resolve({ ok: false })
+      tentativas += 1
+      if (tentativas === 1) return Promise.reject(new Error('timeout'))
+      if (tentativas === 2) return Promise.resolve({ ok: false, json: () => Promise.resolve({ error: 'Serviço de CEP indisponível.' }) })
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({ street: 'Rua A', neighborhood: 'Centro', city: 'Recife', state: 'PE' }) })
+    }))
+    const setValue = vi.fn() as unknown as UseFormSetValue<CheckoutFormValues>
+    const { result } = renderHook(() => useCepLookup(setValue))
+    await act(() => result.current.lookupCep('50010000'))
+    await act(() => result.current.lookupCep('50010000'))
+    await act(() => result.current.lookupCep('50010000'))
+
+    expect(tentativas).toBe(3)
+    expect(result.current.cepError).toBeNull()
+    expect(setValue).toHaveBeenCalledWith('address.city', 'Recife')
+  })
 })

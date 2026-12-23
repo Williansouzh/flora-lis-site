@@ -32,7 +32,8 @@ export async function GET(request: Request) {
     }
 
     const data = (await response.json()) as ViaCepPayload
-    if (data.erro === true) {
+    // A ViaCEP responde ora `true`, ora o texto "true".
+    if (data.erro === true || data.erro === 'true') {
       return NextResponse.json({ error: 'CEP não encontrado.' }, { status: 404 })
     }
 

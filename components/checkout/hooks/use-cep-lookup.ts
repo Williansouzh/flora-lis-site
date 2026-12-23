@@ -18,7 +18,8 @@ export interface ZoneQuote {
 
 /**
  * Auto-fill de CEP via proxy próprio (o navegador não chama o ViaCEP) e
- * cotação de frete por zona em paralelo. O ref deduplica lookups do mesmo CEP.
+ * cotação de frete por zona em paralelo. O ref deduplica lookups do mesmo CEP;
+ * falha o limpa, para que repetir o CEP tente de novo.
  */
 export function useCepLookup(setValue: UseFormSetValue<CheckoutFormValues>) {
   const [cepLoading, setCepLoading] = useState(false)
@@ -48,6 +49,7 @@ export function useCepLookup(setValue: UseFormSetValue<CheckoutFormValues>) {
       })
       const data = (await res.json()) as CepLookupResponse
       if (!res.ok) {
+        cepRef.current = ''
         setCepError(data.error ?? 'Não foi possível consultar o CEP.')
         return
       }
@@ -61,6 +63,7 @@ export function useCepLookup(setValue: UseFormSetValue<CheckoutFormValues>) {
         )
       }
     } catch {
+      cepRef.current = ''
       setCepError('Não foi possível consultar o CEP.')
     } finally {
       setCepLoading(false)

@@ -38,7 +38,9 @@ export function useAddressLookup(onResolved: (address: LookedUpAddress) => void)
         signal: AbortSignal.timeout(5000),
       })
       const data = (await res.json()) as CepLookupResponse
-      if (!res.ok || !data.street) {
+      // CEP único de cidade pequena vem sem rua: ainda vale pela cidade e UF.
+      if (!res.ok || !data.city) {
+        lastCep.current = ''
         setError(data.error ?? 'CEP não encontrado.')
         return
       }
@@ -49,6 +51,7 @@ export function useAddressLookup(onResolved: (address: LookedUpAddress) => void)
         state: data.state ?? '',
       })
     } catch {
+      lastCep.current = '' // repetir o CEP tenta de novo
       setError('Não foi possível consultar o CEP.')
     } finally {
       setLoading(false)

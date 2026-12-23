@@ -135,8 +135,8 @@ export function FiscalManager({ initial }: { initial: FiscalProfileResponse }) {
                 value={form.zipCode}
                 onChange={(value) => set('zipCode', value)}
                 onResolved={(address) => {
-                  set('street', address.street)
-                  set('neighborhood', address.neighborhood)
+                  if (address.street) set('street', address.street)
+                  if (address.neighborhood) set('neighborhood', address.neighborhood)
                   set('city', address.city)
                   set('state', address.state)
                 }}
