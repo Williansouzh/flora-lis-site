@@ -1,6 +1,7 @@
 import 'server-only'
 import { NextResponse } from 'next/server'
 import { ApiError } from '@/lib/api/client'
+import { apiErrorMessage } from '@/lib/api/error-message'
 import {
   requireAdminSession,
   requirePosSession,
@@ -67,7 +68,7 @@ function guard(requireSession: () => Promise<SessionPayload | null>) {
         return NextResponse.json(result)
       } catch (err) {
         if (err instanceof ApiError) {
-          return NextResponse.json({ error: err.message }, { status: err.status })
+          return NextResponse.json({ error: apiErrorMessage(err) }, { status: err.status })
         }
         throw err
       }

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createOrderSchemaFor } from '@/lib/validations/checkout'
 import { apiFetch, ApiError } from '@/lib/api/client'
+import { apiErrorMessage } from '@/lib/api/error-message'
 import { orderRepository, settingsRepository } from '@/lib/repositories'
 import { withAdminSession } from '@/lib/api/route-helpers'
 import { freezeOrderFields } from '@/types/order-fields'
@@ -109,7 +110,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof ApiError) {
       const status = error.status === 401 ? 409 : error.status
-      return NextResponse.json({ error: error.message }, { status })
+      return NextResponse.json({ error: apiErrorMessage(error) }, { status })
     }
     console.error('Erro ao criar pedido:', error)
     return NextResponse.json(
